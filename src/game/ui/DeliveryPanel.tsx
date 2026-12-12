@@ -116,9 +116,17 @@ export function DeliveryPanel(props: {
                           }`}
                         >
                           <img
-                            src={svgDataUrl(dishSvg(it.recipeId, 48))}
+                            key={it.recipeId}
+                            src={`/game/sprites/dishes/${it.recipeId}.webp`}
                             alt={rec?.name ?? it.recipeId}
-                            className="size-8 shrink-0"
+                            draggable={false}
+                            onError={(e) => {
+                              const el = e.currentTarget;
+                              if (el.dataset.fb) return;
+                              el.dataset.fb = "1";
+                              el.src = svgDataUrl(dishSvg(it.recipeId, 48));
+                            }}
+                            className="size-8 shrink-0 object-contain"
                           />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-[11.5px] font-black text-stone-800">{rec?.name ?? it.recipeId}</p>

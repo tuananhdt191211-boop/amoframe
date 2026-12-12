@@ -48,3 +48,8 @@ next-env.d.ts
 # production: bí mật và dữ liệu trên máy chủ
 /deploy/prod.env
 /data
+
+# Anh goc chua cat & file backup
+raw_assets/
+*.bak
+set1.png

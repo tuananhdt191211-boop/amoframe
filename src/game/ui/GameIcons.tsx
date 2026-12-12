@@ -1,11 +1,12 @@
+"use client";
+
 import { INGREDIENTS } from "../data/ingredients";
 import type { FurnitureDef } from "../data/types";
-import { boltSvg, coinSvg, dishSvg, furnitureSvg, giftSvg, ingredientSvg, scrollSvg, starSvg, svgDataUrl } from "../art/svg";
+import { SPRITE_FURNITURE_IDS } from "../engine/textures";
+import { boltSvg, dishSvg, furnitureSvg, ingredientSvg, scrollSvg, starSvg, svgDataUrl } from "../art/svg";
 
 /**
- * Minh họa vector nhiều lớp của game (React). Mỗi hình là một tài liệu SVG riêng nạp qua
- * background-image (data URL, cache theo khóa), nên id gradient không bao giờ đụng nhau
- * và không có ảnh ngoài nào phải tải.
+ * Minh họa vector nhiều lớp của game (React) kết hợp ảnh món ăn & bộ icon 2D trong public/game/.
  */
 
 const cache = new Map<string, string>();
@@ -30,11 +31,39 @@ function Art({ k, make, className, label }: { k: string; make: () => string; cla
   );
 }
 
+function IconImg({ name, className, label }: { name: string; className: string; label?: string }) {
+  return (
+    <img
+      src={`/game/icons/${name}.webp`}
+      alt={label ?? ""}
+      aria-hidden={label ? undefined : true}
+      draggable={false}
+      className={`inline-block shrink-0 object-contain align-middle ${className}`}
+    />
+  );
+}
+
 type P = { className?: string; label?: string };
 
-/** 12 món ăn vẽ riêng (thẻ thực đơn, bếp, bong bóng gọi món) */
+/** Ảnh món ăn tách nền trong public/game/sprites/dishes/<id>.webp (tự fallback về SVG nếu thiếu file) */
 export function DishIllustration({ id, className = "size-12", label }: P & { id: string }) {
-  return <Art k={`d:${id}`} make={() => dishSvg(id, 128)} className={className} label={label} />;
+  return (
+    <img
+      key={id}
+      src={`/game/sprites/dishes/${id}.webp`}
+      alt={label ?? ""}
+      aria-hidden={label ? undefined : true}
+      draggable={false}
+      loading="lazy"
+      onError={(e) => {
+        const el = e.currentTarget;
+        if (el.dataset.fb) return;
+        el.dataset.fb = "1";
+        el.src = svgDataUrl(dishSvg(id, 128));
+      }}
+      className={`inline-block shrink-0 object-contain align-middle ${className}`}
+    />
+  );
 }
 
 /** 20 nguyên liệu: khung bạc cho loại thường, khung vàng ánh kim cho loại hiếm */
@@ -44,11 +73,26 @@ export function IngredientIllustration({ id, className = "size-8", framed = true
 }
 
 export function FurnitureIllustration({ def, className = "size-14" }: { def: FurnitureDef; className?: string }) {
+  if (SPRITE_FURNITURE_IDS.has(def.id)) {
+    return (
+      <img
+        src={`/game/sprites/${def.id}.webp`}
+        alt=""
+        aria-hidden
+        draggable={false}
+        className={`inline-block shrink-0 object-contain align-middle ${className}`}
+      />
+    );
+  }
   return <Art k={`f:${def.id}`} make={() => furnitureSvg(def, 128)} className={className} />;
 }
 
 export function CoinIcon({ className = "size-5", label }: P) {
-  return <Art k="coin" make={() => coinSvg(64)} className={className} label={label} />;
+  return <IconImg name="gold_bars" className={className} label={label} />;
+}
+
+export function CashIcon({ className = "size-5", label }: P) {
+  return <IconImg name="cash" className={className} label={label} />;
 }
 
 export function StarIcon({ className = "size-5", on = true, label }: P & { on?: boolean }) {
@@ -60,7 +104,31 @@ export function EnergyBoltIcon({ className = "size-5", label }: P) {
 }
 
 export function GiftBoxIcon({ className = "size-6", label }: P) {
-  return <Art k="gift" make={() => giftSvg(64)} className={className} label={label} />;
+  return <IconImg name="gift" className={className} label={label} />;
+}
+
+export function SettingsIcon({ className = "size-5", label }: P) {
+  return <IconImg name="settings" className={className} label={label} />;
+}
+
+export function ChefHatIcon({ className = "size-6", label }: P) {
+  return <IconImg name="chef_hat" className={className} label={label} />;
+}
+
+export function LockIcon({ className = "size-5", label }: P) {
+  return <IconImg name="lock" className={className} label={label} />;
+}
+
+export function ShopIcon({ className = "size-6", label }: P) {
+  return <IconImg name="shop" className={className} label={label} />;
+}
+
+export function WarehouseIcon({ className = "size-6", label }: P) {
+  return <IconImg name="warehouse" className={className} label={label} />;
+}
+
+export function DecorPlantIcon({ className = "size-6", label }: P) {
+  return <IconImg name="decor_plant" className={className} label={label} />;
 }
 
 export function QuizScrollIcon({ className = "size-6", label }: P) {

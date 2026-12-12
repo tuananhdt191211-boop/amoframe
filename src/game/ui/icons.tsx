@@ -2,23 +2,26 @@
 
 type P = { className?: string };
 
-const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-
-export function PotIcon({ className = "size-6" }: P) {
+function ImgIcon({ name, className }: { name: string; className: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <path {...line} d="M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" />
-      <path {...line} d="M2 11h2M20 11h2M9 7c0-1.5 1-2 1-3.5M13 7c0-1.5 1-2 1-3.5" />
-    </svg>
+    <img
+      src={`/game/icons/${name}.webp`}
+      alt=""
+      aria-hidden
+      draggable={false}
+      className={`inline-block shrink-0 object-contain align-middle ${className}`}
+    />
   );
 }
 
+const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+
+export function PotIcon({ className = "size-6" }: P) {
+  return <ImgIcon name="chef_hat" className={className} />;
+}
+
 export function ChairIcon({ className = "size-6" }: P) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <path {...line} d="M7 3h10v8H7zM5 11h14v3H5zM7 14v7M17 14v7" />
-    </svg>
-  );
+  return <ImgIcon name="decor_plant" className={className} />;
 }
 
 export function PeopleIcon({ className = "size-6" }: P) {
@@ -33,12 +36,7 @@ export function PeopleIcon({ className = "size-6" }: P) {
 }
 
 export function StreetIcon({ className = "size-6" }: P) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <path {...line} d="M3 10l3-6h12l3 6M4 10v10h16V10M3 10h18" />
-      <path {...line} d="M9 20v-5h6v5" />
-    </svg>
-  );
+  return <ImgIcon name="shop" className={className} />;
 }
 
 export function CloseIcon({ className = "size-5" }: P) {
@@ -66,11 +64,7 @@ export function BoxIcon({ className = "size-5" }: P) {
 }
 
 export function HomeIcon({ className = "size-5" }: P) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <path {...line} d="M3 11l9-7 9 7M5 10v10h14V10" />
-    </svg>
-  );
+  return <ImgIcon name="shop" className={className} />;
 }
 
 export function PlusIcon({ className = "size-5" }: P) {
@@ -106,12 +100,7 @@ export function BackIcon({ className = "size-5" }: P) {
 }
 
 export function BasketIcon({ className = "size-6" }: P) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <path {...line} d="M3 10h18l-2 9a2 2 0 0 1-2 1.6H7A2 2 0 0 1 5 19z" />
-      <path {...line} d="M8 10l3-6M16 10l-3-6M9 14v3M12 14v3M15 14v3" />
-    </svg>
-  );
+  return <ImgIcon name="warehouse" className={className} />;
 }
 
 export function PenIcon({ className = "size-4" }: P) {
@@ -161,10 +150,13 @@ export function TrophyIcon({ className = "size-5" }: P) {
 }
 
 export function HandCoinIcon({ className = "size-5" }: P) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <circle {...line} cx="15" cy="7" r="3.5" />
-      <path {...line} d="M3 14h3l4 2h4a1.5 1.5 0 0 1 0 3H9M6 14v6M14 17l5-2a1.5 1.5 0 0 1 1.5 2.5L14 21H6" />
-    </svg>
-  );
+  return <ImgIcon name="cash" className={className} />;
+}
+
+export function SettingsIcon({ className = "size-5" }: P) {
+  return <ImgIcon name="settings" className={className} />;
+}
+
+export function LockIcon({ className = "size-5" }: P) {
+  return <ImgIcon name="lock" className={className} />;
 }

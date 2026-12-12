@@ -218,14 +218,23 @@ export function RewardModal({ title, reward, onClose }: { title: string; reward:
   );
 }
 
-const drinkUrl = new Map<string, string>();
-function DrinkArt({ color, className = "size-9" }: { color: string; className?: string }) {
-  let u = drinkUrl.get(color);
-  if (!u) {
-    u = `url("${svgDataUrl(drinkSvg(color, 96))}")`;
-    drinkUrl.set(color, u);
-  }
-  return <span aria-hidden className={`inline-block shrink-0 bg-contain bg-center bg-no-repeat ${className}`} style={{ backgroundImage: u }} />;
+function DrinkArt({ id, color, className = "size-9" }: { id: string; color: string; className?: string }) {
+  return (
+    <img
+      key={id}
+      src={`/game/sprites/dishes/${id}.webp`}
+      alt=""
+      aria-hidden
+      draggable={false}
+      onError={(e) => {
+        const el = e.currentTarget;
+        if (el.dataset.fb) return;
+        el.dataset.fb = "1";
+        el.src = svgDataUrl(drinkSvg(color, 96));
+      }}
+      className={`inline-block shrink-0 object-contain ${className}`}
+    />
+  );
 }
 
 /** Popover cho nhân viên mệt: mua đồ uống hoặc cho ăn một suất trên quầy */
@@ -256,7 +265,7 @@ export function FeedPopover(props: {
           {DRINK_LIST.map((d) => (
             <li key={d.id}>
               <button type="button" disabled={props.busy || props.coins < d.price} onClick={() => props.onDrink(d.id)} className={`${card} flex w-full items-center gap-2 p-2 text-left transition active:scale-[.98] disabled:opacity-50`}>
-                <DrinkArt color={d.color} />
+                <DrinkArt id={d.id} color={d.color} />
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-black text-stone-800">{d.name}</span>
                   <span className="flex items-center gap-1 text-[11px] font-bold text-stone-500">

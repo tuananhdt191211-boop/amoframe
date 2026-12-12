@@ -1,27 +1,37 @@
-import { Container, Graphics } from "pixi.js";
-import type { EyeStyle, HairStyle, Outfit, StaffRole } from "../data/types";
-import { defaultHairStyle, fnv } from "./look";
+import { Container, Graphics, Sprite, Texture } from "pixi.js";
+import type { EyeStyle, Outfit, StaffRole } from "../data/types";
+import { fnv } from "./look";
+import { spriteTexture } from "./textures";
 
-/**
- * Nhân vật chibi vẽ bằng PixiJS Graphics: đầu to ~1.3 lần thân, má hồng, mắt chớp,
- * tóc và phụ kiện khác nhau. Nhân viên mặc theo vai (đầu bếp, phục vụ, tạp vụ, hoạt náo),
- * khách ngẫu nhiên kiểu tóc, mũ, kính râm, túi xách theo mã khách (ổn định, không nhấp nháy).
- * Gốc tọa độ ở chân; bóng elip mềm alpha 0.22 dưới mỗi người.
- */
-
-const OUT = 0x3f2e21;
-const LINE = { width: 1.2, color: OUT, alpha: 0.6 } as const;
-
-const hex = (c: string) => parseInt(c.replace("#", ""), 16);
-function shade(c: string | number, f: number) {
-  const n = typeof c === "number" ? c : hex(c);
-  const r = Math.min(255, Math.round(((n >> 16) & 255) * f));
-  const g = Math.min(255, Math.round(((n >> 8) & 255) * f));
-  const b = Math.min(255, Math.round((n & 255) * f));
-  return (r << 16) | (g << 8) | b;
-}
+const OUT = 0x3b1e0e;
+const LINE = { width: 1.4, color: OUT, alpha: 0.9 } as const;
+const CHAR_SCALE = 0.54;
+const ARM_REST = 0.14;
+const LEG_Y = -28;
 
 const hash = fnv;
+let preloaded = false;
+
+const ALL_CHAR_SPRITES = [
+  "char_body_head", "char_body_torso", "char_body_arm_l", "char_body_arm_r", "char_body_leg_l", "char_body_leg_r",
+  "char_face_happy", "char_face_smile_closed", "char_face_smirk", "char_face_excited",
+  "char_face_sleepy", "char_face_wink", "char_face_glasses", "char_face_angry", "char_face_dreamy",
+  "char_hair_chef", "char_hair_bob", "char_hair_braids",
+  "char_outfit_chef", "char_outfit_cafe", "char_outfit_garden",
+  "char_shoe_chef_l", "char_shoe_chef_r", "char_shoe_cafe_l", "char_shoe_cafe_r", "char_shoe_garden_l", "char_shoe_garden_r",
+] as const;
+
+const HAIR_FIT: Record<string, { width: number; ax: number; ay: number; y: number }> = {
+  char_hair_chef: { width: 69, ax: 0.44, ay: 0.96, y: -1 },
+  char_hair_bob: { width: 68, ax: 0.5, ay: 0.9, y: -1 },
+  char_hair_braids: { width: 68, ax: 0.5, ay: 0.74, y: -1 },
+};
+
+export function preloadCharacterSprites() {
+  if (preloaded) return;
+  preloaded = true;
+  for (const id of ALL_CHAR_SPRITES) spriteTexture(id);
+}
 
 export interface CharacterLook {
   role: StaffRole | null;
@@ -29,62 +39,82 @@ export interface CharacterLook {
   pants: string;
   skin: string;
   hair: string;
-  /** Mã để chọn kiểu tóc / phụ kiện ổn định */
   seed: string;
-  /** Khách VIP (nhà phê bình): vương miện vàng + sổ tay */
   vip?: boolean;
 }
-
-const BAGS = [0xf472b6, 0x60a5fa, 0xfbbf24, 0x34d399, 0xa78bfa];
 
 export const lookKey = (l: CharacterLook) => {
   const o = l.outfit;
   return `${l.role}:${o.hat}:${o.shirt}:${o.color}:${o.hairStyle ?? ""}:${o.hairColor ?? ""}:${o.eyeStyle ?? ""}:${o.apronColor ?? ""}:${o.skinTone ?? ""}:${l.vip ? 1 : 0}:${l.seed}`;
 };
 
-/** Kiểu mắt: chấm tròn, cười híp, nháy một bên, mi cong */
-function drawEyes(g: Graphics, style: EyeStyle) {
-  switch (style) {
-    case "happy":
-      for (const x of [0, 5]) g.moveTo(x - 1.6, 0.6).quadraticCurveTo(x, -1.6, x + 1.6, 0.6).stroke({ width: 1.3, color: 0x1c1917, cap: "round" });
-      return;
-    case "wink":
-      g.ellipse(0, 0, 1.4, 1.9).fill(0x1c1917);
-      g.circle(0.4, -0.7, 0.55).fill(0xffffff);
-      g.moveTo(3.4, 0).lineTo(6.6, 0).stroke({ width: 1.3, color: 0x1c1917, cap: "round" });
-      return;
-    case "lash":
-      for (const [x, rx] of [
-        [0, 1.4],
-        [5, 1.3],
-      ]) {
-        g.ellipse(x, 0, rx, 1.9).fill(0x1c1917);
-        g.circle(x + 0.4, -0.7, 0.5).fill(0xffffff);
-        g.moveTo(x + rx - 0.2, -1.2).lineTo(x + rx + 1.4, -2.4).stroke({ width: 0.9, color: 0x1c1917 });
-      }
-      return;
-    default:
-      g.ellipse(0, 0, 1.4, 1.9).fill(0x1c1917);
-      g.ellipse(5, 0, 1.3, 1.8).fill(0x1c1917);
-      g.circle(0.4, -0.7, 0.55).fill(0xffffff);
-      g.circle(5.4, -0.7, 0.5).fill(0xffffff);
-  }
+type OutfitPreset = "chef" | "cafe" | "garden";
+
+function pickOutfitPreset(look: CharacterLook, h: number): OutfitPreset {
+  if (look.role === "CHEF" || look.outfit.hat === "chef") return "chef";
+  if (look.role === "CLEANER") return "garden";
+  if (look.role === "WAITER" || look.outfit.shirt === "apron" || look.outfit.shirt === "aodai") return "cafe";
+  return h % 2 === 0 ? "cafe" : "garden";
+}
+
+function pickHairId(look: CharacterLook, preset: OutfitPreset, h: number): string {
+  if (preset === "chef") return "char_hair_chef";
+  const hs = look.outfit.hairStyle;
+  if (hs === "pony" || hs === "bun" || hs === "curly") return "char_hair_braids";
+  if (hs === "bob" || hs === "short") return "char_hair_bob";
+  return (h >>> 2) % 2 === 0 ? "char_hair_bob" : "char_hair_braids";
+}
+
+function pickFaceId(look: CharacterLook, h: number): string {
+  const style: EyeStyle | undefined = look.outfit.eyeStyle;
+  if (style === "happy") return "char_face_smile_closed";
+  if (style === "wink") return "char_face_wink";
+  if (style === "lash") return "char_face_dreamy";
+  if (look.role === "CHEF") return "char_face_happy";
+  if (look.role === "ENTERTAINER") return "char_face_excited";
+  const pool = ["char_face_happy", "char_face_excited", "char_face_smirk", "char_face_dreamy", "char_face_smile_closed"];
+  return pool[(h >>> 4) % pool.length];
+}
+
+function bindFittedSprite(sp: Sprite, id: string, opts: { height?: number; width?: number }) {
+  const apply = (tex: Texture) => {
+    sp.texture = tex;
+    sp.visible = true;
+    if (opts.height && tex.height > 0) sp.scale.set(opts.height / tex.height);
+    else if (opts.width && tex.width > 0) sp.scale.set(opts.width / tex.width);
+  };
+  const tex = spriteTexture(id, apply);
+  if (tex) apply(tex);
+  else sp.visible = false;
 }
 
 export class Chibi {
   root = new Container();
   shadow = new Graphics();
   body = new Container();
-  legL = new Graphics();
-  legR = new Graphics();
-  torso = new Graphics();
+
+  legL = new Container();
+  legR = new Container();
+  torso = new Container();
   head = new Container();
-  eyes = new Graphics();
-  /** Tay phải (vẫy khách, giơ khay) */
-  arm = new Graphics();
-  /** Dụng cụ theo vai: vá (đầu bếp), chổi (tạp vụ) */
+  eyes = new Container();
+  arm = new Container();
   tool = new Graphics();
   carry = new Graphics();
+  private carryGroup = new Container();
+  private carrySprite = new Sprite(Texture.EMPTY);
+
+  private rig = new Container();
+  private armLNode = new Container();
+  private armRNode = new Container();
+  private legLNode = new Container();
+  private legRNode = new Container();
+  private torsoNode = new Container();
+  private headNode = new Container();
+  private faceSprite = new Sprite(Texture.EMPTY);
+  private defaultFaceId: string;
+  private currentFaceId: string;
+
   key: string;
   readonly role: StaffRole | null;
   private carryKey = "";
@@ -92,281 +122,267 @@ export class Chibi {
   private phase: number;
 
   constructor(look: CharacterLook, key = "") {
+    preloadCharacterSprites();
     this.key = key;
     this.role = look.role;
     const h = hash(look.seed);
     this.phase = (h % 1000) / 160;
-    this.blinkAt = 1 + (h % 400) / 100;
-    const { outfit } = look;
-    const hair: HairStyle = outfit.hairStyle ?? defaultHairStyle(look.seed, look.role);
-    const c = outfit.color;
-    const apron = outfit.apronColor ?? c;
-    const skin = hex(outfit.skinTone ?? look.skin);
+    this.blinkAt = 1.4 + (h % 400) / 100;
 
-    this.shadow.ellipse(0, 0, 11, 4.5).fill({ color: 0x000000, alpha: 0.22 });
+    const preset = pickOutfitPreset(look, h);
+    const hairId = pickHairId(look, preset, h);
+    this.defaultFaceId = pickFaceId(look, h);
+    this.currentFaceId = this.defaultFaceId;
 
-    // Chân ngắn + giày
-    for (const [g, x] of [
-      [this.legL, -5],
-      [this.legR, 1],
-    ] as const) {
-      g.roundRect(x, -9, 4.5, 8, 2).fill(hex(look.pants)).stroke(LINE);
-      g.roundRect(x - 0.6, -2.4, 5.8, 3, 1.5).fill(0x3f2e21);
-    }
+    this.shadow.ellipse(0, 0, 11, 4.5).fill({ color: 0x3b1e0e, alpha: 0.22 });
 
-    // Thân tròn trịa
-    const t = this.torso;
-    const long = outfit.shirt === "aodai";
-    const shirt = outfit.shirt === "apron" || outfit.shirt === "vest" ? "#fafaf9" : c;
-    t.roundRect(-8, -22, 16, long ? 19 : 15, 7).fill(hex(shirt)).stroke(LINE);
-    t.roundRect(-7, -20, 3, 9, 1.5).fill({ color: 0xffffff, alpha: 0.25 });
-    // Tay trái cố định
-    t.roundRect(-11, -20, 4.4, 9, 2.2).fill(shade(shirt, 0.9)).stroke(LINE);
-    t.circle(-8.8, -10.6, 2.4).fill(skin).stroke(LINE);
-    switch (outfit.shirt) {
-      case "apron":
-        t.roundRect(-6, -18, 12, 14, 3).fill(hex(apron)).stroke(LINE);
-        t.roundRect(-3, -12, 6, 4, 1).fill(shade(apron, 0.85));
-        break;
-      case "vest":
-        t.poly([-8, -21, -2, -21, -1, -8, -8, -8]).fill(hex(c));
-        t.poly([8, -21, 2, -21, 1, -8, 8, -8]).fill(hex(c));
-        break;
-      case "aodai":
-        t.poly([-7, -10, 7, -10, 9, -3, -9, -3]).fill(shade(c, 0.85)).stroke(LINE);
-        t.roundRect(-2, -22, 4, 3, 1).fill(0xfde047);
-        break;
-      case "tee":
-        t.roundRect(-3, -21, 6, 2.6, 1.3).fill({ color: 0xffffff, alpha: 0.7 });
-        break;
-    }
-    // Đặc trưng theo vai
+    // Chân + giày chạm sát mặt sàn y = 0
+    const legLSp = new Sprite(Texture.EMPTY);
+    legLSp.anchor.set(0.56, 0.12);
+    bindFittedSprite(legLSp, "char_body_leg_l", { height: 34 });
+
+    const shoeLSp = new Sprite(Texture.EMPTY);
+    shoeLSp.anchor.set(0.5, 0.88);
+    shoeLSp.position.set(-2, 30);
+    bindFittedSprite(shoeLSp, `char_shoe_${preset}_l`, { height: preset === "garden" ? 16 : 13 });
+    this.legLNode.addChild(legLSp, shoeLSp);
+    this.legLNode.position.set(-5.5, LEG_Y);
+
+    const legRSp = new Sprite(Texture.EMPTY);
+    legRSp.anchor.set(0.44, 0.12);
+    bindFittedSprite(legRSp, "char_body_leg_r", { height: 34 });
+
+    const shoeRSp = new Sprite(Texture.EMPTY);
+    shoeRSp.anchor.set(0.5, 0.88);
+    shoeRSp.position.set(2, 30);
+    bindFittedSprite(shoeRSp, `char_shoe_${preset}_r`, { height: preset === "garden" ? 16 : 13 });
+    this.legRNode.addChild(legRSp, shoeRSp);
+    this.legRNode.position.set(5.5, LEG_Y);
+
+    // 2 tay đặt đúng khớp vai để thò ra từ ống tay áo
+    const armLSp = new Sprite(Texture.EMPTY);
+    armLSp.anchor.set(0.84, 0.14);
+    bindFittedSprite(armLSp, "char_body_arm_l", { height: 25 });
+    this.armLNode.addChild(armLSp);
+    this.armLNode.position.set(-12, -47);
+    this.armLNode.rotation = -ARM_REST;
+
+    const armRSp = new Sprite(Texture.EMPTY);
+    armRSp.anchor.set(0.16, 0.14);
+    bindFittedSprite(armRSp, "char_body_arm_r", { height: 25 });
+    this.armRNode.addChild(armRSp);
+    this.armRNode.position.set(12, -47);
+    this.armRNode.rotation = ARM_REST;
+
     if (look.role === "CHEF") {
-      // Khăn quàng đỏ
-      t.poly([-5, -22, 5, -22, 0, -17]).fill(0xdc2626).stroke(LINE);
-      t.circle(0, -19.5, 1.6).fill(0xb91c1c);
-      for (const y of [-15, -11]) t.circle(-2, y, 0.9).fill(0xa8a29e);
-    } else if (look.role === "WAITER") {
-      // Tạp dề dài + nơ
-      if (outfit.shirt !== "apron") t.roundRect(-6.5, -14, 13, 11, 2.5).fill(hex(outfit.apronColor ?? "#ffffff")).stroke(LINE);
-      t.poly([-4.5, -22.5, 0, -20.5, -4.5, -18.5]).fill(0x111827);
-      t.poly([4.5, -22.5, 0, -20.5, 4.5, -18.5]).fill(0x111827);
-      t.circle(0, -20.5, 1.2).fill(0x374151);
-    } else if (look.role === "ENTERTAINER") {
-      // Nơ cổ áo lấp lánh
-      t.circle(0, -20, 2).fill(0xfde047).stroke(LINE);
+      this.tool.moveTo(0, 2).lineTo(2, -16).stroke({ width: 2.6, color: 0x9a5b2c, cap: "round" });
+      this.tool.ellipse(2.5, -19, 4.2, 5.4).fill(0xc48045).stroke(LINE);
+      this.tool.position.set(14, 18);
+      this.armRNode.addChild(this.tool);
+    } else if (look.role === "CLEANER") {
+      this.tool.moveTo(0, 6).lineTo(4, -28).stroke({ width: 2.6, color: 0x92400e, cap: "round" });
+      this.tool.poly([-2, 5, 7, 5, 9, 13, -4, 13]).fill(0xfacc15).stroke(LINE);
+      this.tool.position.set(14, 18);
+      this.armRNode.addChild(this.tool);
+    } else if (look.vip) {
+      this.tool.roundRect(-4, -5, 9, 11, 2).fill(0x7c2d12).stroke(LINE);
+      this.tool.rect(-2.5, -3.5, 6, 8).fill(0xfef3c7);
+      this.tool.position.set(14, 18);
+      this.armRNode.addChild(this.tool);
     }
 
-    // Tay phải riêng (xoay quanh vai)
-    this.arm.roundRect(-2.2, -1, 4.4, 10, 2.2).fill(shade(shirt, 0.9)).stroke(LINE);
-    this.arm.circle(0, 9.6, 2.4).fill(skin).stroke(LINE);
-    this.arm.position.set(9, -19);
+    // Thân + trang phục
+    const torsoSp = new Sprite(Texture.EMPTY);
+    torsoSp.anchor.set(0.5, 0.85);
+    torsoSp.position.set(0, -10);
+    bindFittedSprite(torsoSp, "char_body_torso", { height: 22 });
 
-    // Đầu chibi
-    const hd = new Graphics();
-    const hairC = hex(outfit.hairColor ?? look.hair);
-    // Tóc phía sau
-    if (hair === "bob" || hair === "curly") hd.roundRect(-12, -12, 24, 15, 7).fill(hairC);
-    if (hair === "pony") hd.ellipse(-11, -2, 4, 7).fill(hairC).stroke(LINE);
-    if (hair === "bun") hd.circle(-8, -12, 4.6).fill(hairC).stroke(LINE);
-    hd.circle(0, 0, 11).fill(skin).stroke(LINE);
-    hd.ellipse(10.4, 1, 1.8, 2.6).fill(shade(skin, 0.92));
-    // Má hồng
-    hd.ellipse(2.5, 4, 2.6, 1.5).fill({ color: 0xfb7185, alpha: 0.55 });
-    hd.ellipse(8.6, 3.8, 1.8, 1.4).fill({ color: 0xfb7185, alpha: 0.5 });
-    // Miệng cười
-    hd.moveTo(4.6, 5.2).quadraticCurveTo(6, 6.8, 7.4, 5.2).stroke({ width: 1.1, color: OUT, alpha: 0.85 });
-    // Tóc phía trước
-    switch (hair) {
-      case "short":
-        hd.poly([-11, -2, -10, -9, -4, -12, 4, -12, 10, -8, 11, -3, 6, -6, 0, -5, -6, -4]).fill(hairC).stroke(LINE);
-        break;
-      case "bob":
-        hd.poly([-12, 3, -11, -8, -4, -12, 5, -12, 11, -7, 11, -2, 4, -6, -3, -5, -8, -2, -8, 3]).fill(hairC).stroke(LINE);
-        break;
-      case "pony":
-      case "bun":
-        hd.poly([-11, -1, -9, -9, -2, -12, 6, -11, 11, -6, 11, -2, 5, -7, -2, -6, -7, -3]).fill(hairC).stroke(LINE);
-        break;
-      case "spiky":
-        hd.poly([-11, -1, -12, -8, -8, -9, -7, -14, -3, -10, 0, -15, 3, -10, 7, -13, 7, -8, 11, -7, 11, -2, 5, -6, -1, -5, -7, -3]).fill(hairC).stroke(LINE);
-        break;
-      case "curly":
-        for (const [x, y, r] of [
-          [-8, -7, 5],
-          [-3, -10, 5],
-          [3, -10, 5],
-          [8, -7, 4.5],
-          [-11, -1, 3.5],
-        ])
-          hd.circle(x, y, r).fill(hairC).stroke(LINE);
-        break;
-    }
-    hd.ellipse(-3, -8, 3.5, 1.4).fill({ color: 0xffffff, alpha: 0.25 });
-    // Mắt (lớp riêng để chớp)
-    drawEyes(this.eyes, outfit.eyeStyle ?? "dot");
-    this.eyes.position.set(3.4, 0.6);
-    const acc = new Graphics();
-    this.drawHeadwear(acc, look, h);
-    this.head.addChild(hd, this.eyes, acc);
-    this.head.position.set(0, -32);
+    const outfitSp = new Sprite(Texture.EMPTY);
+    outfitSp.anchor.set(0.5, 0.52);
+    outfitSp.position.set(0, -13);
+    const outfitH = preset === "cafe" ? 42 : 46;
+    bindFittedSprite(outfitSp, `char_outfit_${preset}`, { height: outfitH });
 
-    // Dụng cụ
-    if (look.role === "CLEANER") {
-      this.tool.moveTo(-12, -2).lineTo(-15, -32).stroke({ width: 2.4, color: 0x92400e });
-      this.tool.poly([-15, -4, -8, -4, -6, 3, -17, 3]).fill(0xfacc15).stroke(LINE);
-      for (const x of [-14, -11.5, -9]) this.tool.moveTo(x, -1).lineTo(x - 0.4, 3).stroke({ width: 0.8, color: 0xa16207 });
-    } else if (look.role === "CHEF") {
-      // Vá múc canh trên tay phải
-      this.tool.moveTo(0, 0).lineTo(0, -12).stroke({ width: 1.8, color: 0x78716c });
-      this.tool.ellipse(0, -13.5, 3.4, 2.2).fill(0xd6d3d1).stroke(LINE);
-      this.tool.position.set(9, -10);
-    }
-    // Khách VIP cầm sổ tay ghi chép
+    this.torsoNode.addChild(torsoSp, outfitSp);
+    this.torsoNode.position.set(0, -27);
+
+    // Đầu + Biểu cảm + Tóc
+    const headSp = new Sprite(Texture.EMPTY);
+    headSp.anchor.set(0.5, 0.9);
+    bindFittedSprite(headSp, "char_body_head", { height: 43 });
+
+    this.faceSprite.anchor.set(0.5, 0.5);
+    this.faceSprite.position.set(0, -17);
+    bindFittedSprite(this.faceSprite, this.defaultFaceId, { width: 23 });
+
+    const hf = HAIR_FIT[hairId] ?? { width: 68, ax: 0.5, ay: 0.9, y: -1 };
+    const hairSp = new Sprite(Texture.EMPTY);
+    hairSp.anchor.set(hf.ax, hf.ay);
+    hairSp.position.set(0, hf.y);
+    bindFittedSprite(hairSp, hairId, { width: hf.width });
+
+    this.headNode.addChild(headSp, this.faceSprite, hairSp);
     if (look.vip) {
-      this.tool.roundRect(5, -16, 8, 10, 1.5).fill(0x7c2d12).stroke(LINE);
-      this.tool.rect(6.5, -14.5, 5, 7).fill(0xfef3c7);
-      for (const y of [-13, -11, -9]) this.tool.moveTo(7.2, y).lineTo(10.8, y).stroke({ width: 0.6, color: 0xa8a29e });
+      const crown = new Graphics();
+      crown.poly([-10, -40, -11, -52, -5, -45, 0, -55, 5, -45, 11, -52, 10, -40]).fill(0xfacc15).stroke({ width: 1.4, color: 0xa16207 });
+      crown.rect(-10, -42, 20, 3).fill(0xeab308);
+      crown.circle(0, -44, 2).fill(0xe11d48);
+      this.headNode.addChild(crown);
     }
-    // Túi xách của khách
-    if (!look.role && !look.vip && h % 10 < 3) {
-      const bc = BAGS[(h >>> 4) % BAGS.length];
-      this.torso.moveTo(-6, -21).lineTo(-10, -10).stroke({ width: 1.2, color: shade(bc, 0.6) });
-      this.torso.roundRect(-13, -11, 7, 6, 2).fill(bc).stroke(LINE);
-    }
+    this.headNode.position.set(0, -53);
 
-    this.body.addChild(this.legL, this.legR, this.torso, this.head, this.tool, this.arm, this.carry);
+    this.rig.addChild(
+      this.legLNode,
+      this.legRNode,
+      this.armLNode,
+      this.armRNode,
+      this.torsoNode,
+      this.headNode,
+    );
+    this.rig.scale.set(CHAR_SCALE);
+
+    this.carrySprite.anchor.set(0.5, 0.68);
+    this.carrySprite.visible = false;
+    this.carryGroup.addChild(this.carry, this.carrySprite);
+    this.body.addChild(this.rig, this.carryGroup);
     this.root.addChild(this.shadow, this.body);
   }
 
-  private drawHeadwear(g: Graphics, look: CharacterLook, h: number) {
-    const c = hex(look.outfit.color);
-    let hat = look.outfit.hat;
-    // Khách VIP đội vương miện vàng
-    if (look.vip) {
-      g.poly([-8, -9, -9, -19, -4.5, -13, 0, -21, 4.5, -13, 9, -19, 8, -9]).fill(0xfacc15).stroke({ width: 1.2, color: 0xa16207 });
-      g.rect(-8, -11, 16, 2.4).fill(0xeab308);
-      g.circle(0, -12.5, 1.6).fill(0xe11d48);
-      for (const x of [-9, 0, 9]) g.circle(x, x === 0 ? -21 : -19, 1.4).fill(0xfef9c3);
-      return;
-    }
-    // Khách: 30% đội mũ, 20% kính râm
-    if (!look.role) {
-      const r = h % 10;
-      hat = r < 2 ? "cap" : r === 2 ? "beret" : "none";
-    }
-    // Tạp vụ không mũ thì quấn khăn
-    if (look.role === "CLEANER" && hat === "none") hat = "bandana";
-    switch (hat) {
-      case "chef":
-        // Mũ đầu bếp phồng có nếp gấp
-        g.roundRect(-9, -14, 18, 6, 2).fill(0xf5f5f4).stroke(LINE);
-        g.circle(-6, -18, 5.5).fill(0xffffff).stroke(LINE);
-        g.circle(6, -18, 5.5).fill(0xffffff).stroke(LINE);
-        g.circle(0, -21, 7).fill(0xffffff).stroke(LINE);
-        g.rect(-8.4, -15, 16.8, 3).fill(0xffffff);
-        for (const x of [-4, 0, 4]) g.moveTo(x, -14).lineTo(x, -9).stroke({ width: 0.8, color: 0xd6d3d1 });
-        break;
-      case "cap":
-        g.ellipse(0, -8, 11, 6.5).fill(c).stroke(LINE);
-        g.rect(-11, -8, 22, 3).fill(c);
-        g.ellipse(9, -5, 7, 2.4).fill(shade(c, 0.8)).stroke(LINE);
-        g.circle(0, -14, 1.4).fill(shade(c, 0.7));
-        break;
-      case "bandana":
-        // Khăn trùm đầu
-        g.ellipse(0, -7, 11.5, 6.5).fill(c).stroke(LINE);
-        g.rect(-11.5, -7, 23, 3).fill(c);
-        g.poly([-10, -4, -16, 1, -14, 3, -9, -1]).fill(shade(c, 0.85)).stroke(LINE);
-        for (const [x, y] of [
-          [-4, -9],
-          [3, -10],
-          [7, -6],
-        ])
-          g.circle(x, y, 1).fill(0xffffff);
-        break;
-      case "beret":
-        g.ellipse(-1, -9, 12, 5).fill(c).stroke(LINE);
-        g.circle(-1, -14, 1.5).fill(shade(c, 0.7));
-        break;
-      case "nonla":
-        g.poly([-17, -5, 17, -5, 0, -24]).fill(0xfef3c7).stroke({ width: 1.2, color: 0xb08a4b });
-        for (const [y, w] of [
-          [-9, 13],
-          [-14, 8.5],
-          [-19, 4],
-        ])
-          g.moveTo(-w, y).lineTo(w, y).stroke({ width: 0.7, color: 0xd6b26b, alpha: 0.8 });
-        g.moveTo(-9, -5).lineTo(-6, 6).stroke({ width: 0.7, color: 0xa16207, alpha: 0.6 });
-        break;
-      case "none":
-        break;
-    }
-    if (look.role === "ENTERTAINER") {
-      if (h % 2 === 0 && hat === "none") {
-        // Mũ tiệc sọc
-        g.poly([-6, -9, 6, -9, 1, -27]).fill(0xf472b6).stroke(LINE);
-        g.moveTo(-3.4, -15).lineTo(4.2, -15).stroke({ width: 1.6, color: 0xfde047 });
-        g.moveTo(-1.6, -21).lineTo(2.6, -21).stroke({ width: 1.4, color: 0x60a5fa });
-        g.circle(1, -28, 2.4).fill(0xfde047).stroke(LINE);
-      } else {
-        // Tai thỏ hoặc tai mèo
-        const bunny = h % 3 === 0;
-        const ear = 0xffffff;
-        if (bunny) {
-          g.ellipse(-4, -18, 2.8, 8).fill(ear).stroke(LINE);
-          g.ellipse(4, -19, 2.8, 8).fill(ear).stroke(LINE);
-          g.ellipse(-4, -18, 1.3, 5.5).fill(0xfbcfe8);
-          g.ellipse(4, -19, 1.3, 5.5).fill(0xfbcfe8);
-        } else {
-          g.poly([-9, -7, -7, -17, -2, -10]).fill(0x44403c).stroke(LINE);
-          g.poly([9, -7, 7, -17, 2, -10]).fill(0x44403c).stroke(LINE);
-          g.poly([-7.5, -9, -6.6, -14, -4, -10]).fill(0xfbcfe8);
-          g.poly([7.5, -9, 6.6, -14, 4, -10]).fill(0xfbcfe8);
-        }
-      }
-    }
-    if (!look.role && (h >>> 8) % 5 === 0) {
-      // Kính râm
-      g.roundRect(1, -1.6, 5, 3.6, 1.5).fill(0x111827);
-      g.roundRect(7, -1.6, 4.4, 3.6, 1.5).fill(0x111827);
-      g.moveTo(6, 0).lineTo(7, 0).stroke({ width: 1, color: 0x111827 });
-      g.moveTo(2, -1).lineTo(4, -1).stroke({ width: 0.8, color: 0xffffff, alpha: 0.6 });
-    }
+  private setFace(id: string) {
+    if (this.currentFaceId === id) return;
+    this.currentFaceId = id;
+    bindFittedSprite(this.faceSprite, id, { width: 23 });
   }
 
-  setCarry(key: string, draw: (g: Graphics) => void) {
+  setCarry(
+    key: string,
+    draw: (g: Graphics) => void,
+    sprite?: { tex: Texture; x: number; y: number; size: number } | null
+  ) {
     if (key === this.carryKey) return;
     this.carryKey = key;
     this.carry.clear();
     if (key) draw(this.carry);
+    if (sprite) {
+      this.carrySprite.texture = sprite.tex;
+      this.carrySprite.position.set(sprite.x, sprite.y);
+      this.carrySprite.width = sprite.size;
+      this.carrySprite.height = sprite.size;
+      this.carrySprite.visible = true;
+    } else {
+      this.carrySprite.visible = false;
+    }
   }
 
-  /**
-   * Chuyển động nhỏ mỗi khung hình: chớp mắt, đầu nhún, đầu bếp khuấy vá,
-   * phục vụ giơ khay qua đầu khi đi, hoạt náo nhảy múa.
-   */
-  animate(time: number, s: { walking: boolean; sitting: boolean; waving: boolean; stirring: boolean; sweeping: boolean; trayUp: boolean; asleep: boolean }) {
+  animate(
+    time: number,
+    s: { walking: boolean; sitting: boolean; waving: boolean; stirring: boolean; sweeping: boolean; trayUp: boolean; asleep: boolean }
+  ) {
     const t = time + this.phase;
-    // Chớp mắt
-    const cycle = t % (this.blinkAt + 2.2);
-    this.eyes.scale.y = s.asleep ? 0.15 : cycle < 0.12 ? 0.15 : 1;
-    this.head.rotation = s.asleep ? 0.25 : s.walking ? Math.sin(t * 9) * 0.05 : Math.sin(t * 1.6) * 0.03;
-    this.head.y = -32 + (s.walking ? 0 : Math.sin(t * 2.2) * 0.5);
-    // Tay phải và dụng cụ
-    if (s.waving) {
-      this.arm.rotation = -2.5 + Math.sin(t * 9) * 0.55;
-      this.body.rotation = Math.sin(t * 4.5) * 0.12;
-    } else if (s.trayUp) {
-      this.arm.rotation = -2.9;
+
+    this.setFace(s.asleep ? "char_face_sleepy" : this.defaultFaceId);
+    const cycle = t % (this.blinkAt + 2.4);
+    const blinkScale = !s.asleep && cycle < 0.11 ? 0.16 : 1;
+    const baseFaceScaleX = Math.abs(this.faceSprite.scale.x) || 1;
+    this.faceSprite.scale.y = baseFaceScaleX * blinkScale;
+
+    // Reset vị trí chân mặc định trước khi tính frame
+    this.legLNode.y = LEG_Y;
+    this.legRNode.y = LEG_Y;
+    this.legLNode.scale.set(1, 1);
+    this.legRNode.scale.set(1, 1);
+    this.rig.rotation = 0;
+
+    let sx = 1;
+    let sy = 1;
+
+    if (s.walking) {
+      const step = Math.sin(t * 9.5);
+      const liftL = Math.max(0, step);
+      const liftR = Math.max(0, -step);
+      const bounce = Math.abs(step);
+
+      // Bước dọc luân phiên cho góc chính diện (không xoạc chữ V)
+      this.legLNode.y = LEG_Y - liftL * 5.5;
+      this.legRNode.y = LEG_Y - liftR * 5.5;
+      this.legLNode.scale.set(1, 1 - liftL * 0.14);
+      this.legRNode.scale.set(1, 1 - liftR * 0.14);
+      this.legLNode.rotation = -0.05 + step * 0.05;
+      this.legRNode.rotation = 0.05 + step * 0.05;
+
+      this.armLNode.rotation = -ARM_REST + step * 0.16;
+      this.armRNode.rotation = s.trayUp ? -1.8 : ARM_REST + step * 0.16;
+      this.torsoNode.rotation = step * 0.04;
+      this.headNode.rotation = Math.sin(t * 9.5 - 0.5) * 0.05;
+      this.headNode.y = -53 + bounce * 1;
+      this.rig.rotation = step * 0.045;
+      this.rig.y = -bounce * 2.5;
+      sx = 1 - bounce * 0.025;
+      sy = 1 + bounce * 0.03;
+      this.body.rotation = 0;
+    } else if (s.sitting) {
+      const breath = Math.sin(t * 2.6);
+      this.legLNode.rotation = -0.08;
+      this.legRNode.rotation = 0.08;
+      this.armLNode.rotation = -ARM_REST + breath * 0.03;
+      this.armRNode.rotation = ARM_REST - breath * 0.03;
+      this.torsoNode.rotation = 0;
+      this.headNode.rotation = s.asleep ? 0.2 : Math.sin(t * 2.0) * 0.035;
+      this.headNode.y = -53 + breath * 0.7;
+      this.rig.y = 3;
+      this.body.rotation = 0;
+    } else if (s.waving) {
+      const w = Math.sin(t * 9);
+      const hop = Math.abs(Math.sin(t * 4.5));
+      this.legLNode.rotation = -0.04;
+      this.legRNode.rotation = 0.04;
+      this.armLNode.rotation = -ARM_REST;
+      this.armRNode.rotation = -1.6 + w * 0.35;
+      this.torsoNode.rotation = Math.sin(t * 4.5) * 0.06;
+      this.headNode.rotation = Math.sin(t * 4.5 - 0.4) * 0.07;
+      this.headNode.y = -53 - hop * 1.2;
+      this.rig.y = -hop * 3;
+      this.body.rotation = 0;
+    } else if (s.stirring) {
+      const chop = Math.sin(t * 12);
+      const pulse = Math.abs(chop);
+      this.legLNode.rotation = -0.04;
+      this.legRNode.rotation = 0.04;
+      this.armLNode.rotation = -0.05 + chop * 0.12;
+      this.armRNode.rotation = -0.45 + chop * 0.32;
+      this.torsoNode.rotation = 0.03 + chop * 0.04;
+      this.headNode.rotation = 0.05 + Math.sin(t * 12 - 0.5) * 0.04;
+      this.headNode.y = -53 + pulse * 1;
+      this.rig.y = -pulse * 1.8;
+      this.body.rotation = 0;
+    } else if (s.sweeping) {
+      const sw = Math.sin(t * 8.5);
+      this.legLNode.rotation = -0.04;
+      this.legRNode.rotation = 0.04;
+      this.armLNode.rotation = -0.05 + sw * 0.22;
+      this.armRNode.rotation = 0.05 + sw * 0.24;
+      this.torsoNode.rotation = sw * 0.06;
+      this.headNode.rotation = sw * 0.04;
+      this.headNode.y = -53;
+      this.rig.y = -Math.abs(sw) * 1.5;
       this.body.rotation = 0;
     } else {
-      this.arm.rotation = s.walking ? Math.sin(t * 9) * 0.35 : 0;
+      const breath = Math.sin(t * 3.0);
+      this.legLNode.rotation = -0.04;
+      this.legRNode.rotation = 0.04;
+      this.armLNode.rotation = -ARM_REST + breath * 0.05;
+      this.armRNode.rotation = s.trayUp ? -1.8 : ARM_REST - breath * 0.05;
+      this.torsoNode.rotation = Math.sin(t * 1.6) * 0.02;
+      this.headNode.rotation = s.asleep ? 0.2 : Math.sin(t * 1.6 - 0.5) * 0.04;
+      this.headNode.y = -53 + breath * 0.9;
+      this.rig.y = -breath * 1.0;
+      sx = 1 + breath * 0.015;
+      sy = 1 - breath * 0.015;
       this.body.rotation = 0;
     }
-    if (this.role === "CHEF") this.tool.rotation = s.stirring ? Math.sin(t * 7) * 0.5 : Math.sin(t * 2) * 0.08;
-    else if (this.role === "CLEANER") this.tool.rotation = s.sweeping ? Math.sin(t * 10) * 0.28 : 0;
-    // Khay: giơ cao qua đầu khi phục vụ đi lại
-    this.carry.position.set(s.trayUp ? -1 : 0, s.trayUp ? -30 : 0);
+
+    this.rig.scale.set(CHAR_SCALE * sx, CHAR_SCALE * sy);
+    this.tool.rotation = s.stirring ? Math.sin(t * 12) * 0.25 : 0;
+    this.carryGroup.position.set(s.trayUp ? -2 : 2, s.trayUp ? -32 : 0);
   }
 }

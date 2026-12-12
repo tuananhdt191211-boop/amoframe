@@ -1,4 +1,4 @@
-import { Application, Container, Graphics, Sprite, Text, type TextStyleOptions } from "pixi.js";
+import { Application, Container, Graphics, Sprite, Text, type TextStyleOptions, type Texture } from "pixi.js";
 import { DEFAULT_EXTERIOR, EXTERIOR_ITEMS, FLOOR_TILES } from "../data/exterior";
 import { FURNITURE } from "../data/furniture";
 import { RECIPES } from "../data/recipes";
@@ -9,7 +9,7 @@ import { staffBase } from "./look";
 import { cellKey, cellsOf, footprint, gridToScreen, screenToGrid, zOf, type Cell } from "./iso";
 import { seatsOf } from "./pathfinding";
 import type { Simulation } from "./simulation";
-import { dishTexture, preloadDishTextures, spriteTexture } from "./textures";
+import { dishTexture, preloadDishTextures, SPRITE_FURNITURE_IDS, spriteTexture } from "./textures";
 
 export type FloorViewMode = "1" | "2" | "both";
 export type DayNightMode = "auto" | "day" | "night";
@@ -1045,9 +1045,63 @@ export class GameRenderer {
       const dyn = new Graphics();
       sprites.pieces.push({ piece: piecesOf(item, def)[0], base: g, dyn });
     } else {
-      const tex = spriteTexture(item.itemId);
+      let flipX = false;
+      let wantBack = false;
+      if (def.kind === "chair") {
+        const fallback: Cell[] = [{ gx: 0, gy: -1 }, { gx: 1, gy: 0 }, { gx: 0, gy: 1 }, { gx: -1, gy: 0 }];
+        const dir = this.chairDir.get(item.uid) ?? fallback[item.rot];
+        // (0, 1): xuong-trai (front), (1, 0): xuong-phai (front+flip)
+        // (-1, 0): len-trai (back),   (0, -1): len-phai (back+flip)
+        wantBack = dir.gx < 0 || dir.gy < 0;
+        flipX = dir.gx > 0 || dir.gy < 0;
+      } else if (def.kind === "table" || def.w !== def.h) {
+        flipX = item.rot % 2 === 1;
+      }
+
+      const mountSprite = (t: Texture, asyncLoad = false) => {
+        if (this.disposed || (asyncLoad && this.items.get(item.uid) !== sprites)) return;
+        for (const p of sprites.pieces) p.base.clear();
+        const last = sprites.pieces[sprites.pieces.length - 1];
+        if (!last) return;
+        if (last.sprite) {
+          last.sprite.destroy();
+          last.sprite = undefined;
+        }
+        const { w, h } = footprint(def, item.rot);
+        const center = P(item.gx + w / 2, item.gy + h / 2, zOff);
+        const diamondW = (w + h) * 32;
+        const bottomY = center.y + (w + h) * 8;
+        const widthFactor =
+          def.kind === "chair" ? 0.78
+          : def.kind === "counter" ? 1.0
+          : def.style === "plant" ? 0.9
+          : 0.94;
+        const yRatio =
+          def.kind === "table" ? 0.76
+          : def.kind === "chair" ? 0.88
+          : def.kind === "counter" ? 0.86
+          : 1;
+        const scaleX = (diamondW * widthFactor) / Math.max(1, t.width);
+        const scaleY = scaleX * yRatio;
+        const sp = new Sprite(t);
+        sp.anchor.set(0.5, 0.96);
+        sp.position.set(center.x, bottomY - 1);
+        sp.scale.set(flipX ? -scaleX : scaleX, scaleY);
+        sp.alpha = alpha;
+        sp.zIndex = last.base.zIndex + 0.5;
+        this.objects.addChild(sp);
+        for (const p of sprites.pieces) p.dyn.zIndex = last.base.zIndex + 1;
+        last.sprite = sp;
+      };
+
+      const backId = wantBack ? `${item.itemId}_back` : null;
+      const backTex = backId ? spriteTexture(backId, (t) => mountSprite(t, true)) : null;
+      const frontTex = spriteTexture(item.itemId, (t) => {
+        if (!backId || !spriteTexture(backId)) mountSprite(t, true);
+      });
+      const tex = backTex ?? frontTex;
       const pieces = piecesOf(item, def);
-      pieces.forEach((pc, idx) => {
+      pieces.forEach((pc) => {
         const base = new Graphics();
         const dyn = new Graphics();
         if (zOff === 0) this.contactShadow(def, pc);
@@ -1060,21 +1114,9 @@ export class GameRenderer {
         base.zIndex = z;
         dyn.zIndex = z + 1;
         this.objects.addChild(base, dyn);
-
-        let sp: Sprite | undefined;
-        if (tex && idx === pieces.length - 1) {
-          const { w, h } = footprint(def, item.rot);
-          const center = P(item.gx + w / 2, item.gy + h / 2, zOff);
-          sp = new Sprite(tex);
-          sp.anchor.set(0.5, 0.85);
-          sp.position.set(center.x, center.y + 10);
-          sp.scale.set(Math.max(w, h) * 0.55);
-          sp.alpha = alpha;
-          sp.zIndex = z + 0.5;
-          this.objects.addChild(sp);
-        }
-        sprites.pieces.push({ piece: pc, base, dyn, sprite: sp });
+        sprites.pieces.push({ piece: pc, base, dyn });
       });
+      if (tex) mountSprite(tex, false);
     }
     this.items.set(item.uid, sprites);
     this.addEmitters(item, def, zOff);
@@ -1707,6 +1749,7 @@ export class GameRenderer {
     const piles = sim ? sim.pileList() : [];
     let pileIdx = 0;
     let labelIdx = 0;
+    let dishIdx = 0;
     const plates = new Map<number, { recipeId: string | null; dirty: boolean }>();
     this.stoveEmitters = [];
     if (sim) for (const p of sim.tablePlates()) plates.set(cellKey(p.cell.gx, p.cell.gy), p);
@@ -1751,7 +1794,9 @@ export class GameRenderer {
           if (slot.queuedRecipeId) {
             const q = P(c.x + 0.62, c.y - 0.1, 50);
             dyn.circle(q.x, q.y, 9).fill(0xffffff).stroke({ width: 1.5, color: 0x0d9488 });
-            drawDish(dyn, q.x, q.y + 1, RECIPES[slot.queuedRecipeId], 0.55);
+            const qTex = dishTexture(slot.queuedRecipeId);
+            if (qTex) this.placeDishSprite(dishIdx++, qTex, q.x, q.y, 15, dyn, 0.5);
+            else drawDish(dyn, q.x, q.y + 1, RECIPES[slot.queuedRecipeId], 0.55);
           }
         } else if (this.hints && sim && !sim.readOnly) {
           const bp = P(c.x + 0.2, c.y - 0.2, 56);
@@ -1768,29 +1813,74 @@ export class GameRenderer {
           const pos = w >= h ? { x: item.gx + w * t, y: item.gy + h / 2 } : { x: item.gx + w / 2, y: item.gy + h * t };
           const cell = { gx: Math.floor(pos.x), gy: Math.floor(pos.y) };
           const target = it.pieces.find((p) => p.piece.cell.gx === cell.gx && p.piece.cell.gy === cell.gy) ?? it.pieces[0];
-          const base = P(pos.x, pos.y, 26);
-          const stack = Math.min(4, Math.ceil(pile.left / 5));
-          for (let s = 0; s < stack; s++) target.dyn.ellipse(base.x, base.y + 2 - s * 3, 10, 4.6).fill(0xffffff).stroke({ width: 1, color: 0xd6d3d1 });
-          drawDish(target.dyn, base.x, base.y - stack * 3 + 1, RECIPES[pile.recipeId], 0.9);
+          const counterZ = SPRITE_FURNITURE_IDS.has(def.id) ? 22 : 26;
+          const base = P(pos.x, pos.y, counterZ);
+          const tex = dishTexture(pile.recipeId);
+          if (tex) {
+            target.dyn.ellipse(base.x, base.y + 2, 11, 4.6).fill({ color: 0x2a1408, alpha: 0.22 });
+            this.placeDishSprite(dishIdx++, tex, base.x, base.y + 2, 30, target.dyn, 0.68);
+          } else {
+            const stack = Math.min(4, Math.ceil(pile.left / 5));
+            for (let s = 0; s < stack; s++) target.dyn.ellipse(base.x, base.y + 2 - s * 3, 10, 4.6).fill(0xffffff).stroke({ width: 1, color: 0xd6d3d1 });
+            drawDish(target.dyn, base.x, base.y - stack * 3 + 1, RECIPES[pile.recipeId], 0.9);
+          }
           const label = this.pileLabel(labelIdx++);
           label.text = `${pile.left}`;
-          label.position.set(base.x + 11, base.y - 18);
+          label.position.set(base.x + 13, base.y - 16);
           label.visible = true;
         }
       } else if (def.kind === "table") {
+        const isSpriteTable = SPRITE_FURNITURE_IDS.has(def.id);
         for (const { dyn, piece } of it.pieces) {
           const p = plates.get(cellKey(piece.cell.gx, piece.cell.gy));
           if (!p) continue;
-          const z = def.style === "table_round" ? 22 : 25;
+          const z = isSpriteTable ? 7 : def.style === "table_round" ? 22 : 25;
+          const dx = isSpriteTable ? -4 : 0;
           const s = P(piece.cell.gx + 0.5, piece.cell.gy + 0.5, z);
-          if (p.dirty) drawDirtyPlate(dyn, s.x, s.y - 2);
-          else drawDish(dyn, s.x, s.y - 3, p.recipeId ? RECIPES[p.recipeId] : undefined);
+          const fx = s.x + dx;
+          const fy = s.y;
+          if (p.dirty) {
+            drawDirtyPlate(dyn, fx, fy);
+          } else {
+            const tex = p.recipeId ? dishTexture(p.recipeId) : null;
+            if (tex) {
+              dyn.ellipse(fx, fy + 1, 9.5, 4.2).fill({ color: 0x2a1408, alpha: 0.22 });
+              this.placeDishSprite(dishIdx++, tex, fx, fy + 1, 26, dyn, 0.68);
+            } else {
+              drawDish(dyn, fx, fy - 2, p.recipeId ? RECIPES[p.recipeId] : undefined);
+            }
+          }
         }
       } else if (def.style === "aquarium") {
         for (const { dyn, piece } of it.pieces) drawFish(dyn, def, piece, this.time);
       }
     }
     for (let i = labelIdx; i < this.pileLabels.length; i++) this.pileLabels[i].visible = false;
+    for (let i = dishIdx; i < this.dishSprites.length; i++) {
+      const sp = this.dishSprites[i];
+      if (sp && !sp.destroyed) sp.visible = false;
+    }
+  }
+
+  private dishSprites: Sprite[] = [];
+
+  private placeDishSprite(i: number, tex: Texture, x: number, y: number, size: number, ref: Graphics, anchorY = 0.68) {
+    let sp = this.dishSprites[i];
+    if (!sp || sp.destroyed) {
+      sp = new Sprite(tex);
+      sp.eventMode = "none";
+      this.dishSprites[i] = sp;
+    } else if (sp.texture !== tex) {
+      sp.texture = tex;
+    }
+    sp.anchor.set(0.5, anchorY);
+    const parent = ref.parent ?? this.objects;
+    if (sp.parent !== parent) parent.addChild(sp);
+    sp.width = size;
+    sp.height = size;
+    sp.position.set(x, y);
+    sp.zIndex = ref.zIndex + 0.05;
+    sp.visible = ref.visible;
   }
 
   private pileLabel(i: number) {
@@ -2043,21 +2133,26 @@ export class GameRenderer {
 
   private staffCarry(a: Chibi, s: SimStaff) {
     const c = s.carry;
-    const key = !c ? "" : c.kind === "dirty" ? "dirty" : `${c.kind}:${c.recipeId}`;
-    a.setCarry(`${s.role}:${key}`, (g) => {
-      if (!c) return;
-      if (c.kind === "dirty") drawDirtyPlate(g, 9, -17);
-      else if (c.kind === "dish") {
-        if (s.role === "WAITER") {
-          g.ellipse(10, -14, 13, 5).fill(0xcbd5e1).stroke({ width: 1, color: OUTLINE, alpha: 0.5 });
-          g.ellipse(10, -15, 11, 4).fill(0xf1f5f9);
+    const tex = c && c.kind === "dish" ? dishTexture(c.recipeId) : null;
+    const key = !c ? "" : c.kind === "dirty" ? "dirty" : `${c.kind}:${c.recipeId}:${tex ? 1 : 0}`;
+    a.setCarry(
+      `${s.role}:${key}`,
+      (g) => {
+        if (!c) return;
+        if (c.kind === "dirty") drawDirtyPlate(g, 9, -17);
+        else if (c.kind === "dish") {
+          if (s.role === "WAITER") {
+            g.ellipse(10, -14, 13, 5).fill(0xcbd5e1).stroke({ width: 1, color: OUTLINE, alpha: 0.5 });
+            g.ellipse(10, -15, 11, 4).fill(0xf1f5f9);
+          }
+          if (!tex) drawDish(g, 10, -18, RECIPES[c.recipeId], 0.85);
+        } else {
+          g.roundRect(3, -24, 16, 10, 3).fill(0x78716c);
+          g.ellipse(11, -24, 8, 3).fill(hex(RECIPES[c.recipeId]?.color ?? "#a8a29e"));
         }
-        drawDish(g, 10, -18, RECIPES[c.recipeId], 0.85);
-      } else {
-        g.roundRect(3, -24, 16, 10, 3).fill(0x78716c);
-        g.ellipse(11, -24, 8, 3).fill(hex(RECIPES[c.recipeId]?.color ?? "#a8a29e"));
-      }
-    });
+      },
+      tex ? { tex, x: 10, y: -15, size: 22 } : null,
+    );
   }
 
   private bubble(key: string, build: (c: Container) => void, rebuildKey: string) {
