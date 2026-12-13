@@ -3,12 +3,35 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
+function resolveMigrationUrl(): string | undefined {
+  const explicit =
+    process.env["DIRECT_URL"] ||
+    process.env["DATABASE_URL_UNPOOLED"] ||
+    process.env["POSTGRES_URL_NON_POOLING"];
+  if (explicit) return explicit;
+
+  const raw = process.env["DATABASE_URL"];
+  if (!raw) return undefined;
+
+  // Prisma migrate can dung session-level advisory lock, nen chuyen Neon sang host truc tiep (bo -pooler)
+  try {
+    const url = new URL(raw);
+    if (url.hostname.includes("-pooler.") && url.hostname.endsWith(".neon.tech")) {
+      url.hostname = url.hostname.replace("-pooler.", ".");
+      return url.toString();
+    }
+  } catch {
+    // Giu nguyen neu chuoi khong parse duoc bang URL
+  }
+  return raw;
+}
+
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    url: resolveMigrationUrl(),
   },
 });
