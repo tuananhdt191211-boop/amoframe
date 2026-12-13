@@ -25,6 +25,7 @@ export type FurnitureStyle =
   | "plant"
   | "lamp"
   | "painting"
+  | "window"
   | "toilet"
   | "lounge"
   | "mat"
@@ -303,6 +304,10 @@ export interface PlayerView {
   popularity: number;
   weekExp: number;
   decorScore: number;
+  /** Ngoại thất mặt tiền để hiển thị ngoài Phố Ẩm Thực */
+  exterior?: ExteriorState;
+  /** Số tầng của quán (1 hoặc 2) */
+  floors?: number;
   /** Hành động đã làm hôm nay ở quán này */
   doneToday: VisitAction[];
 }

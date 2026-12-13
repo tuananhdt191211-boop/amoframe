@@ -394,7 +394,34 @@ function drawPainting(g: Graphics, def: FurnitureDef, item: PlacedItem, zOff = 0
   g.circle(sun.x, sun.y, 3.5).fill(0xfde047);
 }
 
-function drawDoor(g: Graphics, def: FurnitureDef, pc: Piece, doorStyleId = "door_wood_double") {
+function drawWallWindow(g: Graphics, def: FurnitureDef, item: PlacedItem, zOff = 0, night = false) {
+  const onRight = item.gy === 0;
+  const center = onRight ? item.gx + 0.5 : item.gy + 0.5;
+  const hw = 0.48;
+  const botZ = zOff + 36;
+  const topZ = zOff + 74;
+  const pt = (t: number, z: number) => (onRight ? P(t, 0, z) : P(0, t, z));
+  const frameCol = hex(def.colors.main);
+  const glassCol = night ? 0xfef08a : hex(def.colors.top);
+  const accentCol = hex(def.colors.accent);
+
+  // Vien khung cua so
+  g.poly(flat(pt(center - hw, topZ), pt(center + hw, topZ), pt(center + hw, botZ), pt(center - hw, botZ)))
+    .fill(frameCol)
+    .stroke({ width: 1.2, color: OUTLINE, alpha: 0.45 });
+  // Mat kinh
+  g.poly(flat(pt(center - hw + 0.08, topZ - 4), pt(center + hw - 0.08, topZ - 4), pt(center + hw - 0.08, botZ + 4), pt(center - hw + 0.08, botZ + 4)))
+    .fill(glassCol);
+  // Banh kinh phan chieu nhe phia tren
+  g.poly(flat(pt(center - hw + 0.08, topZ - 4), pt(center + hw - 0.08, topZ - 4), pt(center + hw - 0.08, topZ - 11), pt(center - hw + 0.08, topZ - 11)))
+    .fill({ color: accentCol, alpha: night ? 0.08 : 0.18 });
+  // Thanh chia o giua
+  const m0 = pt(center, topZ - 4);
+  const m1 = pt(center, botZ + 4);
+  g.moveTo(m0.x, m0.y).lineTo(m1.x, m1.y).stroke({ width: 1.5, color: frameCol });
+}
+
+function drawDoor(g: Graphics, def: FurnitureDef, pc: Piece, doorStyleId = "door_wood_double", openAmount = 0) {
   const { gx, gy } = pc.cell;
   const ext = EXTERIOR_ITEMS[doorStyleId];
   const matCol = ext ? hex(ext.colors.accent) : hex(def.colors.accent);
@@ -443,23 +470,7 @@ function drawDoor(g: Graphics, def: FurnitureDef, pc: Piece, doorStyleId = "door
     g.circle(mid.x, mid.y, 6).fill(doorStyleId === "door_crystal_arch_gem" ? 0xbae6fd : matCol);
   }
 
-  // Canh cua he mo huong vao trong quan (giong Hinh 2)
-  const openX = xW + 0.42;
-  const openY = iy0 + 0.24;
-  const leafFill = doorStyleId === "door_glass_modern" || doorStyleId === "door_crystal_arch_gem" ? 0xbae6fd : shade(leafCol, 1.18);
-  const leafAlpha = doorStyleId === "door_glass_modern" || doorStyleId === "door_crystal_arch_gem" ? 0.72 : 1;
-  g.poly(flat(P(xW, iy0, 0), P(openX, openY, 0), P(openX, openY, iH), P(xW, iy0, iH)))
-    .fill({ color: leafFill, alpha: leafAlpha })
-    .stroke({ width: 1.4, color: frameCol });
-
-  // O pano cua + tay nam vang
-  const p0 = P(xW + 0.08, iy0 + 0.05, 36);
-  const p1 = P(openX - 0.08, openY - 0.04, 36);
-  const p2 = P(openX - 0.08, openY - 0.04, iH - 7);
-  const p3 = P(xW + 0.08, iy0 + 0.05, iH - 7);
-  g.poly(flat(p0, p1, p2, p3)).fill({ color: doorStyleId === "door_glass_modern" ? 0xe0f2fe : 0xffffff, alpha: 0.45 }).stroke({ width: 0.9, color: frameCol, alpha: 0.45 });
-  const knob = P(openX - 0.06, openY - 0.03, 27);
-  g.circle(knob.x, knob.y, 2.5).fill(0xfacc15).stroke({ width: 0.8, color: 0x92400e });
+  void openAmount; // Canh cua duoc ve dong duy nhat o lop dyn trong redrawDynamic()
 }
 
 function drawToilet(g: Graphics, def: FurnitureDef, pc: Piece, zOff = 0) {
@@ -923,6 +934,8 @@ export class GameRenderer {
   private dayNight: DayNightMode = "auto";
   private hints = false;
   private dynTimer = 0;
+  private doorOpen = 0;
+  private lastDoorTarget = 0;
   private time = 0;
   private pointers = new Map<number, { x: number; y: number }>();
   private drag: { mode: "pan" | "item" | "paint"; sx: number; sy: number; wx: number; wy: number; moved: boolean } | null = null;
@@ -1094,7 +1107,8 @@ export class GameRenderer {
     const zBiasBase = isFloor2 ? 5000 : 0;
     if (def.mount === "wall") {
       const g = new Graphics();
-      drawPainting(g, def, item, zOff);
+      if (def.style === "window") drawWallWindow(g, def, item, zOff, this.isNight());
+      else drawPainting(g, def, item, zOff);
       g.alpha = alpha;
       g.zIndex = zBiasBase - 1000 + item.gx + item.gy;
       this.objects.addChild(g);
@@ -1288,6 +1302,8 @@ export class GameRenderer {
         return drawDoor(g, def, pc, doorId);
       case "painting":
         return drawPainting(g, def, item, zOff);
+      case "window":
+        return drawWallWindow(g, def, item, zOff, this.isNight());
       case "toilet":
         return drawToilet(g, def, pc, zOff);
       case "lounge":
@@ -1848,18 +1864,7 @@ export class GameRenderer {
       .fill(0xf1f5f9)
       .stroke({ width: 1, color: 0xcbd5e1 });
 
-    // 2 cua so gon gang tren tuong trai, tu dong ne vi tri cua chinh
-    const door = this.scene?.layout.find((i) => FURNITURE[i.itemId]?.kind === "door");
-    const doorCenter = door ? door.gy + 0.5 : n / 2;
-    const winSpots: number[] = [];
-    if (doorCenter - 1.75 >= 0.8) winSpots.push(doorCenter - 1.75);
-    if (doorCenter + 1.75 <= n - 0.8) winSpots.push(doorCenter + 1.75);
-    for (const wy of winSpots) {
-      const hw = 0.52;
-      g.poly(flat(P(0, wy - hw, 74), P(0, wy + hw, 74), P(0, wy + hw, 36), P(0, wy - hw, 36))).fill(0xffffff).stroke({ width: 1, color: 0xcbd5e1 });
-      g.poly(flat(P(0, wy - hw + 0.08, 70), P(0, wy + hw - 0.08, 70), P(0, wy + hw - 0.08, 40), P(0, wy - hw + 0.08, 40))).fill(this.isNight() ? 0xfef08a : 0xbae6fd);
-      g.poly(flat(P(0, wy - hw + 0.08, 70), P(0, wy + hw - 0.08, 70), P(0, wy + hw - 0.08, 63), P(0, wy - hw + 0.08, 63))).fill({ color: 0x0ea5e9, alpha: this.isNight() ? 0.08 : 0.2 });
-    }
+    // Cua so la do trang tri mua va gan len tuong (window_wall)
 
     if (!hasFloor2) {
       this.drawRoofCrown(g, n, n, WALL_H, ext, this.isNight());
@@ -1877,9 +1882,44 @@ export class GameRenderer {
     this.stoveEmitters = [];
     if (sim) for (const p of sim.tablePlates()) plates.set(cellKey(p.cell.gx, p.cell.gy), p);
 
+    const activeDoorId = this.scene?.exterior?.doorId ?? "door_wood_double";
     for (const it of this.items.values()) {
       const { def, item } = it;
       for (const { dyn } of it.pieces) dyn.clear();
+      if (def.kind === "door" && it.pieces[0]) {
+        const { dyn, piece } = it.pieces[0];
+        const ext = EXTERIOR_ITEMS[activeDoorId];
+        const frameCol = ext ? hex(ext.colors.main) : hex(def.colors.main);
+        const leafCol = ext ? hex(ext.colors.top) : hex(def.colors.top);
+        const { gx, gy } = piece.cell;
+        const xW = gx + 0.02;
+        const iy0 = gy + 0.14;
+        const iy1 = gy + 0.86;
+        const iH = 62;
+        const tOpen = Math.max(0, Math.min(1, this.doorOpen));
+        const hingeY = iy0;
+        const tipX = xW + 0.44 * tOpen;
+        const tipY = iy1 + (iy0 + 0.22 - iy1) * tOpen;
+
+        const leafFill = activeDoorId === "door_glass_modern" || activeDoorId === "door_crystal_arch_gem" ? 0xbae6fd : shade(leafCol, 1.18);
+        const leafAlpha = activeDoorId === "door_glass_modern" || activeDoorId === "door_crystal_arch_gem" ? 0.72 : 1;
+        dyn.poly(flat(P(xW, hingeY, 0), P(tipX, tipY, 0), P(tipX, tipY, iH), P(xW, hingeY, iH)))
+          .fill({ color: leafFill, alpha: leafAlpha })
+          .stroke({ width: 1.4, color: frameCol });
+
+        const dx = tipX - xW;
+        const dy = tipY - hingeY;
+        const p0 = P(xW + dx * 0.14, hingeY + dy * 0.14, 34);
+        const p1 = P(xW + dx * 0.86, hingeY + dy * 0.86, 34);
+        const p2 = P(xW + dx * 0.86, hingeY + dy * 0.86, iH - 7);
+        const p3 = P(xW + dx * 0.14, hingeY + dy * 0.14, iH - 7);
+        dyn.poly(flat(p0, p1, p2, p3))
+          .fill({ color: activeDoorId === "door_glass_modern" ? 0xe0f2fe : 0xffffff, alpha: 0.45 })
+          .stroke({ width: 0.9, color: frameCol, alpha: 0.45 });
+
+        const knob = P(xW + dx * 0.88, hingeY + dy * 0.88, 27);
+        dyn.circle(knob.x, knob.y, 2.5).fill(0xfacc15).stroke({ width: 0.8, color: 0x92400e });
+      }
       if (def.kind === "stove") {
         const { dyn, piece } = it.pieces[0];
         const b = piece.box(0.08);
@@ -2045,7 +2085,10 @@ export class GameRenderer {
       const def = FURNITURE[gh.itemId];
       if (!def) return;
       for (const c of cellsOf(gh, def)) rhombus(g, { x: c.gx, y: c.gy, w: 1, h: 1 }, zOff + 0.5, build.ghostValid ? 0x22c55e : 0xef4444, 0.45);
-      if (def.mount === "wall") drawPainting(this.ghost, def, gh, zOff);
+      if (def.mount === "wall") {
+        if (def.style === "window") drawWallWindow(this.ghost, def, gh, zOff, this.isNight());
+        else drawPainting(this.ghost, def, gh, zOff);
+      }
       else for (const pc of piecesOf(gh, def)) this.drawPiece(this.ghost, gh, def, pc, zOff);
       this.ghost.alpha = 0.8;
     }
@@ -2062,6 +2105,24 @@ export class GameRenderer {
       sim.update(dt);
       this.syncAgents(sim);
       this.syncFloats(sim);
+      const doorItem = this.scene?.layout.find((i) => FURNITURE[i.itemId]?.kind === "door");
+      const targetOpen = doorItem
+        ? (sim.customers.some(
+            (c) =>
+              (c.state === "walkIn" || c.state === "leaving") &&
+              c.pos.x < 1.35 &&
+              Math.abs(c.pos.y - (doorItem.gy + 0.5)) < 1.15
+          )
+            ? 1
+            : 0)
+        : 0;
+      const speed = targetOpen > this.doorOpen ? 8 : 5;
+      this.doorOpen += (targetOpen - this.doorOpen) * Math.min(1, dt * speed);
+      if (Math.abs(this.doorOpen - targetOpen) < 0.01) this.doorOpen = targetOpen;
+      if (Math.abs(targetOpen - this.lastDoorTarget) > 0 || (this.doorOpen > 0 && this.doorOpen < 1)) {
+        this.lastDoorTarget = targetOpen;
+        this.dynTimer = 0;
+      }
     }
     this.dynTimer -= dt;
     if (this.dynTimer <= 0) {

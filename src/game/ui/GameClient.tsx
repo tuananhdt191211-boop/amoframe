@@ -18,6 +18,7 @@ import { flyReward } from "./magnet";
 import { BuildPanel, BuildToolbar, MenuPanel, StaffPanel, type Draft, type PrevFull } from "./panels";
 import { FeedPopover, MysteryGiftModal, QuestsPanel, RewardModal } from "./quests";
 import { GuestbookList, PantryPanel, QuizModal, SocialPanel, type QuizResult } from "./social";
+import { StreetView } from "./StreetView";
 
 type Mode = "play" | "build" | "visit";
 type Panel = "menu" | "pantry" | "staff" | "social" | null;
@@ -77,6 +78,7 @@ export default function GameClient() {
   const bgmMuted = soundState[0] === "1";
   const sfxMuted = soundState[1] === "1";
   const [friends, setFriends] = useState<FriendsDTO | null>(null);
+  const [streetOpen, setStreetOpen] = useState(false);
   const [trades, setTrades] = useState<TradeView[] | null>(null);
   const [quiz, setQuiz] = useState<{ question: QuizView | null; result: QuizResult | null } | null>(null);
   const [floorView, setFloorView] = useState<FloorViewMode>("both");
@@ -959,10 +961,17 @@ export default function GameClient() {
       return;
     }
     if (mode === "build") return;
+    if (id === "social") {
+      setFocus(null);
+      setPanel(null);
+      setStreetOpen(true);
+      loadFriends();
+      return;
+    }
     setFocus(null);
     const next = panel === id ? null : id;
     setPanel(next);
-    if ((next === "staff" || next === "social") && (!friends || next === "social")) loadFriends();
+    if (next === "staff" && !friends) loadFriends();
     if (next === "pantry") {
       loadTrades();
       setStall(null);
@@ -1182,7 +1191,36 @@ export default function GameClient() {
               onFindFriends={() => onDock("social")}
             />
           )}
-          {mode === "play" && panel === "social" && (
+          {streetOpen && game && mode !== "build" && (
+        <StreetView
+          myShop={{
+            name: game.restaurant.name,
+            owner: game.restaurant.name,
+            level: game.restaurant.level,
+            popularity: game.restaurant.popularity,
+            coins: game.restaurant.coins,
+            floors: game.restaurant.floors,
+            exterior: game.restaurant.exterior,
+          }}
+          friends={friends}
+          dayNight={dayNight}
+          busy={busy}
+          onClose={() => setStreetOpen(false)}
+          onVisit={(rid) => {
+            setStreetOpen(false);
+            const fn: (id: string) => unknown = (id) => void visitNeighbor(id);
+            void fn(rid);
+          }}
+          onOpenSocial={() => {
+            loadFriends();
+            setPanel("social");
+          }}
+          onSavedExterior={(res) => {
+            setGame((prev) => (prev ? { ...prev, ...(res as Partial<typeof prev>) } : prev));
+          }}
+        />
+      )}
+      {mode === "play" && panel === "social" && (
             <SocialPanel
               data={friends}
               busy={busy}

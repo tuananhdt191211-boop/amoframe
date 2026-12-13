@@ -197,7 +197,7 @@ const DOCK = [
   { id: "pantry", label: "Kho nguyên liệu & Chợ đổi", short: "Kho & Chợ", Icon: BasketIcon, gem: "from-lime-300 to-emerald-500" },
   { id: "build", label: "Trang trí & Chủ đề", short: "Trang trí", Icon: ChairIcon, gem: "from-sky-300 to-indigo-500" },
   { id: "staff", label: "Nhân viên & Bạn bè", short: "Nhân viên", Icon: PeopleIcon, gem: "from-amber-200 to-amber-500" },
-  { id: "social", label: "Hàng xóm & Bảng xếp hạng", short: "Hàng xóm", Icon: StreetIcon, gem: "from-pink-300 to-fuchsia-500" },
+  { id: "social", label: "Hàng xóm & Bảng xếp hạng", short: "Ra phố", Icon: StreetIcon, gem: "from-pink-300 to-fuchsia-500" },
 ] as const;
 
 export type DockId = (typeof DOCK)[number]["id"];

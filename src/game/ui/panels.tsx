@@ -1091,9 +1091,9 @@ export function BuildPanel(props: {
               {tab === "exterior" && (
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
-                    {EXTERIOR_SLOTS.map((s) => (
+                    {(["door", ...EXTERIOR_SLOTS.filter((s) => s !== "door")] as ExteriorSlot[]).map((s) => (
                       <button key={s} type="button" onClick={() => setExtSlot(s)} className={`${chip(extSlot === s)} shrink-0`}>
-                        {EXTERIOR_SLOT_LABEL[s]}
+                        {s === "door" ? "Cửa chính (Trang trí)" : EXTERIOR_SLOT_LABEL[s]}
                       </button>
                     ))}
                   </div>

@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { normalizeExterior } from "@/game/data/exterior";
 import { MAX_FRIENDS } from "@/game/data/levels";
 import type { FriendsDTO, PlayerView, VisitAction } from "@/game/data/types";
 import { vnDayKey, vnWeekKey } from "@/game/engine/rules";
@@ -11,9 +12,9 @@ const schema = z.object({
   userId: z.string().min(1).max(40),
 });
 
-const PLAYER_SELECT = { id: true, userId: true, name: true, level: true, popularity: true, weekExp: true, weekKey: true, decorScore: true, user: { select: { name: true } } } as const;
+const PLAYER_SELECT = { id: true, userId: true, name: true, level: true, popularity: true, weekExp: true, weekKey: true, decorScore: true, exterior: true, floors: true, user: { select: { name: true } } } as const;
 
-type Row = { id: string; userId: string; name: string; level: number; popularity: number; weekExp: number; weekKey: string | null; decorScore: number; user: { name: string | null } };
+type Row = { id: string; userId: string; name: string; level: number; popularity: number; weekExp: number; weekKey: string | null; decorScore: number; exterior: unknown; floors: number; user: { name: string | null } };
 
 async function friendsFor(userId: string): Promise<FriendsDTO> {
   const now = new Date();
@@ -47,6 +48,8 @@ async function friendsFor(userId: string): Promise<FriendsDTO> {
     popularity: r.popularity,
     weekExp: r.weekKey === week ? r.weekExp : 0,
     decorScore: r.decorScore,
+    exterior: normalizeExterior(r.exterior),
+    floors: Math.max(1, Math.min(2, r.floors || 1)),
     doneToday: done.get(r.userId) ?? [],
   });
   const byUser = new Map(rows.map((r) => [r.userId, view(r)]));
