@@ -785,9 +785,9 @@ export default function GameClient() {
 
   const presetAction = (body: Record<string, unknown>, msg: string) => run(() => api<LiveRes>("layout", body), (res) => (applyLive(res), msg));
 
-  const expandFloor = () =>
+  const expandFloor = (currency: "coins" | "gems" = "coins") =>
     run(
-      () => api<LiveRes & { expanded: number }>("layout", { action: "expand" }),
+      () => api<LiveRes & { expanded: number }>("layout", { action: "expand", currency }),
       (res) => {
         applyLive(res);
         sound.play("levelup");

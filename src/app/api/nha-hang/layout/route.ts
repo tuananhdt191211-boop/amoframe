@@ -28,6 +28,7 @@ const exteriorSchema = z.object({
 
 const schema = z.object({
   action: z.enum(["store_all", "save_preset", "apply_preset", "delete_preset", "expand", "save_exterior", "unlock_floor2"]).optional(),
+  currency: z.enum(["coins", "gems"]).optional(),
   slot: z.number().int().min(0).max(MAX_PRESETS - 1).optional(),
   presetName: z.string().max(40).optional(),
   layout: z.array(item).max(300).optional(),
@@ -104,14 +105,35 @@ export async function POST(req: Request) {
       if (body.action === "expand") {
         const next = nextExpansion(r.gridSize);
         if (!next) throw new GameError("Sàn đã rộng tối đa");
-        if (r.level < next.earlyLevel) throw new GameError(`Cần cấp ${next.earlyLevel} để mở sớm sàn ${next.size}×${next.size}`);
-        const friends = await friendCount(tx, user.id);
-        const free = r.level >= next.level || friends >= next.friends;
-        if (!free && r.coins < next.coins) throw new GameError(`Cần ${next.friends} bạn bè hoặc ${next.coins} vàng`);
-        await tx.gameRestaurant.update({
-          where: { id: r.id },
-          data: { gridSize: next.size, layout: json(growLayout(prevLayout1, next.size)), ...(free ? {} : { coins: { decrement: next.coins } }) },
-        });
+        const currency = body.currency ?? "coins";
+        if (currency === "gems") {
+          if ((r.gems ?? 0) < next.gems) {
+            throw new GameError(`Không đủ Kim Cương: cần ${next.gems} 💎, đang có ${r.gems ?? 0} 💎`);
+          }
+          await tx.gameRestaurant.update({
+            where: { id: r.id },
+            data: {
+              gridSize: next.size,
+              layout: json(growLayout(prevLayout1, next.size)),
+              gems: { decrement: next.gems },
+            },
+          });
+        } else {
+          if (r.level < next.earlyLevel) {
+            throw new GameError(`Cần đạt cấp ${next.earlyLevel} để mở rộng sàn ${next.size}×${next.size} bằng vàng (hoặc mở ngay bằng ${next.gems} 💎)`);
+          }
+          if (r.coins < next.coins) {
+            throw new GameError(`Không đủ vàng: cần ${next.coins}, đang có ${r.coins}`);
+          }
+          await tx.gameRestaurant.update({
+            where: { id: r.id },
+            data: {
+              gridSize: next.size,
+              layout: json(growLayout(prevLayout1, next.size)),
+              coins: { decrement: next.coins },
+            },
+          });
+        }
         return { ...(await liveState(tx, r.id)), expanded: next.size };
       }
 

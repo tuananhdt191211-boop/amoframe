@@ -611,7 +611,7 @@ export function BuildPanel(props: {
   onApplyPreset: (slot: number) => void;
   onSavePreset: (slot: number, name: string) => void;
   onDeletePreset: (slot: number) => void;
-  onExpand: () => void;
+  onExpand: (currency: "coins" | "gems") => void;
 }) {
   void TIER_BADGE;
   const [showFilters, setShowFilters] = useState(false);
@@ -1336,6 +1336,7 @@ export function BuildPanel(props: {
                   friendCount={props.friendCount}
                   busy={props.busy}
                   onStoreAll={props.onStoreAll}
+                  gems={props.gems}
                   onApply={props.onApplyPreset}
                   onSave={props.onSavePreset}
                   onDelete={props.onDeletePreset}
@@ -1354,6 +1355,7 @@ function LayoutTools(props: {
   unsaved: boolean;
   level: number;
   coins: number;
+  gems: number;
   floors: number;
   onUnlockFloor2: () => void;
   gridSize: number;
@@ -1364,13 +1366,11 @@ function LayoutTools(props: {
   onApply: (slot: number) => void;
   onSave: (slot: number, name: string) => void;
   onDelete: (slot: number) => void;
-  onExpand: () => void;
+  onExpand: (currency: "coins" | "gems") => void;
 }) {
   const [names, setNames] = useState<string[]>(() => Array.from({ length: MAX_PRESETS }, (_, i) => props.presets[i]?.name ?? `Bố cục ${i + 1}`));
   const ex = nextExpansion(props.gridSize);
-  const friends = props.friendCount ?? 0;
-  const free = !!ex && (props.level >= ex.level || friends >= ex.friends);
-  const canEarly = !!ex && props.level >= ex.earlyLevel;
+  const canBuyWithCoins = !!ex && props.level >= ex.earlyLevel;
   return (
     <div className="space-y-2 pb-1">
       <SectionTitle>Xây Tầng 2 (Không gian VIP & Ban công)</SectionTitle>
@@ -1460,25 +1460,36 @@ function LayoutTools(props: {
           <p className="text-sm font-black text-stone-800">
             Sàn {props.gridSize}×{props.gridSize} → {ex.size}×{ex.size}
           </p>
-          <ul className="mt-1 space-y-0.5 text-[11px] font-semibold text-stone-600">
-            <li className={props.level >= ex.level ? "text-emerald-700" : ""}>Miễn phí khi đạt cấp {ex.level} (đang cấp {props.level})</li>
-            <li className={friends >= ex.friends ? "text-emerald-700" : ""}>
-              Hoặc mở sớm từ cấp {ex.earlyLevel} khi có {ex.friends} bạn bè (đang có {props.friendCount ?? "…"})
-            </li>
-            <li>
-              Hoặc mở sớm từ cấp {ex.earlyLevel} bằng <Price n={ex.coins} />
-            </li>
-          </ul>
-          <div className="mt-2 flex justify-end">
+          <p className="mt-1 text-[11px] font-semibold text-stone-600">
+            Mua bằng Vàng (yêu cầu cấp {ex.earlyLevel}, đang cấp {props.level}): <Price n={ex.coins} />
+          </p>
+          <p className="mt-0.5 text-[11px] font-semibold text-sky-700">
+            Hoặc mở ngay bằng Kim Cương: <strong>{fmt(ex.gems)} 💎</strong> (đang có {fmt(props.gems)} 💎)
+          </p>
+          <div className="mt-2.5 flex flex-wrap justify-end gap-2">
             <button
               type="button"
-              className={free ? btnGo : btnBuy}
-              disabled={props.busy || props.unsaved || !canEarly || (!free && props.coins < ex.coins)}
+              className={btnBuy}
+              disabled={props.busy || props.unsaved || !canBuyWithCoins || props.coins < ex.coins}
               onClick={() => {
-                if (free || window.confirm(`Trả ${fmt(ex.coins)} vàng để mở rộng sàn?`)) props.onExpand();
+                if (window.confirm(`Trả ${fmt(ex.coins)} vàng để mở rộng sàn ${ex.size}×${ex.size}?`)) {
+                  props.onExpand("coins");
+                }
               }}
             >
-              {free ? "Mở rộng miễn phí" : <>Mở rộng <Price n={ex.coins} sign="-" /></>}
+              Mở rộng <Price n={ex.coins} sign="-" />
+            </button>
+            <button
+              type="button"
+              className={btnGo}
+              disabled={props.busy || props.unsaved || props.gems < ex.gems}
+              onClick={() => {
+                if (window.confirm(`Trả ${fmt(ex.gems)} Kim Cương 💎 để mở rộng sàn ${ex.size}×${ex.size}?`)) {
+                  props.onExpand("gems");
+                }
+              }}
+            >
+              Mở rộng -{fmt(ex.gems)} 💎
             </button>
           </div>
           {props.unsaved && <p className="mt-1 text-right text-[11px] font-bold text-amber-700">Lưu quán trước khi mở rộng</p>}

@@ -69,7 +69,7 @@ export const EXPANSIONS: readonly ExpansionDef[] = [
   { size: 14, level: 7, earlyLevel: 6, friends: 6, coins: 9000 },
   { size: 16, level: 9, earlyLevel: 8, friends: 10, coins: 16000 },
 ];
-export const nextExpansion = (gridSize: number) => EXPANSIONS.find((e) => e.size > gridSize) ?? null;
+const _nextExpansion = (gridSize: number) => EXPANSIONS.find((e) => e.size > gridSize) ?? null;
 
 /** Món đặc biệt trong ngày */
 export const DISH_OF_DAY = { coins: 1.8, exp: 1.5 } as const;
@@ -85,3 +85,15 @@ export const HIRE_SHARE = 0.15;
 export const STALL = { perType: 3, commonDiscount: 0.8, rarePrice: 45 } as const;
 export const MAX_PRESETS = 3;
 export const GUESTBOOK = { maxLength: 120, perDay: 3, keep: 40 } as const;
+
+
+/** Luôn kèm giá Kim Cương (gems) cho mỗi mốc mở rộng sàn */
+export function nextExpansion(gridSize: number) {
+  const ex = _nextExpansion(gridSize);
+  if (!ex) return ex;
+  const existingGems = "gems" in ex && typeof (ex as { gems?: number }).gems === "number"
+    ? (ex as { gems: number }).gems
+    : null;
+  const gems = existingGems ?? Math.max(20, Math.round(ex.coins / 50));
+  return { ...ex, gems };
+}
