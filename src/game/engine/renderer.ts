@@ -166,7 +166,7 @@ const HEIGHT: Record<FurnitureDef["style"], number> = {
   trash: 30,
   plant: 44,
   lamp: 60,
-  painting: 0,
+  painting: 0, window: 0,
   toilet: 70,
   lounge: 30,
   mat: 4,
