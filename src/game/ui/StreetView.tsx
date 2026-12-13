@@ -1021,7 +1021,7 @@ export function StreetView(props: StreetViewProps) {
         </button>
 
         {/* Vỉa hè lát đá phối cảnh 3D & Lòng đường */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[5]">
           {/* Mép cỏ/nền tiếp giáp chân nhà */}
           <div className="h-[10px] w-full bg-gradient-to-b from-[#94a3b8]/65 to-[#cbd5e1]" />
 
@@ -1151,7 +1151,7 @@ export function StreetView(props: StreetViewProps) {
         </div>
 
         {/* Lớp khách đi dạo qua lại trên vỉa hè */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-[82px] z-20 h-[62px] overflow-hidden">
+        <div className="pointer-events-none absolute inset-x-0 bottom-[82px] z-20 h-[108px] overflow-hidden">
           {WALKERS.map((w) => (
             <div
               key={w.id}
