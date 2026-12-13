@@ -19,6 +19,7 @@ import { BuildPanel, BuildToolbar, MenuPanel, StaffPanel, type Draft, type PrevF
 import { FeedPopover, MysteryGiftModal, QuestsPanel, RewardModal } from "./quests";
 import { GuestbookList, PantryPanel, QuizModal, SocialPanel, type QuizResult } from "./social";
 import { StreetView } from "./StreetView";
+import { MobileScrollPolish } from "./MobileScrollPolish";
 
 type Mode = "play" | "build" | "visit";
 type Panel = "menu" | "pantry" | "staff" | "social" | null;
@@ -1085,7 +1086,7 @@ export default function GameClient() {
           <MapControlsRail
             onIn={() => rendererRef.current?.zoomBy(1.2)}
             onOut={() => rendererRef.current?.zoomBy(1 / 1.2)}
-            onFit={() => rendererRef.current?.fit()}
+            onFit={() => rendererRef.current?.fit(true)}
             hasFloor2={(mode === "visit" ? (visit?.restaurant.floors ?? 1) : game.restaurant.floors) >= 2}
             floorView={floorView}
             onFloorView={(v) => {
@@ -1191,7 +1192,8 @@ export default function GameClient() {
               onFindFriends={() => onDock("social")}
             />
           )}
-          {streetOpen && game && mode !== "build" && (
+          <MobileScrollPolish />
+      {streetOpen && game && mode !== "build" && (
         <StreetView
           myShop={{
             name: game.restaurant.name,

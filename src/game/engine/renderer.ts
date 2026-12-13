@@ -943,6 +943,8 @@ export class GameRenderer {
   private padTop = 70;
   private padBottom = 90;
   private disposed = false;
+  private camTarget: { scale: number; x: number; y: number } | null = null;
+  private camRaf = 0;
 
   constructor(app: Application, cb: RendererCallbacks) {
     this.app = app;
@@ -1249,12 +1251,12 @@ export class GameRenderer {
     const ns = this.nightShade;
     g.clear();
     ns.clear();
-    const x0 = P(0, n + 3).x - 80;
-    const y0 = P(0, 0).y - WALL_H - FLOOR2_Z - 120;
-    const w = P(n + 6, 0).x - x0 + 100;
-    const h = P(n, n + 4).y - y0 + 140;
+    const x0 = -5000;
+    const y0 = -4000;
+    const w = 10000;
+    const h = 8000;
     if (night) {
-      ns.rect(x0, y0, w, h).fill({ color: 0x1e1b4b, alpha: 0.28 });
+      ns.rect(x0, y0, w, h).fill({ color: 0x1e1b4b, alpha: 0.24 });
     } else {
       for (let k = 0; k < 3; k++) {
         const y = n / 2 - 1 + k * 0.7;
@@ -2480,49 +2482,118 @@ export class GameRenderer {
     return { minX, maxX, minY, maxY };
   }
 
-  /** Muc zoom xa toi da: bao tron Quan + Vuon, khong cho thu nho qua muc lo khoang trong */
+  /** Khoang dem HUD dong theo chieu cao man hinh (may tinh & dien thoai doc/ngang) */
+  private viewportPads() {
+    const sw = this.app.screen.width;
+    const sh = this.app.screen.height;
+    const shortLandscape = sh < 520;
+    const mobile = sw < 640;
+    return {
+      top: shortLandscape ? 42 : mobile ? 56 : this.padTop,
+      bottom: shortLandscape ? 62 : mobile ? 76 : this.padBottom,
+    };
+  }
+
+  /** Muc zoom xa toi da: khong cho thu nho lo khoang co trong qua rong tren man hinh rong hay dien thoai */
   private minZoom() {
     const n = this.scene?.gridSize ?? 8;
     const sw = Math.max(1, this.app.screen.width);
-    const sh = Math.max(1, this.app.screen.height - this.padTop - this.padBottom);
+    const { top: pTop, bottom: pBot } = this.viewportPads();
+    const sh = Math.max(1, this.app.screen.height - pTop - pBot);
     const b = this.cameraBounds();
-    const fitAll = Math.min(sw / (b.maxX - b.minX), sh / (b.maxY - b.minY));
-    const fitRoomW = sw / (n * 64 + 140);
-    return Math.max(0.58, Math.min(1.8, Math.max(fitAll, Math.min(0.95, fitRoomW))));
+    const boundsW = Math.max(1, b.maxX - b.minX);
+    const boundsH = Math.max(1, b.maxY - b.minY);
+    const isPortrait = sh > sw * 1.05;
+
+    if (isPortrait) {
+      return Math.max(0.68, Math.min(1.45, sw / (n * 64 * 1.12)));
+    }
+
+    const noVoidW = sw / (boundsW * 1.16);
+    const fitAll = Math.min(sw / boundsW, sh / boundsH);
+    const roomFloor = sw / (n * 64 * 1.95);
+    return Math.max(0.9, Math.min(2.05, Math.max(noVoidW, fitAll, roomFloor)));
+  }
+
+  private clampedPose(scale: number, wx: number, wy: number) {
+    const minZ = this.minZoom();
+    const s = Math.max(minZ, Math.min(2.6, scale));
+    const sw = this.app.screen.width;
+    const { top: pTop, bottom: pBot } = this.viewportPads();
+    const sh = Math.max(1, this.app.screen.height - pTop - pBot);
+    const b = this.cameraBounds();
+    const viewW = sw / s;
+    const viewH = sh / s;
+
+    let x = wx;
+    let y = wy;
+
+    if (viewW >= b.maxX - b.minX) {
+      x = sw / 2 - ((b.minX + b.maxX) / 2) * s;
+    } else {
+      x = Math.max(sw - b.maxX * s, Math.min(-b.minX * s, x));
+    }
+
+    if (viewH >= b.maxY - b.minY) {
+      y = pTop + sh / 2 - ((b.minY + b.maxY) / 2) * s;
+    } else {
+      y = Math.max(pTop + sh - b.maxY * s, Math.min(pTop - b.minY * s, y));
+    }
+
+    return { scale: s, x, y };
+  }
+
+  private cancelCamAnim() {
+    this.camTarget = null;
+    if (this.camRaf) {
+      cancelAnimationFrame(this.camRaf);
+      this.camRaf = 0;
+    }
+  }
+
+  private animateCameraTo(scale: number, wx: number, wy: number) {
+    if (!this.scene) return;
+    this.camTarget = this.clampedPose(scale, wx, wy);
+    if (this.camRaf) return;
+    const step = () => {
+      if (this.disposed || !this.camTarget || this.drag || this.pinch) {
+        this.camTarget = null;
+        this.camRaf = 0;
+        return;
+      }
+      const curS = this.world.scale.x;
+      const curX = this.world.x;
+      const curY = this.world.y;
+      const t = this.camTarget;
+      const ds = t.scale - curS;
+      const dx = t.x - curX;
+      const dy = t.y - curY;
+      if (Math.abs(ds) < 0.0015 && Math.abs(dx) < 0.45 && Math.abs(dy) < 0.45) {
+        this.world.scale.set(t.scale);
+        this.world.position.set(t.x, t.y);
+        this.camTarget = null;
+        this.camRaf = 0;
+        return;
+      }
+      const ease = 0.24;
+      const next = this.clampedPose(curS + ds * ease, curX + dx * ease, curY + dy * ease);
+      this.world.scale.set(next.scale);
+      this.world.position.set(next.x, next.y);
+      this.camRaf = requestAnimationFrame(step);
+    };
+    this.camRaf = requestAnimationFrame(step);
   }
 
   /** Giu camera nam gon trong vung Quan + Khu vuon */
   private clampCamera() {
     if (!this.scene) return;
-    const minZ = this.minZoom();
-    const s = Math.max(minZ, Math.min(2.5, this.world.scale.x));
-    if (s !== this.world.scale.x) this.world.scale.set(s);
-
-    const sw = this.app.screen.width;
-    const sh = Math.max(1, this.app.screen.height - this.padTop - this.padBottom);
-    const b = this.cameraBounds();
-    const viewW = sw / s;
-    const viewH = sh / s;
-
-    let wx = this.world.x;
-    let wy = this.world.y;
-
-    if (viewW >= b.maxX - b.minX) {
-      wx = sw / 2 - ((b.minX + b.maxX) / 2) * s;
-    } else {
-      wx = Math.max(sw - b.maxX * s, Math.min(-b.minX * s, wx));
-    }
-
-    if (viewH >= b.maxY - b.minY) {
-      wy = this.padTop + sh / 2 - ((b.minY + b.maxY) / 2) * s;
-    } else {
-      wy = Math.max(this.padTop + sh - b.maxY * s, Math.min(this.padTop - b.minY * s, wy));
-    }
-
-    this.world.position.set(wx, wy);
+    if (this.drag || this.pinch) this.cancelCamAnim();
+    const p = this.clampedPose(this.world.scale.x, this.world.x, this.world.y);
+    if (p.scale !== this.world.scale.x) this.world.scale.set(p.scale);
+    this.world.position.set(p.x, p.y);
   }
 
-  fit() {
+  fit(animate = false) {
     const scene = this.scene;
     if (!scene) return;
     const n = scene.gridSize;
@@ -2533,20 +2604,48 @@ export class GameRenderer {
     const top = P(0, 0).y - extraTop;
     const bottom = P(n, n + 1.4).y + 12;
     const sw = this.app.screen.width;
-    const sh = this.app.screen.height - this.padTop - this.padBottom;
+    const { top: pTop, bottom: pBot } = this.viewportPads();
+    const sh = Math.max(1, this.app.screen.height - pTop - pBot);
     const roomW = n * 64;
     const roomH = n * 32 + (hasFloor2 ? FLOOR2_Z + FLOOR2_WALL_H + 24 : WALL_H + 14);
-    const scale = CUTAWAY_VIEW
-      ? Math.max(0.85, Math.min(2.35, Math.min(sw / (roomW * 0.84), sh / (roomH * 0.82))))
-      : Math.max(0.35, Math.min(1.55, Math.min(sw / (right - left), sh / (bottom - top))));
-    this.world.scale.set(scale);
-    if (CUTAWAY_VIEW) {
-      const focus = P(n * 0.47, n * 0.5, hasFloor2 ? FLOOR2_Z * 0.45 : 28);
-      this.world.position.set(sw / 2 - focus.x * scale, this.padTop + sh / 2 - focus.y * scale);
+    const b = this.cameraBounds();
+    const boundsW = Math.max(1, b.maxX - b.minX);
+    const isPortrait = sh > sw * 1.05;
+
+    let scale: number;
+    if (!CUTAWAY_VIEW) {
+      scale = Math.max(0.45, Math.min(1.65, Math.min(sw / (right - left), sh / (bottom - top))));
+    } else if (isPortrait) {
+      const byW = sw / (roomW * 0.9);
+      const byH = sh / (roomH * 1.15);
+      scale = Math.max(0.84, Math.min(1.85, Math.min(byW, byH)));
     } else {
-      this.world.position.set(sw / 2 - ((left + right) / 2) * scale, this.padTop + sh / 2 - ((top + bottom) / 2) * scale);
+      const coverW = sw / (boundsW * 0.96);
+      const byRoomW = sw / (roomW * 1.45);
+      const byRoomH = sh / (roomH * 1.02);
+      scale = Math.max(1.08, Math.min(2.35, Math.max(coverW, Math.min(byRoomW, byRoomH))));
     }
-    this.clampCamera();
+    scale = Math.max(this.minZoom(), scale);
+
+    let tx: number;
+    let ty: number;
+    if (CUTAWAY_VIEW) {
+      const focus = P(n * 0.48, n * 0.52, hasFloor2 ? FLOOR2_Z * 0.45 : 26);
+      tx = sw / 2 - focus.x * scale;
+      ty = pTop + sh / 2 - focus.y * scale;
+    } else {
+      tx = sw / 2 - ((left + right) / 2) * scale;
+      ty = pTop + sh / 2 - ((top + bottom) / 2) * scale;
+    }
+
+    if (animate) {
+      this.animateCameraTo(scale, tx, ty);
+    } else {
+      this.cancelCamAnim();
+      const p = this.clampedPose(scale, tx, ty);
+      this.world.scale.set(p.scale);
+      this.world.position.set(p.x, p.y);
+    }
   }
 
   zoomBy(factor: number) {
@@ -2554,13 +2653,12 @@ export class GameRenderer {
   }
 
   private zoomAt(sx: number, sy: number, factor: number) {
-    const old = this.world.scale.x;
-    const next = Math.max(this.minZoom(), Math.min(2.5, old * factor));
-    const wx = (sx - this.world.x) / old;
-    const wy = (sy - this.world.y) / old;
-    this.world.scale.set(next);
-    this.world.position.set(sx - wx * next, sy - wy * next);
-    this.clampCamera();
+    const base = this.camTarget ?? { scale: this.world.scale.x, x: this.world.x, y: this.world.y };
+    const old = base.scale;
+    const next = Math.max(this.minZoom(), Math.min(2.6, old * factor));
+    const wx = (sx - base.x) / old;
+    const wy = (sy - base.y) / old;
+    this.animateCameraTo(next, sx - wx * next, sy - wy * next);
   }
 
   private local(e: PointerEvent | WheelEvent) {
