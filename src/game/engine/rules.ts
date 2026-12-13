@@ -177,7 +177,7 @@ export function floorTilesCost(
 /** Quán mới: 1 cửa, 1 bếp, 1 quầy, 2 bàn, 2 ghế, 1 bồn rửa, 1 WC, 1 chậu cây (sàn 8×8) */
 export function defaultLayout(): PlacedItem[] {
   return [
-    { uid: "door0", itemId: "door", gx: 3, gy: 7, rot: 0 },
+    { uid: "door0", itemId: "door", gx: 0, gy: 3, rot: 0 },
     { uid: "stove0", itemId: "stove_basic", gx: 1, gy: 0, rot: 0 },
     { uid: "counter0", itemId: "counter_wood", gx: 3, gy: 0, rot: 0 },
     { uid: "trash0", itemId: "trash_bin", gx: 7, gy: 0, rot: 0 },
@@ -194,7 +194,7 @@ export const DEFAULT_MENU = ["banh_mi_op_la", "tra_chanh_huong_duong"];
 
 /** Sàn rộng ra (lên cấp): cửa dời ra hàng mặt tiền mới, đồ khác giữ nguyên chỗ */
 export function growLayout(layout: readonly PlacedItem[], newSize: number): PlacedItem[] {
-  return layout.map((i) => (FURNITURE[i.itemId]?.kind === "door" ? { ...i, gy: newSize - 1 } : i));
+  return layout.map((i) => (FURNITURE[i.itemId]?.kind === "door" ? { ...i, gx: 0, gy: Math.min(i.gy, newSize - 1) } : i));
 }
 
 const VN_OFFSET = 7 * 3600_000;

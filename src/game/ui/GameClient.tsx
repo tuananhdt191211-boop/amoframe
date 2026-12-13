@@ -911,9 +911,10 @@ export default function GameClient() {
         setDraft((d) => {
           if (!d?.dragging || !d.ghost) return d;
           const def = FURNITURE[d.ghost.itemId];
-          const gy = def?.kind === "door" ? gridSize - 1 : c.gy;
-          if (d.ghost.gx === c.gx && d.ghost.gy === gy) return d;
-          return { ...d, ghost: { ...d.ghost, gx: c.gx, gy } };
+          const gx = def?.kind === "door" ? 0 : c.gx;
+          const gy = def?.kind === "door" ? Math.max(0, Math.min(gridSize - 1, c.gy)) : c.gy;
+          if (d.ghost.gx === gx && d.ghost.gy === gy) return d;
+          return { ...d, ghost: { ...d.ghost, gx, gy } };
         }),
       onDragEnd: () =>
         setDraft((d) => {

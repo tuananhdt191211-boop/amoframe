@@ -11,6 +11,12 @@ import { seatsOf } from "./pathfinding";
 import type { Simulation } from "./simulation";
 import { dishTexture, preloadDishTextures, SPRITE_FURNITURE_IDS, spriteTexture } from "./textures";
 
+/** Goc nhin mo thoang kieu cutaway (an tuong lung/cot/mai/bien chan mat tien) */
+const CUTAWAY_VIEW = true;
+
+/** Vung luoi 6x6 cua Khu vuon vui ve (toa do o nguyen de bam trong/thu hoach sau nay) */
+export const GARDEN_BOUNDS = { gx0: 1, gy0: -11, cols: 6, rows: 6 } as const;
+
 export type FloorViewMode = "1" | "2" | "both";
 export type DayNightMode = "auto" | "day" | "night";
 
@@ -392,20 +398,68 @@ function drawDoor(g: Graphics, def: FurnitureDef, pc: Piece, doorStyleId = "door
   const { gx, gy } = pc.cell;
   const ext = EXTERIOR_ITEMS[doorStyleId];
   const matCol = ext ? hex(ext.colors.accent) : hex(def.colors.accent);
-  const frameCol = ext ? ext.colors.main : def.colors.main;
-  const leafCol = ext ? ext.colors.top : def.colors.top;
-  rhombus(g, { x: gx + 0.1, y: gy + 0.18, w: 0.8, h: 0.64 }, 0.6, matCol);
-  rhombus(g, { x: gx + 0.18, y: gy + 0.26, w: 0.64, h: 0.48 }, 0.7, shade(matCol, 1.15));
-  for (const t of [0.02, 0.9]) prism(g, { x: gx + t, y: gy + 0.92, w: 0.08, h: 0.08 }, 0, 78, leafCol, frameCol);
-  const a = P(gx, gy + 1, 86);
-  const b = P(gx + 1, gy + 1, 86);
-  const c = P(gx + 1, gy + 1, 74);
-  const d = P(gx, gy + 1, 74);
-  g.poly(flat(a, b, c, d)).fill(hex(frameCol)).stroke({ width: 1.5, color: hex(leafCol) });
-  if (doorStyleId === "door_arch_vintage") {
-    const mid = P(gx + 0.5, gy + 1, 78);
-    g.circle(mid.x, mid.y, 6).fill(hex(leafCol)).stroke({ width: 1, color: OUTLINE, alpha: 0.5 });
+  const frameCol = ext ? hex(ext.colors.main) : hex(def.colors.main);
+  const leafCol = ext ? hex(ext.colors.top) : hex(def.colors.top);
+
+  // Tham chao khach ngay truoc cua
+  rhombus(g, { x: gx + 0.12, y: gy + 0.14, w: 0.68, h: 0.72 }, 0.5, matCol, 0.85);
+  rhombus(g, { x: gx + 0.2, y: gy + 0.22, w: 0.52, h: 0.56 }, 0.6, shade(matCol, 1.14), 0.9);
+
+  // Khung cua ap sat tuong trai (gx = 0)
+  const xW = gx + 0.02;
+  const y0 = gy + 0.06;
+  const y1 = gy + 0.94;
+  const H = 68;
+  const framePoly = (ya: number, yb: number, z0: number, z1: number) =>
+    flat(P(xW, ya, z0), P(xW, yb, z0), P(xW, yb, z1), P(xW, ya, z1));
+
+  // Vien khung ngoai
+  g.poly(framePoly(y0, y1, 0, H)).fill(frameCol).stroke({ width: 1.2, color: OUTLINE, alpha: 0.45 });
+
+  // Khoang cua mo thong ra ngoai sang sua
+  const iy0 = gy + 0.14;
+  const iy1 = gy + 0.86;
+  const iH = H - 6;
+  g.poly(framePoly(iy0, iy1, 0, iH)).fill(0xf1f5f9);
+  g.poly(framePoly(iy0, iy1, 0, 14)).fill(0xe2ddd0);
+
+  if (doorStyleId === "door_torii_jp_gem") {
+    // Cong do Nhat Ban voi thanh xa ngang kep dac trung
+    g.poly(framePoly(gy - 0.08, gy + 1.08, H - 2, H + 7)).fill(frameCol).stroke({ width: 1.2, color: 0x1c1917, alpha: 0.7 });
+    g.poly(framePoly(gy - 0.12, gy + 1.12, H + 5, H + 10)).fill(0x1c1917);
+    g.poly(framePoly(gy - 0.02, gy + 1.02, H - 13, H - 8)).fill(leafCol);
+    // Rem Noren treo phia tren cua
+    for (let k = 0; k < 3; k++) {
+      const a = iy0 + (k * (iy1 - iy0)) / 3 + 0.02;
+      const b = iy0 + ((k + 1) * (iy1 - iy0)) / 3 - 0.02;
+      g.poly(framePoly(a, b, iH - 18, iH)).fill(0x991b1b).stroke({ width: 0.8, color: 0xfef3c7, alpha: 0.6 });
+    }
+    return;
   }
+
+  if (doorStyleId === "door_arch_vintage" || doorStyleId === "door_crystal_arch_gem") {
+    const mid = P(xW, gy + 0.5, H - 2);
+    g.circle(mid.x, mid.y, 10).fill(frameCol).stroke({ width: 1.2, color: matCol, alpha: 0.9 });
+    g.circle(mid.x, mid.y, 6).fill(doorStyleId === "door_crystal_arch_gem" ? 0xbae6fd : matCol);
+  }
+
+  // Canh cua he mo huong vao trong quan (giong Hinh 2)
+  const openX = xW + 0.42;
+  const openY = iy0 + 0.24;
+  const leafFill = doorStyleId === "door_glass_modern" || doorStyleId === "door_crystal_arch_gem" ? 0xbae6fd : shade(leafCol, 1.18);
+  const leafAlpha = doorStyleId === "door_glass_modern" || doorStyleId === "door_crystal_arch_gem" ? 0.72 : 1;
+  g.poly(flat(P(xW, iy0, 0), P(openX, openY, 0), P(openX, openY, iH), P(xW, iy0, iH)))
+    .fill({ color: leafFill, alpha: leafAlpha })
+    .stroke({ width: 1.4, color: frameCol });
+
+  // O pano cua + tay nam vang
+  const p0 = P(xW + 0.08, iy0 + 0.05, 36);
+  const p1 = P(openX - 0.08, openY - 0.04, 36);
+  const p2 = P(openX - 0.08, openY - 0.04, iH - 7);
+  const p3 = P(xW + 0.08, iy0 + 0.05, iH - 7);
+  g.poly(flat(p0, p1, p2, p3)).fill({ color: doorStyleId === "door_glass_modern" ? 0xe0f2fe : 0xffffff, alpha: 0.45 }).stroke({ width: 0.9, color: frameCol, alpha: 0.45 });
+  const knob = P(openX - 0.06, openY - 0.03, 27);
+  g.circle(knob.x, knob.y, 2.5).fill(0xfacc15).stroke({ width: 0.8, color: 0x92400e });
 }
 
 function drawToilet(g: Graphics, def: FurnitureDef, pc: Piece, zOff = 0) {
@@ -744,8 +798,8 @@ function drawFloorTileCell(g: Graphics, x: number, y: number, z: number, tileId:
     switch (tile.pattern) {
       case "flower":
         rhombus(g, cell, z, a, alpha);
-        rhombus(g, { x: x + 0.12, y: y + 0.12, w: 0.76, h: 0.76 }, z, b, alpha * 0.45);
-        rhombus(g, { x: x + 0.32, y: y + 0.32, w: 0.36, h: 0.36 }, z, line, alpha * 0.55);
+        rhombus(g, { x: x + 0.12, y: y + 0.12, w: 0.76, h: 0.76 }, z, b, alpha * 0.18);
+        rhombus(g, { x: x + 0.32, y: y + 0.32, w: 0.36, h: 0.36 }, z, line, alpha * 0.16);
         g.poly(flat(P(x, y, z), P(x + 1, y, z), P(x + 1, y + 1, z), P(x, y + 1, z))).stroke({ width: 0.9, color: hex(b), alpha: 0.8 * alpha });
         return;
       case "plank":
@@ -794,8 +848,8 @@ function drawFloorTileCell(g: Graphics, x: number, y: number, z: number, tileId:
   // Mặc định theo theme: viet_classic dùng gạch bông ấm thay cho caro cam gắt
   if (fallbackTheme.id === "viet_classic") {
     rhombus(g, cell, z, "#f7efe0", alpha);
-    rhombus(g, { x: x + 0.16, y: y + 0.16, w: 0.68, h: 0.68 }, z, "#e3cda8", alpha * 0.45);
-    rhombus(g, { x: x + 0.34, y: y + 0.34, w: 0.32, h: 0.32 }, z, "#93a89c", alpha * 0.5);
+    rhombus(g, { x: x + 0.16, y: y + 0.16, w: 0.68, h: 0.68 }, z, "#e3cda8", alpha * 0.18);
+    rhombus(g, { x: x + 0.34, y: y + 0.34, w: 0.32, h: 0.32 }, z, "#93a89c", alpha * 0.15);
     g.poly(flat(P(x, y, z), P(x + 1, y, z), P(x + 1, y + 1, z), P(x, y + 1, z))).stroke({ width: 0.8, color: 0xd6c4a5, alpha: 0.8 * alpha });
     return;
   }
@@ -851,6 +905,7 @@ export class GameRenderer {
   private walls = new Graphics();
   private grid = new Graphics();
   private objects = new Container();
+  private outsideAgents = new Container();
   private overlay = new Container();
   private items = new Map<string, ItemSprites>();
   private chairDir = new Map<string, Cell>();
@@ -880,7 +935,8 @@ export class GameRenderer {
     this.app = app;
     this.cb = cb;
     this.objects.sortableChildren = true;
-    this.world.addChild(this.ground, this.walls, this.contact, this.grid, this.selGlow, this.objects, this.sun, this.nightShade, this.overlay);
+    this.outsideAgents.sortableChildren = true;
+    this.world.addChild(this.ground, this.outsideAgents, this.walls, this.contact, this.grid, this.selGlow, this.objects, this.sun, this.nightShade, this.overlay);
     this.overlay.addChild(this.critters, this.fx);
     this.sun.eventMode = "none";
     this.nightShade.eventMode = "none";
@@ -1077,9 +1133,9 @@ export class GameRenderer {
           : def.style === "plant" ? 0.9
           : 0.94;
         const yRatio =
-          def.kind === "table" ? 0.76
-          : def.kind === "chair" ? 0.88
-          : def.kind === "counter" ? 0.86
+          def.kind === "table" ? 0.94
+          : def.kind === "chair" ? 0.84
+          : def.kind === "counter" ? 0.94
           : 1;
         const scaleX = (diamondW * widthFactor) / Math.max(1, t.width);
         const scaleY = scaleX * yRatio;
@@ -1282,6 +1338,7 @@ export class GameRenderer {
   /* ───────── Mặt tiền 6 bộ phận: Tường ngoài, Cột trụ, Mái hiên, Cửa sổ, Đèn & Hoa giấy ───────── */
 
   private drawExteriorFacade(n: number, spec: SceneSpec, wall: ThemeDef, ext: ExteriorState, hasUpper: boolean, night: boolean) {
+    if (CUTAWAY_VIEW) return;
     const extWall = EXTERIOR_ITEMS[ext.wallId];
     const extAwning = EXTERIOR_ITEMS[ext.awningId];
     const extLight = EXTERIOR_ITEMS[ext.lightId];
@@ -1459,6 +1516,7 @@ export class GameRenderer {
   /* ───────── Mái nhà (roofId) trên đỉnh công trình ───────── */
 
   private drawRoofCrown(g: Graphics, n: number, rightSpan: number, topZ: number, ext: ExteriorState, night: boolean) {
+    if (CUTAWAY_VIEW) return;
     const roof = EXTERIOR_ITEMS[ext.roofId];
     const rMain = roof ? hex(roof.colors.main) : 0xc2410c;
     const rTop = roof ? hex(roof.colors.top) : 0xea580c;
@@ -1499,6 +1557,7 @@ export class GameRenderer {
   /* ───────── Bảng hiệu đèn nổi trên mặt tiền (signId) ───────── */
 
   private drawFrontSignboard(n: number, spec: SceneSpec, ext: ExteriorState, hasUpper: boolean, night: boolean) {
+    if (CUTAWAY_VIEW) return;
     const box = new Container();
     const g = new Graphics();
     const signDef = EXTERIOR_ITEMS[ext.signId];
@@ -1561,106 +1620,77 @@ export class GameRenderer {
   /* ───────── Tiểu cảnh vỉa hè & bảng phấn menu ───────── */
 
   private drawStreet(n: number, layout: readonly PlacedItem[], wall: ThemeDef, ext: ExteriorState, night: boolean) {
-    const door = layout.find((i) => FURNITURE[i.itemId]?.kind === "door");
-    const spots: [number, number, number][] = [
-      [n + 2.2, n - 1.2, 0],
-      [n + 4.0, n - 2.6, 1],
-    ];
-    spots.forEach(([gx, gy, v]) => {
-      const g = new Graphics();
-      drawStreetProp(g, wall.street.style, wall.street.accent, gx, gy, v);
-      g.zIndex = zOf(gx + gy, 3);
-      this.objects.addChild(g);
-      this.extras.push(g);
-    });
-
-    const lamp = new Graphics();
-    drawStreetLamp(lamp, -1.4, n + 1.15);
-    lamp.zIndex = zOf(-1.4 + n + 1.15, 3);
-    this.objects.addChild(lamp);
-    this.extras.push(lamp);
-    const lp = P(-1.4, n + 1.15, 86);
-    this.emitters.push({ kind: "glow", x: lp.x, y: lp.y, seed: 3, color: night ? 0xfacc15 : 0xfde68a });
-
-    if (ext.lightId === "light_street_menu") {
-      const lamp2 = new Graphics();
-      drawStreetLamp(lamp2, n + 1.1, n + 1.15);
-      lamp2.zIndex = zOf(n + 1.1 + n + 1.15, 3);
-      this.objects.addChild(lamp2);
-      this.extras.push(lamp2);
-      const lp2 = P(n + 1.1, n + 1.15, 86);
-      this.emitters.push({ kind: "glow", x: lp2.x, y: lp2.y, seed: 19, color: 0xfacc15 });
-    }
-
-    if (!door) return;
-    for (const gx of [door.gx - 0.55, door.gx + 1.55]) {
-      const pot = new Graphics();
-      drawPlanter(pot, gx, n + 0.34, hex(wall.street.accent));
-      pot.zIndex = zOf(gx + n - 0.15, 0);
-      this.objects.addChild(pot);
-      this.extras.push(pot);
-    }
-    // Bảng phấn menu đứng trên vỉa hè cạnh cửa
+    // Hop thu vang-xanh ngay goc ngoai tuong trai giong Hinh 2
     const mb = new Graphics();
-    drawMenuBoard(mb, Math.max(-0.6, door.gx - 1.15), n + 0.65);
-    mb.zIndex = zOf(door.gx - 1.15 + n + 0.65, 5);
+    const mx = -0.62;
+    const my = n - 0.18;
+    ellipseAt(mb, mx, my, 0, 12, 5.5, OUTLINE, 0.16);
+    prism(mb, { x: mx - 0.22, y: my - 0.18, w: 0.44, h: 0.36 }, 0, 26, 0x2c5c73, 0x3b728c);
+    prism(mb, { x: mx - 0.24, y: my - 0.2, w: 0.48, h: 0.4 }, 26, 36, 0xfde047, 0xeab308);
+    const slot = P(mx + 0.12, my + 0.18, 22);
+    mb.roundRect(slot.x - 6, slot.y - 3, 12, 6, 1.5).fill(0xfef08a).stroke({ width: 1, color: 0x1e3a5f });
+    mb.zIndex = zOf(mx + my, 4);
     this.objects.addChild(mb);
     this.extras.push(mb);
-  }
 
-  /* ───────── Nền đất, vỉa hè, đường phố, nhà hàng xóm xa & gạch lát từng ô ───────── */
+    // Chau cay nho ven via he goc duoi-trai
+    const pot = new Graphics();
+    drawPlanter(pot, -0.65, n + 0.95, hex(wall.street.accent));
+    pot.zIndex = zOf(-0.65 + n + 0.95, 2);
+    this.objects.addChild(pot);
+    this.extras.push(pot);
+
+    if (night && ext.lightId === "light_street_menu") {
+      const lp = P(-1.2, n + 0.3, 64);
+      this.emitters.push({ kind: "glow", x: lp.x, y: lp.y, seed: 19, color: 0xfacc15 });
+    }
+  }
 
   private drawGround(n: number, floorTheme: ThemeDef, litter: boolean, floorTiles: Readonly<Record<string, string>>, floorAlpha = 1) {
     const g = this.ground;
     g.clear();
 
-    // Bóng nhà hàng xóm phố cổ ở hai góc xa (tạo chiều sâu khu phố)
-    for (const [bx, by, bw, bh, col] of [
-      [-6.5, -1.5, 4.2, 4.5, 0xf3d89c],
-      [n + 2.2, -5.5, 4.5, 3.8, 0xeed19c],
+    // Phu tham co xanh tuoi toan bo vung ngoai quan (giong Hinh 2)
+    g.poly(flat(P(-70, -70), P(n + 70, -70), P(n + 70, n + 70), P(-70, n + 70))).fill(0x9be04e);
+
+    // Vai mang co & cum la nhe cho nen sinh dong
+    for (const [cx, cy, rx, ry] of [
+      [n + 2.2, 1.5, 26, 12],
+      [n + 3.4, n - 1.2, 30, 14],
+      [2.5, n + 2.4, 28, 13],
+      [n + 0.8, n + 2.2, 24, 11],
+      [3.2, -2.5, 26, 12],
     ] as const) {
-      prism(g, { x: bx, y: by, w: bw, h: bh }, 0, 76, 0xfef3c7, col, 0.72);
-      prism(g, { x: bx - 0.15, y: by - 0.15, w: bw + 0.3, h: bh + 0.3 }, 76, 86, 0xd97706, 0xb45309, 0.78);
+      const p = P(cx, cy);
+      g.ellipse(p.x, p.y, rx, ry).fill({ color: 0x8ad442, alpha: 0.45 });
     }
 
-    // Bãi cỏ bên phải quán
-    g.poly(flat(P(n, -1), P(n + 7, -1), P(n + 7, n), P(n, n))).fill(0x95d5a2);
-    for (let i = 0; i < 4; i++) {
-      const p = P(n + 1.4 + (i % 2) * 2.4, 0.4 + i * ((n - 2.5) / 3));
-      g.circle(p.x, p.y - 8, 12).fill(0x86efac);
-      g.circle(p.x + 8, p.y - 12, 9).fill(0x4ade80);
+    // Via he lat da cuoi/da phien chay doc phia sau tuong trai (gx < 0)
+    const wallT = 0.22;
+    g.poly(flat(P(-1.85, -48), P(-wallT, -48), P(-wallT, n + 48), P(-1.85, n + 48))).fill(0xd6ceb9);
+    for (let y = -48; y < n + 48; y += 0.72) {
+      const row = Math.round(y * 10);
+      const split = -1.06 + (((row * 17) % 7) - 3) * 0.04;
+      const toneA = row % 2 === 0 ? 0xe9e2cf : 0xe2dac6;
+      const toneB = row % 2 === 0 ? 0xe0d8c3 : 0xebe4d2;
+      rhombus(g, { x: -1.78, y: y + 0.05, w: split + 1.72, h: 0.6 }, 0, toneA, 0.96);
+      rhombus(g, { x: split + 0.06, y: y + 0.06, w: -wallT - split - 0.12, h: 0.58 }, 0, toneB, 0.96);
     }
 
-    // Vỉa hè lát đá
-    g.poly(flat(P(-7, n), P(n + 7, n), P(n + 7, n + 1.35), P(-7, n + 1.35))).fill(0xe7e5e4);
-    for (let x = -7; x <= n + 7; x++) {
-      const a = P(x, n);
-      const b = P(x, n + 1.35);
-      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 1, color: 0xd6d3d1 });
-    }
-    const midSidewalkA = P(-7, n + 0.68);
-    const midSidewalkB = P(n + 7, n + 0.68);
-    g.moveTo(midSidewalkA.x, midSidewalkA.y).lineTo(midSidewalkB.x, midSidewalkB.y).stroke({ width: 0.9, color: 0xd6d3d1 });
-
-    // Bó vỉa & lòng đường + vạch sang đường
-    g.poly(flat(P(-7, n + 1.35), P(n + 7, n + 1.35), P(n + 7, n + 1.5), P(-7, n + 1.5))).fill(0xa8a29e);
-    g.poly(flat(P(-7, n + 1.5), P(n + 7, n + 1.5), P(n + 7, n + 4.4), P(-7, n + 4.4))).fill(0x57534e);
-    for (let x = -7; x < n + 7; x += 1.4) {
-      const a = P(x, n + 2.9);
-      const b = P(x + 0.7, n + 2.9);
-      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 3, color: 0xfde68a });
-    }
-    // Vạch kẻ người đi bộ bên phải
-    for (let k = 0; k < 4; k++) {
-      const zy = n + 1.7 + k * 0.62;
-      rhombus(g, { x: n + 1.5, y: zy, w: 1.3, h: 0.34 }, 0.2, 0xfafaf9, 0.75);
+    // Bo via & long duong nhua o goc tren-trai (chi lo nhe nhu Hinh 2)
+    g.poly(flat(P(-1.92, -48), P(-1.75, -48), P(-1.75, n + 48), P(-1.92, n + 48))).fill(0xb8b2a6);
+    g.poly(flat(P(-6.0, -48), P(-1.92, -48), P(-1.92, n + 48), P(-6.0, n + 48))).fill(0x7c7a76);
+    for (let y = -48; y < n + 48; y += 1.6) {
+      const a = P(-3.6, y);
+      const b = P(-3.6, y + 0.8);
+      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 2.5, color: 0xfef3c7, alpha: 0.75 });
     }
 
-    // Rác trên vỉa hè (chưa quét)
+    // Rac tren via he (neu chua quet)
     if (litter) {
-      for (let i = 0; i < 9; i++) {
-        const x = -4 + (((i * 37) % 100) / 100) * (n + 8);
-        const y = n + 0.2 + ((i * 53) % 100) / 100;
+      for (let i = 0; i < 8; i++) {
+        const x = -1.4 + ((i * 53) % 100) / 110;
+        const y = 0.4 + (((i * 37) % 100) / 100) * (n + 2.5);
         const p = P(x, y);
         if (i % 3 === 0) g.poly([p.x - 4, p.y - 2, p.x + 3, p.y - 3, p.x + 5, p.y + 2, p.x - 3, p.y + 3]).fill(0xf5f5f4).stroke({ width: 1, color: 0xa8a29e });
         else if (i % 3 === 1) g.ellipse(p.x, p.y, 3, 5).fill(0x0ea5e9);
@@ -1668,19 +1698,94 @@ export class GameRenderer {
       }
     }
 
-    // Sàn tầng 1 (ưu tiên gạch từng ô floorTiles["x,y"], mặc định theo floorTheme)
+    // Khu vuon rau rao trang ben canh quan (tach xa tuong quan, chia san 6x6 o nguyen)
+    {
+      const { gx0, gy0, cols, rows } = GARDEN_BOUNDS;
+      const gw = cols;
+      const gh = rows;
+      const gx1 = gx0 + gw;
+      const gy1 = gy0 + gh;
+
+      // Vien dat toi om sat chan hang rao + nen dat nau chinh
+      rhombus(g, { x: gx0 - 0.18, y: gy0 - 0.18, w: gw + 0.36, h: gh + 0.36 }, 0, 0x6f533a, 0.92);
+      rhombus(g, { x: gx0, y: gy0, w: gw, h: gh }, 0, 0x9b7c5d, 1);
+
+      // Chia san 6x6 o dat trong cay ro rang (co vien luong nhe + soi + mam non)
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cx = gx0 + c;
+          const cy = gy0 + r;
+          rhombus(g, { x: cx + 0.08, y: cy + 0.08, w: 0.84, h: 0.84 }, 0, (r + c) % 2 === 0 ? 0x8d6e50 : 0x977758, 0.52);
+
+          const seed = (r * 13 + c * 29) % 11;
+          const sx = cx + 0.5 + ((seed % 3) - 1) * 0.07;
+          const sy = cy + 0.5 + (((seed >> 1) % 3) - 1) * 0.07;
+          const p = P(sx, sy);
+
+          // Cum dat soi nho
+          g.ellipse(p.x - 4, p.y + 1, 3.0, 1.7).fill(0x6d5139);
+          g.ellipse(p.x + 3.5, p.y + 2, 2.6, 1.5).fill(0x7c5d43);
+          g.ellipse(p.x + 0.5, p.y - 1.5, 2.0, 1.2).fill(0x5c432e);
+
+          // Mam cay non moc o tam moi o dat
+          g.moveTo(p.x - 1, p.y + 1).lineTo(p.x - 3.2, p.y - 5.5).stroke({ width: 1.6, color: 0x65a30d });
+          g.moveTo(p.x + 1, p.y + 1).lineTo(p.x + 2.8, p.y - 6.2).stroke({ width: 1.6, color: 0x84cc16 });
+          if (seed % 2 === 0) {
+            g.moveTo(p.x, p.y + 1).lineTo(p.x + 0.4, p.y - 4.8).stroke({ width: 1.4, color: 0x4d7c0f });
+          }
+        }
+      }
+
+      // Hang rao go trang 3D (tru cach deu moi 2 o)
+      const drawPost = (px: number, py: number) => {
+        ellipseAt(g, px, py, 0, 5.5, 2.6, OUTLINE, 0.16);
+        prism(g, { x: px - 0.09, y: py - 0.09, w: 0.18, h: 0.18 }, 0, 17.5, 0xffffff, 0xe7e5e4);
+        prism(g, { x: px - 0.11, y: py - 0.11, w: 0.22, h: 0.22 }, 17.5, 20, 0xffffff, 0xd6d3d1);
+      };
+
+      // Thanh rao 2 canh sau
+      for (const [z0, z1] of [[4, 7.6], [10.8, 14.4]] as const) {
+        prism(g, { x: gx0 - 0.04, y: gy0, w: 0.08, h: gh }, z0, z1, 0xffffff, 0xe7e5e4);
+        prism(g, { x: gx0, y: gy0 - 0.04, w: gw, h: 0.08 }, z0, z1, 0xffffff, 0xd6d3d1);
+      }
+
+      // Tru rao phia sau
+      drawPost(gx0, gy0);
+      for (const step of [2, 4]) {
+        drawPost(gx0, gy0 + step);
+        drawPost(gx0 + step, gy0);
+      }
+
+      // Thanh rao 2 canh truoc
+      for (const [z0, z1] of [[4, 7.6], [10.8, 14.4]] as const) {
+        prism(g, { x: gx0, y: gy1 - 0.04, w: gw, h: 0.08 }, z0, z1, 0xffffff, 0xe7e5e4);
+        prism(g, { x: gx1 - 0.04, y: gy0, w: 0.08, h: gh }, z0, z1, 0xffffff, 0xd6d3d1);
+      }
+
+      // Tru rao goc hai ben & mat truoc
+      drawPost(gx0, gy1);
+      drawPost(gx1, gy0);
+      for (const step of [2, 4]) {
+        drawPost(gx0 + step, gy1);
+        drawPost(gx1, gy0 + step);
+      }
+      drawPost(gx1, gy1);
+    }
+
+    // San tang 1
     for (let x = 0; x < n; x++) {
       for (let y = 0; y < n; y++) {
         drawFloorTileCell(g, x, y, 0, floorTiles[`${x},${y}`], floorTheme, floorAlpha);
       }
     }
 
-    for (let k = 1; k <= 5; k++) {
-      const d = 0.07 * k;
-      rhombus(g, { x: 0, y: 0, w: n, h: d }, 0, OUTLINE, 0.04 * floorAlpha);
-      rhombus(g, { x: 0, y: 0, w: d, h: n }, 0, OUTLINE, 0.04 * floorAlpha);
+    // Bong chan tuong nhe ben trong phong
+    for (let k = 1; k <= 4; k++) {
+      const d = 0.06 * k;
+      rhombus(g, { x: 0, y: 0, w: n, h: d }, 0, OUTLINE, 0.035 * floorAlpha);
+      rhombus(g, { x: 0, y: 0, w: d, h: n }, 0, OUTLINE, 0.035 * floorAlpha);
     }
-    g.poly(flat(P(0, 0), P(n, 0), P(n, n), P(0, n))).stroke({ width: 2, color: hex(floorTheme.floor.line), alpha: floorAlpha });
+    g.poly(flat(P(0, 0), P(n, 0), P(n, n), P(0, n))).stroke({ width: 1.5, color: hex(floorTheme.floor.line), alpha: 0.5 * floorAlpha });
   }
 
   private drawWalls(n: number, theme: ThemeDef, ext: ExteriorState, hasFloor2: boolean) {
@@ -1690,11 +1795,11 @@ export class GameRenderer {
     const { a, b, line } = wall;
     const face = (side: "left" | "right", t0: number, t1: number, z0: number, z1: number, color: string | number, alpha = 1) => {
       const pt = (t: number, z: number) => (side === "right" ? P(t, 0, z) : P(0, t, z));
-      g.poly(flat(pt(t0, z0), pt(t1, z0), pt(t1, z1), pt(t0, z1))).fill({ color: side === "left" ? shade(color, 0.9) : color, alpha });
+      g.poly(flat(pt(t0, z0), pt(t1, z0), pt(t1, z1), pt(t0, z1))).fill({ color: side === "left" ? shade(color, 0.94) : color, alpha });
     };
     for (const side of ["left", "right"] as const) {
       const pt = (t: number, z: number) => (side === "right" ? P(t, 0, z) : P(0, t, z));
-      const line2 = (t0: number, z0: number, t1: number, z1: number, w = 1, color: string | number = line, alpha = 0.6) => {
+      const line2 = (t0: number, z0: number, t1: number, z1: number, w = 1, color: string | number = line, alpha = 0.5) => {
         const p0 = pt(t0, z0);
         const p1 = pt(t1, z1);
         g.moveTo(p0.x, p0.y).lineTo(p1.x, p1.y).stroke({ width: w, color: typeof color === "string" ? hex(color) : color, alpha });
@@ -1704,7 +1809,7 @@ export class GameRenderer {
         case "brick":
           for (let r = 1; r * 12 < WALL_H; r++) {
             line2(0, r * 12, n, r * 12);
-            for (let t = (r % 2) * 0.25; t < n; t += 0.5) line2(t, (r - 1) * 12, t, r * 12, 1, line, 0.45);
+            for (let t = (r % 2) * 0.25; t < n; t += 0.5) line2(t, (r - 1) * 12, t, r * 12, 1, line, 0.4);
           }
           break;
         case "stripe":
@@ -1714,34 +1819,52 @@ export class GameRenderer {
           face(side, 0, n, WALL_H - 10, WALL_H, b);
           break;
         case "panel":
-          face(side, 0, n, 0, 42, b);
-          line2(0, 42, n, 42, 3, line, 1);
+          face(side, 0, n, 0, 38, b);
+          line2(0, 38, n, 38, 2.5, line, 0.85);
           break;
         case "shoji":
           face(side, 0, n, 0, 20, b);
-          for (let t = 0; t <= n; t += 1) line2(t, 20, t, WALL_H, 3, b, 1);
-          for (let z = 40; z < WALL_H; z += 20) line2(0, z, n, z, 1, line, 0.5);
+          for (let t = 0; t <= n; t += 1) line2(t, 20, t, WALL_H, 2.5, b, 0.9);
+          for (let z = 40; z < WALL_H; z += 20) line2(0, z, n, z, 1, line, 0.45);
           break;
       }
-      face(side, 0, n, 0, 6, shade(line, 0.8));
-      line2(0, WALL_H, n, WALL_H, 4, shade(line, 0.85), 1);
+      // Len chan tuong gon gang
+      face(side, 0, n, 0, 5, shade(line, 0.85), 0.75);
     }
 
-    // Cửa sổ tường trái
-    const mid = n / 2;
-    g.poly(flat(P(0, mid - 0.9, 82), P(0, mid + 0.9, 82), P(0, mid + 0.9, 40), P(0, mid - 0.9, 40))).fill(0xffffff);
-    g.poly(flat(P(0, mid - 0.8, 78), P(0, mid + 0.8, 78), P(0, mid + 0.8, 44), P(0, mid - 0.8, 44))).fill(this.isNight() ? 0xfef08a : 0xbae6fd);
-    const m0 = P(0, mid, 78);
-    const m1 = P(0, mid, 44);
-    g.moveTo(m0.x, m0.y).lineTo(m1.x, m1.y).stroke({ width: 2, color: 0xffffff });
+    // Vien cat 3D cutaway day dan o dinh tuong & hai dau tuong (giong Hinh 2)
+    const T = 0.22;
+    g.poly(flat(P(-T, -T, WALL_H), P(0, -T, WALL_H), P(0, n, WALL_H), P(-T, n, WALL_H)))
+      .fill(0xf8fafc)
+      .stroke({ width: 1, color: 0xcbd5e1 });
+    g.poly(flat(P(-T, -T, WALL_H), P(n, -T, WALL_H), P(n, 0, WALL_H), P(0, 0, WALL_H)))
+      .fill(0xf8fafc)
+      .stroke({ width: 1, color: 0xcbd5e1 });
+    // Mat cat dung o dau tuong trai (gy = n) va dau tuong phai (gx = n)
+    g.poly(flat(P(-T, n, 0), P(0, n, 0), P(0, n, WALL_H), P(-T, n, WALL_H)))
+      .fill(0xe2e8f0)
+      .stroke({ width: 1, color: 0xcbd5e1 });
+    g.poly(flat(P(n, -T, 0), P(n, 0, 0), P(n, 0, WALL_H), P(n, -T, WALL_H)))
+      .fill(0xf1f5f9)
+      .stroke({ width: 1, color: 0xcbd5e1 });
 
-    // Nếu quán 1 tầng thì vẽ mái nhà ngay trên đỉnh tường tầng 1
+    // 2 cua so gon gang tren tuong trai, tu dong ne vi tri cua chinh
+    const door = this.scene?.layout.find((i) => FURNITURE[i.itemId]?.kind === "door");
+    const doorCenter = door ? door.gy + 0.5 : n / 2;
+    const winSpots: number[] = [];
+    if (doorCenter - 1.75 >= 0.8) winSpots.push(doorCenter - 1.75);
+    if (doorCenter + 1.75 <= n - 0.8) winSpots.push(doorCenter + 1.75);
+    for (const wy of winSpots) {
+      const hw = 0.52;
+      g.poly(flat(P(0, wy - hw, 74), P(0, wy + hw, 74), P(0, wy + hw, 36), P(0, wy - hw, 36))).fill(0xffffff).stroke({ width: 1, color: 0xcbd5e1 });
+      g.poly(flat(P(0, wy - hw + 0.08, 70), P(0, wy + hw - 0.08, 70), P(0, wy + hw - 0.08, 40), P(0, wy - hw + 0.08, 40))).fill(this.isNight() ? 0xfef08a : 0xbae6fd);
+      g.poly(flat(P(0, wy - hw + 0.08, 70), P(0, wy + hw - 0.08, 70), P(0, wy + hw - 0.08, 63), P(0, wy - hw + 0.08, 63))).fill({ color: 0x0ea5e9, alpha: this.isNight() ? 0.08 : 0.2 });
+    }
+
     if (!hasFloor2) {
       this.drawRoofCrown(g, n, n, WALL_H, ext, this.isNight());
     }
   }
-
-  /* ───────── Phần động: bếp, quầy, bàn ───────── */
 
   private redrawDynamic() {
     const now = this.clock();
@@ -1813,7 +1936,7 @@ export class GameRenderer {
           const pos = w >= h ? { x: item.gx + w * t, y: item.gy + h / 2 } : { x: item.gx + w / 2, y: item.gy + h * t };
           const cell = { gx: Math.floor(pos.x), gy: Math.floor(pos.y) };
           const target = it.pieces.find((p) => p.piece.cell.gx === cell.gx && p.piece.cell.gy === cell.gy) ?? it.pieces[0];
-          const counterZ = SPRITE_FURNITURE_IDS.has(def.id) ? 22 : 26;
+          const counterZ = SPRITE_FURNITURE_IDS.has(def.id) ? 24 : 26;
           const base = P(pos.x, pos.y, counterZ);
           const tex = dishTexture(pile.recipeId);
           if (tex) {
@@ -1834,7 +1957,7 @@ export class GameRenderer {
         for (const { dyn, piece } of it.pieces) {
           const p = plates.get(cellKey(piece.cell.gx, piece.cell.gy));
           if (!p) continue;
-          const z = isSpriteTable ? 7 : def.style === "table_round" ? 22 : 25;
+          const z = isSpriteTable ? 12 : def.style === "table_round" ? 22 : 25;
           const dx = isSpriteTable ? -4 : 0;
           const s = P(piece.cell.gx + 0.5, piece.cell.gy + 0.5, z);
           const fx = s.x + dx;
@@ -2069,6 +2192,8 @@ export class GameRenderer {
         this.objects.addChild(a.root);
       }
       a.root.visible = !hideF1Agents;
+      const agentParent = c.pos.x < -0.15 ? this.outsideAgents : this.objects;
+      if (a.root.parent !== agentParent) agentParent.addChild(a.root);
       const sitting = c.state === "seated" || c.state === "eating";
       const walking = !!c.path.length;
       this.placeAgent(a, c.pos.x, c.pos.y, c.facing, sitting, c.step, walking);
@@ -2281,6 +2406,61 @@ export class GameRenderer {
 
   /* ───────── Camera & input ───────── */
 
+  /** Vung hoat dong (Quan + Khu vuon + vien canh quan gon) de khoa camera */
+  private cameraBounds() {
+    const n = this.scene?.gridSize ?? 8;
+    const hasFloor2 = (this.scene?.floors ?? 1) >= 2 && this.floorView !== "1";
+    const extraTop = hasFloor2 ? FLOOR2_Z + FLOOR2_WALL_H + 34 : WALL_H + 24;
+    const { gx0, gy0, cols } = GARDEN_BOUNDS;
+    const minX = P(0, n).x - 130;
+    const maxX = Math.max(P(n, 0).x, P(gx0 + cols, gy0).x) + 130;
+    const minY = Math.min(P(0, 0).y - extraTop, P(gx0, gy0).y - 36) - 90;
+    const maxY = P(n, n).y + 110;
+    return { minX, maxX, minY, maxY };
+  }
+
+  /** Muc zoom xa toi da: bao tron Quan + Vuon, khong cho thu nho qua muc lo khoang trong */
+  private minZoom() {
+    const n = this.scene?.gridSize ?? 8;
+    const sw = Math.max(1, this.app.screen.width);
+    const sh = Math.max(1, this.app.screen.height - this.padTop - this.padBottom);
+    const b = this.cameraBounds();
+    const fitAll = Math.min(sw / (b.maxX - b.minX), sh / (b.maxY - b.minY));
+    const fitRoomW = sw / (n * 64 + 140);
+    return Math.max(0.58, Math.min(1.8, Math.max(fitAll, Math.min(0.95, fitRoomW))));
+  }
+
+  /** Giu camera nam gon trong vung Quan + Khu vuon */
+  private clampCamera() {
+    if (!this.scene) return;
+    const minZ = this.minZoom();
+    const s = Math.max(minZ, Math.min(2.5, this.world.scale.x));
+    if (s !== this.world.scale.x) this.world.scale.set(s);
+
+    const sw = this.app.screen.width;
+    const sh = Math.max(1, this.app.screen.height - this.padTop - this.padBottom);
+    const b = this.cameraBounds();
+    const viewW = sw / s;
+    const viewH = sh / s;
+
+    let wx = this.world.x;
+    let wy = this.world.y;
+
+    if (viewW >= b.maxX - b.minX) {
+      wx = sw / 2 - ((b.minX + b.maxX) / 2) * s;
+    } else {
+      wx = Math.max(sw - b.maxX * s, Math.min(-b.minX * s, wx));
+    }
+
+    if (viewH >= b.maxY - b.minY) {
+      wy = this.padTop + sh / 2 - ((b.minY + b.maxY) / 2) * s;
+    } else {
+      wy = Math.max(this.padTop + sh - b.maxY * s, Math.min(this.padTop - b.minY * s, wy));
+    }
+
+    this.world.position.set(wx, wy);
+  }
+
   fit() {
     const scene = this.scene;
     if (!scene) return;
@@ -2293,9 +2473,19 @@ export class GameRenderer {
     const bottom = P(n, n + 1.4).y + 12;
     const sw = this.app.screen.width;
     const sh = this.app.screen.height - this.padTop - this.padBottom;
-    const scale = Math.max(0.35, Math.min(1.55, Math.min(sw / (right - left), sh / (bottom - top))));
+    const roomW = n * 64;
+    const roomH = n * 32 + (hasFloor2 ? FLOOR2_Z + FLOOR2_WALL_H + 24 : WALL_H + 14);
+    const scale = CUTAWAY_VIEW
+      ? Math.max(0.85, Math.min(2.35, Math.min(sw / (roomW * 0.84), sh / (roomH * 0.82))))
+      : Math.max(0.35, Math.min(1.55, Math.min(sw / (right - left), sh / (bottom - top))));
     this.world.scale.set(scale);
-    this.world.position.set(sw / 2 - ((left + right) / 2) * scale, this.padTop + sh / 2 - ((top + bottom) / 2) * scale);
+    if (CUTAWAY_VIEW) {
+      const focus = P(n * 0.47, n * 0.5, hasFloor2 ? FLOOR2_Z * 0.45 : 28);
+      this.world.position.set(sw / 2 - focus.x * scale, this.padTop + sh / 2 - focus.y * scale);
+    } else {
+      this.world.position.set(sw / 2 - ((left + right) / 2) * scale, this.padTop + sh / 2 - ((top + bottom) / 2) * scale);
+    }
+    this.clampCamera();
   }
 
   zoomBy(factor: number) {
@@ -2304,11 +2494,12 @@ export class GameRenderer {
 
   private zoomAt(sx: number, sy: number, factor: number) {
     const old = this.world.scale.x;
-    const next = Math.max(0.3, Math.min(2.5, old * factor));
+    const next = Math.max(this.minZoom(), Math.min(2.5, old * factor));
     const wx = (sx - this.world.x) / old;
     const wy = (sy - this.world.y) / old;
     this.world.scale.set(next);
     this.world.position.set(sx - wx * next, sy - wy * next);
+    this.clampCamera();
   }
 
   private local(e: PointerEvent | WheelEvent) {
@@ -2411,13 +2602,14 @@ export class GameRenderer {
     if (this.pinch && this.pointers.size >= 2) {
       const [a, b] = [...this.pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
-      const next = Math.max(0.3, Math.min(2.5, (this.pinch.scale * d) / Math.max(1, this.pinch.d)));
+      const next = Math.max(this.minZoom(), Math.min(2.5, (this.pinch.scale * d) / Math.max(1, this.pinch.d)));
       const mx = (a.x + b.x) / 2;
       const my = (a.y + b.y) / 2;
       const wx = (this.pinch.mx - this.pinch.wx) / this.pinch.scale;
       const wy = (this.pinch.my - this.pinch.wy) / this.pinch.scale;
       this.world.scale.set(next);
       this.world.position.set(mx - wx * next, my - wy * next);
+      this.clampCamera();
       return;
     }
     const d = this.drag;
@@ -2427,6 +2619,7 @@ export class GameRenderer {
     if (d.mode === "paint") this.cb.onPaintTile?.(this.cellAt(p.x, p.y));
     else if (d.mode === "pan") this.world.position.set(d.wx + p.x - d.sx, d.wy + p.y - d.sy);
     else this.cb.onDragMove?.(this.cellAt(p.x, p.y));
+      this.clampCamera();
   };
 
   private onUp = (e: PointerEvent) => {

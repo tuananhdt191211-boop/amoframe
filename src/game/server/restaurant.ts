@@ -91,6 +91,25 @@ export function parseLayout(v: unknown): PlacedItem[] {
     if (!Number.isInteger(gx) || !Number.isInteger(gy)) continue;
     out.push({ uid: o.uid, itemId: o.itemId, gx, gy, rot: ([0, 1, 2, 3].includes(rot) ? rot : 0) as Rot });
   }
+  // Tu dong chuyen cua chinh tu bo cuc cu (gy = n - 1) sang tuong trai (gx = 0)
+  const door = out.find((i) => FURNITURE[i.itemId]?.kind === "door");
+  if (door && door.gx !== 0) {
+    const blocked = new Set<number>();
+    for (const it of out) {
+      if (it.uid === door.uid) continue;
+      const d = FURNITURE[it.itemId];
+      if (!d || d.mount === "wall") continue;
+      const w = it.rot % 2 === 0 ? d.w : d.h;
+      const h = it.rot % 2 === 0 ? d.h : d.w;
+      if (it.gx <= 0 && it.gx + w > 0) {
+        for (let yy = it.gy; yy < it.gy + h; yy++) blocked.add(yy);
+      }
+    }
+    const targetGy = [3, 4, 5, 2, 1, 6, 7, 0].find((y) => !blocked.has(y)) ?? 3;
+    door.gx = 0;
+    door.gy = targetGy;
+    door.rot = 0;
+  }
   return out;
 }
 
@@ -383,7 +402,11 @@ export async function settle(tx: Tx, rIn: RestaurantRow, now: Date): Promise<{ r
     patch.dishOfDayId = pool[h % pool.length]?.id ?? null;
     patch.dishOfDayDate = day;
   }
-  const decor = decorScore(parseLayout(r.layout), parseLayout(r.layoutFloor2), normalizeExterior(r.exterior));
+  const rawArr = Array.isArray(r.layout) ? (r.layout as Record<string, unknown>[]) : [];
+  const rawDoor = rawArr.find((x) => typeof x?.itemId === "string" && FURNITURE[x.itemId]?.kind === "door");
+  const parsedL1 = parseLayout(r.layout);
+  if (rawDoor && Number(rawDoor.gx) !== 0) patch.layout = json(parsedL1);
+  const decor = decorScore(parsedL1, parseLayout(r.layoutFloor2), normalizeExterior(r.exterior));
   if (decor !== r.decorScore) patch.decorScore = decor;
   if (r.tutorialStep < TUTORIAL_DONE && r.tutorialStep === 0 && !parseStats(r.stats).newbie && (r.level > 1 || r.exp > 0)) patch.tutorialStep = TUTORIAL_DONE;
   if (Object.keys(patch).length) r = await tx.gameRestaurant.update({ where: { id: r.id }, data: patch });

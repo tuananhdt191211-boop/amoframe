@@ -75,7 +75,7 @@ const TUT_SERVE_GOAL = 3;
 
 type RestaurantRow = NonNullable<Awaited<ReturnType<Tx["gameRestaurant"]["findUnique"]>>>;
 
-export const friendCount = (tx: { gameFriend: Tx["gameFriend"] }, userId: string) => tx.gameFriend.count({ where: { userId, status: "ACCEPTED" } });
+export const friendCount = async (tx: { gameFriend: Tx["gameFriend"] }, userId: string) => (await tx.gameFriend.findMany({ where: { userId, status: "ACCEPTED" }, select: { id: true } })).length;
 
 /** Giá trị hiện tại của một chỉ số thành tựu */
 function metricOf(r: RestaurantRow, s: GameStats, friends: number, m: AchievementMetric) {

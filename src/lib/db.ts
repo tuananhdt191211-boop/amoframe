@@ -5,7 +5,12 @@ import { PrismaClient } from "@/generated/prisma/client";
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient; prismaClass?: typeof PrismaClient };
 
 function createClient() {
-  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
+  const isDev = process.env.NODE_ENV !== "production";
+  const adapter = new PrismaPg({
+    connectionString: process.env.DATABASE_URL!,
+    max: 10,
+    ...(isDev ? { idleTimeoutMillis: 1000 } : {}),
+  });
   return new PrismaClient({ adapter });
 }
 

@@ -190,7 +190,7 @@ export function validateLayout(gridSize: number, layout: readonly PlacedItem[], 
       wallAt.set(k, item.uid);
       continue;
     }
-    if (def.kind === "door" && item.gy !== gridSize - 1) errors.push("Cửa chính phải đặt ở hàng sát vỉa hè (mặt tiền).");
+    if (def.kind === "door" && item.gx !== 0) errors.push("Cửa chính phải đặt sát tường trái (lối ra vỉa hè).");
     for (const c of cells) {
       const k = cellKey(c.gx, c.gy);
       if (floorAt.has(k)) errors.push(`${def.name} đang đè lên món khác.`);
@@ -266,7 +266,7 @@ export function placementOk(gridSize: number, layout: readonly PlacedItem[], ite
   if (!def) return false;
   const cells = cellsOf(item, def);
   if (cells.some((c) => !inside(gridSize, c))) return false;
-  if (def.kind === "door" && item.gy !== gridSize - 1) return false;
+  if (def.kind === "door" && item.gx !== 0) return false;
   const wall = def.mount === "wall";
   if (wall && item.gx !== 0 && item.gy !== 0) return false;
   const mine = new Set(cells.map((c) => cellKey(c.gx, c.gy)));

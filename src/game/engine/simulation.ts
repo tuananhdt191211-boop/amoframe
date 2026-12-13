@@ -424,10 +424,10 @@ export class Simulation {
     const rushMult = this.rushLeft > 0 ? 2.2 : 1;
     this.spawnIn = (1.2 + Math.random() * 1.6) / ((1 + 0.3 * Math.min(hype, 2)) * rushMult);
     if (this.customers.filter((c) => c.state === "passing").length >= 12) return;
-    const fromLeft = Math.random() < 0.5;
-    const y = this.n + 0.55 + (Math.random() - 0.5) * 0.45;
-    const startX = fromLeft ? -5 : this.n + 5;
-    const endX = fromLeft ? this.n + 5 : -5;
+    const fromTop = Math.random() < 0.5;
+    const sx = -0.88 + (Math.random() - 0.5) * 0.32;
+    const startY = fromTop ? -3.5 : this.n + 3.5;
+    const endY = fromTop ? this.n + 3.5 : -3.5;
     const base = 0.15 + (this.popularity / 100) * 0.55;
     const open = !!this.door && this.isOpen();
     const chance = open ? Math.min(0.98, base + 0.12 * Math.min(hype, 2) + (this.rushLeft > 0 ? 0.25 : 0)) : 0;
@@ -442,8 +442,8 @@ export class Simulation {
     const group = wantsIn && !vip && Math.random() < GROUP_CHANCE ? this.nextId + 1000 : null;
     const make = (offset: number): SimCustomer => ({
       id: this.nextId++,
-      pos: { x: startX - (fromLeft ? offset : -offset), y: y + offset * 0.15 },
-      path: wantsIn && this.door ? [{ x: this.door.gx + 0.5, y: y + offset * 0.15 }] : [{ x: endX, y }],
+      pos: { x: sx + offset * 0.12, y: startY - (fromTop ? offset : -offset) },
+      path: wantsIn && this.door ? [{ x: sx + offset * 0.12, y: this.door.gy + 0.5 }] : [{ x: sx, y: endY }],
       state: "passing",
       wantsIn,
       shirt: pick(SHIRTS),
@@ -458,7 +458,7 @@ export class Simulation {
       timer: 0,
       angry: false,
       step: Math.random() * 10,
-      facing: fromLeft ? 1 : -1,
+      facing: fromTop ? -1 : 1,
       isVip: vip,
       groupId: group,
       soldOut: false,
@@ -483,7 +483,7 @@ export class Simulation {
   }
 
   private walkOff(c: SimCustomer) {
-    c.path.push({ x: Math.random() < 0.5 ? -5 : this.n + 5, y: this.n + 0.55 });
+    c.path.push({ x: -0.88, y: Math.random() < 0.5 ? -3.5 : this.n + 3.5 });
   }
 
   private updateCustomer(c: SimCustomer, dt: number) {
@@ -523,7 +523,7 @@ export class Simulation {
             // Không có hai ghế cạnh nhau: cả cặp đi tiếp
             partner.wantsIn = false;
             partner.groupId = null;
-            partner.path = [{ x: c.facing > 0 ? this.n + 5 : -5, y: partner.pos.y }];
+            partner.path = [{ x: partner.pos.x, y: c.facing > 0 ? -3.5 : this.n + 3.5 }];
             c.groupId = null;
             this.walkOff(c);
             return;
@@ -636,7 +636,7 @@ export class Simulation {
       const route = astar(this.grid, seat.chair, [{ gx: this.door.gx, gy: this.door.gy }]);
       if (route) c.path = route.slice(1).map(center);
     }
-    c.path.push({ x: (this.door?.gx ?? 0) + 0.5, y: this.n + 0.55 });
+    c.path.push({ x: -0.88, y: (this.door?.gy ?? 3) + 0.5 });
     this.walkOff(c);
   }
 
