@@ -9,6 +9,6 @@ export async function GET() {
     limit(`state:${user.id}`, 60);
     const now = new Date();
     const { r, offline } = await withRestaurant(user.id, (tx, r) => settle(tx, r, now));
-    return Response.json(await stateFor(r, now, offline), { headers: { "Cache-Control": "private, no-store" } });
+    return Response.json({ ...(await stateFor(r, now, offline)), isAdmin: user.role === "ADMIN" }, { headers: { "Cache-Control": "private, no-store" } });
   });
 }

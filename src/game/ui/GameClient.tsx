@@ -20,6 +20,7 @@ import { FeedPopover, MysteryGiftModal, QuestsPanel, RewardModal } from "./quest
 import { GuestbookList, PantryPanel, QuizModal, SocialPanel, type QuizResult } from "./social";
 import { StreetView } from "./StreetView";
 import { MobileScrollPolish } from "./MobileScrollPolish";
+import { GemTopUpModal, type TopUpTab } from "./GemTopUpModal";
 
 type Mode = "play" | "build" | "visit";
 type Panel = "menu" | "pantry" | "staff" | "social" | null;
@@ -70,6 +71,7 @@ export default function GameClient() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [gift, setGift] = useState<{ boxes: DailyReward[] | null; picked: number | null } | null>(null);
   const [questsOpen, setQuestsOpen] = useState(false);
+  const [topUpTab, setTopUpTab] = useState<TopUpTab | null>(null);
   const [reward, setReward] = useState<{ title: string; reward: DailyReward & { item?: string } } | null>(null);
   const [feedFor, setFeedFor] = useState<string | null>(null);
   const [stall, setStall] = useState<StallItem[] | null>(null);
@@ -1100,10 +1102,22 @@ export default function GameClient() {
             }}
           />
           {mode !== "visit" && (
-            <GemHudBadge
-              gems={game.restaurant.gems ?? 0}
-              onTopUp={() => say(`Bạn đang có ${game.restaurant.gems ?? 0} Kim Cương 💎. Cổng nạp & tặng ngoại tệ sẽ mở ở bản cập nhật tới!`, "info")}
-            />
+            <>
+              <GemHudBadge
+                gems={game.restaurant.gems ?? 0}
+                onTopUp={() => setTopUpTab("topup")}
+              />
+              {game.isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setTopUpTab("admin")}
+                  className="fixed right-3 top-[92px] z-20 flex cursor-pointer items-center gap-1 rounded-full border-2 border-amber-900/70 bg-gradient-to-b from-amber-300 to-orange-400 px-2.5 py-1 text-[11px] font-black text-amber-950 shadow-md transition hover:brightness-105 active:translate-y-0.5 sm:right-4 sm:top-[100px]"
+                  title="Bảng Admin chỉnh tiền & Full tài nguyên test"
+                >
+                  🛠️ Admin
+                </button>
+              )}
+            </>
           )}
           {mode !== "visit" && !(mode === "build" && draft) && <Dock active={dockActive} onPick={onDock} badge={{ menu: (hud.status?.readyStoves ?? 0) > 0, staff: (hud.status?.sleeping ?? 0) > 0 }} />}
           {mode === "play" && !panel && (
@@ -1193,6 +1207,19 @@ export default function GameClient() {
             />
           )}
           <MobileScrollPolish />
+      {topUpTab && game && (
+        <GemTopUpModal
+          game={game}
+          isAdmin={Boolean(game.isAdmin)}
+          initialTab={topUpTab}
+          onClose={() => setTopUpTab(null)}
+          onLive={(live, msg) => {
+            applyLive(live);
+            sound.play("levelup");
+            if (msg) say(msg, "ok");
+          }}
+        />
+      )}
       {streetOpen && game && mode !== "build" && (
         <StreetView
           myShop={{

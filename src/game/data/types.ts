@@ -403,6 +403,7 @@ export interface GameStateDTO {
   swept: boolean;
   offline: OfflineReport | null;
   quests: QuestsDTO;
+  isAdmin?: boolean;
 }
 
 export interface VisitDTO {
