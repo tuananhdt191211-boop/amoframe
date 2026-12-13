@@ -67,7 +67,20 @@ export function DishIllustration({ id, className = "size-12", label }: P & { id:
 }
 
 /** 20 nguyên liệu: khung bạc cho loại thường, khung vàng ánh kim cho loại hiếm */
+const INGREDIENT_IMG_IDS = new Set<string>(["trung", "thit_bo", "thit_heo", "ga", "vit", "ca_loc", "xuc_xich", "dau_hu", "gao", "bun_pho", "banh_mi", "bot_mi", "mi_soi", "mi_y", "banh_gao", "rong_bien", "ca_chua", "rau_thom", "nam", "ot", "nuoc_mam", "dau_xanh", "chanh", "hanh_toi", "khoai_tay", "kim_chi", "xi_dau", "sa_rieng", "dau_phong", "la_que", "dau_tay", "bo_trai", "sua", "duong", "tra", "ca_phe", "nuoc_dua", "kem_tuoi", "mat_ong", "matcha", "ca_hoi", "tom", "pho_mai", "bo", "muc", "cua", "socola", "bo_wagyu", "nam_truffle", "tom_hum", "ca_ngu", "ruou_vang"]);
+
 export function IngredientIllustration({ id, className = "size-8", framed = true, label }: P & { id: string; framed?: boolean }) {
+  if (INGREDIENT_IMG_IDS.has(id)) {
+    return (
+      <img
+        src={`/game/ingredients/${id}.webp?v=3`}
+        alt=""
+        aria-hidden
+        draggable={false}
+        className={`inline-block shrink-0 object-contain align-middle ${className}`}
+      />
+    );
+  }
   const rare = INGREDIENTS[id]?.rarity === "rare";
   return <Art k={`i:${id}:${framed}`} make={() => ingredientSvg(id, rare, framed, 96)} className={className} label={label} />;
 }
