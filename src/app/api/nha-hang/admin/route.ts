@@ -1,14 +1,16 @@
 import { connection } from "next/server";
 import { z } from "zod";
 import { INGREDIENTS } from "@/game/data/ingredients";
-import { levelForExp } from "@/game/data/levels";
-import { growLayout, isPile } from "@/game/engine/rules";
+import { MAX_LEVEL, levelDef } from "@/game/data/levels";
+import { growLayout, isPile, vnWeekKey } from "@/game/engine/rules";
 import {
   cancelGameGemOrder,
   getGemPacks,
+  getUserPerks,
   listGemOrders,
   recordGameGemPayment,
   saveGemPacks,
+  saveUserPerks,
 } from "@/game/server/gem-topup";
 import {
   GameError,
@@ -24,11 +26,18 @@ import {
 
 const packSchema = z.object({
   id: z.string().min(1).max(32),
-  name: z.string().min(1).max(40),
+  name: z.string().min(1).max(48),
+  kind: z.enum(["gems", "weekly_bundle", "vip_week", "vip_month"]).default("gems"),
   amount: z.number().int().min(1000).max(50_000_000),
   gems: z.number().int().min(1).max(1_000_000),
   bonus: z.number().int().min(0).max(1_000_000),
-  badge: z.string().max(20).optional(),
+  coinsBonus: z.number().int().min(0).max(50_000_000).optional(),
+  rareIngQty: z.number().int().min(0).max(500).optional(),
+  vipDays: z.number().int().min(0).max(365).optional(),
+  dailyGems: z.number().int().min(0).max(5000).optional(),
+  weeklyLimit: z.number().int().min(0).max(20).optional(),
+  badge: z.string().max(24).optional(),
+  description: z.string().max(140).optional(),
   enabled: z.boolean(),
 });
 
@@ -37,7 +46,7 @@ const bodySchema = z.discriminatedUnion("action", [
     action: z.literal("set_resources"),
     coins: z.number().int().min(0).max(99_999_999).optional(),
     gems: z.number().int().min(0).max(9_999_999).optional(),
-    level: z.number().int().min(1).max(50).optional(),
+    level: z.number().int().min(1).max(MAX_LEVEL).optional(),
     popularity: z.number().int().min(0).max(100).optional(),
     gridSize: z.union([z.literal(8), z.literal(10), z.literal(12), z.literal(14), z.literal(16)]).optional(),
     floors: z.union([z.literal(1), z.literal(2)]).optional(),
@@ -55,8 +64,19 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("finish_cooking") }),
   z.object({ action: z.literal("refill_staff") }),
   z.object({
+    action: z.literal("grant_vip"),
+    plan: z.enum(["week", "month"]),
+    days: z.number().int().min(1).max(365).optional(),
+  }),
+  z.object({ action: z.literal("reset_vip_daily") }),
+  z.object({
+    action: z.literal("add_weekly_spend"),
+    amount: z.number().int().min(1000).max(10_000_000),
+  }),
+  z.object({ action: z.literal("reset_weekly_offers") }),
+  z.object({
     action: z.literal("save_packs"),
-    packs: z.array(packSchema).min(1).max(12),
+    packs: z.array(packSchema).min(1).max(20),
   }),
   z.object({
     action: z.literal("approve_order"),
@@ -67,20 +87,6 @@ const bodySchema = z.discriminatedUnion("action", [
     code: z.string().min(4).max(20),
   }),
 ]);
-
-function expForTargetLevel(targetLevel: number): { exp: number; level: number } {
-  const maxLv = levelForExp(5_000_000);
-  const clamped = Math.max(1, Math.min(maxLv, Math.floor(targetLevel)));
-  if (clamped <= 1) return { exp: 0, level: 1 };
-  let lo = 0;
-  let hi = 5_000_000;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (levelForExp(mid) >= clamped) hi = mid;
-    else lo = mid + 1;
-  }
-  return { exp: lo, level: levelForExp(lo) };
-}
 
 function allIngredientsRecord(qty: number): Record<string, number> {
   const out: Record<string, number> = {};
@@ -98,17 +104,19 @@ async function requireAdminGameUser() {
   return user;
 }
 
-/** Admin lấy toàn bộ gói nạp (gồm gói ẩn) và 30 đơn nạp gần nhất */
 export async function GET() {
   await connection();
   return handle(async () => {
-    await requireAdminGameUser();
-    const [packs, orders] = await Promise.all([getGemPacks(), listGemOrders({ limit: 30 })]);
-    return Response.json({ packs, orders }, { headers: { "Cache-Control": "private, no-store" } });
+    const user = await requireAdminGameUser();
+    const [packs, orders, perks] = await Promise.all([
+      getGemPacks(),
+      listGemOrders({ limit: 30 }),
+      getUserPerks(user.id),
+    ]);
+    return Response.json({ packs, orders, perks }, { headers: { "Cache-Control": "private, no-store" } });
   });
 }
 
-/** Admin chỉnh tiền, full tài nguyên test, chỉnh gói nạp và duyệt đơn nạp */
 export async function POST(req: Request) {
   return handle(async () => {
     const user = await requireAdminGameUser();
@@ -120,7 +128,7 @@ export async function POST(req: Request) {
 
     if (body.action === "save_packs") {
       const packs = await saveGemPacks(body.packs);
-      return Response.json({ packs, message: "Đã lưu bảng giá nạp Kim Cương" });
+      return Response.json({ packs, message: "Đã lưu bảng gói nạp, ưu đãi tuần & VIP" });
     }
 
     if (body.action === "approve_order") {
@@ -130,13 +138,15 @@ export async function POST(req: Request) {
         note: `Admin ${user.email} duyệt thủ công`,
       });
       if (!res.order) throw new GameError("Không tìm thấy mã đơn này", 404);
-      const [orders, live] = await Promise.all([
+      const [orders, live, perks] = await Promise.all([
         listGemOrders({ limit: 30 }),
         res.order.userId === user.id ? withRestaurant(user.id, (tx, r) => liveState(tx, r.id)) : Promise.resolve(null),
+        getUserPerks(user.id),
       ]);
       return Response.json({
         orders,
         live,
+        perks,
         message: `Đã duyệt đơn ${res.order.code} (+${res.order.gems} 💎)`,
       });
     }
@@ -148,6 +158,68 @@ export async function POST(req: Request) {
       return Response.json({ orders, message: `Đã hủy đơn ${order.code}` });
     }
 
+    if (body.action === "grant_vip") {
+      const now = new Date();
+      const days = body.days ?? (body.plan === "month" ? 30 : 7);
+      const perks = await getUserPerks(user.id);
+      const baseMs =
+        perks.vipUntil && new Date(perks.vipUntil).getTime() > now.getTime()
+          ? new Date(perks.vipUntil).getTime()
+          : now.getTime();
+      const nextPerks = await saveUserPerks(user.id, {
+        ...perks,
+        vipUntil: new Date(baseMs + days * 86_400_000).toISOString(),
+        vipPlan: body.plan,
+        vipPoints: perks.vipPoints + (body.plan === "month" ? 180 : 40),
+      });
+      return Response.json({
+        perks: nextPerks,
+        message: `Đã kích hoạt Thẻ VIP ${body.plan === "month" ? "Tháng" : "Tuần"} (+${days} ngày)`,
+      });
+    }
+
+    if (body.action === "reset_vip_daily") {
+      const perks = await getUserPerks(user.id);
+      const nextPerks = await saveUserPerks(user.id, { ...perks, vipClaimedDate: null });
+      return Response.json({ perks: nextPerks, message: "Đã mở lại nút nhận quà VIP hôm nay (Admin test)" });
+    }
+
+    if (body.action === "add_weekly_spend") {
+      const wk = vnWeekKey(new Date());
+      const perks = await getUserPerks(user.id);
+      const cur = perks.weekly[wk] ?? { boughtPackIds: [], spentVnd: 0, claimedMilestones: [] };
+      const addPts = Math.max(1, Math.round(body.amount / 1000));
+      const nextPerks = await saveUserPerks(user.id, {
+        ...perks,
+        vipPoints: perks.vipPoints + addPts,
+        weekly: {
+          ...perks.weekly,
+          [wk]: { ...cur, spentVnd: cur.spentVnd + body.amount },
+        },
+      });
+      return Response.json({
+        perks: nextPerks,
+        message: `Đã cộng +${body.amount.toLocaleString("vi-VN")}đ tích lũy tuần & +${addPts} điểm VIP`,
+      });
+    }
+
+    if (body.action === "reset_weekly_offers") {
+      const wk = vnWeekKey(new Date());
+      const perks = await getUserPerks(user.id);
+      const nextPerks = await saveUserPerks(user.id, {
+        ...perks,
+        firstTopUpDone: false,
+        weekly: {
+          ...perks.weekly,
+          [wk]: { boughtPackIds: [], spentVnd: 0, claimedMilestones: [] },
+        },
+      });
+      return Response.json({
+        perks: nextPerks,
+        message: "Đã reset lượt mua ưu đãi tuần, mốc tích lũy tuần và thưởng x2 Lần đầu",
+      });
+    }
+
     const result = await withRestaurant(user.id, async (tx, r) => {
       if (body.action === "set_resources") {
         const data: Record<string, unknown> = {};
@@ -155,9 +227,9 @@ export async function POST(req: Request) {
         if (typeof body.gems === "number") data.gems = body.gems;
         if (typeof body.popularity === "number") data.popularity = body.popularity;
         if (typeof body.level === "number") {
-          const lv = expForTargetLevel(body.level);
-          data.exp = lv.exp;
-          data.level = lv.level;
+          const def = levelDef(body.level);
+          data.exp = def.exp;
+          data.level = def.level;
         }
         if (typeof body.gridSize === "number" && body.gridSize >= r.gridSize) {
           data.gridSize = body.gridSize;
@@ -220,8 +292,8 @@ export async function POST(req: Request) {
         return { live: await liveState(tx, r.id), message: "Đã hồi 100% thể lực toàn bộ nhân viên" };
       }
 
-      // preset_full: Full toan bo tai nguyen de Admin test moi tinh nang
-      const lv = expForTargetLevel(Math.max(r.level, 15));
+      // preset_full: Full tai nguyen test (Cap 150, Vang, Gems, 52 nguyen lieu, san 16x16, Tang 2)
+      const maxDef = levelDef(MAX_LEVEL);
       const inv = parseInventory(r.inventory);
       const lay1 = parseLayout(r.layout);
       const lay2 = parseLayout(r.layoutFloor2);
@@ -233,8 +305,8 @@ export async function POST(req: Request) {
         data: {
           coins: Math.max(r.coins, 999_999),
           gems: Math.max(r.gems ?? 0, 9_999),
-          exp: Math.max(r.exp, lv.exp),
-          level: Math.max(r.level, lv.level),
+          exp: Math.max(r.exp, maxDef.exp),
+          level: MAX_LEVEL,
           popularity: 100,
           gridSize: 16,
           floors: 2,
@@ -255,9 +327,21 @@ export async function POST(req: Request) {
           data: { finishAt: new Date(Date.now() - 1000) },
         });
       }
+      const perks = await getUserPerks(user.id, tx);
+      const nextPerks = await saveUserPerks(
+        user.id,
+        {
+          ...perks,
+          vipUntil: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+          vipPlan: "month",
+          vipPoints: Math.max(perks.vipPoints, 3000),
+        },
+        tx,
+      );
       return {
         live: await liveState(tx, r.id),
-        message: "Đã bật Full tài nguyên test (999.999 vàng, 9.999 💎, 99×52 nguyên liệu, sàn 16×16, Tầng 2)",
+        perks: nextPerks,
+        message: "Đã bật Full Tài Nguyên Test (Cấp 150, 999.999 vàng, 9.999 💎, VIP 10 + Thẻ Tháng, 99×52 nguyên liệu)",
       };
     });
 

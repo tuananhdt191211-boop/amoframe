@@ -26,7 +26,7 @@ import type {
   StaffView,
 } from "../data/types";
 import { TUTORIAL_DONE } from "../data/quests";
-import { DEFAULT_MENU, counterCapacity, decorScore, defaultLayout, growLayout, isPile, parseMastery, parsePantry, pileUid, vnDayKey, vnDayStart, vnWeekKey } from "../engine/rules";
+import { DEFAULT_MENU, counterCapacity, decorScore, defaultLayout, isPile, parseMastery, parsePantry, pileUid, vnDayKey, vnDayStart, vnWeekKey } from "../engine/rules";
 import { friendCount, parseStats, questsView } from "./quests";
 
 /**
@@ -372,14 +372,13 @@ async function recoverResting(tx: Tx, restaurantId: string, now: Date) {
 export function progress(r: Pick<RestaurantRow, "exp" | "level" | "gridSize" | "layout" | "weekExp" | "weekKey">, addExp: number, now = new Date()) {
   const exp = r.exp + addExp;
   const level = Math.max(r.level, levelForExp(exp));
-  const gridSize = Math.max(r.gridSize, levelDef(level).gridSize);
-  const layout = gridSize !== r.gridSize ? growLayout(parseLayout(r.layout), gridSize) : null;
+  // Mo rong san bat buoc mua bang Vang/Gems, khong tu dong mo mien phi khi len cap
   const week = vnWeekKey(now);
   const weekExp = (r.weekKey === week ? r.weekExp : 0) + addExp;
   return {
     levelUp: level > r.level,
     level,
-    data: { exp, level, gridSize, weekExp, weekKey: week, ...(layout ? { layout: json(layout) } : {}) },
+    data: { exp, level, gridSize: r.gridSize, weekExp, weekKey: week },
   };
 }
 
