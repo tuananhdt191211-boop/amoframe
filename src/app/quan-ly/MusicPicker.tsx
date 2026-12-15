@@ -166,26 +166,86 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
           text: tr(`Đang tải ${file.name} (${i + 1}/${files.length})…`, `Uploading ${file.name} (${i + 1}/${files.length})…`),
           busy: true,
         });
-        const body = new FormData();
-        body.append("file", file);
-        if (weddingId) body.append("weddingId", weddingId);
-        const res = await fetch("/api/music/upload", { method: "POST", body });
-        if (res.status === 413) {
-          setStatus({
-            text: tr(
-              "File nhạc vượt quá 4.5MB giới hạn máy chủ. Hãy nén nhẹ file (128kbps) rồi thử lại.",
-              "Audio file exceeds the 4.5MB server limit. Please compress it and try again.",
-            ),
-            error: true,
-          });
+
+        const preRes = await fetch("/api/music/presign", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            filename: file.name,
+            sizeBytes: file.size,
+            contentType: file.type,
+            weddingId: weddingId ?? null,
+          }),
+        });
+        const pre = await preRes.json().catch(() => null);
+        if (!preRes.ok || !pre) {
+          setStatus({ text: pre?.error ?? tr("Không khởi tạo được phiên tải lên", "Could not start upload"), error: true });
           break;
         }
-        const data = await res.json().catch(() => null);
-        if (!res.ok) {
-          setStatus({ text: data?.error ?? tr("Tải lên thất bại", "Upload failed"), error: true });
-          break;
+
+        let data: { track?: PickerTrack; added?: boolean; error?: string } | null = null;
+
+        if (pre.mode === "presigned") {
+          let putOk = false;
+          try {
+            const putRes = await fetch(pre.uploadUrl, {
+              method: "PUT",
+              body: file,
+              headers: { "Content-Type": pre.contentType || file.type || "application/octet-stream" },
+            });
+            putOk = putRes.ok;
+          } catch {
+            putOk = false;
+          }
+
+          if (putOk) {
+            const doneRes = await fetch("/api/music/complete", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                key: pre.key,
+                filename: file.name,
+                sizeBytes: file.size,
+                weddingId: weddingId ?? null,
+              }),
+            });
+            data = await doneRes.json().catch(() => null);
+            if (!doneRes.ok || !data?.track) {
+              setStatus({ text: data?.error ?? tr("Lưu thông tin bài hát thất bại", "Failed to save track"), error: true });
+              break;
+            }
+          } else if (file.size > 4.4 * 1024 * 1024) {
+            setStatus({
+              text: tr(
+                "Kho lưu trữ R2 chưa bật CORS cho trình duyệt tải file >4.5MB. Hãy bật CORS (AllowedMethods: PUT, AllowedOrigins: *) trên bucket R2.",
+                "R2 bucket CORS is blocking direct uploads >4.5MB. Enable PUT CORS on your R2 bucket.",
+              ),
+              error: true,
+            });
+            break;
+          }
         }
-        const track = data.track as PickerTrack;
+
+        if (!data?.track) {
+          const body = new FormData();
+          body.append("file", file);
+          if (weddingId) body.append("weddingId", weddingId);
+          const res = await fetch("/api/music/upload", { method: "POST", body });
+          if (res.status === 413) {
+            setStatus({
+              text: tr("File nhạc vượt quá 4.5MB giới hạn máy chủ.", "Audio file exceeds the 4.5MB server limit."),
+              error: true,
+            });
+            break;
+          }
+          data = await res.json().catch(() => null);
+          if (!res.ok || !data?.track) {
+            setStatus({ text: data?.error ?? tr("Tải lên thất bại", "Upload failed"), error: true });
+            break;
+          }
+        }
+
+        const track = data.track;
         setOwn((o) => [...o, track]);
         if (data.added) added.push(track.id);
         setStatus({

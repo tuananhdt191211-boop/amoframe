@@ -1,10 +1,12 @@
 import "server-only";
+import { createHash, createHmac } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   ListObjectsV2Command,
   NoSuchKey,
   PutObjectCommand,
@@ -29,7 +31,7 @@ import { GAME_SPRITE_KEY_RE } from "./game-sprites-shared";
  * File Studio không bao giờ phát qua /media (luôn 403), chỉ qua /api/studio/** có kiểm tra quyền.
  */
 const ROOT = path.resolve(/* turbopackIgnore: true */ process.env.STORAGE_DIR ?? "storage");
-const WEDDING_KEY_RE = /^[a-z0-9]+\/[a-z0-9-]+\.(webp|mp3|m4a)$/;
+const WEDDING_KEY_RE = /^[a-z0-9]+\/[a-z0-9-]+\.(webp|mp3|m4a|ogg|wav)$/; //
 const STUDIO_KEY_RE = /^studio\/[a-z0-9]+(?:\/[a-z0-9]+)?\/[a-z0-9-]+\.(webp|jpg|jpeg|png|avif)$/;
 
 export function isValidKey(key: string) {
@@ -49,6 +51,8 @@ const CONTENT_TYPES: Record<string, string> = {
   avif: "image/avif",
   mp3: "audio/mpeg",
   m4a: "audio/mp4",
+  ogg: "audio/ogg",
+  wav: "audio/wav",
 };
 
 /* ───────────── S3-compatible ───────────── */
@@ -162,4 +166,105 @@ export async function deleteStudioFolder(profileId: string, albumId?: string) {
   if (!/^[a-z0-9]+$/.test(profileId)) throw new Error("profileId không hợp lệ");
   if (albumId && !/^[a-z0-9]+$/.test(albumId)) throw new Error("albumId không hợp lệ");
   await deletePrefix(albumId ? `studio/${profileId}/${albumId}` : `studio/${profileId}`);
+}
+
+
+function encodeRfc3986(str: string) {
+  return encodeURIComponent(str).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+}
+
+function encodeS3Path(key: string) {
+  return key.split("/").map(encodeRfc3986).join("/");
+}
+
+/** Tạo Presigned PUT URL để trình duyệt upload file >4.5MB thẳng lên R2/S3 (trả null nếu đang lưu ổ đĩa local) */
+export function createPresignedUploadUrl(key: string, expiresInSec = 900) {
+  checkKey(key);
+  if (!BUCKET) return null;
+
+  const accessKeyId = process.env.S3_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY;
+  if (!accessKeyId || !secretAccessKey) {
+    throw new StorageError("Thiếu S3_ACCESS_KEY_ID hoặc S3_SECRET_ACCESS_KEY để ký link tải lên");
+  }
+
+  const region = process.env.S3_REGION || "auto";
+  const rawEndpoint = (process.env.S3_ENDPOINT || "").trim();
+  const objKey = objectKey(key);
+  const ext = key.split(".").pop() ?? "";
+  const contentType = CONTENT_TYPES[ext] ?? "application/octet-stream";
+
+  let origin: string;
+  let host: string;
+  let canonicalUri: string;
+
+  if (rawEndpoint) {
+    const u = new URL(rawEndpoint);
+    const basePath = u.pathname.replace(/\/+$/, "");
+    if (process.env.S3_FORCE_PATH_STYLE === "false") {
+      host = `${BUCKET}.${u.host}`;
+      origin = `${u.protocol}//${host}`;
+      canonicalUri = `${basePath}/${encodeS3Path(objKey)}`;
+    } else {
+      host = u.host;
+      origin = u.origin;
+      canonicalUri = `${basePath}/${encodeRfc3986(BUCKET)}/${encodeS3Path(objKey)}`;
+    }
+  } else {
+    host = `${BUCKET}.s3.${region}.amazonaws.com`;
+    origin = `https://${host}`;
+    canonicalUri = `/${encodeS3Path(objKey)}`;
+  }
+
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const credentialScope = `${dateStamp}/${region}/s3/aws4_request`;
+
+  const queryParams: [string, string][] = [
+    ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
+    ["X-Amz-Credential", `${accessKeyId}/${credentialScope}`],
+    ["X-Amz-Date", amzDate],
+    ["X-Amz-Expires", String(expiresInSec)],
+    ["X-Amz-SignedHeaders", "host"],
+  ];
+  queryParams.sort((a, b) => a[0].localeCompare(b[0]));
+  const canonicalQuery = queryParams.map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`).join("&");
+
+  const canonicalRequest = [
+    "PUT",
+    canonicalUri,
+    canonicalQuery,
+    `host:${host.toLowerCase()}\n`,
+    "host",
+    "UNSIGNED-PAYLOAD",
+  ].join("\n");
+
+  const hashReq = createHash("sha256").update(canonicalRequest).digest("hex");
+  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, credentialScope, hashReq].join("\n");
+
+  const kDate = createHmac("sha256", `AWS4${secretAccessKey}`).update(dateStamp).digest();
+  const kRegion = createHmac("sha256", kDate).update(region).digest();
+  const kService = createHmac("sha256", kRegion).update("s3").digest();
+  const kSigning = createHmac("sha256", kService).update("aws4_request").digest();
+  const signature = createHmac("sha256", kSigning).update(stringToSign).digest("hex");
+
+  return {
+    uploadUrl: `${origin}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`,
+    contentType,
+  };
+}
+
+/** Kiểm tra file đã thực sự được đẩy lên kho lưu trữ chưa */
+export async function objectExists(key: string): Promise<boolean> {
+  if (!isValidKey(key)) return false;
+  if (BUCKET) {
+    try {
+      await s3().send(new HeadObjectCommand({ Bucket: BUCKET, Key: objectKey(key) }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  const buf = await getFile(key);
+  return buf !== null;
 }

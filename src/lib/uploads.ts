@@ -6,7 +6,7 @@ import { photoFileKey } from "./media";
 import { PLANS, limitMessage } from "./plans";
 import { getCurrentUser } from "./dal";
 import { hasPermission } from "./permissions";
-import { deleteFile, putFile } from "./storage";
+import { createPresignedUploadUrl, deleteFile, objectExists, putFile } from "./storage";
 
 export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
 export const MAX_MUSIC_BYTES = 25 * 1024 * 1024;
@@ -133,7 +133,7 @@ export async function saveOwnTrack(weddingId: string | null, file: File, meta: T
   if (!user) throw new UploadError("Vui lòng đăng nhập lại", 401);
 
   if (!weddingId) {
-    const key = await storeMusicFile(`user-${user.id}`, file);
+    const key = await storeMusicFile(`u${user.id}`, file);
     const track = await db.track.create({
       data: {
         title: meta.title,
@@ -179,4 +179,91 @@ export async function saveLibraryTrack(file: File, meta: TrackMeta) {
     data: { title: meta.title, artist: meta.artist ?? null, category: meta.category ?? null, storageKey: key, sizeBytes: file.size },
     select: { id: true },
   });
+}
+
+
+function parseAudioExt(filename: string, mimeType = "") {
+  const extFromName = filename.match(/\.(mp3|m4a|aac|ogg|wav)$/i)?.[1]?.toLowerCase();
+  const normalizedExt = extFromName === "aac" ? "m4a" : (extFromName as "mp3" | "m4a" | "ogg" | "wav" | undefined);
+  return normalizedExt ?? MUSIC_TYPES[mimeType] ?? null;
+}
+
+/** Bước 1 Presigned Upload: kiểm tra quyền, dung lượng <= 25MB và cấp link đẩy thẳng lên R2/S3 */
+export async function prepareOwnTrackUpload(
+  weddingId: string | null,
+  input: { filename: string; sizeBytes: number; contentType?: string },
+) {
+  const user = await getCurrentUser();
+  if (!user) throw new UploadError("Vui lòng đăng nhập lại", 401);
+
+  const ext = parseAudioExt(input.filename, input.contentType);
+  if (!ext) throw new UploadError("Chỉ nhận file nhạc MP3, M4A, OGG hoặc WAV");
+  if (!Number.isFinite(input.sizeBytes) || input.sizeBytes <= 0) throw new UploadError("File nhạc không hợp lệ");
+  if (input.sizeBytes > MAX_MUSIC_BYTES) throw new UploadError("File nhạc quá lớn (tối đa 25MB)");
+
+  const folder = weddingId ? (await requireOwnedWedding(weddingId)).id : `u${user.id}`;
+  const key = `${folder}/music-${newId()}.${ext}`;
+  const signed = createPresignedUploadUrl(key);
+  if (!signed) return { mode: "direct" as const };
+
+  return {
+    mode: "presigned" as const,
+    key,
+    uploadUrl: signed.uploadUrl,
+    contentType: signed.contentType,
+  };
+}
+
+/** Bước 2 Presigned Upload: xác nhận file đã lên R2 và lưu vào DB */
+export async function finalizeOwnTrackUpload(
+  weddingId: string | null,
+  input: { key: string; filename: string; sizeBytes: number },
+  meta: TrackMeta,
+) {
+  const user = await getCurrentUser();
+  if (!user) throw new UploadError("Vui lòng đăng nhập lại", 401);
+
+  const wedding = weddingId ? await requireOwnedWedding(weddingId) : null;
+  const expectedPrefix = wedding ? `${wedding.id}/music-` : `u${user.id}/music-`;
+  if (!input.key.startsWith(expectedPrefix)) {
+    throw new UploadError("Khóa file không hợp lệ", 403);
+  }
+  if (!(await objectExists(input.key))) {
+    throw new UploadError("Không tìm thấy file vừa tải lên trên kho lưu trữ", 400);
+  }
+
+  if (!wedding) {
+    const track = await db.track.create({
+      data: {
+        title: meta.title,
+        artist: meta.artist ?? null,
+        storageKey: input.key,
+        sizeBytes: Math.min(MAX_MUSIC_BYTES, Math.max(1, Math.trunc(input.sizeBytes))),
+        ownerId: user.id,
+        weddingId: null,
+      },
+      select: { id: true, title: true, artist: true, category: true, storageKey: true },
+    });
+    return { wedding: null, track, added: true };
+  }
+
+  const max = PLANS[wedding.plan].maxTracks;
+  const playlist = await db.weddingTrack.findMany({ where: { weddingId: wedding.id }, select: { sortOrder: true } });
+  const track = await db.track.create({
+    data: {
+      title: meta.title,
+      artist: meta.artist ?? null,
+      storageKey: input.key,
+      sizeBytes: Math.min(MAX_MUSIC_BYTES, Math.max(1, Math.trunc(input.sizeBytes))),
+      ownerId: wedding.ownerId,
+      weddingId: wedding.id,
+    },
+    select: { id: true, title: true, artist: true, category: true, storageKey: true },
+  });
+  const added = playlist.length < max;
+  if (added) {
+    const last = Math.max(-1, ...playlist.map((p) => p.sortOrder));
+    await db.weddingTrack.create({ data: { weddingId: wedding.id, trackId: track.id, sortOrder: last + 1 } });
+  }
+  return { wedding, track, added };
 }
