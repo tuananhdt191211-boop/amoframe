@@ -8,6 +8,7 @@ import { SITE_NAME } from "@/lib/site";
 import { readTimeline } from "@/lib/timeline";
 import { eventsFor, type Side, type WeddingEvent } from "@/lib/events";
 import { photoUrl, type InvitationPhoto } from "@/lib/media";
+import { resolveSectionPhoto } from "@/lib/section-photos";
 import type { PlayerTrack } from "@/lib/tracks";
 import { bankName, vietQrPayload } from "@/lib/vietqr";
 import { Countdown } from "./Countdown";
@@ -71,6 +72,7 @@ export type InvitationData = {
   photos: InvitationPhoto[];
   groomPhotoId: string | null;
   bridePhotoId: string | null;
+  sectionPhotos?: unknown;
   /** Danh sách phát của Trạm phát nhạc (đã xếp thứ tự) */
   tracks: PlayerTrack[];
   /** Lễ chính dành cho bên nào; các lễ khác (Json). Xem src/lib/events.ts */
@@ -223,11 +225,20 @@ export function Invitation({
   const shortDate = `${String(d.day).padStart(2, "0")} . ${String(d.month).padStart(2, "0")} . ${d.year}`;
   const timeline = readTimeline(data.timeline);
 
+  const heroSlot = resolveSectionPhoto(data.sectionPhotos, "hero", data.photos, null);
+  const invitationSlot = resolveSectionPhoto(data.sectionPhotos, "invitation", data.photos, null);
+  const coupleSlot = resolveSectionPhoto(data.sectionPhotos, "couple", data.photos, null);
+  const countdownSlot = resolveSectionPhoto(data.sectionPhotos, "countdown", data.photos, null);
+  const giftSlot = resolveSectionPhoto(data.sectionPhotos, "gift", data.photos, null);
+
   // Ảnh: [0] là ảnh bìa. Xem trước mẫu mà chưa có ảnh thì dùng ô minh họa (null).
   const usePlaceholders = !!placeholders && data.photos.length === 0;
-  const heroImages: (string | null)[] = usePlaceholders
-    ? [null, null, null]
-    : data.photos.slice(0, 3).map((p) => photoUrl(p.storageKey, "lg"));
+  const baseHero = data.photos.slice(0, 3).map((p) => photoUrl(p.storageKey, "lg"));
+  if (heroSlot) {
+    const heroUrl = photoUrl(heroSlot.photo.storageKey, "lg");
+    baseHero[0] = heroUrl;
+  }
+  const heroImages: (string | null)[] = usePlaceholders ? [null, null, null] : baseHero;
   const gallery: GalleryPhoto[] = usePlaceholders
     ? Array(7).fill(null)
     : data.photos.map((p) => ({
@@ -236,10 +247,10 @@ export function Invitation({
         width: p.width,
         height: p.height,
       }));
-  // Ảnh chuyển cảnh giữa các mục (ảnh thứ 2, 3 của album); xem trước mẫu chưa có ảnh thì dùng ô minh họa
-  const interludes: (string | null)[] = usePlaceholders
-    ? [null, null]
-    : data.photos.slice(1, 3).map((p) => photoUrl(p.storageKey, "lg"));
+  // Ảnh chuyển cảnh giữa các mục (ưu tiên ảnh đã chọn riêng cho từng mục nếu có)
+  const baseInterludes = data.photos.slice(1, 3).map((p) => photoUrl(p.storageKey, "lg"));
+  if (invitationSlot) baseInterludes[0] = photoUrl(invitationSlot.photo.storageKey, "lg");
+  const interludes: (string | null)[] = usePlaceholders ? [null, null] : baseInterludes;
   const portrait = (id: string | null) => {
     const p = id ? data.photos.find((x) => x.id === id) : undefined;
     return p ? photoUrl(p.storageKey, "lg") : null;
@@ -352,11 +363,32 @@ export function Invitation({
 
         <CeremonySection data={data} hf={hf} nf={nf} guestName={guestName} body={body} tx={tx} lang={lang} />
 
-        {events.list.length > 1 && <EventsSection events={events.list} primary={p} showSide={!side} hf={hf} body={body} tx={tx} lang={lang} />}
+        {events.list.length > 1 && (
+          <EventsSection
+            events={events.list}
+            primary={p}
+            showSide={!side}
+            hf={hf}
+            body={body}
+            tx={tx}
+            lang={lang}
+            photos={data.photos}
+            sectionPhotos={data.sectionPhotos}
+          />
+        )}
 
         {/* Đếm ngược */}
         <Section body={body}>
           <Heading label="Save the date" title={tx.countdownTitle} hf={hf} />
+          {countdownSlot && (
+            <div className="mx-auto mb-6 max-w-sm overflow-hidden rounded-2xl border border-[var(--accent)]/30 shadow-md">
+              <Photo
+                src={photoUrl(countdownSlot.photo.storageKey, "lg")}
+                objectPosition={`${countdownSlot.focalX}% ${countdownSlot.focalY}%`}
+                className="aspect-[16/10] w-full"
+              />
+            </div>
+          )}
           <Countdown target={data.eventDate.toISOString()} nf={hf} />
           <OutlineLink
             className="mt-8"
@@ -791,9 +823,19 @@ function CoupleSection({
     </div>
   );
 
+  const coupleSlot = resolveSectionPhoto(data.sectionPhotos, "couple", data.photos, null);
   return (
     <Section id="inv-couple" body={body}>
       <Heading label="The groom & bride" title={tx.coupleTitle} hf={hf} />
+      {coupleSlot && (
+        <div className="mx-auto mb-6 max-w-sm overflow-hidden rounded-2xl border-2 border-[var(--accent)]/35 shadow-md">
+          <Photo
+            src={photoUrl(coupleSlot.photo.storageKey, "lg")}
+            objectPosition={`${coupleSlot.focalX}% ${coupleSlot.focalY}%`}
+            className="aspect-[4/3] w-full"
+          />
+        </div>
+      )}
       {data.coupleStory && (
         <p className={`${hf} mx-auto max-w-md whitespace-pre-line text-lg italic leading-relaxed text-[var(--muted)]`}>
           {data.coupleStory}
@@ -853,6 +895,8 @@ function EventsSection({
   body,
   tx,
   lang,
+  photos,
+  sectionPhotos,
 }: {
   events: WeddingEvent[];
   primary: WeddingEvent;
@@ -862,6 +906,8 @@ function EventsSection({
   body: Body;
   tx: InvText;
   lang: InvLang;
+  photos: InvitationPhoto[];
+  sectionPhotos?: unknown;
 }) {
   const sideLabel = { both: tx.bothFamilies, groom: tx.groomFamily, bride: tx.brideFamily };
   return (
@@ -871,11 +917,21 @@ function EventsSection({
         {events.map((e, i) => {
           const where = `${e.venueName}, ${e.venueAddress}`;
           const weekday = longDateIn(e.date, lang);
+          const eventSlot = resolveSectionPhoto(sectionPhotos, `event:${i}`, photos, null);
           return (
             <li
               key={i}
               className={`rounded-xl border p-5 ${e === primary ? "border-[var(--accent)]" : "border-[var(--accent)]/25"}`}
             >
+              {eventSlot && (
+                <div className="mb-4 overflow-hidden rounded-lg border border-[var(--accent)]/20">
+                  <Photo
+                    src={photoUrl(eventSlot.photo.storageKey, "lg")}
+                    objectPosition={`${eventSlot.focalX}% ${eventSlot.focalY}%`}
+                    className="aspect-[16/9] w-full"
+                  />
+                </div>
+              )}
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className={`${hf} text-2xl`}>{e.title}</p>
                 {showSide && e.side !== "both" && (
@@ -1211,9 +1267,19 @@ function HeartCalendar({ date, hf, lang }: { date: Date; hf: string; lang: InvLa
 async function GiftSection({ data, hf, body, tx }: { data: InvitationData; hf: string; body: Body; tx: InvText }) {
   const box = await GiftContent({ data, hf });
   if (!box) return null;
+  const giftSlot = resolveSectionPhoto(data.sectionPhotos, "gift", data.photos, null);
   return (
     <Section id="inv-gift" body={body}>
       <Heading label="Wedding gift" title={tx.giftTitle} hf={hf} />
+      {giftSlot && (
+        <div className="mx-auto mb-6 max-w-xs overflow-hidden rounded-2xl border border-[var(--accent)]/30 shadow-sm">
+          <Photo
+            src={photoUrl(giftSlot.photo.storageKey, "lg")}
+            objectPosition={`${giftSlot.focalX}% ${giftSlot.focalY}%`}
+            className="aspect-[4/3] w-full"
+          />
+        </div>
+      )}
       {box}
     </Section>
   );

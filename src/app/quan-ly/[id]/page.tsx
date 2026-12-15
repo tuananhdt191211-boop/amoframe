@@ -169,6 +169,8 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
           weddingId={wedding.id}
           photos={photos}
           sectionPhotos={wedding.sectionPhotos}
+          groomPhotoId={wedding.groomPhotoId}
+          bridePhotoId={wedding.bridePhotoId}
           library={library}
           ownTracks={ownTracks}
           draftKey={`wedding-draft:${wedding.ownerId}:${wedding.id}`}

@@ -20,9 +20,11 @@ type Props = {
   photos: PickerPhotoItem[];
   value: SectionPhotoSlot | null;
   onChange?: (next: SectionPhotoSlot | null) => void;
+  onCustomSave?: (next: SectionPhotoSlot | null) => Promise<void>;
+  hideFocal?: boolean;
 };
 
-export function SectionPhotoField({ weddingId, slotKey, label, photos, value, onChange }: Props) {
+export function SectionPhotoField({ weddingId, slotKey, label, photos, value, onChange, onCustomSave, hideFocal }: Props) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -37,7 +39,8 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
   function applySlot(next: SectionPhotoSlot | null) {
     onChange?.(next);
     startTransition(async () => {
-      await setSectionPhoto(weddingId, slotKey, next);
+      if (onCustomSave) await onCustomSave(next);
+      else await setSectionPhoto(weddingId, slotKey, next);
       router.refresh();
     });
   }
@@ -99,13 +102,14 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
         <div className="mt-2.5 flex items-center gap-3">
           <div
             onClick={(e) => {
+              if (hideFocal) return;
               const rect = e.currentTarget.getBoundingClientRect();
               const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
               const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
               applySlot({ ...value!, photoId: selectedPhoto.id, focalX: x, focalY: y });
             }}
-            title="Bấm vào vị trí khuôn mặt để căn điểm lấy nét"
-            className="relative h-20 w-32 shrink-0 cursor-crosshair overflow-hidden rounded-lg border border-stone-300 bg-stone-200"
+            title={hideFocal ? undefined : "Bấm vào vị trí khuôn mặt để căn điểm lấy nét"}
+            className={`relative h-20 w-32 shrink-0 overflow-hidden rounded-lg border border-stone-300 bg-stone-200 ${hideFocal ? "" : "cursor-crosshair"}`}
           >
             <img
               src={photoUrl(selectedPhoto.storageKey, "sm")}
@@ -113,13 +117,17 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
               style={{ objectPosition: `${focalX}% ${focalY}%` }}
               className="h-full w-full object-cover"
             />
-            <span
-              style={{ left: `${focalX}%`, top: `${focalY}%` }}
-              className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-brand shadow"
-            />
+            {!hideFocal && (
+              <span
+                style={{ left: `${focalX}%`, top: `${focalY}%` }}
+                className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-brand shadow"
+              />
+            )}
           </div>
           <p className="text-xs text-stone-500">
-            Bấm trực tiếp lên khung ảnh bên trái để chỉnh điểm lấy nét ({focalX}%, {focalY}%).
+            {hideFocal
+              ? "Ảnh đã được gắn vào khung này."
+              : `Bấm trực tiếp lên khung ảnh bên trái để chỉnh điểm lấy nét (${focalX}%, ${focalY}%).`}
           </p>
         </div>
       ) : (

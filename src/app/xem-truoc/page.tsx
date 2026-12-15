@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { getPlayerTracks } from "@/lib/music";
+import { hasPermission } from "@/lib/permissions";
 import { PLANS, initialPlan } from "@/lib/plans";
 import { decodeDraft, draftToInvitation } from "@/lib/preview";
 import { getTemplate } from "@/templates";
@@ -23,14 +24,16 @@ export default async function LivePreviewPage({ searchParams }: PageProps<"/xem-
   const draft = draftToInvitation(decodeDraft(one(sp.d)));
 
   const weddingId = one(sp.w);
+  const canEditAny = hasPermission(user, "wedding:edit_any");
   const wedding = weddingId
     ? await db.wedding.findFirst({
-        where: { id: weddingId, ownerId: user.id },
+        where: canEditAny ? { id: weddingId } : { id: weddingId, ownerId: user.id },
         select: {
           id: true,
           plan: true,
           groomPhotoId: true,
           bridePhotoId: true,
+          sectionPhotos: true,
           photos: {
             orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
             select: { id: true, storageKey: true, width: true, height: true },
@@ -52,6 +55,7 @@ export default async function LivePreviewPage({ searchParams }: PageProps<"/xem-
         photos: wedding?.photos ?? [],
         groomPhotoId: wedding?.groomPhotoId ?? null,
         bridePhotoId: wedding?.bridePhotoId ?? null,
+        sectionPhotos: wedding?.sectionPhotos ?? {},
         tracks,
       }}
       preview

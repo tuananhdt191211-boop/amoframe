@@ -20,6 +20,7 @@ import { parseDraft, useFormDraft, type FormDraft } from "./form-draft";
 import { LivePreview } from "./LivePreview";
 import { MusicPicker } from "./MusicPicker";
 import { TemplatePicker } from "./TemplatePicker";
+import { setPortrait } from "@/app/actions/media";
 import { SectionPhotoField, type PickerPhotoItem } from "@/components/SectionPhotoField";
 import { parseSectionPhotos, type SectionPhotoSlot } from "@/lib/section-photos";
 import { Icon, type IconName } from "@/components/MenuIcon";
@@ -38,6 +39,8 @@ type Props = {
   weddingId?: string;
   photos?: PickerPhotoItem[];
   sectionPhotos?: unknown;
+  groomPhotoId?: string | null;
+  bridePhotoId?: string | null;
   library: PickerTrack[];
   ownTracks?: PickerTrack[];
 };
@@ -240,6 +243,8 @@ function WeddingFormInner({
   weddingId,
   photos,
   sectionPhotos,
+  groomPhotoId,
+  bridePhotoId,
   library,
   ownTracks = [],
   isNew,
@@ -260,6 +265,10 @@ function WeddingFormInner({
   const en = lang !== "vi";
   const [done, setDone] = useState<boolean[]>(() => STEPS.map((s) => stepDone(s, v)));
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
+  const [photoRev, setPhotoRev] = useState(0);
+  const [groomPic, setGroomPic] = useState<string | null>(groomPhotoId ?? null);
+  const [bridePic, setBridePic] = useState<string | null>(bridePhotoId ?? null);
+  const bumpPhotoPreview = useCallback(() => setPhotoRev((n) => n + 1), []);
   const [date, setDate] = useState(v.eventDate);
   const [songRequests, setSongRequests] = useState(v.songRequests !== "0");
   const [musicShuffle, setMusicShuffle] = useState(v.musicShuffle === "1");
@@ -298,10 +307,10 @@ function WeddingFormInner({
           setDraftSavedAt(Date.now());
         }
         const d = await encodeDraft(values);
-        setPreviewSrc(`/xem-truoc?${weddingId ? `w=${weddingId}&` : ""}d=${d}`);
+        setPreviewSrc(`/xem-truoc?${weddingId ? `w=${weddingId}&` : ""}r=${photoRev}&d=${d}`);
       }, 450);
     },
-    [weddingId, onDraft],
+    [weddingId, onDraft, photoRev],
   );
   const refresh = useCallback(() => update(true), [update]);
   useEffect(() => {
@@ -464,6 +473,7 @@ function WeddingFormInner({
                       label={tr("Ảnh bìa đầu trang (Hero)", "Hero cover photo")}
                       photos={photos}
                       value={(secPhotos.hero as SectionPhotoSlot | null) ?? null}
+                      onChange={bumpPhotoPreview}
                     />
                     <SectionPhotoField
                       weddingId={weddingId}
@@ -471,6 +481,7 @@ function WeddingFormInner({
                       label={tr("Ảnh khung Thiệp mời", "Invitation card photo")}
                       photos={photos}
                       value={(secPhotos.invitation as SectionPhotoSlot | null) ?? null}
+                      onChange={bumpPhotoPreview}
                     />
                   </div>
                 ) : (
@@ -499,13 +510,46 @@ function WeddingFormInner({
                   <Suggestions label={tr("Gợi ý", "Ideas")} items={STORY_SAMPLES} onPick={(t) => fill("coupleStory", t)} />
                 </div>
                 {weddingId && photos && (
-                  <SectionPhotoField
-                    weddingId={weddingId}
-                    slotKey="couple"
-                    label={tr("Ảnh chung Cô dâu & Chú rể", "Couple feature photo")}
-                    photos={photos}
-                    value={(secPhotos.couple as SectionPhotoSlot | null) ?? null}
-                  />
+                  <div className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <SectionPhotoField
+                        weddingId={weddingId}
+                        slotKey="groomPortrait"
+                        label={tr("Ảnh chân dung Chú rể", "Groom portrait")}
+                        photos={photos}
+                        value={groomPic ? { photoId: groomPic } : null}
+                        hideFocal
+                        onCustomSave={async (next) => {
+                          const targetId = next?.photoId ?? groomPic;
+                          if (targetId) await setPortrait(weddingId, targetId, "groom");
+                          setGroomPic(next?.photoId ?? null);
+                          bumpPhotoPreview();
+                        }}
+                      />
+                      <SectionPhotoField
+                        weddingId={weddingId}
+                        slotKey="bridePortrait"
+                        label={tr("Ảnh chân dung Cô dâu", "Bride portrait")}
+                        photos={photos}
+                        value={bridePic ? { photoId: bridePic } : null}
+                        hideFocal
+                        onCustomSave={async (next) => {
+                          const targetId = next?.photoId ?? bridePic;
+                          if (targetId) await setPortrait(weddingId, targetId, "bride");
+                          setBridePic(next?.photoId ?? null);
+                          bumpPhotoPreview();
+                        }}
+                      />
+                    </div>
+                    <SectionPhotoField
+                      weddingId={weddingId}
+                      slotKey="couple"
+                      label={tr("Ảnh chung Cô dâu & Chú rể", "Couple feature photo")}
+                      photos={photos}
+                      value={(secPhotos.couple as SectionPhotoSlot | null) ?? null}
+                      onChange={bumpPhotoPreview}
+                    />
+                  </div>
                 )}
                 <div hidden={!en}>
                   <AiTranslate from={["coupleStory"]} form={form} onDone={refresh} />
@@ -667,6 +711,7 @@ function WeddingFormInner({
                         label={tr("Ảnh nền Đếm ngược / Lễ cưới", "Countdown / Ceremony photo")}
                         photos={photos}
                         value={(secPhotos.countdown as SectionPhotoSlot | null) ?? null}
+                        onChange={bumpPhotoPreview}
                       />
                     </div>
                   )}
@@ -855,6 +900,7 @@ function WeddingFormInner({
                       label={tr("Ảnh mục Hộp quà mừng", "Gift box section photo")}
                       photos={photos}
                       value={(secPhotos.gift as SectionPhotoSlot | null) ?? null}
+                      onChange={bumpPhotoPreview}
                     />
                   </div>
                 )}

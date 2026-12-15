@@ -95,7 +95,17 @@ export function Hero(props: HeroProps) {
   }
 }
 
-export function Photo({ src, className = "", maxCrop }: { src: string | null | undefined; className?: string; maxCrop?: number }) {
+export function Photo({
+  src,
+  className = "",
+  maxCrop,
+  objectPosition,
+}: {
+  src: string | null | undefined;
+  className?: string;
+  maxCrop?: number;
+  objectPosition?: string;
+}) {
   if (!src) {
     return (
       <div
@@ -106,6 +116,10 @@ export function Photo({ src, className = "", maxCrop }: { src: string | null | u
         </span>
       </div>
     );
+  }
+  if (objectPosition && objectPosition !== "50% 50%") {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" loading="lazy" style={{ objectPosition }} className={`object-cover ${className}`} />;
   }
   return <SmartPhoto src={src} className={className} maxCrop={maxCrop} />;
 }
