@@ -45,7 +45,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
   const num = (n: number) => n.toLocaleString(L === "en" ? "en-US" : "vi-VN");
   // Sau getMyWedding (đã kiểm tra quyền sở hữu)
   const [ownTracks, playlistIds, guestCount] = await Promise.all([
-    getOwnTracks(wedding.id),
+    getOwnTracks(wedding.id, wedding.ownerId),
     getPlaylistIds(wedding.id),
     db.guest.count({ where: { weddingId: wedding.id } }),
   ]);

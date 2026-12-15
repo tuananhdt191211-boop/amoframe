@@ -1,0 +1,6 @@
+ALTER TABLE "Track" ADD COLUMN IF NOT EXISTS "ownerId" TEXT;
+CREATE INDEX IF NOT EXISTS "Track_ownerId_idx" ON "Track"("ownerId");
+DO $$ BEGIN
+  ALTER TABLE "Track" ADD CONSTRAINT "Track_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;

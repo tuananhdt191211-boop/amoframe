@@ -21,7 +21,7 @@ export function trackSrc(t: { storageKey: string | null; externalUrl: string | n
 /** Cột cần cho trackSrc */
 export const TRACK_SRC_SELECT = { storageKey: true, externalUrl: true } as const;
 
-const pickerSelect = { id: true, title: true, artist: true, category: true, weddingId: true, jamendoId: true, ...TRACK_SRC_SELECT } as const;
+const pickerSelect = { id: true, title: true, artist: true, category: true, ownerId: true, weddingId: true, jamendoId: true, ...TRACK_SRC_SELECT } as const;
 
 export function toPicker(t: {
   id: string;
@@ -30,6 +30,7 @@ export function toPicker(t: {
   category: string | null;
   storageKey: string | null;
   externalUrl: string | null;
+  ownerId?: string | null;
   weddingId: string | null;
   jamendoId: string | null;
 }): PickerTrack {
@@ -39,7 +40,7 @@ export function toPicker(t: {
     artist: t.artist,
     category: t.category,
     src: trackSrc(t),
-    own: t.weddingId !== null,
+    own: t.weddingId !== null || !!t.ownerId,
     ...(t.jamendoId ? { jamendoId: t.jamendoId } : {}),
   };
 }
@@ -49,7 +50,7 @@ export const PICKER_SELECT = pickerSelect;
 /** Kho nhạc chung, xếp theo nhóm rồi tên bài */
 export async function getLibraryTracks(): Promise<PickerTrack[]> {
   const rows = await db.track.findMany({
-    where: { weddingId: null },
+    where: { weddingId: null, ownerId: null },
     orderBy: [{ category: "asc" }, { title: "asc" }],
     select: pickerSelect,
   });
@@ -57,8 +58,14 @@ export async function getLibraryTracks(): Promise<PickerTrack[]> {
 }
 
 /** Nhạc riêng của một thiệp (gọi sau khi đã kiểm tra quyền sở hữu) */
-export async function getOwnTracks(weddingId: string): Promise<PickerTrack[]> {
-  const rows = await db.track.findMany({ where: { weddingId }, orderBy: { createdAt: "asc" }, select: pickerSelect });
+export async function getOwnTracks(weddingId: string | null, ownerId?: string): Promise<PickerTrack[]> {
+  const filters = [...(weddingId ? [{ weddingId }] : []), ...(ownerId ? [{ ownerId }] : [])];
+  if (filters.length === 0) return [];
+  const rows = await db.track.findMany({
+    where: { OR: filters },
+    orderBy: { createdAt: "asc" },
+    select: pickerSelect,
+  });
   return rows.map(toPicker);
 }
 
@@ -75,6 +82,7 @@ export async function resolvePlaylist(
   weddingId: string | null,
   ids: string[],
   plan: Plan,
+  ownerId?: string,
 ): Promise<{ ids: string[] } | { error: string }> {
   if (ids.length === 0) return { ids };
   const max = PLANS[plan].maxTracks;
@@ -84,7 +92,14 @@ export async function resolvePlaylist(
     };
   }
   const allowed = await db.track.findMany({
-    where: { id: { in: ids }, OR: [{ weddingId: null }, ...(weddingId ? [{ weddingId }] : [])] },
+    where: {
+      id: { in: ids },
+      OR: [
+        { weddingId: null, ownerId: null },
+        ...(weddingId ? [{ weddingId }] : []),
+        ...(ownerId ? [{ ownerId }] : []),
+      ],
+    },
     select: { id: true },
   });
   const ok = new Set(allowed.map((t) => t.id));
@@ -92,10 +107,17 @@ export async function resolvePlaylist(
 }
 
 /** Bài để phát ở trang xem trước: chỉ bài được phép (kho chung / nhạc riêng của thiệp), đúng thứ tự, tối đa `max` */
-export async function getPlayerTracks(ids: string[], weddingId: string | null, max: number): Promise<PlayerTrack[]> {
+export async function getPlayerTracks(ids: string[], weddingId: string | null, max: number, ownerId?: string): Promise<PlayerTrack[]> {
   if (ids.length === 0) return [];
   const rows = await db.track.findMany({
-    where: { id: { in: ids }, OR: [{ weddingId: null }, ...(weddingId ? [{ weddingId }] : [])] },
+    where: {
+      id: { in: ids },
+      OR: [
+        { weddingId: null, ownerId: null },
+        ...(weddingId ? [{ weddingId }] : []),
+        ...(ownerId ? [{ ownerId }] : []),
+      ],
+    },
     select: { id: true, title: true, artist: true, ...TRACK_SRC_SELECT },
   });
   const byId = new Map(rows.map((t) => [t.id, t]));

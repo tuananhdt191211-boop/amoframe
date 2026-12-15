@@ -1,6 +1,6 @@
 import { createWedding } from "@/app/actions/wedding";
 import { requireUser } from "@/lib/dal";
-import { getLibraryTracks } from "@/lib/music";
+import { getLibraryTracks, getOwnTracks } from "@/lib/music";
 import { initialPlan, PLANS } from "@/lib/plans";
 import { emptyWeddingForm } from "@/lib/wedding-form";
 import { getTemplate, isTemplateId } from "@/templates";
@@ -21,6 +21,7 @@ export default async function NewWeddingPage({ searchParams }: PageProps<"/quan-
   if (lang === "en" || lang === "both") defaults.lang = lang;
   // Giao diện đang là tiếng Anh: thiệp mặc định tiếng Anh (vẫn đổi được ở bước đầu)
   else if (t.lang === "en") defaults.lang = "en";
+  const ownTracks = await getOwnTracks(null, user.id);
 
   return (
     <>
@@ -38,6 +39,7 @@ export default async function NewWeddingPage({ searchParams }: PageProps<"/quan-
           submitLabel={t("Tạo thiệp", "Create invitation")}
           defaults={defaults}
           library={library}
+        ownTracks={ownTracks}
           draftKey={`wedding-draft:${user.id}:new`}
           pickedTemplate={picked}
         />

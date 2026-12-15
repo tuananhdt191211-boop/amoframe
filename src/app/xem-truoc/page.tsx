@@ -42,7 +42,7 @@ export default async function LivePreviewPage({ searchParams }: PageProps<"/xem-
       })
     : null;
   const plan = PLANS[wedding?.plan ?? initialPlan(user.role)];
-  const tracks = await getPlayerTracks(draft.trackIds, wedding?.id ?? null, plan.maxTracks);
+  const tracks = await getPlayerTracks(draft.trackIds, wedding?.id ?? null, plan.maxTracks, user.id);
   const note = (text: string) => <p className="text-center text-sm italic text-[var(--muted)]">{text}</p>;
 
   return (

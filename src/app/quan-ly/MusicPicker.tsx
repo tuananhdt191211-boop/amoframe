@@ -133,13 +133,14 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
   };
 
   async function onUpload(files: FileList | null) {
-    if (!weddingId || !files?.length) return;
+    if (!files?.length) return;
     const added: string[] = [];
     for (const [i, file] of [...files].entries()) {
       setStatus({ text: tr(`Đang tải ${file.name} (${i + 1}/${files.length})…`, `Uploading ${file.name} (${i + 1}/${files.length})…`), busy: true });
       const body = new FormData();
       body.append("file", file);
-      const res = await fetch(`/api/weddings/${weddingId}/music`, { method: "POST", body });
+      if (weddingId) body.append("weddingId", weddingId);
+      const res = await fetch("/api/music/upload", { method: "POST", body });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         setStatus({ text: data?.error ?? tr("Tải lên thất bại", "Upload failed"), error: true });
@@ -156,10 +157,10 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
 
   const rename = (t: PickerTrack) => {
     const title = prompt(tr("Tên bài hát", "Song title"), t.title)?.trim();
-    if (!title || !weddingId) return;
+    if (!title) return;
     const artist = prompt(tr("Ca sĩ (có thể bỏ trống)", "Artist (optional)"), t.artist ?? "")?.trim() ?? "";
     startTransition(async () => {
-      const r = await renameOwnTrack(weddingId, t.id, title, artist);
+      const r = await renameOwnTrack(weddingId ?? null, t.id, title, artist);
       if ("error" in r) return setStatus({ text: r.error ?? tr("Không đổi được tên", "Could not rename"), error: true });
       setOwn((o) => o.map((x) => (x.id === t.id ? { ...x, title, artist: artist || null } : x)));
       onChange();
@@ -167,9 +168,9 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
   };
 
   const removeOwn = (t: PickerTrack) => {
-    if (!weddingId || !confirm(tr(`Xóa hẳn bài "${t.title}"?`, `Delete "${t.title}" for good?`))) return;
+    if (!confirm(tr(`Xóa hẳn bài "${t.title}"?`, `Delete "${t.title}" for good?`))) return;
     startTransition(async () => {
-      await deleteOwnTrack(weddingId, t.id);
+      await deleteOwnTrack(weddingId ?? null, t.id);
       setOwn((o) => o.filter((x) => x.id !== t.id));
       setIds((cur) => cur.filter((id) => id !== t.id));
     });
@@ -208,8 +209,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
         </div>
         {playlist.length === 0 ? (
           <p className="rounded-xl border-2 border-dashed border-stone-200 px-4 py-6 text-center text-sm text-stone-500">
-            {tr("Chưa có bài nào. Chọn từ kho nhạc bên dưới", "No tracks yet. Pick from the library below")}
-            {weddingId ? tr(" hoặc tải nhạc của bạn lên", " or upload your own") : ""}.
+            {tr("Chưa có bài nào. Chọn từ kho nhạc bên dưới hoặc tải nhạc của bạn lên.", "No tracks yet. Pick from the library below or upload your own.")}
           </p>
         ) : (
           <ol className="divide-y divide-stone-100 rounded-xl border border-stone-200">
@@ -336,49 +336,43 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
       {/* Nhạc riêng */}
       <div>
         <p className="field-label">{tr("Nhạc của bạn", "Your music")}</p>
-        {!weddingId ? (
-          <p className="text-sm text-stone-500">{tr("Sau khi tạo thiệp, bạn có thể tải bài hát của riêng mình lên (MP3/M4A).", "After creating the invitation you can upload your own songs (MP3/M4A).")}</p>
-        ) : (
-          <>
-            <p className="mb-2 text-xs text-stone-500">
-              {tr(
-                `MP3/M4A, tối đa ${MAX_MUSIC_MB}MB mỗi bài. Chỉ dùng bài hát bạn có quyền sử dụng.`,
-                `MP3/M4A, up to ${MAX_MUSIC_MB}MB each. Only use songs you have the right to use.`,
-              )}
-            </p>
-            {own.length > 0 && (
-              <ul className="mb-3 divide-y divide-stone-100 rounded-xl border border-stone-200">
-                {own.map((t) => {
-                  const inList = ids.includes(t.id);
-                  return (
-                    <li key={t.id} className="flex items-center gap-2 px-3 py-2">
-                      {playBtn(t)}
-                      {name(t)}
-                      <button type="button" onClick={() => rename(t)} disabled={pending} className="text-xs text-stone-500 hover:text-stone-900">
-                        {tr("Đổi tên", "Rename")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => (inList ? remove(t.id) : add(t.id))}
-                        disabled={!inList && full}
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${inList ? "bg-emerald-50 text-emerald-700" : "bg-brand/10 text-brand"} disabled:opacity-40`}
-                      >
-                        {inList ? `✓ ${tr("Đã chọn", "Added")}` : `+ ${tr("Thêm", "Add")}`}
-                      </button>
-                      <button type="button" onClick={() => removeOwn(t)} disabled={pending} className="px-1 text-red-500" aria-label={tr(`Xóa ${t.title}`, `Delete ${t.title}`)}>
-                        <Icon name="trash" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <label className={`btn-secondary cursor-pointer ${status?.busy ? "pointer-events-none opacity-50" : ""}`}>
-              <Icon name="music" /> {tr("Tải nhạc lên", "Upload music")}
-              <input ref={fileInput} type="file" accept={MUSIC_ACCEPT} multiple className="sr-only" onChange={(e) => onUpload(e.target.files)} />
-            </label>
-          </>
+        <p className="mb-2 text-xs text-stone-500">
+          {tr(
+            `MP3, M4A, OGG hoặc WAV, tối đa ${MAX_MUSIC_MB}MB mỗi bài (có thể chọn nhiều bài cùng lúc).`,
+            `MP3, M4A, OGG or WAV, up to ${MAX_MUSIC_MB}MB each (multiple files allowed).`,
+          )}
+        </p>
+        {own.length > 0 && (
+          <ul className="mb-3 divide-y divide-stone-100 rounded-xl border border-stone-200">
+            {own.map((t) => {
+              const inList = ids.includes(t.id);
+              return (
+                <li key={t.id} className="flex items-center gap-2 px-3 py-2">
+                  {playBtn(t)}
+                  {name(t)}
+                  <button type="button" onClick={() => rename(t)} disabled={pending} className="text-xs text-stone-500 hover:text-stone-900">
+                    {tr("Đổi tên", "Rename")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => (inList ? remove(t.id) : add(t.id))}
+                    disabled={!inList && full}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${inList ? "bg-emerald-50 text-emerald-700" : "bg-brand/10 text-brand"} disabled:opacity-40`}
+                  >
+                    {inList ? `✓ ${tr("Đã chọn", "Added")}` : `+ ${tr("Thêm", "Add")}`}
+                  </button>
+                  <button type="button" onClick={() => removeOwn(t)} disabled={pending} className="px-1 text-red-500" aria-label={tr(`Xóa ${t.title}`, `Delete ${t.title}`)}>
+                    <Icon name="trash" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
+        <label className={`btn-secondary cursor-pointer ${status?.busy ? "pointer-events-none opacity-50" : ""}`}>
+          <Icon name="music" /> {tr("Tải nhạc lên", "Upload music")}
+          <input ref={fileInput} type="file" accept={MUSIC_ACCEPT} multiple className="sr-only" onChange={(e) => onUpload(e.target.files)} />
+        </label>
         {status && <p className={`mt-2 text-sm ${status.error ? "text-red-600" : "text-brand"}`}>{status.text}</p>}
       </div>
     </div>

@@ -5,7 +5,7 @@ import { stateIn } from "@/lib/site-messages";
 import { z } from "zod";
 import { refresh, updateTag } from "next/cache";
 import { db } from "@/lib/db";
-import { getMyWedding } from "@/lib/dal";
+import { getMyWedding, requireUser } from "@/lib/dal";
 import { weddingTag } from "@/lib/public-data";
 import { deleteFile } from "@/lib/storage";
 import { formToObject, invalid, songRequestSchema, trackSchema, type FormState } from "@/lib/validation";
@@ -60,33 +60,39 @@ export async function deleteSongRequest(weddingId: string, requestId: string) {
 
 /* ---------------- Chủ thiệp: nhạc tự tải lên ---------------- */
 
-async function myTrack(weddingId: string, trackId: string) {
-  const wedding = await getMyWedding(weddingId);
-  const track = await db.track.findFirst({ where: { id: trackId, weddingId: wedding.id } });
-  return track ? { wedding, track } : null;
+async function myTrack(weddingId: string | null, trackId: string) {
+  const user = await requireUser();
+  if (weddingId) {
+    const wedding = await getMyWedding(weddingId);
+    const track = await db.track.findFirst({
+      where: { id: trackId, OR: [{ weddingId: wedding.id }, { ownerId: user.id }] },
+    });
+    return track ? { wedding, track } : null;
+  }
+  const track = await db.track.findFirst({ where: { id: trackId, ownerId: user.id } });
+  return track ? { wedding: null, track } : null;
 }
 
 /** Đổi tên bài / ca sĩ của bài tự tải lên */
-export async function renameOwnTrack(weddingId: string, trackId: string, title: string, artist: string) {
+export async function renameOwnTrack(weddingId: string | null, trackId: string, title: string, artist: string) {
   return stateIn(await getSiteLang(), await renameOwnTrackIn(weddingId, trackId, title, artist));
 }
 
-async function renameOwnTrackIn(weddingId: string, trackId: string, title: string, artist: string) {
+async function renameOwnTrackIn(weddingId: string | null, trackId: string, title: string, artist: string) {
   const found = await myTrack(weddingId, trackId);
   if (!found) return { error: "Không tìm thấy bài" };
   const parsed = trackSchema.safeParse({ title, artist });
   if (!parsed.success) return { error: z.flattenError(parsed.error).fieldErrors.title?.[0] ?? "Tên bài không hợp lệ" };
   await db.track.update({ where: { id: trackId }, data: { title: parsed.data.title, artist: parsed.data.artist } });
-  updateTag(weddingTag(found.wedding.slug));
+  if (found.wedding) updateTag(weddingTag(found.wedding.slug));
   return { ok: true };
 }
 
 /** Xóa hẳn bài tự tải lên (cả file); bài cũng rời khỏi danh sách phát */
-export async function deleteOwnTrack(weddingId: string, trackId: string) {
+export async function deleteOwnTrack(weddingId: string | null, trackId: string) {
   const found = await myTrack(weddingId, trackId);
   if (!found) return;
   await db.track.delete({ where: { id: trackId } });
-  // Bài Jamendo không có file trên kho lưu trữ
   if (found.track.storageKey) await deleteFile(found.track.storageKey);
-  updateTag(weddingTag(found.wedding.slug));
+  if (found.wedding) updateTag(weddingTag(found.wedding.slug));
 }

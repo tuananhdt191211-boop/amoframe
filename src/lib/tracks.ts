@@ -23,8 +23,8 @@ export function formatDuration(sec: number) {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 }
 
-export const MUSIC_ACCEPT = "audio/mpeg,audio/mp4,audio/x-m4a,.mp3,.m4a";
-export const MAX_MUSIC_MB = 10;
+export const MUSIC_ACCEPT = "audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/wav,.mp3,.m4a,.aac,.ogg,.wav";
+export const MAX_MUSIC_MB = 25;
 
 /** "01. Ten-bai_hat (Official).mp3" -> "Ten bai hat (Official)" */
 export function titleFromFilename(name: string) {

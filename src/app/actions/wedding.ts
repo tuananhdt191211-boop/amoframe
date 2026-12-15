@@ -45,9 +45,8 @@ async function createWeddingIn(_prev: FormState, formData: FormData): Promise<Fo
   const denied = checkTemplateAllowed(parsed.data.templateId, plan, raw);
   if (denied) return denied;
 
-  // Thiệp mới chưa có nhạc riêng: danh sách phát chỉ gồm bài trong kho chung
   const { tracks, ...data } = parsed.data;
-  const playlist = await resolvePlaylist(null, tracks, plan);
+  const playlist = await resolvePlaylist(null, tracks, plan, user.id);
   if ("error" in playlist) return invalid({ tracks: [playlist.error] }, raw);
 
   const wedding = await db.wedding.create({
@@ -60,6 +59,12 @@ async function createWeddingIn(_prev: FormState, formData: FormData): Promise<Fo
     },
     select: { id: true },
   });
+  if (playlist.ids.length > 0) {
+    await db.track.updateMany({
+      where: { id: { in: playlist.ids }, ownerId: user.id, weddingId: null },
+      data: { weddingId: wedding.id },
+    });
+  }
   redirect(`/quan-ly/${wedding.id}`);
 }
 
@@ -77,7 +82,7 @@ async function updateWeddingIn(weddingId: string, _prev: FormState, formData: Fo
   if (denied) return denied;
 
   const { tracks, ...data } = parsed.data;
-  const playlist = await resolvePlaylist(wedding.id, tracks, wedding.plan);
+  const playlist = await resolvePlaylist(wedding.id, tracks, wedding.plan, wedding.ownerId);
   if ("error" in playlist) return invalid({ tracks: [playlist.error] }, raw);
 
   await db.$transaction([

@@ -14,7 +14,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/weddings/[id]/m
     const file = form.get("file");
     if (!(file instanceof File)) throw new UploadError("Thiếu file nhạc");
     const { wedding, track, added } = await saveOwnTrack(id, file, { title: titleFromFilename(file.name) });
-    revalidateTag(weddingTag(wedding.slug), { expire: 0 });
+    if (wedding) revalidateTag(weddingTag(wedding.slug), { expire: 0 });
     const result: PickerTrack = {
       id: track.id,
       title: track.title,

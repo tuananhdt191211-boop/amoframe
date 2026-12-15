@@ -5,10 +5,11 @@ import { db } from "./db";
 import { photoFileKey } from "./media";
 import { PLANS, limitMessage } from "./plans";
 import { getCurrentUser } from "./dal";
+import { hasPermission } from "./permissions";
 import { deleteFile, putFile } from "./storage";
 
 export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
-export const MAX_MUSIC_BYTES = 10 * 1024 * 1024;
+export const MAX_MUSIC_BYTES = 25 * 1024 * 1024;
 
 export class UploadError extends Error {
   constructor(
@@ -24,8 +25,9 @@ export async function requireOwnedWedding(weddingId: string) {
   // getCurrentUser coi tài khoản bị khóa là chưa đăng nhập
   const user = await getCurrentUser();
   if (!user) throw new UploadError("Vui lòng đăng nhập lại", 401);
+  const canEditAny = hasPermission(user, "wedding:edit_any");
   const wedding = await db.wedding.findFirst({
-    where: { id: weddingId, ownerId: user.id },
+    where: canEditAny ? { id: weddingId } : { id: weddingId, ownerId: user.id },
     include: { _count: { select: { photos: true } } },
   });
   if (!wedding) throw new UploadError("Không tìm thấy thiệp", 404);
@@ -98,19 +100,23 @@ export async function deletePhotoFiles(storageKey: string) {
   await Promise.all([deleteFile(photoFileKey(storageKey, "lg")), deleteFile(photoFileKey(storageKey, "sm"))]);
 }
 
-const MUSIC_TYPES: Record<string, "mp3" | "m4a"> = {
+const MUSIC_TYPES: Record<string, "mp3" | "m4a" | "ogg" | "wav"> = {
   "audio/mpeg": "mp3",
   "audio/mp3": "mp3",
   "audio/mp4": "m4a",
   "audio/x-m4a": "m4a",
   "audio/aac": "m4a",
+  "audio/ogg": "ogg",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
 };
 
-/** Kiểm tra file nhạc, lưu vào `folder` ("{weddingId}" hoặc "library"), trả khóa file */
+/** Kiểm tra file nhạc, lưu vào `folder` ("{weddingId}", "user-{userId}" hoặc "library"), trả khóa file */
 async function storeMusicFile(folder: string, file: File) {
-  const ext = MUSIC_TYPES[file.type] ?? (/\.mp3$/i.test(file.name) ? "mp3" : /\.m4a$/i.test(file.name) ? "m4a" : null);
-  if (!ext) throw new UploadError("Chỉ nhận file nhạc MP3 hoặc M4A");
-  if (file.size > MAX_MUSIC_BYTES) throw new UploadError("File nhạc quá lớn (tối đa 10MB)");
+  const extFromName = file.name.match(/\.(mp3|m4a|aac|ogg|wav)$/i)?.[1]?.toLowerCase();
+  const ext = MUSIC_TYPES[file.type] ?? (extFromName === "aac" ? "m4a" : extFromName ?? null);
+  if (!ext) throw new UploadError("Chỉ nhận file nhạc MP3, M4A, OGG hoặc WAV");
+  if (file.size > MAX_MUSIC_BYTES) throw new UploadError("File nhạc quá lớn (tối đa 25MB)");
   const key = `${folder}/music-${newId()}.${ext}`;
   await putFile(key, Buffer.from(await file.arrayBuffer()));
   return key;
@@ -119,25 +125,42 @@ async function storeMusicFile(folder: string, file: File) {
 type TrackMeta = { title: string; artist?: string | null; category?: string | null };
 
 /**
- * Chủ thiệp tải nhạc riêng. Số bài tự tải lên giới hạn theo maxTracks của gói;
- * bài mới được thêm luôn vào cuối danh sách phát nếu còn chỗ.
+ * Người dùng tải nhạc riêng tùy thích (cả khi đang tạo thiệp mới lẫn khi sửa thiệp).
  */
-export async function saveOwnTrack(weddingId: string, file: File, meta: TrackMeta) {
+export async function saveOwnTrack(weddingId: string | null, file: File, meta: TrackMeta) {
+  const user = await getCurrentUser();
+  if (!user) throw new UploadError("Vui lòng đăng nhập lại", 401);
+
+  if (!weddingId) {
+    const key = await storeMusicFile(`user-${user.id}`, file);
+    const track = await db.track.create({
+      data: {
+        title: meta.title,
+        artist: meta.artist ?? null,
+        storageKey: key,
+        sizeBytes: file.size,
+        ownerId: user.id,
+        weddingId: null,
+      },
+      select: { id: true, title: true, artist: true, category: true, storageKey: true },
+    });
+    return { wedding: null, track, added: true };
+  }
+
   const wedding = await requireOwnedWedding(weddingId);
   const max = PLANS[wedding.plan].maxTracks;
-  const [ownCount, playlist] = await Promise.all([
-    db.track.count({ where: { weddingId: wedding.id } }),
-    db.weddingTrack.findMany({ where: { weddingId: wedding.id }, select: { sortOrder: true } }),
-  ]);
-  if (ownCount >= max) {
-    throw new UploadError(
-      limitMessage(wedding.plan, "maxTracks", "uploads"),
-    );
-  }
+  const playlist = await db.weddingTrack.findMany({ where: { weddingId: wedding.id }, select: { sortOrder: true } });
 
   const key = await storeMusicFile(wedding.id, file);
   const track = await db.track.create({
-    data: { title: meta.title, artist: meta.artist ?? null, storageKey: key, sizeBytes: file.size, weddingId: wedding.id },
+    data: {
+      title: meta.title,
+      artist: meta.artist ?? null,
+      storageKey: key,
+      sizeBytes: file.size,
+      ownerId: wedding.ownerId,
+      weddingId: wedding.id,
+    },
     select: { id: true, title: true, artist: true, category: true, storageKey: true },
   });
   const added = playlist.length < max;
