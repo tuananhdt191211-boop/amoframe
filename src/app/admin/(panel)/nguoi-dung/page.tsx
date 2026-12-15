@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { setUserBlocked } from "@/app/actions/admin";
-import { requireAdmin } from "@/lib/dal";
+import { requirePermission } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { TIME_ZONE } from "@/lib/site";
 import { ActionButton } from "../ActionButton";
@@ -13,7 +14,7 @@ const PAGE = 30;
 const date = new Intl.DateTimeFormat("vi-VN", { timeZone: TIME_ZONE, dateStyle: "short" });
 
 export default async function AdminUsersPage({ searchParams }: PageProps<"/admin/nguoi-dung">) {
-  await requireAdmin();
+  const actor = await requirePermission("user:read");
   const sp = await searchParams;
   const q = strParam(sp.q);
   const status = strParam(sp.loc); // "" | "khoa" | "admin"
@@ -22,6 +23,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
   const where: Prisma.UserWhereInput = {
     ...(q && { OR: [{ email: { contains: q, mode: "insensitive" } }, { name: { contains: q, mode: "insensitive" } }] }),
     ...(status === "khoa" && { blockedAt: { not: null } }),
+    ...(status === "staff" && { role: "STAFF" }),
     ...(status === "admin" && { role: "ADMIN" }),
   };
   const [rows, total] = await Promise.all([
@@ -57,6 +59,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
           {[
             ["", "Tất cả"],
             ["khoa", "Bị khóa"],
+            ["staff", "Nhân viên"],
             ["admin", "Admin"],
           ].map(([v, label]) => (
             <Link
@@ -95,6 +98,8 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                 <td className="px-4 py-3">
                   {u.role === "ADMIN" ? (
                     <Pill tone="amber">Admin</Pill>
+                  ) : u.role === "STAFF" ? (
+                    <Pill tone="sky">Nhân viên</Pill>
                   ) : u.blockedAt ? (
                     <Pill tone="red">Bị khóa</Pill>
                   ) : (
@@ -102,7 +107,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                   )}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  {u.role !== "ADMIN" &&
+                  {hasPermission(actor, "user:manage") && u.role !== "ADMIN" &&
                     (u.blockedAt ? (
                       <ActionButton action={setUserBlocked.bind(null, u.id, false)}>Mở khóa</ActionButton>
                     ) : (

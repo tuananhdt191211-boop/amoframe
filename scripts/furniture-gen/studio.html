@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Furniture Asset Studio v2 — Tạo & Kiểm duyệt Đồ Trang Trí</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #fffbeb; color: #292524; }
+  header { position: sticky; top: 0; z-index: 30; background: #fff; border-bottom: 2px solid #fde68a; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  h1 { margin: 0; font-size: 16px; }
+  .sub { font-size: 12px; font-weight: 700; color: #92400e; margin-top: 2px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tab { cursor: pointer; border: 2px solid #e7e5e4; background: #fff; color: #44403c; border-radius: 12px; padding: 7px 13px; font-size: 12px; font-weight: 800; }
+  .tab.active { background: #ea580c; border-color: #c2410c; color: #fff; }
+  main { max-width: 1280px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #fff; border: 2px solid #fde68a; border-radius: 14px; padding: 10px 12px; }
+  select, input[type="search"] { padding: 6px 10px; border-radius: 10px; border: 2px solid #e7e5e4; font-size: 12px; font-weight: 700; background: #fff; }
+  button { cursor: pointer; border: none; border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 800; }
+  .btn-primary { background: #ea580c; color: #fff; }
+  .btn-green { background: #16a34a; color: #fff; }
+  .btn-blue { background: #0284c7; color: #fff; }
+  .btn-red { background: #dc2626; color: #fff; }
+  .btn-soft { background: #f5f5f4; color: #292524; border: 1px solid #d6d3d1; }
+  .ref-box { background: linear-gradient(135deg, #fef3c7, #ffedd5); border: 2px solid #f59e0b; border-radius: 16px; padding: 12px 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
+  .card { background: #fff; border: 2px solid #e7e5e4; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .card.done { border-color: #86efac; background: #f0fdf4; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .code { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 900; color: #9a3412; background: #ffedd5; padding: 2px 7px; border-radius: 7px; }
+  .badge { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #e0f2fe; color: #0369a1; }
+  .badge.wall { background: #fae8ff; color: #86198f; }
+  .badge.two { background: #dbeafe; color: #1d4ed8; }
+  .badge.ok { background: #dcfce7; color: #15803d; }
+  .thumb-row { display: flex; gap: 8px; align-items: center; }
+  .checker { width: 88px; height: 88px; border-radius: 12px; border: 1px solid #d6d3d1; display: grid; place-items: center; overflow: hidden; flex-shrink: 0; background-image: linear-gradient(45deg, #eee 25%, transparent 25%), linear-gradient(-45deg, #eee 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #eee 75%), linear-gradient(-45deg, transparent 75%, #eee 75%); background-size: 14px 14px; background-position: 0 0, 0 7px, 7px -7px, -7px 0; background-color: #fff; }
+  .checker img { max-width: 82px; max-height: 82px; object-fit: contain; }
+  .checker.lg { width: 124px; height: 124px; }
+  .checker.lg img { max-width: 116px; max-height: 116px; }
+  .prompt { font-size: 11px; line-height: 1.45; color: #44403c; background: #f5f5f4; padding: 8px; border-radius: 10px; max-height: 92px; overflow-y: auto; }
+  .review-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 8px; }
+  .slot-box { border: 2px solid #e7e5e4; border-radius: 14px; padding: 10px; background: #fafaf9; display: flex; flex-direction: column; gap: 8px; }
+  .slot-box.selected { border-color: #16a34a; background: #f0fdf4; }
+  .toast { position: fixed; bottom: 18px; right: 18px; z-index: 60; background: #1c1917; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 12px; font-weight: 800; box-shadow: 0 10px 25px rgba(0,0,0,.25); display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🪑 Furniture Asset Studio v2 — Đúng đồ vật, đúng công năng</h1>
+    <div class="sub" id="summary">Đang tải dữ liệu...</div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="prompts" onclick="switchTab('prompts')">📋 1. Lấy Prompt</button>
+    <button class="tab" data-tab="review" onclick="switchTab('review')" id="tabReviewBtn">🔍 2. Duyệt ảnh mới</button>
+    <button class="tab" data-tab="live" onclick="switchTab('live')" id="tabLiveBtn">🎮 3. Ảnh đang dùng trong game</button>
+  </div>
+</header>
+
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+
+<script>
+let STATE = null;
+let TAB = "prompts";
+let PROMPT_MODE = "single"; // "single" (1 mon/anh - chong nham) | "sheet" (2x2 sach)
+let FILTER_COL = "all";
+let FILTER_KIND = "all";
+let FILTER_STATUS = "all";
+let SEARCH_Q = "";
+let IMG_BUST = Date.now();
+
+// Luu trang thai cat xem truoc o Tab 2
+const REVIEW_CACHE = new Map();
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => { el.style.display = "none"; }, 2600);
+}
+
+async function api(url, body) {
+  const res = await fetch(url, body ? {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  } : { cache: "no-store" });
+  const data = await res.json();
+  if (!res.ok || data.ok === false) throw new Error(data.error || "Có lỗi xảy ra");
+  return data;
+}
+
+async function refresh() {
+  STATE = await api("/api/state");
+  IMG_BUST = Date.now();
+  const doneItems = STATE.items.filter(i => i.complete).length;
+  const pendingCnt = STATE.pendingItems.length + STATE.pendingSheets.length;
+  document.getElementById("summary").textContent =
+    `Tổng ${STATE.items.length} đồ trang trí · Đủ ảnh trong game: ${doneItems}/${STATE.items.length} · Ảnh chờ duyệt: ${pendingCnt}`;
+  document.getElementById("tabReviewBtn").textContent = `🔍 2. Duyệt ảnh mới (${pendingCnt})`;
+  document.getElementById("tabLiveBtn").textContent = `🎮 3. Ảnh trong game (${STATE.items.filter(i => i.hasFront).length})`;
+  render();
+}
+
+function switchTab(t) {
+  TAB = t;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+  render();
+}
+
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text);
+  if (btn) {
+    const old = btn.textContent;
+    btn.textContent = "✓ Đã Copy!";
+    setTimeout(() => { btn.textContent = old; }, 1100);
+  }
+  toast("Đã copy prompt vào clipboard");
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function render() {
+  if (!STATE) return;
+  const app = document.getElementById("app");
+  if (TAB === "prompts") renderPrompts(app);
+  else if (TAB === "review") renderReview(app);
+  else renderLive(app);
+}
+
+function renderPrompts(app) {
+  const colOpts = `<option value="all">Tất cả bộ sưu tập</option>` +
+    STATE.collections.map(c => `<option value="${c.id}" ${FILTER_COL===c.id?"selected":""}>${esc(c.name)}</option>`).join("");
+
+  let html = `
+    <section class="ref-box">
+      <div class="row">
+        <strong>⭐ Khóa nét vẽ chung (Style Reference) + Quy tắc lưu ảnh chống nhầm</strong>
+        <button class="btn-primary" onclick="copyText(STATE.masterRefPrompt, this)">Copy Style Ref Prompt</button>
+      </div>
+      <div style="font-size:12px;margin-top:6px;line-height:1.5;color:#78350f">
+        • <b>Khuyên dùng chế độ "1 món / 1 ảnh"</b>: lưu ảnh vào <code>scripts/furniture-gen/items/&lt;id&gt;.png</code> (món 2 góc tạo tỉ lệ <b>16:9</b> gồm Trái=Trước, Phải=Sau; hoặc lưu 2 ảnh vuông <code>&lt;id&gt;.png</code> và <code>&lt;id&gt;_back.png</code>) → <b>không bao giờ bị AI tráo món!</b><br/>
+        • Nếu dùng chế độ <b>"Tấm 2×2 tiết kiệm lượt"</b>: lưu vào <code>scripts/furniture-gen/sheets/&lt;s001&gt;.png</code> → sang <b>Tab 2</b> để kiểm tra từng ô, tráo ô nếu AI đảo chỗ rồi mới duyệt vào game.
+      </div>
+    </section>
+    <div class="bar">
+      <button class="${PROMPT_MODE==="single"?"btn-primary":"btn-soft"}" onclick="PROMPT_MODE='single';render()">🎯 1 món / 1 ảnh (Chuẩn xác nhất)</button>
+      <button class="${PROMPT_MODE==="sheet"?"btn-primary":"btn-soft"}" onclick="PROMPT_MODE='sheet';render()">🧩 Theo tấm 2×2 (Tiết kiệm lượt)</button>
+      <select onchange="FILTER_COL=this.value;render()">${colOpts}</select>
+      <select onchange="FILTER_KIND=this.value;render()">
+        <option value="all" ${FILTER_KIND==="all"?"selected":""}>Mọi công năng</option>
+        <option value="wall" ${FILTER_KIND==="wall"?"selected":""}>Treo tường (Cửa sổ, Tranh, Neon)</option>
+        <option value="stove" ${FILTER_KIND==="stove"?"selected":""}>Bếp nấu</option>
+        <option value="counter" ${FILTER_KIND==="counter"?"selected":""}>Quầy bày món</option>
+        <option value="table" ${FILTER_KIND==="table"?"selected":""}>Bàn ăn</option>
+        <option value="chair" ${FILTER_KIND==="chair"?"selected":""}>Ghế & Sofa</option>
+        <option value="stage" ${FILTER_KIND==="stage"?"selected":""}>Thảm & Sân khấu</option>
+        <option value="rest" ${FILTER_KIND==="rest"?"selected":""}>Nghỉ nhân viên</option>
+        <option value="trash" ${FILTER_KIND==="trash"?"selected":""}>Thùng rác & Bồn rửa</option>
+        <option value="decor" ${FILTER_KIND==="decor"?"selected":""}>Trang trí khác</option>
+      </select>
+      <select onchange="FILTER_STATUS=this.value;render()">
+        <option value="all" ${FILTER_STATUS==="all"?"selected":""}>Tất cả</option>
+        <option value="missing" ${FILTER_STATUS==="missing"?"selected":""}>Chưa có ảnh trong game</option>
+        <option value="done" ${FILTER_STATUS==="done"?"selected":""}>Đã có ảnh</option>
+      </select>
+      <input type="search" value="${esc(SEARCH_Q)}" placeholder="Tìm tên / ID / công năng..." oninput="SEARCH_Q=this.value;render()" />
+      <button class="btn-soft" onclick="refresh()">↻ Làm mới</button>
+    </div>
+  `;
+
+  if (PROMPT_MODE === "single") {
+    const list = STATE.items.filter(it => {
+      if (FILTER_COL !== "all" && it.collection !== FILTER_COL) return false;
+      if (FILTER_KIND === "wall" && it.mount !== "wall") return false;
+      if (FILTER_KIND !== "all" && FILTER_KIND !== "wall" && it.kind !== FILTER_KIND) return false;
+      if (FILTER_STATUS === "missing" && it.complete) return false;
+      if (FILTER_STATUS === "done" && !it.complete) return false;
+      if (SEARCH_Q.trim()) {
+        const hay = `${it.id} ${it.name} ${it.functionLabel} ${it.description} ${it.collectionName}`.toLowerCase();
+        if (!hay.includes(SEARCH_Q.trim().toLowerCase())) return false;
+      }
+      return true;
+    });
+
+    html += `<div class="grid">` + list.map(it => `
+      <div class="card ${it.complete ? "done" : ""}">
+        <div class="row">
+          <div>
+            <b>${esc(it.name)}</b> <span class="code">${esc(it.id)}</span>
+          </div>
+          <span class="badge ${it.mount==="wall"?"wall":it.needTwo?"two":""}">
+            ${it.mount==="wall" ? "Treo tường (1:1)" : it.needTwo ? `2 góc xoay (16:9) · ${it.w}×${it.h}` : `1 góc (1:1) · ${it.w}×${it.h}`}
+          </span>
+        </div>
+        <div style="font-size:11px;color:#57534e;font-weight:700">
+          Công năng: <span style="color:#9a3412">${esc(it.functionLabel)}</span> · ${esc(it.description)}
+        </div>
+        <div class="thumb-row">
+          ${it.hasFront ? `<div class="checker"><img src="/sprites/${it.frontFile}?t=${IMG_BUST}" /></div>` : `<div class="checker" style="font-size:10px;color:#78716c;text-align:center">Chưa có<br/>mặt trước</div>`}
+          ${it.needTwo ? (it.hasBack ? `<div class="checker"><img src="/sprites/${it.backFile}?t=${IMG_BUST}" /></div>` : `<div class="checker" style="font-size:10px;color:#78716c;text-align:center">Chưa có<br/>mặt sau</div>`) : ""}
+          <div style="font-size:11px;line-height:1.5">
+            <div>Lưu file vào <code>items/</code>:</div>
+            <div><b>${esc(it.id)}.png</b> ${it.needTwo ? `(ảnh 16:9 gồm Trước+Sau, hoặc thêm <b>${esc(it.id)}_back.png</b>)` : `(ảnh vuông 1:1)`}</div>
+          </div>
+        </div>
+        <div class="prompt">${esc(it.singlePrompt)}</div>
+        <div class="row">
+          <button class="btn-primary" onclick='copyText(${JSON.stringify(it.singlePrompt)}, this)'>📋 Copy Prompt</button>
+          <span style="font-size:11px;font-weight:800;color:${it.complete?"#15803d":"#9a3412"}">
+            ${it.complete ? "✓ Đã có trong game" : "⏳ Chưa đủ ảnh"}
+          </span>
+        </div>
+      </div>
+    `).join("") + `</div>`;
+  } else {
+    const list = STATE.sheets.filter(s => {
+      if (FILTER_COL !== "all" && s.collection !== FILTER_COL) return false;
+      if (FILTER_KIND === "wall" && s.category !== "wall") return false;
+      if (FILTER_STATUS === "missing" && s.doneSlots === s.slots.length) return false;
+      if (FILTER_STATUS === "done" && s.doneSlots < s.slots.length) return false;
+      if (SEARCH_Q.trim()) {
+        const hay = `${s.sheetId} ${s.collectionName} ${s.slots.map(x=>x.name+" "+x.id).join(" ")}`.toLowerCase();
+        if (!hay.includes(SEARCH_Q.trim().toLowerCase())) return false;
+      }
+      return true;
+    });
+
+    html += `<div class="grid">` + list.map(s => `
+      <div class="card ${s.doneSlots===s.slots.length ? "done" : ""}">
+        <div class="row">
+          <div><span class="code">${esc(s.sheetId)}.png</span> <b>${esc(s.collectionName)}</b></div>
+          <span class="badge ${s.category==="wall"?"wall":s.category==="floor_2angle"?"two":""}">
+            ${s.category==="wall" ? "Chỉ đồ tường" : s.category==="floor_2angle" ? `2 góc (${s.layout})` : `1 góc (${s.layout})`}
+          </span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px">
+          ${s.slots.map(sl => `<div style="background:#fafaf9;border:1px solid #e7e5e4;border-radius:8px;padding:5px 7px"><b>[${sl.pos}] ${esc(sl.name)}</b><div style="color:#78716c">${esc(sl.functionLabel)} (${sl.size})</div></div>`).join("")}
+        </div>
+        <div class="prompt">${esc(s.prompt)}</div>
+        <div class="row">
+          <button class="btn-primary" onclick='copyText(${JSON.stringify(s.prompt)}, this)'>📋 Copy Prompt (${s.sheetId})</button>
+          <span style="font-size:11px;font-weight:700;color:#57534e">Lưu: <code>sheets/${s.sheetId}.png</code></span>
+        </div>
+      </div>
+    `).join("") + `</div>`;
+  }
+  app.innerHTML = html;
+}
+
+function renderReview(app) {
+  const pendingItems = STATE.pendingItems;
+  const pendingSheets = STATE.pendingSheets;
+
+  let html = `
+    <div class="bar">
+      <div style="font-size:12px;font-weight:700;color:#44403c">
+        Thả ảnh mới vào <code>scripts/furniture-gen/items/</code> (1 món) hoặc <code>scripts/furniture-gen/sheets/</code> (tấm 2×2), rồi bấm <b>Cắt xem trước</b> để kiểm tra từng ô trước khi đẩy vào game.
+      </div>
+      <button class="btn-blue" onclick="refresh()">↻ Quét lại thư mục</button>
+    </div>
+  `;
+
+  if (pendingItems.length === 0 && pendingSheets.length === 0) {
+    html += `<div class="card"><b>Chưa có ảnh mới nào trong items/ hoặc sheets/.</b><p style="margin:0;font-size:12px;color:#57534e">Tải ảnh từ Freepik vào một trong 2 thư mục trên rồi bấm "Quét lại thư mục". Nếu bạn muốn kiểm tra và sửa các ảnh đã xuất từ đợt trước (như đổi Cửa sổ ↔ Thảm, xóa ảnh lỗi), hãy mở <b>Tab 3: Ảnh đang dùng trong game</b>.</p></div>`;
+    app.innerHTML = html;
+    return;
+  }
+
+  for (const it of pendingItems) {
+    const rkey = `item:${it.id}`;
+    const state = REVIEW_CACHE.get(rkey);
+    const targets = it.needTwo
+      ? [
+          { destFile: it.frontFile, label: `${it.name} (Mặt trước)`, fn: it.functionLabel },
+          { destFile: it.backFile, label: `${it.name} (Mặt sau)`, fn: it.functionLabel },
+        ]
+      : [{ destFile: it.frontFile, label: it.name, fn: it.functionLabel }];
+
+    html += renderReviewBlock(rkey, `🎯 Món lẻ: ${it.name} (${it.id})`, `${it.functionLabel} · ${it.w}×${it.h}`, {
+      kind: "item",
+      key: it.id,
+      files: it.pendingFiles,
+      layout: it.expectedLayout,
+      slotIds: targets.map(() => it.id),
+    }, targets, state);
+  }
+
+  for (const s of pendingSheets) {
+    const rkey = `sheet:${s.sheetId}`;
+    const state = REVIEW_CACHE.get(rkey);
+    const targets = s.slots.map(sl => ({
+      destFile: sl.file,
+      label: `[${sl.pos}] ${sl.name}`,
+      fn: `${sl.functionLabel} (${sl.size})`,
+    }));
+    html += renderReviewBlock(rkey, `🧩 Tấm ${s.sheetId}.png — ${s.collectionName}`, `${s.slots.length} ô (${s.layout})`, {
+      kind: "sheet",
+      key: s.sheetId,
+      files: [s.rawFile],
+      layout: s.layout,
+      slotIds: s.slots.map(sl => sl.id),
+    }, targets, state);
+  }
+
+  app.innerHTML = html;
+}
+
+function renderReviewBlock(rkey, title, subtitle, sliceReq, targets, state) {
+  let inner = "";
+  if (!state) {
+    inner = `<button class="btn-blue" onclick='sliceNow(${JSON.stringify(rkey)}, ${JSON.stringify(sliceReq)}, ${JSON.stringify(targets)})'>✂️ Cắt & Tách nền xem trước</button>`;
+  } else {
+    const slotsHtml = state.targets.map((tg, i) => {
+      const assigned = state.crops[state.order[i]];
+      if (!assigned) return "";
+      const checked = state.enabled[i];
+      const flipped = state.flip[i];
+      const swapOpts = state.targets.map((o, j) => j === i ? "" : `<option value="${j}">Tráo với: ${esc(o.label)}</option>`).join("");
+      return `
+        <div class="slot-box ${checked ? "selected" : ""}">
+          <div style="font-size:12px;font-weight:900;color:#1c1917">${esc(tg.label)}</div>
+          <div style="font-size:11px;font-weight:700;color:#9a3412">${esc(tg.fn)}</div>
+          <div class="row" style="justify-content:center">
+            <div class="checker lg">
+              <img src="/cache/${assigned.cacheFile}" style="${flipped ? "transform:scaleX(-1)" : ""}" />
+            </div>
+          </div>
+          <div style="font-size:10px;color:#57534e;text-align:center">Lưu thành: <code>${esc(tg.destFile)}</code></div>
+          <div class="row">
+            <label style="font-size:11px;font-weight:800;display:flex;align-items:center;gap:4px;cursor:pointer">
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleApprove('${rkey}', ${i}, this.checked)" /> Duyệt
+            </label>
+            <button class="btn-soft" style="padding:4px 8px;font-size:11px" onclick="toggleFlip('${rkey}', ${i})">↔ Lật</button>
+          </div>
+          ${state.targets.length > 1 ? `<select style="font-size:11px;padding:4px 6px" onchange="if(this.value!==''){swapSlot('${rkey}',${i},Number(this.value));this.value='';}"><option value="">⇄ AI đảo ô? Tráo vị trí...</option>${swapOpts}</select>` : ""}
+        </div>
+      `;
+    }).join("");
+
+    inner = `
+      <div class="review-slots">${slotsHtml}</div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn-soft" onclick='sliceNow(${JSON.stringify(rkey)}, ${JSON.stringify(sliceReq)}, ${JSON.stringify(targets)})'>↻ Cắt lại</button>
+        <button class="btn-green" onclick="approveBlock('${rkey}')">✅ Xuất các ô đã duyệt vào Game</button>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="card">
+      <div class="row">
+        <div><b>${esc(title)}</b> <span style="font-size:12px;color:#57534e">· ${esc(subtitle)}</span></div>
+      </div>
+      ${inner}
+    </div>
+  `;
+}
+
+async function sliceNow(rkey, sliceReq, targets) {
+  try {
+    toast("Đang cắt & tách nền...");
+    const res = await api("/api/slice", sliceReq);
+    const n = Math.min(targets.length, res.crops.length);
+    REVIEW_CACHE.set(rkey, {
+      crops: res.crops,
+      targets: targets.slice(0, n),
+      order: Array.from({ length: n }, (_, i) => i),
+      enabled: Array.from({ length: n }, () => true),
+      flip: Array.from({ length: n }, () => false),
+    });
+    toast(`Đã cắt ${n} ô — hãy kiểm tra đúng món trước khi duyệt!`);
+    render();
+  } catch (e) {
+    toast("Lỗi: " + e.message);
+  }
+}
+
+function toggleApprove(rkey, idx, val) {
+  const s = REVIEW_CACHE.get(rkey);
+  if (!s) return;
+  s.enabled[idx] = val;
+  render();
+}
+
+function toggleFlip(rkey, idx) {
+  const s = REVIEW_CACHE.get(rkey);
+  if (!s) return;
+  s.flip[idx] = !s.flip[idx];
+  render();
+}
+
+function swapSlot(rkey, i, j) {
+  const s = REVIEW_CACHE.get(rkey);
+  if (!s) return;
+  const tmp = s.order[i];
+  s.order[i] = s.order[j];
+  s.order[j] = tmp;
+  toast("Đã tráo vị trí 2 ô!");
+  render();
+}
+
+async function approveBlock(rkey) {
+  const s = REVIEW_CACHE.get(rkey);
+  if (!s) return;
+  const entries = [];
+  for (let i = 0; i < s.targets.length; i++) {
+    if (!s.enabled[i]) continue;
+    const crop = s.crops[s.order[i]];
+    if (!crop) continue;
+    entries.push({ cacheFile: crop.cacheFile, destFile: s.targets[i].destFile, flipH: s.flip[i] });
+  }
+  if (!entries.length) {
+    toast("Chưa tick ô nào để xuất!");
+    return;
+  }
+  try {
+    const res = await api("/api/approve", { entries });
+    toast(`Đã xuất ${res.saved.length} ảnh vào game & cập nhật textures.ts! Bấm Cmd+Shift+R ở tab game.`);
+    await refresh();
+  } catch (e) {
+    toast("Lỗi: " + e.message);
+  }
+}
+
+function renderLive(app) {
+  const liveItems = STATE.items.filter(it => it.hasFront || (it.backFile && it.hasBack));
+  const filtered = liveItems.filter(it => {
+    if (!SEARCH_Q.trim()) return true;
+    const hay = `${it.id} ${it.name} ${it.functionLabel} ${it.collectionName}`.toLowerCase();
+    return hay.includes(SEARCH_Q.trim().toLowerCase());
+  });
+
+  const swapTargets = liveItems.map(x => `<option value="${esc(x.frontFile)}">${esc(x.name)} (${esc(x.id)})</option>`).join("");
+
+  let html = `
+    <div class="bar">
+      <input type="search" value="${esc(SEARCH_Q)}" placeholder="Tìm món đang có ảnh..." oninput="SEARCH_Q=this.value;render()" />
+      <button class="btn-soft" onclick="refresh()">↻ Tải lại</button>
+      <button class="btn-red" onclick="resetNonStarter()">🧹 Gỡ toàn bộ ảnh đợt cũ (giữ 4 món gốc để render lại từ đầu)</button>
+    </div>
+    <div class="grid">
+      ${filtered.map(it => `
+        <div class="card">
+          <div class="row">
+            <div><b>${esc(it.name)}</b> <span class="code">${esc(it.id)}</span></div>
+            <span class="badge ${it.mount==="wall"?"wall":it.needTwo?"two":""}">${esc(it.functionLabel)} · ${it.w}×${it.h}</span>
+          </div>
+          <div class="thumb-row">
+            ${it.hasFront ? `
+              <div style="text-align:center">
+                <div class="checker"><img src="/sprites/${it.frontFile}?t=${IMG_BUST}" /></div>
+                <div style="font-size:10px;font-weight:700;margin-top:3px">Mặt trước</div>
+                <div style="display:flex;gap:4px;justify-content:center;margin-top:3px">
+                  <button class="btn-soft" style="padding:3px 6px;font-size:10px" onclick="liveFlip('${it.frontFile}')">↔ Lật</button>
+                  <button class="btn-red" style="padding:3px 6px;font-size:10px" onclick="liveDel('${it.frontFile}')">🗑 Gỡ</button>
+                </div>
+              </div>` : ""}
+            ${it.needTwo && it.backFile && it.hasBack ? `
+              <div style="text-align:center">
+                <div class="checker"><img src="/sprites/${it.backFile}?t=${IMG_BUST}" /></div>
+                <div style="font-size:10px;font-weight:700;margin-top:3px">Mặt sau</div>
+                <div style="display:flex;gap:4px;justify-content:center;margin-top:3px">
+                  <button class="btn-soft" style="padding:3px 6px;font-size:10px" onclick="liveFlip('${it.backFile}')">↔ Lật</button>
+                  <button class="btn-red" style="padding:3px 6px;font-size:10px" onclick="liveDel('${it.backFile}')">🗑 Gỡ</button>
+                </div>
+              </div>` : ""}
+            <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+              ${it.needTwo && it.hasFront && it.hasBack ? `<button class="btn-soft" style="font-size:11px;padding:5px 8px" onclick="liveSwap('${it.frontFile}','${it.backFile}')">⇄ Đổi Trước ↔ Sau</button>` : ""}
+              ${it.hasFront ? `<select style="font-size:11px;padding:4px 6px" onchange="if(this.value){liveSwap('${it.frontFile}',this.value);this.value='';}"><option value="">⇄ Tráo ảnh này với món khác...</option>${swapTargets}</select>` : ""}
+            </div>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  app.innerHTML = html;
+}
+
+async function liveFlip(file) {
+  try { await api("/api/live/flip", { file }); toast(`Đã lật ngang ${file}`); await refresh(); }
+  catch (e) { toast("Lỗi: " + e.message); }
+}
+async function liveSwap(fileA, fileB) {
+  if (fileA === fileB) return;
+  try { await api("/api/live/swap", { fileA, fileB }); toast(`Đã tráo ${fileA} ↔ ${fileB}!`); await refresh(); }
+  catch (e) { toast("Lỗi: " + e.message); }
+}
+async function liveDel(file) {
+  try { await api("/api/live/delete", { file }); toast(`Đã gỡ ${file} (trả về đồ gốc)`); await refresh(); }
+  catch (e) { toast("Lỗi: " + e.message); }
+}
+async function resetNonStarter() {
+  if (!confirm("Chuyển toàn bộ ảnh đợt cũ (trừ 4 món khởi đầu và nhân vật) vào scripts/furniture-gen/trash/ để render lại từ đầu?")) return;
+  try {
+    const res = await api("/api/live/reset-non-starter", {});
+    toast(`Đã gỡ ${res.movedCount} ảnh đợt cũ. Bấm Cmd+Shift+R ở tab game!`);
+    await refresh();
+  } catch (e) { toast("Lỗi: " + e.message); }
+}
+
+refresh();
+</script>
+</body>
+</html>

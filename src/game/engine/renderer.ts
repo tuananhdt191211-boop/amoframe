@@ -9,7 +9,7 @@ import { staffBase } from "./look";
 import { cellKey, cellsOf, footprint, gridToScreen, screenToGrid, zOf, type Cell } from "./iso";
 import { seatsOf } from "./pathfinding";
 import type { Simulation } from "./simulation";
-import { dishTexture, preloadDishTextures, SPRITE_FURNITURE_IDS, spriteTexture } from "./textures";
+import { dishTexture, hasFurnitureBackSprite, hasFurnitureSprite, preloadDishTextures, spriteTexture } from "./textures";
 
 /** Goc nhin mo thoang kieu cutaway (an tuong lung/cot/mai/bien chan mat tien) */
 const CUTAWAY_VIEW = true;
@@ -428,49 +428,95 @@ function drawDoor(g: Graphics, def: FurnitureDef, pc: Piece, doorStyleId = "door
   const frameCol = ext ? hex(ext.colors.main) : hex(def.colors.main);
   const leafCol = ext ? hex(ext.colors.top) : hex(def.colors.top);
 
-  // Tham chao khach ngay truoc cua
-  rhombus(g, { x: gx + 0.12, y: gy + 0.14, w: 0.68, h: 0.72 }, 0.5, matCol, 0.85);
-  rhombus(g, { x: gx + 0.2, y: gy + 0.22, w: 0.52, h: 0.56 }, 0.6, shade(matCol, 1.14), 0.9);
+  const isTorii = doorStyleId === "door_torii_jp_gem";
+  const isVintage = doorStyleId === "door_arch_vintage";
+  const isCrystal = doorStyleId === "door_crystal_arch_gem";
+  const isGlass = doorStyleId === "door_glass_modern";
+  const isArch = isVintage || isCrystal;
 
-  // Khung cua ap sat tuong trai (gx = 0)
+  // Tham chao khach det vien 2 lop ngay truoc cua
+  const matOuter = isCrystal ? 0x991b1b : isGlass ? 0x334155 : shade(matCol, 0.72);
+  const matInner = isCrystal ? 0xdc2626 : isGlass ? 0x64748b : shade(matCol, 1.08);
+  rhombus(g, { x: gx + 0.13, y: gy + 0.13, w: 0.64, h: 0.74 }, 0.4, OUTLINE, 0.2);
+  rhombus(g, { x: gx + 0.12, y: gy + 0.12, w: 0.64, h: 0.74 }, 0.6, matOuter, 0.96);
+  rhombus(g, { x: gx + 0.18, y: gy + 0.18, w: 0.52, h: 0.62 }, 0.8, matInner, 0.96);
+  rhombus(g, { x: gx + 0.25, y: gy + 0.26, w: 0.38, h: 0.46 }, 0.95, shade(matInner, 1.12), 0.7);
+
+  // Bac nguong cua ap chan tuong
+  prism(g, { x: gx, y: gy + 0.04, w: 0.12, h: 0.92 }, 0, 2.5, shade(frameCol, 1.15), shade(frameCol, 0.82));
+
   const xW = gx + 0.02;
-  const y0 = gy + 0.06;
-  const y1 = gy + 0.94;
-  const H = 68;
-  const framePoly = (ya: number, yb: number, z0: number, z1: number) =>
-    flat(P(xW, ya, z0), P(xW, yb, z0), P(xW, yb, z1), P(xW, ya, z1));
+  const y0 = gy + 0.03;
+  const y1 = gy + 0.97;
+  const iy0 = gy + 0.13;
+  const iy1 = gy + 0.87;
+  const H = 74;
+  const iH = 66;
+  const wallPoly = (ya: number, yb: number, z0: number, z1: number, x = xW) =>
+    flat(P(x, ya, z0), P(x, yb, z0), P(x, yb, z1), P(x, ya, z1));
 
-  // Vien khung ngoai
-  g.poly(framePoly(y0, y1, 0, H)).fill(frameCol).stroke({ width: 1.2, color: OUTLINE, alpha: 0.45 });
+  // Khung nen ngoai ap tuong
+  g.poly(wallPoly(y0, y1, 0, H, gx + 0.015))
+    .fill(shade(frameCol, 0.86))
+    .stroke({ width: 1.5, color: OUTLINE, alpha: 0.88 });
 
-  // Khoang cua mo thong ra ngoai sang sua
-  const iy0 = gy + 0.14;
-  const iy1 = gy + 0.86;
-  const iH = H - 6;
-  g.poly(framePoly(iy0, iy1, 0, iH)).fill(0xf1f5f9);
-  g.poly(framePoly(iy0, iy1, 0, 14)).fill(0xe2ddd0);
+  // Khoang cua mo sang ben trong (hien ro khi 2 canh mo vao trong)
+  g.poly(wallPoly(iy0, iy1, 2, iH, gx + 0.02))
+    .fill(isCrystal ? 0xe0f2fe : 0xfef3c7)
+    .stroke({ width: 1.1, color: OUTLINE, alpha: 0.55 });
+  g.poly(wallPoly(iy0, iy1, iH - 12, iH, gx + 0.022)).fill({ color: 0xffffff, alpha: 0.35 });
 
-  if (doorStyleId === "door_torii_jp_gem") {
-    // Cong do Nhat Ban voi thanh xa ngang kep dac trung
-    g.poly(framePoly(gy - 0.08, gy + 1.08, H - 2, H + 7)).fill(frameCol).stroke({ width: 1.2, color: 0x1c1917, alpha: 0.7 });
-    g.poly(framePoly(gy - 0.12, gy + 1.12, H + 5, H + 10)).fill(0x1c1917);
-    g.poly(framePoly(gy - 0.02, gy + 1.02, H - 13, H - 8)).fill(leafCol);
-    // Rem Noren treo phia tren cua
-    for (let k = 0; k < 3; k++) {
-      const a = iy0 + (k * (iy1 - iy0)) / 3 + 0.02;
-      const b = iy0 + ((k + 1) * (iy1 - iy0)) / 3 - 0.02;
-      g.poly(framePoly(a, b, iH - 18, iH)).fill(0x991b1b).stroke({ width: 0.8, color: 0xfef3c7, alpha: 0.6 });
-    }
-    return;
+  // Hai tru doc noi khoi 3D hai ben khung cua
+  const pillarW = 0.095;
+  const pillarTop = shade(frameCol, 1.18);
+  const pillarSide = isTorii ? 0xb91c1c : frameCol;
+  prism(g, { x: gx, y: y0, w: pillarW, h: 0.10 }, 2, H - 4, pillarTop, pillarSide);
+  prism(g, { x: gx, y: y1 - 0.10, w: pillarW, h: 0.10 }, 2, H - 4, pillarTop, pillarSide);
+
+  // Chan de tru
+  const baseCol = isTorii ? 0x1c1917 : shade(frameCol, 0.72);
+  prism(g, { x: gx, y: y0 - 0.01, w: pillarW + 0.015, h: 0.12 }, 0, 7, shade(baseCol, 1.1), baseCol);
+  prism(g, { x: gx, y: y1 - 0.11, w: pillarW + 0.015, h: 0.12 }, 0, 7, shade(baseCol, 1.1), baseCol);
+
+  // Phao ngang dinh cua theo tung phong cach
+  if (isTorii) {
+    prism(g, { x: gx - 0.01, y: gy - 0.04, w: 0.13, h: 1.08 }, H - 8, H - 2, 0xdc2626, 0x991b1b);
+    prism(g, { x: gx - 0.02, y: gy - 0.10, w: 0.15, h: 1.20 }, H - 2, H + 4, 0x292524, 0x1c1917);
+    const badge = P(gx + 0.10, gy + 0.5, H - 4);
+    g.circle(badge.x, badge.y, 4.2).fill(0xfacc15).stroke({ width: 1.2, color: OUTLINE });
+  } else {
+    const lintelTop = isCrystal ? 0xfde047 : isGlass ? 0x475569 : shade(frameCol, 1.25);
+    const lintelSide = isCrystal ? 0x1e3a8a : isGlass ? 0x1e293b : frameCol;
+    prism(g, { x: gx - 0.01, y: gy - 0.02, w: 0.13, h: 1.04 }, H - 5, H + 1.5, lintelTop, lintelSide);
   }
 
-  if (doorStyleId === "door_arch_vintage" || doorStyleId === "door_crystal_arch_gem") {
-    const mid = P(xW, gy + 0.5, H - 2);
-    g.circle(mid.x, mid.y, 10).fill(frameCol).stroke({ width: 1.2, color: matCol, alpha: 0.9 });
-    g.circle(mid.x, mid.y, 6).fill(doorStyleId === "door_crystal_arch_gem" ? 0xbae6fd : matCol);
+  // Vom trang tri & o kinh quat tren dinh cho Cua vom / Pha le
+  if (isArch) {
+    const archCenter = P(gx + 0.06, gy + 0.5, H + 1);
+    const outerR = 13.5;
+    const innerR = 8.5;
+    const trimCol = isCrystal ? 0xfacc15 : shade(matCol, 1.05);
+    const glassCol = isCrystal ? 0xbae6fd : 0xfde68a;
+    g.ellipse(archCenter.x, archCenter.y, outerR, outerR * 0.72)
+      .fill(frameCol)
+      .stroke({ width: 1.5, color: OUTLINE, alpha: 0.85 });
+    g.ellipse(archCenter.x, archCenter.y + 1, innerR, innerR * 0.65)
+      .fill(glassCol)
+      .stroke({ width: 1.2, color: trimCol });
+    // Nan re quat trong o kinh vom
+    g.moveTo(archCenter.x, archCenter.y + 5).lineTo(archCenter.x, archCenter.y - 4.5).stroke({ width: 1.1, color: trimCol });
+    g.moveTo(archCenter.x, archCenter.y + 5).lineTo(archCenter.x - 6, archCenter.y - 1).stroke({ width: 1.0, color: trimCol });
+    g.moveTo(archCenter.x, archCenter.y + 5).lineTo(archCenter.x + 6, archCenter.y - 1).stroke({ width: 1.0, color: trimCol });
+    // Huy hieu dinh vom
+    g.circle(archCenter.x, archCenter.y - 9, 3.2).fill(trimCol).stroke({ width: 1.1, color: OUTLINE });
+  } else if (!isTorii && !isGlass) {
+    // O den hieu nho tren dinh cua go co dien
+    const lampPos = P(gx + 0.10, gy + 0.5, H + 4);
+    g.circle(lampPos.x, lampPos.y, 3.8).fill(0xfef08a).stroke({ width: 1.1, color: OUTLINE });
+    g.circle(lampPos.x, lampPos.y, 1.8).fill(0xffffff);
   }
 
-  void openAmount; // Canh cua duoc ve dong duy nhat o lop dyn trong redrawDynamic()
+  void openAmount; // Hai canh cua duoc ve dong trong redrawDynamic()
 }
 
 function drawToilet(g: Graphics, def: FurnitureDef, pc: Piece, zOff = 0) {
@@ -1107,28 +1153,74 @@ export class GameRenderer {
   private placeFurnitureObject(item: PlacedItem, def: FurnitureDef, zOff: number, alpha: number, doorId: string, isFloor2: boolean) {
     const sprites: ItemSprites = { item, def, pieces: [] };
     const zBiasBase = isFloor2 ? 5000 : 0;
+    const hasFront = def.kind !== "door" && hasFurnitureSprite(item.itemId);
+    const hasBack = def.kind !== "door" && hasFurnitureBackSprite(item.itemId);
+
     if (def.mount === "wall") {
       const g = new Graphics();
-      if (def.style === "window") drawWallWindow(g, def, item, zOff, this.isNight());
-      else drawPainting(g, def, item, zOff);
-      g.alpha = alpha;
-      g.zIndex = zBiasBase - 1000 + item.gx + item.gy;
-      this.objects.addChild(g);
       const dyn = new Graphics();
-      sprites.pieces.push({ piece: piecesOf(item, def)[0], base: g, dyn });
+      const baseZ = zBiasBase - 1000 + item.gx + item.gy;
+      g.alpha = alpha;
+      g.zIndex = baseZ;
+      dyn.alpha = alpha;
+      dyn.zIndex = baseZ + 1;
+      this.objects.addChild(g, dyn);
+      const pieceEntry = { piece: piecesOf(item, def)[0], base: g, dyn, sprite: undefined as Sprite | undefined };
+      sprites.pieces.push(pieceEntry);
+
+      const mountWallSprite = (t: Texture, asyncLoad = false) => {
+        if (this.disposed || (asyncLoad && this.items.get(item.uid) !== sprites)) return;
+        g.clear();
+        if (pieceEntry.sprite) {
+          pieceEntry.sprite.destroy();
+          pieceEntry.sprite = undefined;
+        }
+        const onLeftWall = item.gx === 0;
+        const pos = onLeftWall
+          ? P(0.06, item.gy + 0.5, zOff + 50)
+          : P(item.gx + 0.5, 0.06, zOff + 50);
+        const scale = Math.min(46 / Math.max(1, t.width), 52 / Math.max(1, t.height));
+        const sp = new Sprite(t);
+        sp.anchor.set(0.5, 0.5);
+        sp.position.set(pos.x, pos.y);
+        sp.scale.set(onLeftWall ? -scale : scale, scale);
+        sp.alpha = alpha;
+        sp.zIndex = baseZ + 0.5;
+        this.objects.addChild(sp);
+        pieceEntry.sprite = sp;
+      };
+
+      const wallTex = hasFront ? spriteTexture(item.itemId, (t) => mountWallSprite(t, true)) : null;
+      if (wallTex) {
+        mountWallSprite(wallTex, false);
+      } else {
+        if (def.style === "window") drawWallWindow(g, def, item, zOff, this.isNight());
+        else drawPainting(g, def, item, zOff);
+      }
     } else {
       let flipX = false;
       let wantBack = false;
       if (def.kind === "chair") {
-        const fallback: Cell[] = [{ gx: 0, gy: -1 }, { gx: 1, gy: 0 }, { gx: 0, gy: 1 }, { gx: -1, gy: 0 }];
-        const dir = this.chairDir.get(item.uid) ?? fallback[item.rot];
+        const fallback: Cell[] = [{ gx: 0, gy: 1 }, { gx: 1, gy: 0 }, { gx: 0, gy: -1 }, { gx: -1, gy: 0 }];
+        const dir = this.chairDir.get(item.uid) ?? fallback[item.rot % 4];
         // (0, 1): xuong-trai (front), (1, 0): xuong-phai (front+flip)
         // (-1, 0): len-trai (back),   (0, -1): len-phai (back+flip)
         wantBack = dir.gx < 0 || dir.gy < 0;
         flipX = dir.gx > 0 || dir.gy < 0;
-      } else if (def.kind === "table" || def.w !== def.h) {
+      } else if (def.kind === "door") {
+        flipX = item.gx === 0;
+      } else if (hasBack) {
+        // Moi sprite 2x1 (ca front & back) da chuan hoa theo truc ↘ (rot chan),
+        // nen rot le (1, 3) luon flipX = true de khop dung footprint 1x2.
+        const r4 = ((item.rot % 4) + 4) % 4;
+        wantBack = r4 === 2 || r4 === 3;
+        flipX = r4 % 2 === 1;
+      } else {
         flipX = item.rot % 2 === 1;
       }
+
+      const useBack = wantBack && hasBack;
+      const effectiveFlipX = wantBack && !useBack ? item.rot % 2 === 1 : flipX;
 
       const mountSprite = (t: Texture, asyncLoad = false) => {
         if (this.disposed || (asyncLoad && this.items.get(item.uid) !== sprites)) return;
@@ -1143,22 +1235,49 @@ export class GameRenderer {
         const center = P(item.gx + w / 2, item.gy + h / 2, zOff);
         const diamondW = (w + h) * 32;
         const bottomY = center.y + (w + h) * 8;
+        const is2x2 = w === 2 && h === 2;
+        const is2x1 = w !== h;
         const widthFactor =
-          def.kind === "chair" ? 0.78
-          : def.kind === "counter" ? 1.0
-          : def.style === "plant" ? 0.9
-          : 0.94;
-        const yRatio =
-          def.kind === "table" ? 0.94
-          : def.kind === "chair" ? 0.84
+          def.kind === "chair" ? 0.76
+          : def.style === "toilet" ? 0.74
+          : def.style === "plant" ? 0.76
+          : def.style === "trash" ? 0.80
+          : def.kind === "door" ? 0.80
+          : def.kind === "stove" ? 0.84
+          : def.kind === "table" ? 0.88
           : def.kind === "counter" ? 0.94
-          : 1;
-        const scaleX = (diamondW * widthFactor) / Math.max(1, t.width);
-        const scaleY = scaleX * yRatio;
+          : is2x2 ? 0.92
+          : is2x1 ? 0.92
+          : 0.84;
+        const yRatio =
+          def.kind === "chair" ? 0.86
+          : def.kind === "table" ? 0.94
+          : def.kind === "counter" ? 0.94
+          : 0.96;
+        const maxH =
+          def.kind === "chair" ? 54
+          : def.kind === "table" ? 58
+          : def.style === "mat" ? 56
+          : def.style === "trash" ? 60
+          : def.kind === "stove" ? 64
+          : def.style === "toilet" ? 64
+          : def.style === "plant" ? 64
+          : def.kind === "counter" ? 66
+          : def.kind === "door" ? 78
+          : is2x2 ? 110
+          : is2x1 ? 78
+          : 78;
+        let scaleX = (diamondW * widthFactor) / Math.max(1, t.width);
+        let scaleY = scaleX * yRatio;
+        if (t.height * scaleY > maxH) {
+          const k = maxH / (t.height * scaleY);
+          scaleX *= k;
+          scaleY *= k;
+        }
         const sp = new Sprite(t);
-        sp.anchor.set(0.5, 0.96);
-        sp.position.set(center.x, bottomY - 1);
-        sp.scale.set(flipX ? -scaleX : scaleX, scaleY);
+        sp.anchor.set(0.5, 0.985);
+        sp.position.set(center.x, bottomY - 2);
+        sp.scale.set(effectiveFlipX ? -scaleX : scaleX, scaleY);
         sp.alpha = alpha;
         sp.zIndex = last.base.zIndex + 0.5;
         this.objects.addChild(sp);
@@ -1166,11 +1285,13 @@ export class GameRenderer {
         last.sprite = sp;
       };
 
-      const backId = wantBack ? `${item.itemId}_back` : null;
+      const backId = useBack ? `${item.itemId}_back` : null;
       const backTex = backId ? spriteTexture(backId, (t) => mountSprite(t, true)) : null;
-      const frontTex = spriteTexture(item.itemId, (t) => {
-        if (!backId || !spriteTexture(backId)) mountSprite(t, true);
-      });
+      const frontTex = hasFront
+        ? spriteTexture(item.itemId, (t) => {
+            if (!backId || !spriteTexture(backId)) mountSprite(t, true);
+          })
+        : null;
       const tex = backTex ?? frontTex;
       const pieces = piecesOf(item, def);
       pieces.forEach((pc) => {
@@ -1893,34 +2014,107 @@ export class GameRenderer {
         const ext = EXTERIOR_ITEMS[activeDoorId];
         const frameCol = ext ? hex(ext.colors.main) : hex(def.colors.main);
         const leafCol = ext ? hex(ext.colors.top) : hex(def.colors.top);
+        const accentCol = ext ? hex(ext.colors.accent) : hex(def.colors.accent);
+        const isGlass = activeDoorId === "door_glass_modern";
+        const isCrystal = activeDoorId === "door_crystal_arch_gem";
+        const isTorii = activeDoorId === "door_torii_jp_gem";
         const { gx, gy } = piece.cell;
-        const xW = gx + 0.02;
-        const iy0 = gy + 0.14;
-        const iy1 = gy + 0.86;
-        const iH = 62;
+        const xW = gx + 0.04;
+        const iy0 = gy + 0.13;
+        const iy1 = gy + 0.87;
+        const halfW = (iy1 - iy0) / 2;
+        const iH = 66;
         const tOpen = Math.max(0, Math.min(1, this.doorOpen));
-        const hingeY = iy0;
-        const tipX = xW + 0.44 * tOpen;
-        const tipY = iy1 + (iy0 + 0.22 - iy1) * tOpen;
+        const ang = tOpen * 1.15;
 
-        const leafFill = activeDoorId === "door_glass_modern" || activeDoorId === "door_crystal_arch_gem" ? 0xbae6fd : shade(leafCol, 1.18);
-        const leafAlpha = activeDoorId === "door_glass_modern" || activeDoorId === "door_crystal_arch_gem" ? 0.72 : 1;
-        dyn.poly(flat(P(xW, hingeY, 0), P(tipX, tipY, 0), P(tipX, tipY, iH), P(xW, hingeY, iH)))
-          .fill({ color: leafFill, alpha: leafAlpha })
-          .stroke({ width: 1.4, color: frameCol });
+        const drawLeaf = (hingeY: number, dirSign: 1 | -1, withOpenSign: boolean) => {
+          const tipX = xW + halfW * Math.sin(ang);
+          const tipY = hingeY + dirSign * halfW * Math.cos(ang);
+          const pt = (u: number, z: number) =>
+            P(xW + (tipX - xW) * u, hingeY + (tipY - hingeY) * u, z);
+          const quad = (u0: number, u1: number, z0: number, z1: number) =>
+            flat(pt(u0, z0), pt(u1, z0), pt(u1, z1), pt(u0, z1));
 
-        const dx = tipX - xW;
-        const dy = tipY - hingeY;
-        const p0 = P(xW + dx * 0.14, hingeY + dy * 0.14, 34);
-        const p1 = P(xW + dx * 0.86, hingeY + dy * 0.86, 34);
-        const p2 = P(xW + dx * 0.86, hingeY + dy * 0.86, iH - 7);
-        const p3 = P(xW + dx * 0.14, hingeY + dy * 0.14, iH - 7);
-        dyn.poly(flat(p0, p1, p2, p3))
-          .fill({ color: activeDoorId === "door_glass_modern" ? 0xe0f2fe : 0xffffff, alpha: 0.45 })
-          .stroke({ width: 0.9, color: frameCol, alpha: 0.45 });
+          const bodyCol = isGlass
+            ? 0x1f2937
+            : isCrystal
+              ? 0x1e3a8a
+              : isTorii
+                ? 0xb91c1c
+                : shade(leafCol, dirSign > 0 ? 1.06 : 0.96);
 
-        const knob = P(xW + dx * 0.88, hingeY + dy * 0.88, 27);
-        dyn.circle(knob.x, knob.y, 2.5).fill(0xfacc15).stroke({ width: 0.8, color: 0x92400e });
+          // Than canh cua chinh voi vien nau dam chuan sprite 2D
+          dyn.poly(quad(0, 1, 2, iH))
+            .fill(bodyCol)
+            .stroke({ width: 1.4, color: OUTLINE, alpha: 0.9 });
+
+          // O kinh phia tren
+          const glassZ0 = isGlass ? 8 : 31;
+          const glassZ1 = iH - 5;
+          const glassCol = isGlass
+            ? 0xbae6fd
+            : isCrystal
+              ? 0x93c5fd
+              : isTorii
+                ? 0xfef3c7
+                : 0xfde68a;
+          const glassAlpha = isGlass || isCrystal ? 0.8 : 0.92;
+          dyn.poly(quad(0.16, 0.84, glassZ0, glassZ1))
+            .fill({ color: glassCol, alpha: glassAlpha })
+            .stroke({ width: 1.1, color: isCrystal ? 0xfacc15 : shade(frameCol, 0.78) });
+
+          // Vat sang phan chieu cheo tren mat kinh
+          dyn.poly(
+            flat(
+              pt(0.24, glassZ0 + 5),
+              pt(0.46, glassZ0 + 5),
+              pt(0.74, glassZ1 - 4),
+              pt(0.52, glassZ1 - 4),
+            ),
+          ).fill({ color: 0xffffff, alpha: 0.42 });
+
+          // Nan chia kinh (chu thap hoac nan Shoji Nhat)
+          const midZ = (glassZ0 + glassZ1) / 2;
+          const mulCol = isCrystal ? 0xfacc15 : isGlass ? 0x334155 : shade(frameCol, 0.85);
+          if (!isGlass) {
+            const m0 = pt(0.16, midZ);
+            const m1 = pt(0.84, midZ);
+            dyn.moveTo(m0.x, m0.y).lineTo(m1.x, m1.y).stroke({ width: 1.0, color: mulCol });
+            const v0 = pt(0.5, glassZ0);
+            const v1 = pt(0.5, glassZ1);
+            dyn.moveTo(v0.x, v0.y).lineTo(v1.x, v1.y).stroke({ width: 1.0, color: mulCol });
+          }
+
+          // Pano go noi nua duoi canh cua
+          if (!isGlass) {
+            dyn.poly(quad(0.18, 0.82, 6, 25))
+              .fill(shade(bodyCol, 0.84))
+              .stroke({ width: 1.0, color: isCrystal ? 0xfacc15 : OUTLINE, alpha: 0.6 });
+            dyn.poly(quad(0.26, 0.74, 9, 22)).fill(shade(bodyCol, 1.12));
+          }
+
+          // Tay nam dong / vang gan mep giua cua
+          const h0 = pt(0.87, 27);
+          const h1 = pt(0.87, 34);
+          const handleCol = isGlass ? 0xe2e8f0 : isCrystal || isTorii ? 0xfacc15 : shade(accentCol, 1.08);
+          dyn.moveTo(h0.x, h0.y).lineTo(h1.x, h1.y).stroke({ width: 2.4, color: OUTLINE });
+          dyn.moveTo(h0.x, h0.y).lineTo(h1.x, h1.y).stroke({ width: 1.5, color: handleCol });
+
+          // Bien treo nho xinh tren canh cua phai
+          if (withOpenSign && !isGlass) {
+            dyn.poly(quad(0.28, 0.72, 41, 50))
+              .fill(0xfffbeb)
+              .stroke({ width: 1.0, color: OUTLINE, alpha: 0.85 });
+            const l0 = pt(0.36, 45.5);
+            const l1 = pt(0.64, 45.5);
+            dyn.moveTo(l0.x, l0.y).lineTo(l1.x, l1.y).stroke({ width: 1.3, color: 0xb45309 });
+          }
+        };
+
+        // Ve canh xa truoc, canh gan sau de lop chong luon dung goc nhin Isometric
+        drawLeaf(iy0, 1, true);
+        drawLeaf(iy1, -1, false);
+        continue;
       }
       if (def.kind === "stove") {
         const { dyn, piece } = it.pieces[0];
@@ -1978,7 +2172,7 @@ export class GameRenderer {
           const pos = w >= h ? { x: item.gx + w * t, y: item.gy + h / 2 } : { x: item.gx + w / 2, y: item.gy + h * t };
           const cell = { gx: Math.floor(pos.x), gy: Math.floor(pos.y) };
           const target = it.pieces.find((p) => p.piece.cell.gx === cell.gx && p.piece.cell.gy === cell.gy) ?? it.pieces[0];
-          const counterZ = SPRITE_FURNITURE_IDS.has(def.id) ? 24 : 26;
+          const counterZ = hasFurnitureSprite(def.id) ? 24 : 26;
           const base = P(pos.x, pos.y, counterZ);
           const tex = dishTexture(pile.recipeId);
           if (tex) {
@@ -1995,7 +2189,7 @@ export class GameRenderer {
           label.visible = true;
         }
       } else if (def.kind === "table") {
-        const isSpriteTable = SPRITE_FURNITURE_IDS.has(def.id);
+        const isSpriteTable = hasFurnitureSprite(def.id);
         for (const { dyn, piece } of it.pieces) {
           const p = plates.get(cellKey(piece.cell.gx, piece.cell.gy));
           if (!p) continue;

@@ -1,3 +1,4 @@
+import { ensureCustomCatalogLoaded } from "@/lib/game-sprites";
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -215,6 +216,7 @@ export function parseOutfit(v: unknown, role: StaffRole): Outfit {
   if (hair) out.hairColor = hair;
   if (apron) out.apronColor = apron;
   if (skin) out.skinTone = skin;
+  if (typeof o.customOutfitId === "string" && /^[a-z0-9_-]{2,40}$/.test(o.customOutfitId)) out.customOutfitId = o.customOutfitId;
   return out;
 }
 
@@ -286,6 +288,7 @@ export async function ensureRestaurant(userId: string) {
 
 /** Chạy `fn` trong transaction với hàng quán đã khoá (SELECT … FOR UPDATE) để hai yêu cầu không ghi đè nhau */
 export async function withRestaurant<T>(userId: string, fn: (tx: Tx, r: RestaurantRow) => Promise<T>): Promise<T> {
+  await ensureCustomCatalogLoaded();
   const base = await ensureRestaurant(userId);
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "GameRestaurant" WHERE id = ${base.id} FOR UPDATE`;

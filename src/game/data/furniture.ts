@@ -819,4 +819,24 @@ export const FURNITURE_LIST: readonly FurnitureDef[] = ALL_FURNITURE;
 
 export const furnitureDef = (id: string): FurnitureDef | undefined => FURNITURE[id];
 
+
+const BASE_FURNITURE_COUNT = ALL_FURNITURE.length;
+const BASE_FURNITURE_IDS = new Set<string>(ALL_FURNITURE.map((f) => f.id));
+
+export function isBaseFurnitureId(id: string): boolean {
+  return BASE_FURNITURE_IDS.has(id);
+}
+
+export function registerCustomFurniture(customItems: readonly FurnitureDef[]) {
+  for (let i = BASE_FURNITURE_COUNT; i < ALL_FURNITURE.length; i++) {
+    delete FURNITURE[ALL_FURNITURE[i].id];
+  }
+  ALL_FURNITURE.length = BASE_FURNITURE_COUNT;
+  for (const item of customItems) {
+    if (!item?.id || BASE_FURNITURE_IDS.has(item.id)) continue;
+    ALL_FURNITURE.push(item);
+    FURNITURE[item.id] = item;
+  }
+}
+
 export const SELL_RATE = 0.5;

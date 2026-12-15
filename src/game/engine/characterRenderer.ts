@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { EyeStyle, Outfit, StaffRole } from "../data/types";
 import { fnv } from "./look";
-import { spriteTexture } from "./textures";
+import { getCustomOutfit, hasCharacterSprite, spriteTexture } from "./textures";
 
 const OUT = 0x3b1e0e;
 const LINE = { width: 1.4, color: OUT, alpha: 0.9 } as const;
@@ -45,7 +45,7 @@ export interface CharacterLook {
 
 export const lookKey = (l: CharacterLook) => {
   const o = l.outfit;
-  return `${l.role}:${o.hat}:${o.shirt}:${o.color}:${o.hairStyle ?? ""}:${o.hairColor ?? ""}:${o.eyeStyle ?? ""}:${o.apronColor ?? ""}:${o.skinTone ?? ""}:${l.vip ? 1 : 0}:${l.seed}`;
+  return `${l.role}:${o.hat}:${o.shirt}:${o.color}:${o.hairStyle ?? ""}:${o.hairColor ?? ""}:${o.eyeStyle ?? ""}:${o.apronColor ?? ""}:${o.skinTone ?? ""}:${o.customOutfitId ?? ""}:${l.vip ? 1 : 0}:${l.seed}`;
 };
 
 type OutfitPreset = "chef" | "cafe" | "garden";
@@ -130,7 +130,12 @@ export class Chibi {
     this.blinkAt = 1.4 + (h % 400) / 100;
 
     const preset = pickOutfitPreset(look, h);
-    const hairId = pickHairId(look, preset, h);
+    const customOutfit = look.outfit.customOutfitId ? getCustomOutfit(look.outfit.customOutfitId) : undefined;
+    const customOutfitSpId = customOutfit && hasCharacterSprite(`char_co_${customOutfit.id}_outfit`) ? `char_co_${customOutfit.id}_outfit` : null;
+    const customHairSpId = customOutfit && hasCharacterSprite(`char_co_${customOutfit.id}_hair`) ? `char_co_${customOutfit.id}_hair` : null;
+    const customShoeLSpId = customOutfit && hasCharacterSprite(`char_co_${customOutfit.id}_shoe_l`) ? `char_co_${customOutfit.id}_shoe_l` : null;
+    const customShoeRSpId = customOutfit && hasCharacterSprite(`char_co_${customOutfit.id}_shoe_r`) ? `char_co_${customOutfit.id}_shoe_r` : null;
+    const hairId = customHairSpId ?? pickHairId(look, preset, h);
     this.defaultFaceId = pickFaceId(look, h);
     this.currentFaceId = this.defaultFaceId;
 
@@ -144,7 +149,7 @@ export class Chibi {
     const shoeLSp = new Sprite(Texture.EMPTY);
     shoeLSp.anchor.set(0.5, 0.88);
     shoeLSp.position.set(-2, 30);
-    bindFittedSprite(shoeLSp, `char_shoe_${preset}_l`, { height: preset === "garden" ? 16 : 13 });
+    bindFittedSprite(shoeLSp, customShoeLSpId ?? `char_shoe_${preset}_l`, { height: preset === "garden" && !customShoeLSpId ? 16 : 13 });
     this.legLNode.addChild(legLSp, shoeLSp);
     this.legLNode.position.set(-5.5, LEG_Y);
 
@@ -155,7 +160,7 @@ export class Chibi {
     const shoeRSp = new Sprite(Texture.EMPTY);
     shoeRSp.anchor.set(0.5, 0.88);
     shoeRSp.position.set(2, 30);
-    bindFittedSprite(shoeRSp, `char_shoe_${preset}_r`, { height: preset === "garden" ? 16 : 13 });
+    bindFittedSprite(shoeRSp, customShoeRSpId ?? `char_shoe_${preset}_r`, { height: preset === "garden" && !customShoeRSpId ? 16 : 13 });
     this.legRNode.addChild(legRSp, shoeRSp);
     this.legRNode.position.set(5.5, LEG_Y);
 
@@ -201,7 +206,7 @@ export class Chibi {
     outfitSp.anchor.set(0.5, 0.52);
     outfitSp.position.set(0, -13);
     const outfitH = preset === "cafe" ? 42 : 46;
-    bindFittedSprite(outfitSp, `char_outfit_${preset}`, { height: outfitH });
+    bindFittedSprite(outfitSp, customOutfitSpId ?? `char_outfit_${preset}`, { height: customOutfitSpId ? 45 : outfitH });
 
     this.torsoNode.addChild(torsoSp, outfitSp);
     this.torsoNode.position.set(0, -27);

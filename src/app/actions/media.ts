@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { getMyWedding } from "@/lib/dal";
 import { MOMENTS_TAG } from "@/lib/moments";
 import { weddingTag } from "@/lib/public-data";
+import type { Prisma } from "@/generated/prisma/client";
+import { parseSectionPhotos, type SectionPhotoSlot } from "@/lib/section-photos";
 import { deletePhotoFiles } from "@/lib/uploads";
 
 async function myPhoto(weddingId: string, photoId: string) {
@@ -31,12 +33,28 @@ export async function deletePhoto(weddingId: string, photoId: string) {
   if (!found) return;
   await db.photo.delete({ where: { id: photoId } });
   const { wedding } = found;
-  if (wedding.groomPhotoId === photoId || wedding.bridePhotoId === photoId) {
+  const currentSections = parseSectionPhotos(wedding.sectionPhotos);
+  let sectionsChanged = false;
+  const cleanedSections = { ...currentSections };
+  for (const [k, val] of Object.entries(cleanedSections)) {
+    if (Array.isArray(val)) {
+      const nextArr = val.filter((item) => item?.photoId !== photoId);
+      if (nextArr.length !== val.length) {
+        cleanedSections[k] = nextArr;
+        sectionsChanged = true;
+      }
+    } else if (val && val.photoId === photoId) {
+      delete cleanedSections[k];
+      sectionsChanged = true;
+    }
+  }
+  if (wedding.groomPhotoId === photoId || wedding.bridePhotoId === photoId || sectionsChanged) {
     await db.wedding.update({
       where: { id: wedding.id },
       data: {
         groomPhotoId: wedding.groomPhotoId === photoId ? null : undefined,
         bridePhotoId: wedding.bridePhotoId === photoId ? null : undefined,
+        ...(sectionsChanged ? { sectionPhotos: cleanedSections as Prisma.InputJsonValue } : {}),
       },
     });
   }
@@ -56,4 +74,27 @@ export async function setPortrait(weddingId: string, photoId: string, role: "gro
     data: { [field]: current === photoId ? null : photoId },
   });
   updateTag(weddingTag(found.wedding.slug));
+}
+
+
+/** Gắn hoặc gỡ ảnh riêng cho một section (hero, couple, countdown, gift, event:0...) */
+export async function setSectionPhoto(weddingId: string, slotKey: string, slot: SectionPhotoSlot | null) {
+  const wedding = await getMyWedding(weddingId);
+  if (slot?.photoId) {
+    const exists = await db.photo.findFirst({
+      where: { id: slot.photoId, weddingId: wedding.id },
+      select: { id: true },
+    });
+    if (!exists) return;
+  }
+
+  const next = { ...parseSectionPhotos(wedding.sectionPhotos) };
+  if (slot) next[slotKey] = slot;
+  else delete next[slotKey];
+
+  await db.wedding.update({
+    where: { id: wedding.id },
+    data: { sectionPhotos: next as Prisma.InputJsonValue },
+  });
+  updateTag(weddingTag(wedding.slug));
 }

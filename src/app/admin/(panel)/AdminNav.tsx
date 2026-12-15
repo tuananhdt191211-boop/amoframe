@@ -3,25 +3,45 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/MenuIcon";
+import { type AdminPermission, hasPermission } from "@/lib/permissions";
 
-const ITEMS = [
+const ITEMS: readonly { href: string; label: string; icon: string; perm?: AdminPermission }[] = [
   { href: "/admin", label: "Tổng quan", icon: "chart" },
-  { href: "/admin/nguoi-dung", label: "Người dùng", icon: "user" },
-  { href: "/admin/thiep", label: "Thiệp cưới", icon: "invite" },
-  { href: "/admin/don-hang", label: "Đơn hàng", icon: "card" },
-  { href: "/admin/kiem-duyet", label: "Kiểm duyệt ảnh", icon: "shield" },
-  { href: "/admin/blog", label: "Duyệt blog", icon: "edit" },
-  { href: "/admin/cong-dong", label: "Cộng đồng", icon: "image" },
-  { href: "/admin/dich-vu", label: "Studio cưới", icon: "store" },
-  { href: "/admin/nhac", label: "Kho nhạc", icon: "music" },
-  { href: "/admin/cai-dat", label: "Cài đặt", icon: "settings" },
-] as const;
+  { href: "/admin/nguoi-dung", label: "Người dùng", icon: "user", perm: "user:read" },
+  { href: "/admin/thiep", label: "Thiệp cưới", icon: "invite", perm: "wedding:read" },
+  { href: "/admin/don-hang", label: "Đơn hàng", icon: "card", perm: "order:read" },
+  { href: "/admin/kiem-duyet", label: "Kiểm duyệt ảnh", icon: "shield", perm: "media:moderate" },
+  { href: "/admin/blog", label: "Duyệt blog", icon: "edit", perm: "blog:moderate" },
+  { href: "/admin/cong-dong", label: "Cộng đồng", icon: "image", perm: "community:moderate" },
+  { href: "/admin/dich-vu", label: "Studio cưới", icon: "store", perm: "vendor:moderate" },
+  { href: "/admin/nhac", label: "Kho nhạc", icon: "music", perm: "music:manage" },
+  { href: "/admin/do-trang-tri", label: "Đồ trang trí", icon: "image", perm: "decor:manage" },
+  { href: "/admin/cai-dat", label: "Cài đặt", icon: "settings", perm: "settings:manage" },
+];
 
-export function AdminNav({ moderation, orders, blog, community, vendors }: { moderation: number; orders: number; blog: number; community: number; vendors: number }) {
+export function AdminNav({
+  role,
+  permissions,
+  moderation,
+  orders,
+  blog,
+  community,
+  vendors,
+}: {
+  role: "USER" | "STAFF" | "ADMIN";
+  permissions: string[];
+  moderation: number;
+  orders: number;
+  blog: number;
+  community: number;
+  vendors: number;
+}) {
   const path = usePathname();
+  const visible = ITEMS.filter((item) => !item.perm || hasPermission({ id: "", role, permissions }, item.perm));
+
   return (
     <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:block md:space-y-1 md:pb-6">
-      {ITEMS.map((item) => {
+      {visible.map((item) => {
         const active = item.href === "/admin" ? path === "/admin" : path.startsWith(item.href);
         return (
           <Link

@@ -37,6 +37,7 @@ const outfit = z.object({
   eyeStyle: z.enum(EYE_STYLES as [string, ...string[]]).optional(),
   apronColor: color.optional(),
   skinTone: color.optional(),
+  customOutfitId: z.string().regex(/^[a-z0-9_-]{2,40}$/).optional(),
 });
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("toggle_rest"), staffId: id }),

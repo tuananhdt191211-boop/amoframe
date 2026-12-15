@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { setWeddingHidden, setWeddingPlan } from "@/app/actions/admin";
-import { requireAdmin } from "@/lib/dal";
+import { requirePermission } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
+import { GrantFreeButton, RevokeFreeButton } from "./GrantFreeButton";
 import { db } from "@/lib/db";
 import { upgradesFrom } from "@/lib/plans";
 import { TIME_ZONE } from "@/lib/site";
@@ -16,7 +18,7 @@ const PAGE = 25;
 const date = new Intl.DateTimeFormat("vi-VN", { timeZone: TIME_ZONE, dateStyle: "short" });
 
 export default async function AdminWeddingsPage({ searchParams }: PageProps<"/admin/thiep">) {
-  await requireAdmin();
+  const actor = await requirePermission("wedding:read");
   const sp = await searchParams;
   const q = strParam(sp.q);
   const filter = strParam(sp.loc); // "" | "premium" | "free" | "an"
@@ -49,6 +51,8 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
         brideName: true,
         templateId: true,
         plan: true,
+        publicBypassPayment: true,
+        planGrantNote: true,
         hiddenAt: true,
         eventDate: true,
         createdAt: true,
@@ -97,6 +101,7 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
                   {w.groomName} &amp; {w.brideName}
                 </a>
                 <PlanBadge plan={w.plan} />
+                {w.publicBypassPayment && <Pill tone="green">{w.planGrantNote ? `Miễn phí: ${w.planGrantNote}` : "Cấp miễn phí"}</Pill>}
                 {w.hiddenAt && <Pill tone="red">Đã ẩn</Pill>}
               </div>
               <p className="mt-0.5 text-xs text-stone-500">
@@ -108,28 +113,52 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
               </Link>
             </div>
             <div className="flex flex-wrap gap-2">
-              {upgradesFrom(w.plan).map((p) => (
-                <UpgradeButton key={p} weddingId={w.id} from={w.plan} to={p} label={`${w.groomName} & ${w.brideName}`} />
-              ))}
-              {w.plan !== "FREE" && (
-                <ActionButton
-                  confirm="Hạ thiệp này về gói Miễn phí? (Đơn đã thanh toán vẫn được giữ trong lịch sử)"
-                  action={setWeddingPlan.bind(null, w.id, "FREE", "")}
+              {hasPermission(actor, "wedding:edit_any") && (
+                <Link
+                  href={`/quan-ly/${w.id}`}
+                  className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50"
                 >
-                  Hạ về Miễn phí
-                </ActionButton>
+                  Sửa thiệp
+                </Link>
               )}
-              {w.hiddenAt ? (
-                <ActionButton action={setWeddingHidden.bind(null, w.id, false)}>Hiện lại</ActionButton>
-              ) : (
-                <ActionButton
-                  tone="danger"
-                  confirm="Ẩn thiệp này? Khách mở link sẽ thấy trang không tồn tại."
-                  action={setWeddingHidden.bind(null, w.id, true)}
-                >
-                  Ẩn thiệp
-                </ActionButton>
+              {hasPermission(actor, "wedding:grant_free") && (
+                <>
+                  {(w.plan === "FREE" || !w.publicBypassPayment) && (
+                    <GrantFreeButton weddingId={w.id} to="PREMIUM" label={`${w.groomName} & ${w.brideName}`} />
+                  )}
+                  {(w.plan !== "VIP" || !w.publicBypassPayment) && (
+                    <GrantFreeButton weddingId={w.id} to="VIP" label={`${w.groomName} & ${w.brideName}`} />
+                  )}
+                  {w.publicBypassPayment && <RevokeFreeButton weddingId={w.id} />}
+                </>
               )}
+              {hasPermission(actor, "order:confirm") && (
+                <>
+                  {upgradesFrom(w.plan).map((p) => (
+                    <UpgradeButton key={p} weddingId={w.id} from={w.plan} to={p} label={`${w.groomName} & ${w.brideName}`} />
+                  ))}
+                  {w.plan !== "FREE" && !w.publicBypassPayment && (
+                    <ActionButton
+                      confirm="Hạ thiệp này về gói Miễn phí? (Đơn đã thanh toán vẫn được giữ trong lịch sử)"
+                      action={setWeddingPlan.bind(null, w.id, "FREE", "")}
+                    >
+                      Hạ về Miễn phí
+                    </ActionButton>
+                  )}
+                </>
+              )}
+              {hasPermission(actor, "wedding:hide") &&
+                (w.hiddenAt ? (
+                  <ActionButton action={setWeddingHidden.bind(null, w.id, false)}>Hiện lại</ActionButton>
+                ) : (
+                  <ActionButton
+                    tone="danger"
+                    confirm="Ẩn thiệp này? Khách mở link sẽ thấy trang không tồn tại."
+                    action={setWeddingHidden.bind(null, w.id, true)}
+                  >
+                    Ẩn thiệp
+                  </ActionButton>
+                ))}
             </div>
           </li>
         ))}

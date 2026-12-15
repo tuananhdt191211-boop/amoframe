@@ -23,7 +23,7 @@ const exteriorSchema = z.object({
   doorId: z.string().min(1).max(40),
   awningId: z.string().min(1).max(40),
   lightId: z.string().min(1).max(40),
-  owned: z.array(z.string().max(40)).max(60).optional(),
+  owned: z.array(z.string().max(60)).max(250).optional(),
 });
 
 const schema = z.object({

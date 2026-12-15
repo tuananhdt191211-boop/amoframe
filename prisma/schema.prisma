@@ -21,6 +21,7 @@ enum Attendance {
 
 enum Role {
   USER
+  STAFF
   ADMIN
 }
 
@@ -82,7 +83,11 @@ model User {
   gameFriendOf     GameFriend[]   @relation("GameFriendTarget")
   gameTrades       GameTrade[]
   gameVisitsMade   GameVisitLog[] @relation("GameVisitor")
-  gameVisitsHosted GameVisitLog[] @relation("GameHost")
+  gameVisitsHosted GameVisitLog[]  @relation("GameHost")
+  permissions      String[]        @default([])
+  canBypassPayment Boolean         @default(false)
+  freeWeddingQuota Int             @default(0)
+  adminLogs        AdminAuditLog[]
 }
 
 /// Tài khoản Google/Facebook liên kết với một User (đăng nhập không cần mật khẩu). Một User có thể có nhiều.
@@ -188,7 +193,12 @@ model Wedding {
   playlist        WeddingTrack[]
   /// Nhạc riêng chủ thiệp tự tải lên
   ownTracks       Track[]
-  songRequestList SongRequest[]
+  songRequestList     SongRequest[]
+  publicBypassPayment Boolean   @default(false)
+  planGrantedById     String?
+  planGrantNote       String?
+  planGrantExpiresAt  DateTime?
+  sectionPhotos       Json      @default("{}")
 
   @@index([ownerId])
 }
@@ -1322,4 +1332,19 @@ model GameVisitLog {
 
   @@unique([visitorId, hostId, action, dayKey])
   @@index([hostId, dayKey])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  action     String
+  targetType String
+  targetId   String
+  note       String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
 }

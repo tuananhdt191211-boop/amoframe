@@ -141,3 +141,39 @@ export function parseFloorTiles(v: unknown, gridSize?: number): Record<string, s
 }
 
 export const FLOOR2_UNLOCK = { minLevel: 5, coins: 3500 } as const;
+
+
+const BASE_EXT_COUNT = EXT_LIST.length;
+const BASE_EXT_IDS = new Set<string>(EXT_LIST.map((x) => x.id));
+const BASE_TILE_COUNT = TILE_LIST.length;
+const BASE_TILE_IDS = new Set<string>(TILE_LIST.map((t) => t.id));
+
+export function isBaseExteriorId(id: string): boolean {
+  return BASE_EXT_IDS.has(id);
+}
+
+export function isBaseFloorTileId(id: string): boolean {
+  return BASE_TILE_IDS.has(id);
+}
+
+export function registerCustomExterior(customExterior: readonly ExteriorItemDef[], customTiles: readonly FloorTileDef[]) {
+  for (let i = BASE_EXT_COUNT; i < EXT_LIST.length; i++) {
+    delete EXTERIOR_ITEMS[EXT_LIST[i].id];
+  }
+  EXT_LIST.length = BASE_EXT_COUNT;
+  for (const item of customExterior) {
+    if (!item?.id || BASE_EXT_IDS.has(item.id)) continue;
+    EXT_LIST.push(item);
+    EXTERIOR_ITEMS[item.id] = item;
+  }
+
+  for (let i = BASE_TILE_COUNT; i < TILE_LIST.length; i++) {
+    delete FLOOR_TILES[TILE_LIST[i].id];
+  }
+  TILE_LIST.length = BASE_TILE_COUNT;
+  for (const tile of customTiles) {
+    if (!tile?.id || BASE_TILE_IDS.has(tile.id)) continue;
+    TILE_LIST.push(tile);
+    FLOOR_TILES[tile.id] = tile;
+  }
+}

@@ -1,8 +1,10 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+
 import { INGREDIENTS } from "../data/ingredients";
 import type { FurnitureDef } from "../data/types";
-import { SPRITE_FURNITURE_IDS } from "../engine/textures";
+import { furnitureSpriteUrl, getSpriteOverridesVersion, subscribeSpriteOverrides } from "../engine/textures";
 import { boltSvg, dishSvg, furnitureSvg, ingredientSvg, scrollSvg, starSvg, svgDataUrl } from "../art/svg";
 
 /**
@@ -86,10 +88,12 @@ export function IngredientIllustration({ id, className = "size-8", framed = true
 }
 
 export function FurnitureIllustration({ def, className = "size-14" }: { def: FurnitureDef; className?: string }) {
-  if (SPRITE_FURNITURE_IDS.has(def.id)) {
+  useSyncExternalStore(subscribeSpriteOverrides, getSpriteOverridesVersion, () => 0);
+  const src = furnitureSpriteUrl(def.id, "front");
+  if (src) {
     return (
       <img
-        src={`/game/sprites/${def.id}.webp`}
+        src={src}
         alt=""
         aria-hidden
         draggable={false}

@@ -167,6 +167,8 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
           submitLabel={t("Lưu thay đổi", "Save changes")}
           defaults={weddingToForm(wedding, playlistIds)}
           weddingId={wedding.id}
+          photos={photos}
+          sectionPhotos={wedding.sectionPhotos}
           library={library}
           ownTracks={ownTracks}
           draftKey={`wedding-draft:${wedding.ownerId}:${wedding.id}`}

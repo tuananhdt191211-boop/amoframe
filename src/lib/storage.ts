@@ -14,6 +14,7 @@ import { AVATAR_KEY_RE } from "./avatar";
 import { BLOG_KEY_RE } from "./blog";
 import { FEED_KEY_RE } from "./community";
 import { CLAIM_KEY_RE, VENDOR_KEY_RE } from "./vendors";
+import { GAME_SPRITE_KEY_RE } from "./game-sprites-shared";
 
 /**
  * Kho lưu file (ảnh cưới, nhạc nền, ảnh Creator Studio). Hai nơi lưu, cùng một API:
@@ -32,7 +33,7 @@ const WEDDING_KEY_RE = /^[a-z0-9]+\/[a-z0-9-]+\.(webp|mp3|m4a)$/;
 const STUDIO_KEY_RE = /^studio\/[a-z0-9]+(?:\/[a-z0-9]+)?\/[a-z0-9-]+\.(webp|jpg|jpeg|png|avif)$/;
 
 export function isValidKey(key: string) {
-  return WEDDING_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key) || CLAIM_KEY_RE.test(key) || AVATAR_KEY_RE.test(key);
+  return WEDDING_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key) || CLAIM_KEY_RE.test(key) || AVATAR_KEY_RE.test(key) || GAME_SPRITE_KEY_RE.test(key);
 }
 
 function checkKey(key: string) {

@@ -20,6 +20,8 @@ import { parseDraft, useFormDraft, type FormDraft } from "./form-draft";
 import { LivePreview } from "./LivePreview";
 import { MusicPicker } from "./MusicPicker";
 import { TemplatePicker } from "./TemplatePicker";
+import { SectionPhotoField, type PickerPhotoItem } from "@/components/SectionPhotoField";
+import { parseSectionPhotos, type SectionPhotoSlot } from "@/lib/section-photos";
 import { Icon, type IconName } from "@/components/MenuIcon";
 import { WEDDING_LANGS, isWeddingLang, type WeddingLang } from "@/templates/i18n";
 import { useAiEnabled } from "@/components/Translatable";
@@ -34,6 +36,8 @@ type Props = {
   submitLabel: string;
   /** Có khi sửa thiệp: xem trước dùng ảnh/nhạc thật của thiệp, cho tải nhạc riêng */
   weddingId?: string;
+  photos?: PickerPhotoItem[];
+  sectionPhotos?: unknown;
   library: PickerTrack[];
   ownTracks?: PickerTrack[];
 };
@@ -234,6 +238,8 @@ function WeddingFormInner({
   defaults: initial,
   submitLabel,
   weddingId,
+  photos,
+  sectionPhotos,
   library,
   ownTracks = [],
   isNew,
@@ -246,6 +252,7 @@ function WeddingFormInner({
   const v: WeddingFormValues = { ...initial, ...state.values };
   const e = state.errors ?? {};
   const limits = PLANS[plan];
+  const secPhotos = parseSectionPhotos(sectionPhotos);
   const form = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
   // Thiệp tiếng Anh / song ngữ: hiện thêm ô bản tiếng Anh cạnh lời mời, câu chuyện, tên lễ, trang phục
@@ -449,6 +456,28 @@ function WeddingFormInner({
                   <FieldErrors errors={e.lang} />
                 </fieldset>
                 <TemplatePicker value={v.templateId} plan={plan} errors={e.templateId} />
+                {weddingId && photos ? (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <SectionPhotoField
+                      weddingId={weddingId}
+                      slotKey="hero"
+                      label={tr("Ảnh bìa đầu trang (Hero)", "Hero cover photo")}
+                      photos={photos}
+                      value={(secPhotos.hero as SectionPhotoSlot | null) ?? null}
+                    />
+                    <SectionPhotoField
+                      weddingId={weddingId}
+                      slotKey="invitation"
+                      label={tr("Ảnh khung Thiệp mời", "Invitation card photo")}
+                      photos={photos}
+                      value={(secPhotos.invitation as SectionPhotoSlot | null) ?? null}
+                    />
+                  </div>
+                ) : (
+                  <p className="rounded-xl bg-stone-50 p-3 text-xs text-stone-500">
+                    {tr("Sau khi tạo thiệp, bạn có thể tải ảnh và chọn ảnh riêng cho từng mục tại đây.", "After creating the invitation, you can pick photos for each section here.")}
+                  </p>
+                )}
               </div>
             )}
 
@@ -469,6 +498,15 @@ function WeddingFormInner({
                   />
                   <Suggestions label={tr("Gợi ý", "Ideas")} items={STORY_SAMPLES} onPick={(t) => fill("coupleStory", t)} />
                 </div>
+                {weddingId && photos && (
+                  <SectionPhotoField
+                    weddingId={weddingId}
+                    slotKey="couple"
+                    label={tr("Ảnh chung Cô dâu & Chú rể", "Couple feature photo")}
+                    photos={photos}
+                    value={(secPhotos.couple as SectionPhotoSlot | null) ?? null}
+                  />
+                )}
                 <div hidden={!en}>
                   <AiTranslate from={["coupleStory"]} form={form} onDone={refresh} />
                   <TextArea
@@ -621,10 +659,24 @@ function WeddingFormInner({
                     "E.g. the bride's family ceremony on the 14th, the wedding at the groom's home on the 15th. Each has its own date, venue and map, listed under Ceremonies on the invitation.",
                   )}
                 >
+                  {weddingId && photos && (
+                    <div className="mb-4">
+                      <SectionPhotoField
+                        weddingId={weddingId}
+                        slotKey="countdown"
+                        label={tr("Ảnh nền Đếm ngược / Lễ cưới", "Countdown / Ceremony photo")}
+                        photos={photos}
+                        value={(secPhotos.countdown as SectionPhotoSlot | null) ?? null}
+                      />
+                    </div>
+                  )}
                   <EventsEditor
                     defaultValue={v.extraEvents}
                     errors={e.extraEvents}
                     onChange={refresh}
+                    weddingId={weddingId}
+                    photos={photos}
+                    sectionPhotos={secPhotos}
                     familyAddress={(side) => {
                       const val = form.current ? new FormData(form.current).get(`${side}FamilyAddress`) : null;
                       return typeof val === "string" ? val : "";
@@ -795,6 +847,17 @@ function WeddingFormInner({
                     </div>
                   ))}
                 </div>
+                {weddingId && photos && (
+                  <div className="mt-5">
+                    <SectionPhotoField
+                      weddingId={weddingId}
+                      slotKey="gift"
+                      label={tr("Ảnh mục Hộp quà mừng", "Gift box section photo")}
+                      photos={photos}
+                      value={(secPhotos.gift as SectionPhotoSlot | null) ?? null}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </section>

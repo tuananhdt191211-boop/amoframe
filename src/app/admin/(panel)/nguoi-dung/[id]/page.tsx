@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { setUserBlocked } from "@/app/actions/admin";
-import { requireAdmin } from "@/lib/dal";
+import { requirePermission } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
+import { StaffPermissionsForm } from "./StaffPermissionsForm";
 import { db } from "@/lib/db";
 import { formatVnd } from "@/lib/plans";
 import { TIME_ZONE } from "@/lib/site";
@@ -14,7 +16,7 @@ export const metadata = { title: "Chi tiết người dùng" };
 const dateTime = new Intl.DateTimeFormat("vi-VN", { timeZone: TIME_ZONE, dateStyle: "short", timeStyle: "short" });
 
 export default async function AdminUserPage({ params }: PageProps<"/admin/nguoi-dung/[id]">) {
-  await requireAdmin();
+  const actor = await requirePermission("user:read");
   const { id } = await params;
   const user = await db.user.findUnique({
     where: { id },
@@ -23,6 +25,9 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/nguoi-
       email: true,
       name: true,
       role: true,
+      permissions: true,
+      canBypassPayment: true,
+      freeWeddingQuota: true,
       blockedAt: true,
       createdAt: true,
       weddings: {
@@ -58,7 +63,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/nguoi-
         <div className="flex items-center gap-2">
           {user.role === "ADMIN" && <Pill tone="amber">Admin</Pill>}
           {user.blockedAt && <Pill tone="red">Bị khóa từ {dateTime.format(user.blockedAt)}</Pill>}
-          {user.role !== "ADMIN" &&
+          {hasPermission(actor, "user:manage") && user.role !== "ADMIN" &&
             (user.blockedAt ? (
               <ActionButton action={setUserBlocked.bind(null, user.id, false)}>Mở khóa</ActionButton>
             ) : (
@@ -68,6 +73,16 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/nguoi-
             ))}
         </div>
       </div>
+
+      {actor.role === "ADMIN" && (
+        <StaffPermissionsForm
+          userId={user.id}
+          initialRole={user.role}
+          initialPermissions={user.permissions}
+          initialBypass={user.canBypassPayment}
+          initialQuota={user.freeWeddingQuota}
+        />
+      )}
 
       <section className="rounded-2xl bg-white p-5 shadow-sm">
         <h2 className="mb-3 font-semibold">Thiệp cưới ({user.weddings.length})</h2>

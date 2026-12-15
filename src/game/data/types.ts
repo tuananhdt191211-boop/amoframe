@@ -242,6 +242,8 @@ export interface Outfit {
   eyeStyle?: EyeStyle;
   apronColor?: string;
   skinTone?: string;
+  /** Mã bộ trang phục tùy chỉnh do Admin tạo thêm */
+  customOutfitId?: string;
 }
 export type StaffStatus = "WORKING" | "RESTING";
 

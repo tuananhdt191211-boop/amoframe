@@ -6,6 +6,8 @@ import { formatWeddingDate, formatWeddingTime, parseVietnamDateTime } from "@/li
 import { MAX_EXTRA_EVENTS, SIDES, SIDES_EN, type EventInput, type Side } from "@/lib/events";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
 import { formatLunarDate } from "@/lib/lunar";
+import { SectionPhotoField, type PickerPhotoItem } from "@/components/SectionPhotoField";
+import type { SectionPhotosMap, SectionPhotoSlot } from "@/lib/section-photos";
 
 type Item = EventInput & { key: number };
 
@@ -17,6 +19,9 @@ type Props = {
   onChange: () => void;
   /** Địa chỉ nhà trai / nhà gái đã điền ở bước Cặp đôi, để điền sẵn cho lễ tại tư gia */
   familyAddress: (side: "groom" | "bride") => string;
+  weddingId?: string;
+  photos?: PickerPhotoItem[];
+  sectionPhotos?: SectionPhotosMap;
 };
 
 const PRESETS: { label: string; labelEn: string; make: (addr: Props["familyAddress"]) => EventInput }[] = [
@@ -56,7 +61,7 @@ function parse(value: string): Item[] {
  * Gửi lên form qua input ẩn name="extraEvents" (JSON). Ô nhập không có name nhưng vẫn `required`,
  * nên trình duyệt chặn gửi khi còn trống (form cha mở đúng bước và chỉ ô thiếu).
  */
-export function EventsEditor({ defaultValue, errors, onChange, familyAddress }: Props) {
+export function EventsEditor({ defaultValue, errors, onChange, familyAddress, weddingId, photos, sectionPhotos }: Props) {
   const [items, setItems] = useState(() => parse(defaultValue));
   const nextKey = useRef(items.length);
   const tr = useTr();
@@ -163,6 +168,17 @@ export function EventsEditor({ defaultValue, errors, onChange, familyAddress }: 
                   className="field-input"
                 />
               </label>
+              {weddingId && photos && (
+                <div className="sm:col-span-2">
+                  <SectionPhotoField
+                    weddingId={weddingId}
+                    slotKey={`event:${i}`}
+                    label={tr("Ảnh riêng cho lễ này", "Photo for this ceremony")}
+                    photos={photos}
+                    value={(sectionPhotos?.[`event:${i}`] as SectionPhotoSlot | null) ?? null}
+                  />
+                </div>
+              )}
             </div>
           </fieldset>
         );

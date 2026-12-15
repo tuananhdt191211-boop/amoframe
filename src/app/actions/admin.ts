@@ -6,9 +6,10 @@ import { isHostname } from "@/lib/custom-domain";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { refresh, updateTag } from "next/cache";
-import type { Plan } from "@/generated/prisma/enums";
+import type { Plan, Role } from "@/generated/prisma/enums";
 import { MAX_AI_FALLBACKS, aiTest, validAiBaseUrl } from "@/lib/ai";
-import { requireAdmin } from "@/lib/dal";
+import { logAdminAction, requireAdmin, requirePermission } from "@/lib/dal";
+import { ADMIN_PERMISSIONS, type AdminPermission } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { JamendoError, searchJamendoTracks } from "@/lib/jamendo";
 import { MOMENTS_TAG } from "@/lib/moments";
@@ -29,10 +30,11 @@ import { VENDOR_TAG } from "@/lib/vendors";
 
 /** Khóa / mở khóa tài khoản thường (không khóa được admin, kể cả chính mình). */
 export async function setUserBlocked(userId: string, blocked: boolean) {
-  await requireAdmin();
+  const actor = await requirePermission("user:manage");
   const user = await db.user.findUnique({ where: { id: userId }, select: { role: true } });
   if (!user || user.role === "ADMIN") return;
   await db.user.update({ where: { id: userId }, data: { blockedAt: blocked ? new Date() : null } });
+  await logAdminAction({ actorId: actor.id, action: blocked ? "USER_BLOCK" : "USER_UNBLOCK", targetType: "USER", targetId: userId });
   // Ảnh công khai của người bị khóa cũng không hiện nữa (lọc trong lib/moments)
   updateTag(MOMENTS_TAG);
   // Trang Dịch vụ cưới của người bị khóa cũng ẩn (lọc trong lib/vendors-public)
@@ -45,7 +47,7 @@ export async function setUserBlocked(userId: string, blocked: boolean) {
  * Order đã thanh toán (phần chênh lệch giá) để thống kê doanh thu khớp.
  */
 export async function setWeddingPlan(weddingId: string, plan: Plan, rawNote = "") {
-  const admin = await requireAdmin();
+  const admin = await requirePermission("order:confirm");
   const wedding = await db.wedding.findUnique({ where: { id: weddingId }, select: { slug: true, ownerId: true, plan: true } });
   if (!wedding || wedding.plan === plan) return;
   const note = String(rawNote).trim().slice(0, 200);
@@ -76,7 +78,7 @@ export async function setWeddingPlan(weddingId: string, plan: Plan, rawNote = ""
  * Đơn chuyển PAID và thiệp được nâng gói, dù số tiền ghi nhận tự động còn thiếu.
  */
 export async function confirmOrder(orderId: string, rawNote = "") {
-  const admin = await requireAdmin();
+  const admin = await requirePermission("order:confirm");
   const order = await db.order.findUnique({ where: { id: orderId }, select: { amount: true, paidAmount: true } });
   if (!order) return;
   const note = String(rawNote).trim().slice(0, 200);
@@ -91,19 +93,20 @@ export async function confirmOrder(orderId: string, rawNote = "") {
 
 /** Hủy một đơn đang chờ (khách bỏ ngang, tạo nhầm). Đơn đã thanh toán không hủy được. */
 export async function cancelOrder(orderId: string) {
-  await requireAdmin();
+  await requirePermission("order:confirm");
   await db.order.updateMany({ where: { id: orderId, status: "PENDING" }, data: { status: "CANCELLED" } });
   refresh();
 }
 
 /** Ẩn thiệp vi phạm (trang công khai trả 404) hoặc hiện lại. */
 export async function setWeddingHidden(weddingId: string, hidden: boolean) {
-  await requireAdmin();
+  const actor = await requirePermission("wedding:hide");
   const wedding = await db.wedding.update({
     where: { id: weddingId },
     data: { hiddenAt: hidden ? new Date() : null },
     select: { slug: true },
   });
+  await logAdminAction({ actorId: actor.id, action: hidden ? "WEDDING_HIDE" : "WEDDING_UNHIDE", targetType: "WEDDING", targetId: weddingId });
   updateTag(weddingTag(wedding.slug));
   updateTag(MOMENTS_TAG);
   refresh();
@@ -111,7 +114,7 @@ export async function setWeddingHidden(weddingId: string, hidden: boolean) {
 
 /** Duyệt hoặc từ chối ảnh xin công khai. */
 export async function moderatePhoto(photoId: string, approve: boolean) {
-  await requireAdmin();
+  await requirePermission("media:moderate");
   await db.photo.update({
     where: { id: photoId },
     data: approve ? { shareStatus: "APPROVED", sharedAt: new Date() } : { shareStatus: "REJECTED" },
@@ -129,7 +132,7 @@ async function libraryTrack(trackId: string) {
 
 /** Sửa tên bài / ca sĩ / nhóm của bài trong kho */
 export async function updateLibraryTrack(trackId: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requirePermission("music:manage");
   const raw = formToObject(formData);
   const parsed = trackSchema.safeParse(raw);
   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);
@@ -142,7 +145,7 @@ export async function updateLibraryTrack(trackId: string, _prev: FormState, form
 
 /** Xóa bài khỏi kho: bài cũng biến mất khỏi danh sách phát của mọi thiệp đang dùng */
 export async function deleteLibraryTrack(trackId: string) {
-  await requireAdmin();
+  await requirePermission("music:manage");
   const track = await libraryTrack(trackId);
   if (!track) return;
   const slugs = await slugsUsingTrack(trackId);
@@ -155,7 +158,7 @@ export async function deleteLibraryTrack(trackId: string) {
 
 /** Xử lý báo cáo: gỡ ảnh (từ chối) hoặc bỏ qua báo cáo. Đóng mọi báo cáo của ảnh đó. */
 export async function resolveReports(photoId: string, removePhoto: boolean) {
-  await requireAdmin();
+  await requirePermission("media:moderate");
   if (removePhoto) await db.photo.update({ where: { id: photoId }, data: { shareStatus: "REJECTED" } });
   await db.photoReport.updateMany({ where: { photoId, resolvedAt: null }, data: { resolvedAt: new Date() } });
   updateTag(MOMENTS_TAG);
@@ -389,4 +392,109 @@ export async function updateAiSettings(_prev: FormState, formData: FormData): Pr
     message: main?.baseUrl ? `Đã lưu. Trợ lý AI đang bật${rest.length ? `, có ${rest.length} AI dự phòng tự chuyển khi AI chính hết lượt hoặc lỗi` : ""}.` : "Đã lưu. Trợ lý AI đang tắt.",
     values: values(list),
   };
+}
+
+
+/** Mở public & nâng gói miễn phí (Premium/VIP) không cần thanh toán, không ghi đơn doanh thu giả */
+export async function grantFreeWeddingPlan(weddingId: string, plan: Plan, rawNote: string) {
+  const actor = await requirePermission("wedding:grant_free");
+  const note = String(rawNote).trim().slice(0, 200);
+  if (!note) throw new Error("Vui lòng nhập lý do cấp miễn phí");
+  if (plan === "FREE") throw new Error("Chọn gói Premium hoặc VIP");
+
+  const wedding = await db.wedding.update({
+    where: { id: weddingId },
+    data: {
+      plan,
+      publicBypassPayment: true,
+      planGrantedById: actor.id,
+      planGrantNote: note,
+      hiddenAt: null,
+    },
+    select: { id: true, slug: true },
+  });
+
+  await logAdminAction({
+    actorId: actor.id,
+    action: "WEDDING_GRANT_FREE",
+    targetType: "WEDDING",
+    targetId: wedding.id,
+    note,
+    metadata: { plan },
+  });
+
+  updateTag(weddingTag(wedding.slug));
+  refresh();
+}
+
+/** Thu hồi gói miễn phí về gói FREE */
+export async function revokeFreeWeddingPlan(weddingId: string) {
+  const actor = await requirePermission("wedding:grant_free");
+  const wedding = await db.wedding.update({
+    where: { id: weddingId },
+    data: {
+      plan: "FREE",
+      publicBypassPayment: false,
+      planGrantedById: null,
+      planGrantNote: null,
+      planGrantExpiresAt: null,
+    },
+    select: { id: true, slug: true },
+  });
+
+  await logAdminAction({
+    actorId: actor.id,
+    action: "WEDDING_REVOKE_FREE",
+    targetType: "WEDDING",
+    targetId: wedding.id,
+  });
+
+  updateTag(weddingTag(wedding.slug));
+  refresh();
+}
+
+/** Chỉ ADMIN: phân quyền STAFF & cấp lượt mở thiệp miễn phí */
+export async function updateStaffPermissions(input: {
+  userId: string;
+  role: Role;
+  permissions: string[];
+  canBypassPayment: boolean;
+  freeWeddingQuota: number;
+}) {
+  const admin = await requireAdmin();
+  if (admin.id === input.userId && input.role !== "ADMIN") {
+    throw new Error("Không thể tự hạ quyền Admin của chính mình");
+  }
+
+  const validKeys = new Set(Object.keys(ADMIN_PERMISSIONS));
+  const cleanPerms =
+    input.role === "STAFF"
+      ? [...new Set(input.permissions)].filter((p): p is AdminPermission => validKeys.has(p))
+      : [];
+
+  const updated = await db.user.update({
+    where: { id: input.userId },
+    data: {
+      role: input.role,
+      permissions: cleanPerms,
+      canBypassPayment: input.role === "ADMIN" ? true : input.canBypassPayment,
+      freeWeddingQuota: Number.isFinite(input.freeWeddingQuota) ? Math.trunc(input.freeWeddingQuota) : 0,
+    },
+    select: { id: true, role: true, permissions: true, canBypassPayment: true, freeWeddingQuota: true },
+  });
+
+  await logAdminAction({
+    actorId: admin.id,
+    action: "USER_PERMISSIONS",
+    targetType: "USER",
+    targetId: updated.id,
+    metadata: {
+      role: updated.role,
+      permissions: updated.permissions,
+      canBypassPayment: updated.canBypassPayment,
+      freeWeddingQuota: updated.freeWeddingQuota,
+    },
+  });
+
+  refresh();
 }

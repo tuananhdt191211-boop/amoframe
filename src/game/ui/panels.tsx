@@ -1,3 +1,4 @@
+import { getCustomOutfits } from "../engine/textures";
 "use client";
 
 import { createPortal } from "react-dom";
@@ -1812,7 +1813,7 @@ function StaffCustomizeModal(props: { s: StaffView; busy: boolean; onClose: () =
 
   const [name, setName] = useState(s.name);
   const [o, setO] = useState<Outfit>(initialOutfit);
-  const [cat, setCat] = useState<"eyes" | "hair" | "hat" | "shirt">("eyes");
+  const [cat, setCat] = useState<"eyes" | "hair" | "hat" | "shirt" | "costume">("eyes");
   const [colorTab, setColorTab] = useState<"hair" | "shirt" | "apron">("hair");
   const [flipped, setFlipped] = useState(false);
 
@@ -1856,11 +1857,13 @@ function StaffCustomizeModal(props: { s: StaffView; busy: boolean; onClose: () =
     else set({ apronColor: c });
   };
 
-  const categories: readonly ["eyes" | "hair" | "hat" | "shirt", string][] = [
+  const customOutfits = getCustomOutfits();
+  const categories: readonly ["eyes" | "hair" | "hat" | "shirt" | "costume", string][] = [
     ["eyes", "Mắt"],
     ["hair", "Kiểu tóc"],
     ["hat", "Mũ"],
     ["shirt", "Áo"],
+    ...(customOutfits.length > 0 ? ([["costume", "Trang phục"]] as const) : []),
   ];
 
   const items: { key: string; label: string; active: boolean; preview: Outfit; onPick: () => void }[] =
@@ -1888,13 +1891,30 @@ function StaffCustomizeModal(props: { s: StaffView; busy: boolean; onClose: () =
               preview: { ...o, hat: h },
               onPick: () => set({ hat: h }),
             }))
-          : (Object.keys(SHIRT_LABEL) as ShirtStyle[]).map((sh) => ({
-              key: sh,
-              label: SHIRT_LABEL[sh],
-              active: o.shirt === sh,
-              preview: { ...o, shirt: sh },
-              onPick: () => set({ shirt: sh }),
-            }));
+          : cat === "shirt"
+            ? (Object.keys(SHIRT_LABEL) as ShirtStyle[]).map((sh) => ({
+                key: sh,
+                label: SHIRT_LABEL[sh],
+                active: o.shirt === sh && !o.customOutfitId,
+                preview: { ...o, shirt: sh, customOutfitId: undefined },
+                onPick: () => set({ shirt: sh, customOutfitId: undefined }),
+              }))
+            : [
+                {
+                  key: "__default__",
+                  label: "Mặc định",
+                  active: !o.customOutfitId,
+                  preview: { ...o, customOutfitId: undefined },
+                  onPick: () => set({ customOutfitId: undefined }),
+                },
+                ...customOutfits.map((co) => ({
+                  key: co.id,
+                  label: co.name,
+                  active: o.customOutfitId === co.id,
+                  preview: { ...o, color: co.color, customOutfitId: co.id },
+                  onPick: () => set({ customOutfitId: co.id, color: co.color }),
+                })),
+              ];
 
   const content = (
     <div className="fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[#96aee8] via-[#a7b9e6] to-[#98aac4] p-2 select-none sm:p-4">

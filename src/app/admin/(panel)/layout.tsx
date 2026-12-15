@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { adminLogout } from "@/app/actions/auth";
-import { requireAdmin } from "@/lib/dal";
+import { requirePanelUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { orderCutoff } from "@/lib/payments";
 import { SITE_NAME } from "@/lib/site";
@@ -12,7 +12,7 @@ export const instant = false;
 export const metadata: Metadata = { title: { default: "Quản trị", template: "%s · Quản trị" }, robots: { index: false } };
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
-  const admin = await requireAdmin();
+  const admin = await requirePanelUser();
   const [pending, reports, orders, blog, community, vendors] = await Promise.all([
     db.photo.count({ where: { shareStatus: "PENDING" } }),
     db.photoReport.count({ where: { resolvedAt: null } }),
@@ -30,11 +30,11 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <aside className="shrink-0 bg-stone-950 text-stone-300 md:w-60">
         <div className="flex items-center justify-between px-5 py-4 md:block">
           <Link href="/admin" className="block text-lg font-bold text-white">
-            {SITE_NAME} <span className="text-xs font-normal text-stone-400">Admin</span>
+            {SITE_NAME} <span className="text-xs font-normal text-stone-400">{admin.role === "STAFF" ? "Staff" : "Admin"}</span>
           </Link>
           <p className="truncate text-xs text-stone-500 md:mt-1">{admin.email}</p>
         </div>
-        <AdminNav moderation={pending + reports} orders={orders} blog={blog} community={community} vendors={vendors} />
+        <AdminNav role={admin.role} permissions={admin.permissions} moderation={pending + reports} orders={orders} blog={blog} community={community} vendors={vendors} />
         <div className="flex gap-5 overflow-x-auto whitespace-nowrap border-t border-stone-800 px-5 py-3 text-sm md:block md:space-y-2 md:py-4">
           <Link href="/" className="block hover:text-white">
             ↗ Xem trang chủ

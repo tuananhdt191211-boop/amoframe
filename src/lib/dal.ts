@@ -2,7 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { redirect, notFound } from "next/navigation";
 import { db } from "./db";
+import type { Prisma } from "@/generated/prisma/client";
 import { getSession } from "./session";
+import { type AdminPermission, canAccessAdminPanel, hasPermission } from "./permissions";
 
 /**
 - Data Access Layer: mọi truy cập dữ liệu cần đăng nhập đi qua đây,
@@ -17,7 +19,7 @@ export const getCurrentUser = cache(async () => {
   try {
     const user = await db.user.findUnique({
       where: { id: session.userId },
-      select: { id: true, name: true, email: true, role: true, blockedAt: true, avatarKey: true },
+      select: { id: true, name: true, email: true, role: true, permissions: true, canBypassPayment: true, freeWeddingQuota: true, blockedAt: true, avatarKey: true },
     });
     return user && !user.blockedAt ? user : null;
   } catch (error) {
@@ -35,7 +37,8 @@ export const getMenuUser = cache(async () => {
     name: user.name || user.email.split("@")[0],
     email: user.email,
     avatarKey: user.avatarKey,
-    isAdmin: user.role === "ADMIN",
+    isAdmin: canAccessAdminPanel(user),
+    role: user.role,
     studio,
   };
 });
@@ -58,6 +61,39 @@ export async function requireAdmin() {
   return user;
 }
 
+export async function requirePanelUser() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/admin/dang-nhap");
+  if (!canAccessAdminPanel(user)) notFound();
+  return user;
+}
+
+export async function requirePermission(perm: AdminPermission) {
+  const user = await requirePanelUser();
+  if (!hasPermission(user, perm)) notFound();
+  return user;
+}
+
+export async function logAdminAction(input: {
+  actorId: string;
+  action: string;
+  targetType: "WEDDING" | "USER" | "ORDER";
+  targetId: string;
+  note?: string | null;
+  metadata?: Prisma.InputJsonValue;
+}) {
+  await db.adminAuditLog.create({
+    data: {
+      actorId: input.actorId,
+      action: input.action,
+      targetType: input.targetType,
+      targetId: input.targetId,
+      note: input.note ?? null,
+      metadata: input.metadata,
+    },
+  });
+}
+
 export async function getMyWeddings() {
   const user = await requireUser();
   return db.wedding.findMany({
@@ -70,7 +106,8 @@ export async function getMyWeddings() {
 /** Lấy đám cưới của chính người đang đăng nhập; của người khác thì trả 404. */
 export async function getMyWedding(id: string) {
   const user = await requireUser();
-  const wedding = await db.wedding.findFirst({ where: { id, ownerId: user.id } });
+  const canEditAny = hasPermission(user, "wedding:edit_any");
+  const wedding = await db.wedding.findFirst({ where: canEditAny ? { id } : { id, ownerId: user.id } });
   if (!wedding) notFound();
   return wedding;
 }
