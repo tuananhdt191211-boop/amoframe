@@ -21,6 +21,7 @@ import { LivePreview } from "./LivePreview";
 import { MusicPicker } from "./MusicPicker";
 import { TemplatePicker } from "./TemplatePicker";
 import { setPortrait } from "@/app/actions/media";
+import { SectionGalleryField } from "@/components/SectionGalleryField";
 import { SectionPhotoField, type PickerPhotoItem } from "@/components/SectionPhotoField";
 import { parseSectionPhotos, type SectionPhotoSlot } from "@/lib/section-photos";
 import { Icon, type IconName } from "@/components/MenuIcon";
@@ -774,10 +775,20 @@ function WeddingFormInner({
                   </p>
                   <FieldErrors errors={e.albumSeconds} />
                 </div>
-                <p className="rounded-xl bg-stone-50 p-4 text-sm text-stone-600">
-                  {tr("Ảnh trong album lấy từ phần", "Album photos come from")} <b>{tr("Ảnh cưới", "Wedding photos")}</b>{" "}
-                  {tr("ở trang quản lý thiệp (cần ít nhất 2 ảnh).", "on the invitation page (at least 2 photos).")}
-                </p>
+                {weddingId && photos ? (
+                  <SectionGalleryField
+                    weddingId={weddingId}
+                    slotKey="album"
+                    photos={photos}
+                    initialSlots={Array.isArray(secPhotos.album) ? (secPhotos.album as SectionPhotoSlot[]) : null}
+                    onChange={bumpPhotoPreview}
+                  />
+                ) : (
+                  <p className="rounded-xl bg-stone-50 p-4 text-sm text-stone-600">
+                    {tr("Ảnh trong album lấy từ phần", "Album photos come from")} <b>{tr("Ảnh cưới", "Wedding photos")}</b>{" "}
+                    {tr("ở trang quản lý thiệp (cần ít nhất 2 ảnh).", "on the invitation page (at least 2 photos).")}
+                  </p>
+                )}
               </div>
             )}
 

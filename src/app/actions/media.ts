@@ -98,3 +98,27 @@ export async function setSectionPhoto(weddingId: string, slotKey: string, slot: 
   });
   updateTag(weddingTag(wedding.slug));
 }
+
+
+/** Lưu danh sách ảnh đã chọn & sắp xếp cho Album / Carousel (truyền null để quay về mặc định toàn bộ kho ảnh) */
+export async function setSectionPhotoList(weddingId: string, slotKey: string, slots: SectionPhotoSlot[] | null) {
+  const wedding = await getMyWedding(weddingId);
+  const next = { ...parseSectionPhotos(wedding.sectionPhotos) };
+
+  if (slots === null) {
+    delete next[slotKey];
+  } else {
+    const validPhotos = await db.photo.findMany({
+      where: { weddingId: wedding.id, id: { in: slots.map((s) => s.photoId) } },
+      select: { id: true },
+    });
+    const allowed = new Set(validPhotos.map((p) => p.id));
+    next[slotKey] = slots.filter((s) => allowed.has(s.photoId));
+  }
+
+  await db.wedding.update({
+    where: { id: wedding.id },
+    data: { sectionPhotos: next as Prisma.InputJsonValue },
+  });
+  updateTag(weddingTag(wedding.slug));
+}

@@ -8,7 +8,7 @@ import { SITE_NAME } from "@/lib/site";
 import { readTimeline } from "@/lib/timeline";
 import { eventsFor, type Side, type WeddingEvent } from "@/lib/events";
 import { photoUrl, type InvitationPhoto } from "@/lib/media";
-import { resolveSectionPhoto } from "@/lib/section-photos";
+import { resolveSectionPhoto, resolveSectionPhotoList } from "@/lib/section-photos";
 import type { PlayerTrack } from "@/lib/tracks";
 import { bankName, vietQrPayload } from "@/lib/vietqr";
 import { Countdown } from "./Countdown";
@@ -239,9 +239,10 @@ export function Invitation({
     baseHero[0] = heroUrl;
   }
   const heroImages: (string | null)[] = usePlaceholders ? [null, null, null] : baseHero;
+  const albumList = resolveSectionPhotoList(data.sectionPhotos, "album", data.photos);
   const gallery: GalleryPhoto[] = usePlaceholders
     ? Array(7).fill(null)
-    : data.photos.map((p) => ({
+    : albumList.items.map(({ photo: p }) => ({
         sm: photoUrl(p.storageKey, "sm"),
         lg: photoUrl(p.storageKey, "lg"),
         width: p.width,

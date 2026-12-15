@@ -52,3 +52,35 @@ export function resolveSectionPhoto<T extends MinimalPhoto>(
   const fb = fallbackPhoto ?? photos[0] ?? null;
   return fb ? { photo: fb, focalX: 50, focalY: 50 } : null;
 }
+
+/** Lấy danh sách ảnh đã chọn & sắp xếp cho Album/Carousel; nếu chưa chọn riêng thì tự động lấy toàn bộ kho ảnh */
+export function resolveSectionPhotoList<T extends MinimalPhoto>(
+  sectionPhotos: unknown,
+  slotKey: string,
+  photos: T[],
+): { items: { photo: T; focalX: number; focalY: number; caption?: string }[]; isCustom: boolean } {
+  const map = parseSectionPhotos(sectionPhotos);
+  const entry = map[slotKey];
+
+  if (Array.isArray(entry)) {
+    const byId = new Map(photos.map((p) => [p.id, p]));
+    const items = entry
+      .map((slot) => {
+        const photo = slot?.photoId ? byId.get(slot.photoId) : undefined;
+        if (!photo) return null;
+        return {
+          photo,
+          focalX: typeof slot.focalX === "number" ? slot.focalX : 50,
+          focalY: typeof slot.focalY === "number" ? slot.focalY : 50,
+          caption: slot.caption,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+    return { items, isCustom: true };
+  }
+
+  return {
+    items: photos.map((photo) => ({ photo, focalX: 50, focalY: 50 })),
+    isCustom: false,
+  };
+}
