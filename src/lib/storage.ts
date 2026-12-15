@@ -31,11 +31,12 @@ import { GAME_SPRITE_KEY_RE } from "./game-sprites-shared";
  * File Studio không bao giờ phát qua /media (luôn 403), chỉ qua /api/studio/** có kiểm tra quyền.
  */
 const ROOT = path.resolve(/* turbopackIgnore: true */ process.env.STORAGE_DIR ?? "storage");
-const WEDDING_KEY_RE = /^[a-z0-9]+\/[a-z0-9-]+\.(webp|mp3|m4a|ogg|wav)$/; //
+const WEDDING_KEY_RE = /^[a-z0-9]+\/[a-z0-9-]+\.(webp|mp3|m4a|ogg|wav)$/;
+const USER_MUSIC_KEY_RE = /^u[A-Za-z0-9_-]+\/music-[a-z0-9]+\.(mp3|m4a|ogg|wav)$/;
 const STUDIO_KEY_RE = /^studio\/[a-z0-9]+(?:\/[a-z0-9]+)?\/[a-z0-9-]+\.(webp|jpg|jpeg|png|avif)$/;
 
 export function isValidKey(key: string) {
-  return WEDDING_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key) || CLAIM_KEY_RE.test(key) || AVATAR_KEY_RE.test(key) || GAME_SPRITE_KEY_RE.test(key);
+  return WEDDING_KEY_RE.test(key) || USER_MUSIC_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key) || CLAIM_KEY_RE.test(key) || AVATAR_KEY_RE.test(key) || GAME_SPRITE_KEY_RE.test(key);
 }
 
 function checkKey(key: string) {
@@ -57,7 +58,7 @@ const CONTENT_TYPES: Record<string, string> = {
 
 /* ───────────── S3-compatible ───────────── */
 
-const BUCKET = process.env.S3_BUCKET?.trim();
+const BUCKET = process.env.S3_BUCKET?.trim().replace(/^["']|["']$/g, "");
 /** Tiền tố trong bucket (tùy chọn), để dùng chung bucket với việc khác */
 const PREFIX = (process.env.S3_PREFIX ?? "").replace(/^\/+|\/+$/g, "");
 
@@ -182,14 +183,14 @@ export function createPresignedUploadUrl(key: string, expiresInSec = 900) {
   checkKey(key);
   if (!BUCKET) return null;
 
-  const accessKeyId = process.env.S3_ACCESS_KEY_ID?.trim();
-  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim();
+  const accessKeyId = process.env.S3_ACCESS_KEY_ID?.trim().replace(/^["']|["']$/g, "");
+  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim().replace(/^["']|["']$/g, "");
   if (!accessKeyId || !secretAccessKey) {
     throw new StorageError("Thiếu S3_ACCESS_KEY_ID hoặc S3_SECRET_ACCESS_KEY để ký link tải lên");
   }
 
-  const region = (process.env.S3_REGION || "auto").trim();
-  const rawEndpoint = (process.env.S3_ENDPOINT || "").trim();
+  const region = (process.env.S3_REGION || "auto").trim().replace(/^["']|["']$/g, "");
+  const rawEndpoint = (process.env.S3_ENDPOINT || "").trim().replace(/^["']|["']$/g, "");
   const objKey = objectKey(key);
   const ext = key.split(".").pop() ?? "";
   const contentType = CONTENT_TYPES[ext] ?? "application/octet-stream";

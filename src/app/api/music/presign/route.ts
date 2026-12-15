@@ -29,6 +29,6 @@ export async function POST(req: Request) {
       return Response.json({ error: err.message }, { status: 500 });
     }
     console.error(err);
-    return Response.json({ error: msgIn(await getSiteLang(), "Có lỗi xảy ra, vui lòng thử lại") }, { status: 500 });
+    return Response.json({ error: err instanceof Error ? err.message : msgIn(await getSiteLang(), "Có lỗi xảy ra, vui lòng thử lại") }, { status: 500 });
   }
 }

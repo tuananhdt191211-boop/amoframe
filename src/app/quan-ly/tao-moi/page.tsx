@@ -7,6 +7,7 @@ import { getTemplate, isTemplateId } from "@/templates";
 import { WeddingForm } from "../WeddingForm";
 import { getTr } from "@/lib/site-lang-server";
 
+export const instant = false;
 export const metadata = { title: "Tạo thiệp mới · New invitation" };
 
 export default async function NewWeddingPage({ searchParams }: PageProps<"/quan-ly/tao-moi">) {
