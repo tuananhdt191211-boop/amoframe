@@ -57,7 +57,7 @@ const CONTENT_TYPES: Record<string, string> = {
 
 /* ───────────── S3-compatible ───────────── */
 
-const BUCKET = process.env.S3_BUCKET;
+const BUCKET = process.env.S3_BUCKET?.trim();
 /** Tiền tố trong bucket (tùy chọn), để dùng chung bucket với việc khác */
 const PREFIX = (process.env.S3_PREFIX ?? "").replace(/^\/+|\/+$/g, "");
 
@@ -182,13 +182,13 @@ export function createPresignedUploadUrl(key: string, expiresInSec = 900) {
   checkKey(key);
   if (!BUCKET) return null;
 
-  const accessKeyId = process.env.S3_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY;
+  const accessKeyId = process.env.S3_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim();
   if (!accessKeyId || !secretAccessKey) {
     throw new StorageError("Thiếu S3_ACCESS_KEY_ID hoặc S3_SECRET_ACCESS_KEY để ký link tải lên");
   }
 
-  const region = process.env.S3_REGION || "auto";
+  const region = (process.env.S3_REGION || "auto").trim();
   const rawEndpoint = (process.env.S3_ENDPOINT || "").trim();
   const objKey = objectKey(key);
   const ext = key.split(".").pop() ?? "";

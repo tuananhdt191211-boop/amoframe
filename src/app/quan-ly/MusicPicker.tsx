@@ -187,6 +187,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
 
         if (pre.mode === "presigned") {
           let putOk = false;
+          let r2Detail = "";
           try {
             const putRes = await fetch(pre.uploadUrl, {
               method: "PUT",
@@ -194,8 +195,14 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
               headers: { "Content-Type": pre.contentType || file.type || "application/octet-stream" },
             });
             putOk = putRes.ok;
+            if (!putOk) {
+              const xml = await putRes.text().catch(() => "");
+              const code = xml.match(/<Code>([^<]+)<\/Code>/)?.[1] ?? "";
+              r2Detail = "HTTP " + putRes.status + (code ? " (" + code + ")" : "");
+            }
           } catch {
             putOk = false;
+            r2Detail = "CORS / Network blocked";
           }
 
           if (putOk) {
@@ -217,8 +224,8 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
           } else if (file.size > 4.4 * 1024 * 1024) {
             setStatus({
               text: tr(
-                "Kho lưu trữ R2 chưa bật CORS cho trình duyệt tải file >4.5MB. Hãy bật CORS (AllowedMethods: PUT, AllowedOrigins: *) trên bucket R2.",
-                "R2 bucket CORS is blocking direct uploads >4.5MB. Enable PUT CORS on your R2 bucket.",
+                "Không đẩy được file lên R2 (" + r2Detail + "). Kiểm tra CORS Policy (PUT, Origins: *) hoặc biến S3 trên Vercel.",
+                "Direct R2 upload failed (" + r2Detail + "). Check R2 CORS Policy (PUT, Origins: *) or S3 env vars.",
               ),
               error: true,
             });
