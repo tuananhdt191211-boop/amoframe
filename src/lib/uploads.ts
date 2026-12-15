@@ -114,7 +114,8 @@ const MUSIC_TYPES: Record<string, "mp3" | "m4a" | "ogg" | "wav"> = {
 /** Kiểm tra file nhạc, lưu vào `folder` ("{weddingId}", "user-{userId}" hoặc "library"), trả khóa file */
 async function storeMusicFile(folder: string, file: File) {
   const extFromName = file.name.match(/\.(mp3|m4a|aac|ogg|wav)$/i)?.[1]?.toLowerCase();
-  const ext = MUSIC_TYPES[file.type] ?? (extFromName === "aac" ? "m4a" : extFromName ?? null);
+  const normalizedExt = extFromName === "aac" ? "m4a" : (extFromName as "mp3" | "m4a" | "ogg" | "wav" | undefined);
+  const ext = normalizedExt ?? MUSIC_TYPES[file.type] ?? null;
   if (!ext) throw new UploadError("Chỉ nhận file nhạc MP3, M4A, OGG hoặc WAV");
   if (file.size > MAX_MUSIC_BYTES) throw new UploadError("File nhạc quá lớn (tối đa 25MB)");
   const key = `${folder}/music-${newId()}.${ext}`;

@@ -135,24 +135,36 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
   async function onUpload(files: FileList | null) {
     if (!files?.length) return;
     const added: string[] = [];
-    for (const [i, file] of [...files].entries()) {
-      setStatus({ text: tr(`Đang tải ${file.name} (${i + 1}/${files.length})…`, `Uploading ${file.name} (${i + 1}/${files.length})…`), busy: true });
-      const body = new FormData();
-      body.append("file", file);
-      if (weddingId) body.append("weddingId", weddingId);
-      const res = await fetch("/api/music/upload", { method: "POST", body });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setStatus({ text: data?.error ?? tr("Tải lên thất bại", "Upload failed"), error: true });
-        break;
+    try {
+      for (const [i, file] of [...files].entries()) {
+        setStatus({ text: tr(`Đang tải ${file.name} (${i + 1}/${files.length})…`, `Uploading ${file.name} (${i + 1}/${files.length})…`), busy: true });
+        const body = new FormData();
+        body.append("file", file);
+        if (weddingId) body.append("weddingId", weddingId);
+        const res = await fetch("/api/music/upload", { method: "POST", body });
+        if (res.status === 413) {
+          setStatus({
+            text: tr("File nhạc vượt quá 4.5MB giới hạn máy chủ. Hãy nén nhẹ file (128kbps) rồi thử lại.", "Audio file exceeds the 4.5MB server limit. Please compress it and try again."),
+            error: true,
+          });
+          break;
+        }
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          setStatus({ text: data?.error ?? tr("Tải lên thất bại", "Upload failed"), error: true });
+          break;
+        }
+        const track = data.track as PickerTrack;
+        setOwn((o) => [...o, track]);
+        if (data.added) added.push(track.id);
+        setStatus({ text: data.added ? tr("Đã tải lên và thêm vào danh sách phát.", "Uploaded and added to the playlist.") : tr("Đã tải lên (danh sách phát đã đầy).", "Uploaded (the playlist is full).") });
       }
-      const track = data.track as PickerTrack;
-      setOwn((o) => [...o, track]);
-      if (data.added) added.push(track.id);
-      setStatus({ text: data.added ? tr("Đã tải lên và thêm vào danh sách phát.", "Uploaded and added to the playlist.") : tr("Đã tải lên (danh sách phát đã đầy).", "Uploaded (the playlist is full).") });
+    } catch {
+      setStatus({ text: tr("Mất kết nối khi tải nhạc lên, vui lòng thử lại.", "Connection lost while uploading, please try again."), error: true });
+    } finally {
+      if (added.length) setIds((cur) => [...cur, ...added.filter((id) => !cur.includes(id))]);
+      if (fileInput.current) fileInput.current.value = "";
     }
-    if (added.length) setIds((cur) => [...cur, ...added.filter((id) => !cur.includes(id))]);
-    if (fileInput.current) fileInput.current.value = "";
   }
 
   const rename = (t: PickerTrack) => {
@@ -369,10 +381,24 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
             })}
           </ul>
         )}
-        <label className={`btn-secondary cursor-pointer ${status?.busy ? "pointer-events-none opacity-50" : ""}`}>
-          <Icon name="music" /> {tr("Tải nhạc lên", "Upload music")}
-          <input ref={fileInput} type="file" accept={MUSIC_ACCEPT} multiple className="sr-only" onChange={(e) => onUpload(e.target.files)} />
-        </label>
+        <div>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="audio/*"
+            multiple
+            className="hidden"
+            onChange={(e) => onUpload(e.target.files)}
+          />
+          <button
+            type="button"
+            disabled={!!status?.busy}
+            onClick={() => fileInput.current?.click()}
+            className="btn-secondary disabled:opacity-50"
+          >
+            <Icon name="music" /> {status?.busy ? tr("Đang tải lên…", "Uploading…") : tr("Tải nhạc lên", "Upload music")}
+          </button>
+        </div>
         {status && <p className={`mt-2 text-sm ${status.error ? "text-red-600" : "text-brand"}`}>{status.text}</p>}
       </div>
     </div>
