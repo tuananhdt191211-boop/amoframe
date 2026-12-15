@@ -5,7 +5,7 @@ import { deleteOwnTrack, renameOwnTrack } from "@/app/actions/music";
 import { JamendoSearch } from "@/components/music/JamendoSearch";
 import { stopPreview, togglePreview, usePreview } from "@/components/music/preview";
 import { FieldErrors } from "@/components/ui";
-import { MAX_MUSIC_MB, MUSIC_ACCEPT, type JamendoResult, type PickerTrack } from "@/lib/tracks";
+import { MAX_MUSIC_MB, type JamendoResult, type PickerTrack } from "@/lib/tracks";
 import { Icon } from "@/components/MenuIcon";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
 
@@ -38,8 +38,8 @@ type Props = {
 };
 
 /**
- * Chọn nhạc cho Trạm phát nhạc: danh sách phát (sắp xếp, bỏ bài), kho nhạc có sẵn (lọc theo nhóm, tìm, nghe thử)
- * và nhạc riêng tự tải lên. Gửi lên form qua input ẩn name="tracks".
+ * Chọn nhạc cho Trạm phát nhạc: danh sách phát (kéo thả sắp xếp, bỏ bài), kho nhạc có sẵn
+ * và nhạc riêng tự tải lên (kéo thả file hoặc chọn từ máy). Gửi lên form qua input ẩn name="tracks".
  */
 export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTracks, upgradeHint, errors, onChange }: Props) {
   const [ids, setIds] = useState(() => defaultValue.split(",").filter(Boolean));
@@ -52,10 +52,17 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
   const [status, setStatus] = useState<{ text: string; error?: boolean; busy?: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
+
+  // Kéo thả sắp xếp thứ tự & kéo thả thêm bài / upload file
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [overIdx, setOverIdx] = useState<number | null>(null);
+  const [dragTrackId, setDragTrackId] = useState<string | null>(null);
+  const [fileDragOver, setFileDragOver] = useState(false);
+  const [playlistDragOver, setPlaylistDragOver] = useState(false);
+
   // Tab "Kho nhạc Jamendo": chỉ hiện khi admin đã nhập JAMENDO_CLIENT_ID
   const [jamendoOn, setJamendoOn] = useState(false);
   const [tab, setTab] = useState<"library" | "jamendo">("library");
-  // Bài kho chung vừa thêm qua Jamendo mà danh sách kho (tải lúc mở trang) chưa có
   const [extra, setExtra] = useState<PickerTrack[]>([]);
 
   const byId = useMemo(() => new Map([...library, ...extra, ...own].map((t) => [t.id, t])), [library, extra, own]);
@@ -72,7 +79,6 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
       (!q || t.title.toLowerCase().includes(q) || t.artist?.toLowerCase().includes(q)),
   );
 
-  // Báo form cha sau khi danh sách phát đổi (input ẩn đã có giá trị mới)
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -97,16 +103,22 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
 
   const listen = (t: PickerTrack) => togglePreview(t.id, t.src);
 
-  /** Thêm 1 chạm từ Jamendo: tạo bài cho thiệp (hoặc dùng lại bài sẵn có) và đưa vào danh sách phát */
   async function addJamendo(r: JamendoResult) {
-    if (!weddingId) return { ok: false, message: tr("Tạo thiệp xong là thêm được bài từ Jamendo.", "Create the invitation first, then you can add Jamendo tracks.") };
+    if (!weddingId) {
+      return {
+        ok: false,
+        message: tr("Tạo thiệp xong là thêm được bài từ Jamendo.", "Create the invitation first, then you can add Jamendo tracks."),
+      };
+    }
     const res = await fetch("/api/nhac/jamendo", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jamendoId: r.jamendoId, scope: "wedding", weddingId }),
     });
     const data = await res.json().catch(() => null);
-    if (!res.ok || !data?.track) return { ok: false, message: data?.error ?? tr("Không thêm được, thử lại nhé", "Could not add it, please try again") };
+    if (!res.ok || !data?.track) {
+      return { ok: false, message: data?.error ?? tr("Không thêm được, thử lại nhé", "Could not add it, please try again") };
+    }
     const track = data.track as PickerTrack;
     if (track.own) setOwn((o) => (o.some((x) => x.id === track.id) ? o : [...o, track]));
     else if (!byId.has(track.id)) setExtra((x) => [...x, track]);
@@ -131,20 +143,39 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
     [next[i], next[j]] = [next[j], next[i]];
     setIds(next);
   };
+  const reorder = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0 || from >= ids.length || to >= ids.length) return;
+    const next = [...ids];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setIds(next);
+  };
+  const insertAt = (trackId: string, index: number) => {
+    if (full || ids.includes(trackId)) return;
+    const next = [...ids];
+    next.splice(Math.max(0, Math.min(index, next.length)), 0, trackId);
+    setIds(next);
+  };
 
   async function onUpload(files: FileList | null) {
     if (!files?.length) return;
     const added: string[] = [];
     try {
       for (const [i, file] of [...files].entries()) {
-        setStatus({ text: tr(`Đang tải ${file.name} (${i + 1}/${files.length})…`, `Uploading ${file.name} (${i + 1}/${files.length})…`), busy: true });
+        setStatus({
+          text: tr(`Đang tải ${file.name} (${i + 1}/${files.length})…`, `Uploading ${file.name} (${i + 1}/${files.length})…`),
+          busy: true,
+        });
         const body = new FormData();
         body.append("file", file);
         if (weddingId) body.append("weddingId", weddingId);
         const res = await fetch("/api/music/upload", { method: "POST", body });
         if (res.status === 413) {
           setStatus({
-            text: tr("File nhạc vượt quá 4.5MB giới hạn máy chủ. Hãy nén nhẹ file (128kbps) rồi thử lại.", "Audio file exceeds the 4.5MB server limit. Please compress it and try again."),
+            text: tr(
+              "File nhạc vượt quá 4.5MB giới hạn máy chủ. Hãy nén nhẹ file (128kbps) rồi thử lại.",
+              "Audio file exceeds the 4.5MB server limit. Please compress it and try again.",
+            ),
             error: true,
           });
           break;
@@ -157,10 +188,17 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
         const track = data.track as PickerTrack;
         setOwn((o) => [...o, track]);
         if (data.added) added.push(track.id);
-        setStatus({ text: data.added ? tr("Đã tải lên và thêm vào danh sách phát.", "Uploaded and added to the playlist.") : tr("Đã tải lên (danh sách phát đã đầy).", "Uploaded (the playlist is full).") });
+        setStatus({
+          text: data.added
+            ? tr("Đã tải lên và thêm vào danh sách phát.", "Uploaded and added to the playlist.")
+            : tr("Đã tải lên (danh sách phát đã đầy).", "Uploaded (the playlist is full)."),
+        });
       }
     } catch {
-      setStatus({ text: tr("Mất kết nối khi tải nhạc lên, vui lòng thử lại.", "Connection lost while uploading, please try again."), error: true });
+      setStatus({
+        text: tr("Mất kết nối khi tải nhạc lên, vui lòng thử lại.", "Connection lost while uploading, please try again."),
+        error: true,
+      });
     } finally {
       if (added.length) setIds((cur) => [...cur, ...added.filter((id) => !cur.includes(id))]);
       if (fileInput.current) fileInput.current.value = "";
@@ -202,7 +240,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
     <span className="min-w-0 flex-1">
       <span className="block truncate text-sm font-medium">{t.title}</span>
       <span className="block truncate text-xs text-stone-500">
-        {[t.artist, t.jamendoId && t.own ? "Jamendo" : t.own ? tr("Nhạc của bạn", "Your music") : t.category].filter(Boolean).join(" · ") || " "}
+        {[t.artist, t.jamendoId && t.own ? "Jamendo" : t.own ? tr("Nhạc của bạn", "Your music") : t.category].filter(Boolean).join(" · ") || "\u00a0"}
       </span>
     </span>
   );
@@ -212,7 +250,30 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
       <input type="hidden" name="tracks" value={ids.join(",")} />
 
       {/* Danh sách phát */}
-      <div>
+      <div
+        onDragOver={(e) => {
+          if (dragTrackId || e.dataTransfer.types.includes("Files")) {
+            e.preventDefault();
+            setPlaylistDragOver(true);
+          }
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setPlaylistDragOver(false);
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setPlaylistDragOver(false);
+          if (dragTrackId) {
+            add(dragTrackId);
+            setDragTrackId(null);
+            setOverIdx(null);
+          } else if (e.dataTransfer.files?.length && !status?.busy) {
+            void onUpload(e.dataTransfer.files);
+          }
+        }}
+      >
         <div className="mb-2 flex items-baseline justify-between">
           <p className="field-label mb-0">{tr("Danh sách phát trên thiệp", "Invitation playlist")}</p>
           <span className={`text-xs ${full ? "font-semibold text-amber-700" : "text-stone-500"}`}>
@@ -220,39 +281,95 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
           </span>
         </div>
         {playlist.length === 0 ? (
-          <p className="rounded-xl border-2 border-dashed border-stone-200 px-4 py-6 text-center text-sm text-stone-500">
-            {tr("Chưa có bài nào. Chọn từ kho nhạc bên dưới hoặc tải nhạc của bạn lên.", "No tracks yet. Pick from the library below or upload your own.")}
+          <p
+            className={`rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm transition ${
+              playlistDragOver ? "border-brand bg-brand/5 text-brand" : "border-stone-200 text-stone-500"
+            }`}
+          >
+            {tr(
+              "Chưa có bài nào. Kéo thả file nhạc vào đây, kéo bài từ kho hoặc bấm + Thêm bên dưới.",
+              "No tracks yet. Drag & drop audio files here, drag tracks from below, or click + Add.",
+            )}
           </p>
         ) : (
-          <ol className="divide-y divide-stone-100 rounded-xl border border-stone-200">
-            {playlist.map((t, i) => (
-              <li key={t.id} className="flex items-center gap-2 px-3 py-2">
-                <span className="w-4 text-center text-xs text-stone-400">{i + 1}</span>
-                {playBtn(t)}
-                {name(t)}
-                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="px-1 text-stone-500 disabled:opacity-30" aria-label={tr("Lên trên", "Move up")}>
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  onClick={() => move(i, 1)}
-                  disabled={i === playlist.length - 1}
-                  className="px-1 text-stone-500 disabled:opacity-30"
-                  aria-label={tr("Xuống dưới", "Move down")}
+          <ol
+            className={`divide-y divide-stone-100 rounded-xl border transition ${
+              playlistDragOver ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-stone-200"
+            }`}
+          >
+            {playlist.map((t, i) => {
+              const isDragging = dragIdx === i;
+              const isOver = overIdx === i && (dragIdx !== null || dragTrackId !== null) && dragIdx !== i;
+              return (
+                <li
+                  key={t.id}
+                  draggable
+                  onDragStart={() => {
+                    setDragIdx(i);
+                    setDragTrackId(null);
+                  }}
+                  onDragOver={(e) => {
+                    if (dragIdx !== null || dragTrackId !== null) {
+                      e.preventDefault();
+                      if (overIdx !== i) setOverIdx(i);
+                    }
+                  }}
+                  onDragLeave={() => {
+                    if (overIdx === i) setOverIdx(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setPlaylistDragOver(false);
+                    if (dragIdx !== null) {
+                      reorder(dragIdx, i);
+                    } else if (dragTrackId !== null) {
+                      insertAt(dragTrackId, i);
+                    }
+                    setDragIdx(null);
+                    setDragTrackId(null);
+                    setOverIdx(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragIdx(null);
+                    setOverIdx(null);
+                  }}
+                  className={`flex cursor-grab items-center gap-2 px-3 py-2 transition active:cursor-grabbing ${
+                    isDragging ? "bg-stone-100 opacity-45" : isOver ? "border-t-2 border-t-brand bg-brand/5" : "bg-white"
+                  }`}
                 >
-                  ↓
-                </button>
-                <button type="button" onClick={() => remove(t.id)} className="px-1 text-red-500" aria-label={tr(`Bỏ ${t.title} khỏi danh sách`, `Remove ${t.title} from the playlist`)}>
-                  ✕
-                </button>
-              </li>
-            ))}
+                  <span className="select-none text-xs text-stone-400" title={tr("Kéo để đổi thứ tự", "Drag to reorder")}>
+                    ⋮⋮
+                  </span>
+                  <span className="w-4 text-center text-xs text-stone-400">{i + 1}</span>
+                  {playBtn(t)}
+                  {name(t)}
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="px-1 text-stone-500 disabled:opacity-30" aria-label={tr("Lên trên", "Move up")}>
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => move(i, 1)}
+                    disabled={i === playlist.length - 1}
+                    className="px-1 text-stone-500 disabled:opacity-30"
+                    aria-label={tr("Xuống dưới", "Move down")}
+                  >
+                    ↓
+                  </button>
+                  <button type="button" onClick={() => remove(t.id)} className="px-1 text-red-500" aria-label={tr(`Bỏ ${t.title} khỏi danh sách`, `Remove ${t.title} from the playlist`)}>
+                    ✕
+                  </button>
+                </li>
+              );
+            })}
           </ol>
         )}
         <FieldErrors errors={errors} />
         {full && upgradeHint && <p className="mt-2 text-xs text-amber-700">{upgradeHint}</p>}
         {playlist.length > 0 && (
-          <p className="mt-2 text-xs text-stone-500">{tr("Bài đầu tiên tự phát khi khách mở thiệp; hết bài tự chuyển bài tiếp.", "The first track plays when a guest opens the invitation, then the next one.")}</p>
+          <p className="mt-2 text-xs text-stone-500">
+            {tr("Kéo thả để đổi thứ tự phát. Bài #1 tự phát khi khách mở thiệp.", "Drag to reorder. Track #1 plays automatically when guests open the invitation.")}
+          </p>
         )}
       </div>
 
@@ -325,7 +442,19 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
               {shown.map((t) => {
                 const inList = ids.includes(t.id);
                 return (
-                  <li key={t.id} className="flex items-center gap-2 px-3 py-2">
+                  <li
+                    key={t.id}
+                    draggable={!inList && !full}
+                    onDragStart={() => {
+                      setDragTrackId(t.id);
+                      setDragIdx(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragTrackId(null);
+                      setOverIdx(null);
+                    }}
+                    className={`flex items-center gap-2 px-3 py-2 ${!inList && !full ? "cursor-grab active:cursor-grabbing" : ""}`}
+                  >
                     {playBtn(t)}
                     {name(t)}
                     <button
@@ -350,8 +479,8 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
         <p className="field-label">{tr("Nhạc của bạn", "Your music")}</p>
         <p className="mb-2 text-xs text-stone-500">
           {tr(
-            `MP3, M4A, OGG hoặc WAV, tối đa ${MAX_MUSIC_MB}MB mỗi bài (có thể chọn nhiều bài cùng lúc).`,
-            `MP3, M4A, OGG or WAV, up to ${MAX_MUSIC_MB}MB each (multiple files allowed).`,
+            `MP3, M4A, OGG hoặc WAV, tối đa ${MAX_MUSIC_MB}MB mỗi bài (có thể chọn hoặc kéo thả nhiều bài cùng lúc).`,
+            `MP3, M4A, OGG or WAV, up to ${MAX_MUSIC_MB}MB each (select or drag & drop multiple files).`,
           )}
         </p>
         {own.length > 0 && (
@@ -359,7 +488,19 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
             {own.map((t) => {
               const inList = ids.includes(t.id);
               return (
-                <li key={t.id} className="flex items-center gap-2 px-3 py-2">
+                <li
+                  key={t.id}
+                  draggable={!inList && !full}
+                  onDragStart={() => {
+                    setDragTrackId(t.id);
+                    setDragIdx(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragTrackId(null);
+                    setOverIdx(null);
+                  }}
+                  className={`flex items-center gap-2 px-3 py-2 ${!inList && !full ? "cursor-grab active:cursor-grabbing" : ""}`}
+                >
                   {playBtn(t)}
                   {name(t)}
                   <button type="button" onClick={() => rename(t)} disabled={pending} className="text-xs text-stone-500 hover:text-stone-900">
@@ -381,7 +522,41 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
             })}
           </ul>
         )}
-        <div>
+        <div
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes("Files")) {
+              e.preventDefault();
+              setFileDragOver(true);
+            }
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setFileDragOver(false);
+            }
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setFileDragOver(false);
+            if (!status?.busy && e.dataTransfer.files?.length) {
+              void onUpload(e.dataTransfer.files);
+            }
+          }}
+          onClick={() => !status?.busy && fileInput.current?.click()}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if ((e.key === "Enter" || e.key === " ") && !status?.busy) {
+              e.preventDefault();
+              fileInput.current?.click();
+            }
+          }}
+          className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-6 text-center transition ${
+            fileDragOver
+              ? "border-brand bg-brand/10 text-brand"
+              : "border-stone-300 bg-stone-50/70 text-stone-600 hover:border-brand hover:bg-stone-50"
+          } ${status?.busy ? "pointer-events-none opacity-60" : ""}`}
+        >
           <input
             ref={fileInput}
             type="file"
@@ -390,14 +565,19 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
             className="hidden"
             onChange={(e) => onUpload(e.target.files)}
           />
-          <button
-            type="button"
-            disabled={!!status?.busy}
-            onClick={() => fileInput.current?.click()}
-            className="btn-secondary disabled:opacity-50"
-          >
-            <Icon name="music" /> {status?.busy ? tr("Đang tải lên…", "Uploading…") : tr("Tải nhạc lên", "Upload music")}
-          </button>
+          <span className="text-xl text-brand">
+            <Icon name="music" />
+          </span>
+          <span className="text-sm font-semibold text-stone-800">
+            {status?.busy
+              ? tr("Đang tải nhạc lên…", "Uploading music…")
+              : fileDragOver
+                ? tr("Thả file nhạc vào đây để tải lên", "Drop audio files here to upload")
+                : tr("Kéo thả file nhạc vào đây hoặc bấm để chọn file", "Drag & drop audio files here or click to browse")}
+          </span>
+          <span className="text-xs text-stone-500">
+            {tr("MP3, M4A, OGG, WAV · Hỗ trợ chọn nhiều bài cùng lúc", "MP3, M4A, OGG, WAV · Multiple files supported")}
+          </span>
         </div>
         {status && <p className={`mt-2 text-sm ${status.error ? "text-red-600" : "text-brand"}`}>{status.text}</p>}
       </div>
