@@ -104,3 +104,90 @@ export async function deleteGuests(weddingId: string, ids: string[]) {
   await db.guest.deleteMany({ where: { id: { in: cleanIds(ids) }, weddingId: wedding.id } });
   refresh();
 }
+
+
+export type SmartGuestInput = {
+  name: string;
+  group?: string;
+  phone?: string;
+  side?: string;
+  note?: string;
+};
+
+/** Nhập danh sách khách đã phân tích từ Google Sheets, Google Docs, Excel hoặc Word */
+export async function addSmartGuests(
+  weddingId: string,
+  items: SmartGuestInput[],
+  defaultGroup?: string | null,
+  defaultSide?: string,
+): Promise<GuestActionState> {
+  return stateIn(await getSiteLang(), await addSmartGuestsIn(weddingId, items, defaultGroup, defaultSide));
+}
+
+async function addSmartGuestsIn(
+  weddingId: string,
+  items: SmartGuestInput[],
+  defaultGroup?: string | null,
+  defaultSide?: string,
+): Promise<GuestActionState> {
+  const wedding = await getMyWedding(weddingId);
+  if (!Array.isArray(items) || items.length === 0) {
+    return { error: "Không có khách nào hợp lệ để thêm" };
+  }
+
+  const fallbackSide = isSide(defaultSide) ? defaultSide : "both";
+  const fallbackGroup = (defaultGroup ?? "").trim().slice(0, GUEST_LIMITS.group) || null;
+
+  const existing = await db.guest.findMany({ where: { weddingId: wedding.id }, select: { name: true } });
+  if (existing.length >= GUEST_LIMITS.perWedding) {
+    return {
+      error: both(
+        `Danh sách đã đủ ${GUEST_LIMITS.perWedding} khách`,
+        `The list already has ${GUEST_LIMITS.perWedding} guests`,
+      ),
+    };
+  }
+
+  const seen = new Set(existing.map((g) => nameKey(g.name)));
+  const rows: {
+    weddingId: string;
+    token: string;
+    name: string;
+    side: string;
+    group: string | null;
+    phone: string | null;
+    note: string | null;
+  }[] = [];
+
+  for (const item of items.slice(0, GUEST_LIMITS.perPaste)) {
+    const cleanName = String(item.name ?? "").trim().slice(0, GUEST_LIMITS.name);
+    if (!cleanName) continue;
+    const k = nameKey(cleanName);
+    if (seen.has(k)) continue;
+    seen.add(k);
+
+    rows.push({
+      weddingId: wedding.id,
+      token: newToken(),
+      name: cleanName,
+      side: item.side && isSide(item.side) ? item.side : fallbackSide,
+      group: (item.group ?? "").trim().slice(0, GUEST_LIMITS.group) || fallbackGroup,
+      phone: (item.phone ?? "").replace(/[^\d+]/g, "").slice(0, GUEST_LIMITS.phone) || null,
+      note: (item.note ?? "").trim().slice(0, GUEST_LIMITS.note) || null,
+    });
+  }
+
+  const room = GUEST_LIMITS.perWedding - existing.length;
+  const toInsert = rows.slice(0, room);
+  const { count } = toInsert.length ? await db.guest.createMany({ data: toInsert, skipDuplicates: true }) : { count: 0 };
+  const skipped = items.length - count;
+
+  refresh();
+  return {
+    ok: true,
+    message: both(
+      `Đã nhập ${count} khách${skipped > 0 ? ` · bỏ qua ${skipped} dòng trùng hoặc trống` : ""}`,
+      `Imported ${count} guest${count === 1 ? "" : "s"}${skipped > 0 ? ` · skipped ${skipped} duplicate or empty row${skipped === 1 ? "" : "s"}` : ""}`,
+    ),
+  };
+}
