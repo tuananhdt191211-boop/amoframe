@@ -31,12 +31,13 @@ import { GAME_SPRITE_KEY_RE } from "./game-sprites-shared";
  * File Studio không bao giờ phát qua /media (luôn 403), chỉ qua /api/studio/** có kiểm tra quyền.
  */
 const ROOT = path.resolve(/* turbopackIgnore: true */ process.env.STORAGE_DIR ?? "storage");
+const QR_KEY_RE = /^qr\/[A-Za-z0-9_-]+\/[a-z0-9]+\.(png|webp|jpg)$/;
 const WEDDING_KEY_RE = /^[a-z0-9]+\/[a-z0-9-]+\.(webp|mp3|m4a|ogg|wav)$/;
 const USER_MUSIC_KEY_RE = /^u[A-Za-z0-9_-]+\/music-[a-z0-9]+\.(mp3|m4a|ogg|wav)$/;
 const STUDIO_KEY_RE = /^studio\/[a-z0-9]+(?:\/[a-z0-9]+)?\/[a-z0-9-]+\.(webp|jpg|jpeg|png|avif)$/;
 
 export function isValidKey(key: string) {
-  return WEDDING_KEY_RE.test(key) || USER_MUSIC_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key) || CLAIM_KEY_RE.test(key) || AVATAR_KEY_RE.test(key) || GAME_SPRITE_KEY_RE.test(key);
+  return WEDDING_KEY_RE.test(key) || QR_KEY_RE.test(key) || USER_MUSIC_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key) || CLAIM_KEY_RE.test(key) || AVATAR_KEY_RE.test(key) || GAME_SPRITE_KEY_RE.test(key);
 }
 
 function checkKey(key: string) {

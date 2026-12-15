@@ -169,6 +169,8 @@ export const weddingBase = z.object({
   brideBankBin: bankBin(),
   brideBankAccount: bankAccount(),
   brideBankHolder: bankHolder(),
+  groomQrKey: optional(160).refine((v) => v === null || /^qr\/[A-Za-z0-9_-]+\/[a-z0-9]+\.(png|webp|jpg)$/.test(v), "Ảnh QR không hợp lệ"),
+  brideQrKey: optional(160).refine((v) => v === null || /^qr\/[A-Za-z0-9_-]+\/[a-z0-9]+\.(png|webp|jpg)$/.test(v), "Ảnh QR không hợp lệ"),
 
   /** Danh sách phát: id bài nhạc theo thứ tự, "id1,id2"; quyền dùng và giới hạn gói kiểm tra trong lib/music.ts */
   tracks: z

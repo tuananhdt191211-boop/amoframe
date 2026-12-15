@@ -45,13 +45,18 @@ async function createWeddingIn(_prev: FormState, formData: FormData): Promise<Fo
   const denied = checkTemplateAllowed(parsed.data.templateId, plan, raw);
   if (denied) return denied;
 
-  const { tracks, ...data } = parsed.data;
+  const { tracks, groomQrKey, brideQrKey, ...data } = parsed.data;
   const playlist = await resolvePlaylist(null, tracks, plan, user.id);
   if ("error" in playlist) return invalid({ tracks: [playlist.error] }, raw);
+
+  const initialSectionPhotos: Record<string, unknown> = {};
+  if (groomQrKey) initialSectionPhotos.groomQr = { qrKey: groomQrKey };
+  if (brideQrKey) initialSectionPhotos.brideQr = { qrKey: brideQrKey };
 
   const wedding = await db.wedding.create({
     data: {
       ...data,
+      sectionPhotos: initialSectionPhotos as object,
       plan,
       ownerId: user.id,
       slug: weddingSlug(data.groomName, data.brideName),
@@ -81,12 +86,21 @@ async function updateWeddingIn(weddingId: string, _prev: FormState, formData: Fo
   const denied = checkTemplateAllowed(parsed.data.templateId, wedding.plan, raw);
   if (denied) return denied;
 
-  const { tracks, ...data } = parsed.data;
+  const { tracks, groomQrKey, brideQrKey, ...data } = parsed.data;
   const playlist = await resolvePlaylist(wedding.id, tracks, wedding.plan, wedding.ownerId);
   if ("error" in playlist) return invalid({ tracks: [playlist.error] }, raw);
 
+  const prevSec =
+    wedding.sectionPhotos && typeof wedding.sectionPhotos === "object" && !Array.isArray(wedding.sectionPhotos)
+      ? { ...(wedding.sectionPhotos as Record<string, unknown>) }
+      : {};
+  if (groomQrKey) prevSec.groomQr = { qrKey: groomQrKey };
+  else delete prevSec.groomQr;
+  if (brideQrKey) prevSec.brideQr = { qrKey: brideQrKey };
+  else delete prevSec.brideQr;
+
   await db.$transaction([
-    db.wedding.update({ where: { id: wedding.id }, data }),
+    db.wedding.update({ where: { id: wedding.id }, data: { ...data, sectionPhotos: prevSec as object } }),
     db.weddingTrack.deleteMany({ where: { weddingId: wedding.id } }),
     db.weddingTrack.createMany({
       data: playlist.ids.map((trackId, sortOrder) => ({ weddingId: wedding.id, trackId, sortOrder })),

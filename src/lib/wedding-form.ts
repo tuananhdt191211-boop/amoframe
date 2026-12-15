@@ -45,6 +45,8 @@ export const WEDDING_FORM_FIELDS = [
   "brideBankBin",
   "brideBankAccount",
   "brideBankHolder",
+  "groomQrKey",
+  "brideQrKey",
   /** Danh sách phát: "trackId1,trackId2" (bảng WeddingTrack, không phải cột của Wedding) */
   "tracks",
   /** "1" | "0" */

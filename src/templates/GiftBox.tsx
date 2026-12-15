@@ -11,6 +11,8 @@ export type GiftAccount = {
   holder: string | null;
   /** SVG mã VietQR, sinh ở server */
   qrSvg: string;
+  /** Ảnh QR đã tự động cắt gọn từ ảnh chụp màn hình ngân hàng */
+  qrImageUrl?: string | null;
 };
 
 /** Hộp quà 3D bồng bềnh; bấm vào mở hộp thoại có mã QR chuyển khoản của từng bên. */
@@ -74,11 +76,20 @@ export function GiftBox({ accounts, headingFont }: { accounts: GiftAccount[]; he
               {accounts.map((a) => (
                 <div key={a.side} className="rounded-2xl bg-white p-4 text-center text-stone-800 shadow-sm">
                   <p className="text-xs font-semibold uppercase tracking-widest text-stone-500">{tx.giftTo(tx.giftFor[a.side])}</p>
-                  <div
-                    className="mx-auto my-3 w-44 [&_svg]:h-auto [&_svg]:w-full"
-                    // SVG do thư viện qrcode sinh ở server từ số tài khoản đã kiểm tra (chỉ gồm chữ số)
-                    dangerouslySetInnerHTML={{ __html: a.qrSvg }}
-                  />
+                  {a.qrImageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={a.qrImageUrl}
+                      alt={tx.giftTo(tx.giftFor[a.side])}
+                      className="mx-auto my-3 aspect-square w-44 rounded-xl border border-stone-200 bg-white object-contain p-1.5"
+                    />
+                  ) : (
+                    <div
+                      className="mx-auto my-3 w-44 [&_svg]:h-auto [&_svg]:w-full"
+                      // SVG do thư viện qrcode sinh ở server từ số tài khoản đã kiểm tra (chỉ gồm chữ số)
+                      dangerouslySetInnerHTML={{ __html: a.qrSvg }}
+                    />
+                  )}
                   <p className="text-sm">{a.bank}</p>
                   <p className="font-mono text-lg tracking-wider">{a.account}</p>
                   {a.holder && <p className="text-sm font-semibold">{a.holder}</p>}

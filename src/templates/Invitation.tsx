@@ -7,7 +7,7 @@ import { formatLunarDate } from "@/lib/lunar";
 import { SITE_NAME } from "@/lib/site";
 import { readTimeline } from "@/lib/timeline";
 import { eventsFor, type Side, type WeddingEvent } from "@/lib/events";
-import { photoUrl, type InvitationPhoto } from "@/lib/media";
+import { mediaUrl, photoUrl, type InvitationPhoto } from "@/lib/media";
 import { resolveSectionPhoto, resolveSectionPhotoList } from "@/lib/section-photos";
 import type { PlayerTrack } from "@/lib/tracks";
 import { bankName, vietQrPayload } from "@/lib/vietqr";
@@ -67,6 +67,8 @@ export type InvitationData = {
   brideBankBin: string | null;
   brideBankAccount: string | null;
   brideBankHolder: string | null;
+  groomQrKey?: string | null;
+  brideQrKey?: string | null;
   wishes: { id: string; name: string; message: string; createdAt: Date }[];
   /** Ảnh đã sắp xếp; ảnh đầu tiên là ảnh bìa */
   photos: InvitationPhoto[];
@@ -321,7 +323,7 @@ export function Invitation({
           wishForm={wishForm}
           songRequestForm={songRequestForm}
           gift={
-            showGiftBox && ((data.groomBankBin && data.groomBankAccount) || (data.brideBankBin && data.brideBankAccount)) ? (
+            showGiftBox && ((data.groomBankBin && data.groomBankAccount) || (data.brideBankBin && data.brideBankAccount) || data.groomQrKey || data.brideQrKey) ? (
               <GiftContent data={data} hf={hf} />
             ) : null
           }
@@ -1288,19 +1290,30 @@ async function GiftSection({ data, hf, body, tx }: { data: InvitationData; hf: s
 
 /** Hộp quà (QR chuyển khoản); null khi chưa nhập tài khoản nào */
 async function GiftContent({ data, hf }: { data: InvitationData; hf: string }) {
+  const sec =
+    data.sectionPhotos && typeof data.sectionPhotos === "object" && !Array.isArray(data.sectionPhotos)
+      ? (data.sectionPhotos as Record<string, { qrKey?: string } | undefined>)
+      : {};
+  const groomQr = data.groomQrKey || sec.groomQr?.qrKey || null;
+  const brideQr = data.brideQrKey || sec.brideQr?.qrKey || null;
+
   const list = [
-    { side: "groom" as const, bin: data.groomBankBin, account: data.groomBankAccount, holder: data.groomBankHolder },
-    { side: "bride" as const, bin: data.brideBankBin, account: data.brideBankAccount, holder: data.brideBankHolder },
-  ].filter((a): a is typeof a & { bin: string; account: string } => !!a.bin && !!a.account);
+    { side: "groom" as const, bin: data.groomBankBin, account: data.groomBankAccount, holder: data.groomBankHolder, qrKey: groomQr },
+    { side: "bride" as const, bin: data.brideBankBin, account: data.brideBankAccount, holder: data.brideBankHolder, qrKey: brideQr },
+  ].filter((a) => (!!a.bin && !!a.account) || !!a.qrKey);
   if (list.length === 0) return null;
 
   const accounts: GiftAccount[] = await Promise.all(
     list.map(async (a) => ({
       side: a.side,
-      bank: bankName(a.bin),
-      account: a.account,
+      bank: a.bin ? bankName(a.bin) : "",
+      account: a.account ?? "",
       holder: a.holder,
-      qrSvg: await QRCode.toString(vietQrPayload(a.bin, a.account, "Mung cuoi"), { type: "svg", margin: 1, width: 180 }),
+      qrImageUrl: a.qrKey ? mediaUrl(a.qrKey) : null,
+      qrSvg:
+        a.bin && a.account
+          ? await QRCode.toString(vietQrPayload(a.bin, a.account, "Mung cuoi"), { type: "svg", margin: 1, width: 180 })
+          : "",
     })),
   );
 

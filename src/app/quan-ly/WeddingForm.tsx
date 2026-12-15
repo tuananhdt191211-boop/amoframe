@@ -22,6 +22,7 @@ import { MusicPicker } from "./MusicPicker";
 import { TemplatePicker } from "./TemplatePicker";
 import { setPortrait } from "@/app/actions/media";
 import { SectionGalleryField } from "@/components/SectionGalleryField";
+import { QrCropUploader } from "@/components/QrCropUploader";
 import { SectionPhotoField, type PickerPhotoItem } from "@/components/SectionPhotoField";
 import { parseSectionPhotos, type SectionPhotoSlot } from "@/lib/section-photos";
 import { Icon, type IconName } from "@/components/MenuIcon";
@@ -61,9 +62,11 @@ const BANK_FIELDS: WeddingFormField[] = [
   "groomBankBin",
   "groomBankAccount",
   "groomBankHolder",
+  "groomQrKey",
   "brideBankBin",
   "brideBankAccount",
   "brideBankHolder",
+  "brideQrKey",
 ];
 
 const STEPS: Step[] = [
@@ -881,6 +884,25 @@ function WeddingFormInner({
                   {(["groom", "bride"] as const).map((side) => (
                     <div key={side} className="space-y-3">
                       <p className="text-sm font-semibold text-brand">{side === "groom" ? tr("Chú rể", "Groom") : tr("Cô dâu", "Bride")}</p>
+                      <QrCropUploader
+                        side={side}
+                        defaultKey={v[`${side}QrKey`]}
+                        onChange={refresh}
+                        onDetected={(info) => {
+                          const binEl = form.current?.elements.namedItem(`${side}BankBin`);
+                          if (info.bankBin && binEl instanceof HTMLSelectElement && !binEl.value) {
+                            binEl.value = info.bankBin;
+                          }
+                          const accEl = form.current?.elements.namedItem(`${side}BankAccount`);
+                          if (info.bankAccount && accEl instanceof HTMLInputElement && !accEl.value) {
+                            accEl.value = info.bankAccount;
+                          }
+                          const holderEl = form.current?.elements.namedItem(`${side}BankHolder`);
+                          if (info.bankHolder && holderEl instanceof HTMLInputElement && !holderEl.value) {
+                            holderEl.value = info.bankHolder;
+                          }
+                        }}
+                      />
                       <label className="block">
                         <span className="field-label">{tr("Ngân hàng", "Bank")}</span>
                         <select
