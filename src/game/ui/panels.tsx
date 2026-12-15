@@ -1765,7 +1765,7 @@ const HAIR_PALETTE = Array.from(
   ]),
 ).slice(0, 16);
 
-function WardrobeCatIcon({ id }: { id: "eyes" | "hair" | "hat" | "shirt" }) {
+function WardrobeCatIcon({ id }: { id: "eyes" | "hair" | "hat" | "shirt" | "costume" }) {
   switch (id) {
     case "eyes":
       return (
@@ -1863,7 +1863,7 @@ function StaffCustomizeModal(props: { s: StaffView; busy: boolean; onClose: () =
     ["hair", "Kiểu tóc"],
     ["hat", "Mũ"],
     ["shirt", "Áo"],
-    ...(customOutfits.length > 0 ? ([["costume", "Trang phục"]] as const) : []),
+    ...(customOutfits.length > 0 ? ([["costume", "Trang phục"]] as ["costume", string][]) : []),
   ];
 
   const items: { key: string; label: string; active: boolean; preview: Outfit; onPick: () => void }[] =

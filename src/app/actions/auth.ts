@@ -92,12 +92,12 @@ export async function adminLogin(_prev: FormState, formData: FormData): Promise<
   const result = await checkCredentials(parsed.data.email, parsed.data.password, "admin");
   // Không cho biết tài khoản có tồn tại hay không phải admin
   const user = "user" in result ? result.user : null;
-  if (!user || user.role !== "ADMIN" || user.blockedAt) {
+  if (!user || (user.role !== "ADMIN" && user.role !== "STAFF") || user.blockedAt) {
     const limited = "error" in result && result.error?.startsWith("Đăng nhập sai quá");
     return { ...invalid({}, raw, NO_PASSWORD), message: limited ? result.error : "Thông tin đăng nhập không hợp lệ" };
   }
   await createSession(user.id);
-  const next = afterLogin("ADMIN", formData.get("next"));
+  const next = afterLogin(user.role, formData.get("next"));
   redirect(next.startsWith("/admin") ? next : "/admin");
 }
 

@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon } from "@/components/MenuIcon";
+import { Icon, type IconName } from "@/components/MenuIcon";
 import { type AdminPermission, hasPermission } from "@/lib/permissions";
 
-const ITEMS: readonly { href: string; label: string; icon: string; perm?: AdminPermission }[] = [
+const ITEMS: readonly { href: string; label: string; icon: IconName; perm?: AdminPermission }[] = [
   { href: "/admin", label: "Tổng quan", icon: "chart" },
   { href: "/admin/nguoi-dung", label: "Người dùng", icon: "user", perm: "user:read" },
   { href: "/admin/thiep", label: "Thiệp cưới", icon: "invite", perm: "wedding:read" },

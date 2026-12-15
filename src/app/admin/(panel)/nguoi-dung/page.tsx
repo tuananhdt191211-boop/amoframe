@@ -99,7 +99,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                   {u.role === "ADMIN" ? (
                     <Pill tone="amber">Admin</Pill>
                   ) : u.role === "STAFF" ? (
-                    <Pill tone="sky">Nhân viên</Pill>
+                    <Pill tone="stone">Nhân viên</Pill>
                   ) : u.blockedAt ? (
                     <Pill tone="red">Bị khóa</Pill>
                   ) : (

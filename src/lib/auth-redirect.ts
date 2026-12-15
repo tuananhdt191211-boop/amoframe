@@ -7,10 +7,10 @@
  * Bấm nút cần đăng nhập (Tạo thiệp, Studio…) thì đi kèm ?next= nên đăng nhập xong vào thẳng trang đó.
  */
 
-export type Role = "USER" | "ADMIN";
+export type Role = "USER" | "STAFF" | "ADMIN";
 
 export function homeFor(role: Role) {
-  return role === "ADMIN" ? "/admin" : "/";
+  return (role === "ADMIN" || role === "STAFF") ? "/admin" : "/";
 }
 
 /**
@@ -23,7 +23,7 @@ export function safeNext(value: unknown, role: Role): string | null {
   const path = value.split(/[?#]/)[0];
   // Không quay lại trang đăng nhập/đăng ký (tránh vòng lặp)
   if (["/dang-nhap", "/dang-ky", "/admin/dang-nhap"].includes(path)) return null;
-  if (path === "/admin" || path.startsWith("/admin/")) return role === "ADMIN" ? value : null;
+  if (path === "/admin" || path.startsWith("/admin/")) return (role === "ADMIN" || role === "STAFF") ? value : null;
   return value;
 }
 

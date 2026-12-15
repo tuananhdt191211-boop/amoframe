@@ -145,7 +145,7 @@ export async function fetchProfile(provider: Provider, code: string, verifier: s
   };
 }
 
-export type SignInResult = { userId: string; role: "USER" | "ADMIN" } | { error: "blocked" | "admin" };
+export type SignInResult = { userId: string; role: "USER" | "STAFF" | "ADMIN" } | { error: "blocked" | "admin" };
 
 /**
  * Tìm hoặc tạo User cho hồ sơ OAuth:

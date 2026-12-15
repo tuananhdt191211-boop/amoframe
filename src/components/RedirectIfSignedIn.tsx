@@ -10,7 +10,7 @@ import { getCurrentUser } from "@/lib/dal";
  */
 export async function RedirectIfSignedIn({ area, searchParams }: { area: "user" | "admin"; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getCurrentUser();
-  if (user && (area === "user" || user.role === "ADMIN")) {
+  if (user && (area === "user" || user.role === "ADMIN" || user.role === "STAFF")) {
     const next = (await searchParams)?.next;
     redirect(afterLogin(user.role, Array.isArray(next) ? next[0] : next));
   }

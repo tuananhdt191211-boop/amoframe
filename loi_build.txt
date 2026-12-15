@@ -1,0 +1,170 @@
+
+===== src/app/actions/auth.ts (65-110) =====
+65: }
+66: 
+67: export async function login(prev: FormState, formData: FormData): Promise<FormState> {
+68:   return authStateIn(formSiteLang(formData), await loginForm(prev, formData));
+69: }
+70: 
+71: async function loginForm(_prev: FormState, formData: FormData): Promise<FormState> {
+72:   const raw = formToObject(formData);
+73:   const parsed = loginSchema.safeParse(raw);
+74:   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw, NO_PASSWORD);
+75: 
+76:   const result = await checkCredentials(parsed.data.email, parsed.data.password, "login");
+77:   if ("error" in result) return { ...invalid({}, raw, NO_PASSWORD), message: result.error };
+78:   if (result.user.blockedAt) {
+79:     return { ...invalid({}, raw, NO_PASSWORD), message: "Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ." };
+80:   }
+81:   await createSession(result.user.id);
+82:   // Admin đăng nhập ở trang thường cũng được đưa vào khu quản trị
+83:   redirect(afterLogin(result.user.role, formData.get("next")));
+84: }
+85: 
+86: /** Đăng nhập khu quản trị: chỉ tài khoản có role ADMIN (tạo bằng `npm run admin:create`). */
+87: export async function adminLogin(_prev: FormState, formData: FormData): Promise<FormState> {
+88:   const raw = formToObject(formData);
+89:   const parsed = loginSchema.safeParse(raw);
+90:   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw, NO_PASSWORD);
+91: 
+92:   const result = await checkCredentials(parsed.data.email, parsed.data.password, "admin");
+93:   // Không cho biết tài khoản có tồn tại hay không phải admin
+94:   const user = "user" in result ? result.user : null;
+95:   if (!user || user.role !== "ADMIN" || user.blockedAt) {
+96:     const limited = "error" in result && result.error?.startsWith("Đăng nhập sai quá");
+97:     return { ...invalid({}, raw, NO_PASSWORD), message: limited ? result.error : "Thông tin đăng nhập không hợp lệ" };
+98:   }
+99:   await createSession(user.id);
+100:   const next = afterLogin("ADMIN", formData.get("next"));
+101:   redirect(next.startsWith("/admin") ? next : "/admin");
+102: }
+103: 
+104: export async function logout() {
+105:   await deleteSession();
+106:   redirect("/");
+107: }
+108: 
+109: export async function adminLogout() {
+110:   await deleteSession();
+
+===== src/components/RedirectIfSignedIn.tsx (1-40) =====
+1: import { redirect } from "next/navigation";
+2: import { afterLogin } from "@/lib/auth-redirect";
+3: import { getCurrentUser } from "@/lib/dal";
+4: 
+5: /**
+6:  * Đặt trong <Suspense> ở trang đăng nhập/đăng ký: ai đã đăng nhập thì chuyển đi ngay,
+7:  * tới ?next= nếu hợp lệ (vd. bấm "Tạo thiệp" khi đã đăng nhập), không thì trang chính theo quyền.
+8:  * - area="user": mọi tài khoản đã đăng nhập (USER -> /, ADMIN -> /admin)
+9:  * - area="admin": chỉ admin bị chuyển; tài khoản thường vẫn thấy form để đăng nhập bằng tài khoản admin
+10:  */
+11: export async function RedirectIfSignedIn({ area, searchParams }: { area: "user" | "admin"; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+12:   const user = await getCurrentUser();
+13:   if (user && (area === "user" || user.role === "ADMIN")) {
+14:     const next = (await searchParams)?.next;
+15:     redirect(afterLogin(user.role, Array.isArray(next) ? next[0] : next));
+16:   }
+17:   return null;
+18: }
+19: 
+
+===== src/lib/oauth.ts (160-205) =====
+160:     select: { user: { select: { id: true, role: true, blockedAt: true } } },
+161:   });
+162:   let user = linked?.user ?? null;
+163: 
+164:   if (!user && p.email && p.emailVerified) {
+165:     user = await db.user.findUnique({ where: { email: p.email }, select: { id: true, role: true, blockedAt: true } });
+166:     if (user && user.role !== "ADMIN" && !user.blockedAt) {
+167:       await db.oAuthAccount.create({ data: { provider, providerId: p.id, userId: user.id, email: p.email } });
+168:     }
+169:   }
+170: 
+171:   if (!user) {
+172:     // Không có email (Facebook đăng ký bằng số điện thoại) hoặc email chưa xác minh mà đã có người dùng:
+173:     // dùng địa chỉ thay thế .invalid (tên miền dành riêng, không bao giờ nhận thư) để giữ ràng buộc email duy nhất
+174:     const taken = p.email ? await db.user.findUnique({ where: { email: p.email }, select: { id: true } }) : null;
+175:     const email = p.email && p.emailVerified && !taken ? p.email : `${provider}-${p.id}@oauth.invalid`;
+176:     const name = p.name.trim().slice(0, 80) || (p.email ? p.email.split("@")[0] : `Bạn dùng ${PROVIDER_LABEL[provider]}`);
+177:     user = await db.user.create({
+178:       data: { email, name, oauthAccounts: { create: { provider, providerId: p.id, email: p.email } } },
+179:       select: { id: true, role: true, blockedAt: true },
+180:     });
+181:   }
+182: 
+183:   if (user.blockedAt) return { error: "blocked" };
+184:   if (user.role === "ADMIN") return { error: "admin" };
+185:   return { userId: user.id, role: user.role };
+186: }
+187: 
+
+===== src/game/ui/panels.tsx (1850-1885) =====
+1850:   const rightValue =
+1851:     colorTab === "hair" ? (o.hairColor ?? "") : colorTab === "shirt" ? o.color : (o.apronColor ?? "");
+1852:   const rightTitle =
+1853:     colorTab === "hair" ? "Màu tóc" : colorTab === "shirt" ? "Màu áo" : "Màu tạp dề";
+1854:   const onPickRight = (c: string) => {
+1855:     if (colorTab === "hair") set({ hairColor: c });
+1856:     else if (colorTab === "shirt") set({ color: c });
+1857:     else set({ apronColor: c });
+1858:   };
+1859: 
+1860:   const customOutfits = getCustomOutfits();
+1861:   const categories: readonly ["eyes" | "hair" | "hat" | "shirt" | "costume", string][] = [
+1862:     ["eyes", "Mắt"],
+1863:     ["hair", "Kiểu tóc"],
+1864:     ["hat", "Mũ"],
+1865:     ["shirt", "Áo"],
+1866:     ...(customOutfits.length > 0 ? ([["costume", "Trang phục"]] as const) : []),
+1867:   ];
+1868: 
+1869:   const items: { key: string; label: string; active: boolean; preview: Outfit; onPick: () => void }[] =
+1870:     cat === "eyes"
+1871:       ? (Object.keys(EYE_LABEL) as EyeStyle[]).map((e) => ({
+1872:           key: e,
+1873:           label: EYE_LABEL[e],
+1874:           active: o.eyeStyle === e,
+1875:           preview: { ...o, eyeStyle: e },
+1876:           onPick: () => set({ eyeStyle: e }),
+1877:         }))
+1878:       : cat === "hair"
+1879:         ? HAIRS.map((h) => ({
+1880:             key: h,
+1881:             label: HAIR_LABEL[h],
+1882:             active: o.hairStyle === h,
+1883:             preview: { ...o, hairStyle: h },
+1884:             onPick: () => set({ hairStyle: h }),
+1885:           }))
+
+===== src/game/ui/panels.tsx (2165-2195) =====
+2165:                   type="button"
+2166:                   onClick={() => {
+2167:                     setCat(id);
+2168:                     if (id === "hair") setColorTab("hair");
+2169:                     if (id === "shirt") setColorTab("shirt");
+2170:                   }}
+2171:                   title={label}
+2172:                   className={`flex cursor-pointer items-center gap-1.5 rounded-full border-[2.5px] px-2.5 py-1 transition-all ${
+2173:                     active
+2174:                       ? "scale-105 border-[#b45309] bg-gradient-to-b from-[#fef08a] via-[#facc15] to-[#f59e0b] text-amber-950 shadow-[0_0_0_3px_rgba(250,204,21,0.5),0_2px_0_#b45309]"
+2175:                       : "border-[#b8a388] bg-gradient-to-b from-[#ffffff] to-[#f3eadb] text-stone-700 hover:border-amber-400"
+2176:                   }`}
+2177:                 >
+2178:                   <WardrobeCatIcon id={id} />
+2179:                   <span className="hidden text-xs font-black sm:inline">{label}</span>
+2180:                 </button>
+2181:               );
+2182:             })}
+2183:           </div>
+2184: 
+2185:           {/* Dải ô vuông bóng bẩy + 2 mũi tên cam */}
+2186:           <div className="flex items-center gap-1.5">
+2187:             <button
+2188:               type="button"
+2189:               aria-label="Cuộn trái"
+2190:               onClick={(e) => scrollStrip(e.currentTarget, -280)}
+2191:               className="hidden size-9 shrink-0 cursor-pointer place-items-center transition hover:scale-110 active:scale-95 sm:grid"
+2192:             >
+2193:               <svg viewBox="0 0 28 32" className="size-7 drop-shadow-sm" aria-hidden>
+2194:                 <path d="M21 5L6 16l15 11V5Z" fill="#fb923c" stroke="#7c2d12" strokeWidth="2.8" strokeLinejoin="round" />
+2195:               </svg>
