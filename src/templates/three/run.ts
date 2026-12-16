@@ -133,6 +133,8 @@ export async function run({ canvas, host, kind, nameFont, headingFont, data, onR
       envTex.dispose();
       pmrem.dispose();
       renderer.dispose();
+      // Trả hẳn ngữ cảnh GL (trình duyệt giới hạn số ngữ cảnh đang mở); canvas này không dùng lại
+      renderer.forceContextLoss();
     },
   };
 }

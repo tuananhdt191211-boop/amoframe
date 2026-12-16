@@ -82,7 +82,8 @@ function Stage3D({
   const tx = useInvText();
   const { stage, open } = useOpening(...TIMING[kind]);
   const hostRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  /** Khung chứa canvas: mỗi lần dựng cảnh tạo một canvas mới trong đây (xem effect bên dưới) */
+  const canvasBox = useRef<HTMLDivElement>(null);
   const api = useRef<{ open(): void; dispose(): void } | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -90,8 +91,21 @@ function Stage3D({
   useEffect(() => {
     let disposed = false;
     const host = hostRef.current;
-    const canvas = canvasRef.current;
-    if (!host || !canvas) return;
+    const box = canvasBox.current;
+    if (!host || !box) return;
+    // Canvas riêng cho từng lần dựng: React (Strict Mode ở dev) có thể gắn effect hai lần; nếu hai lần dựng dùng chung
+    // một canvas thì hai WebGLRenderer chung một ngữ cảnh GL, lần bị hủy vẫn vẽ vài khung và làm lệch trạng thái GL
+    // của lần sau (cảnh trắng xóa / đen, hay gặp khi thiệp chạy trong iframe của trang xem thử).
+    const canvas = document.createElement("canvas");
+    canvas.className = "absolute inset-0 h-full w-full";
+    canvas.setAttribute("aria-hidden", "true");
+    box.appendChild(canvas);
+    // Mất ngữ cảnh GL (máy đổi GPU, hết bộ nhớ đồ họa): chuyển sang bản dự phòng thay vì để cảnh hỏng
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      if (!disposed) onFail();
+    };
+    canvas.addEventListener("webglcontextlost", onLost);
     Promise.resolve()
       .then(() => {
         if (!hasWebGL()) throw new Error("no-webgl");
@@ -127,8 +141,10 @@ function Stage3D({
       });
     return () => {
       disposed = true;
+      canvas.removeEventListener("webglcontextlost", onLost);
       api.current?.dispose();
       api.current = null;
+      canvas.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ dựng một lần
   }, []);
@@ -154,11 +170,7 @@ function Stage3D({
       style={{ color: LIGHT, background: bg }}
     >
       {kind === "heart" && <Cover url={coverUrl} opacity="opacity-25" />}
-      <canvas
-        ref={canvasRef}
-        className={`absolute inset-0 h-full w-full transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}
-        aria-hidden
-      />
+      <div ref={canvasBox} className={`absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`} />
       <button type="button" onClick={onOpen} aria-label={tx.openInvitation} className="absolute inset-0 z-10 cursor-pointer" />
 
       {kind === "emboss" ? (
