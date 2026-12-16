@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
 import { getCustomPrompts, saveCustomPrompt } from "@/lib/game-sprites";
 import {
   MASTER_CHIBI_STYLE,
@@ -14,7 +15,7 @@ type AiEndpoint = { baseUrl: string; apiKey: string; model: string };
 
 async function assertAdmin() {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") return null;
+  if (!user || !hasPermission(user, "decor:manage")) return null;
   return user;
 }
 

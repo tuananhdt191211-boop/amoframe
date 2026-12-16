@@ -4,6 +4,7 @@ import { isBaseExteriorId, isBaseFloorTileId } from "@/game/data/exterior";
 import { isBaseFurnitureId } from "@/game/data/furniture";
 import type { ExteriorItemDef, FloorTileDef, FurnitureDef } from "@/game/data/types";
 import { getCurrentUser } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
 import {
   ensureCustomCatalogLoaded,
   getFurnitureSpriteOverrides,
@@ -84,7 +85,7 @@ const upsertSchema = z.discriminatedUnion("kindType", [furnitureSchema, exterior
 
 async function assertAdmin() {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") return null;
+  if (!user || !hasPermission(user, "decor:manage")) return null;
   return user;
 }
 

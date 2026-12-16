@@ -25,6 +25,8 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
     ...(status === "khoa" && { blockedAt: { not: null } }),
     ...(status === "staff" && { role: "STAFF" }),
     ...(status === "admin" && { role: "ADMIN" }),
+    ...(status === "studio" && { creatorProfile: { isNot: null } }),
+    ...(status === "tra-phi" && { orders: { some: { status: "PAID" } } }),
   };
   const [rows, total] = await Promise.all([
     db.user.findMany({
@@ -39,6 +41,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
         role: true,
         blockedAt: true,
         createdAt: true,
+        creatorProfile: { select: { id: true, username: true } },
         _count: { select: { weddings: true } },
       },
     }),
@@ -58,6 +61,8 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
         <div className="flex flex-wrap gap-1 whitespace-nowrap text-sm">
           {[
             ["", "Tất cả"],
+            ["tra-phi", "Đã trả phí"],
+            ["studio", "Có Studio"],
             ["khoa", "Bị khóa"],
             ["staff", "Nhân viên"],
             ["admin", "Admin"],
@@ -91,7 +96,14 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                   <Link href={`/admin/nguoi-dung/${u.id}`} className="font-semibold hover:underline">
                     {u.name}
                   </Link>
-                  <p className="text-xs text-stone-500">{u.email}</p>
+                  <p className="text-xs text-stone-500">
+                    {u.email}
+                    {u.creatorProfile && (
+                      <Link href={`/admin/studio/${u.creatorProfile.id}`} className="ml-2 text-brand hover:underline">
+                        Studio @{u.creatorProfile.username}
+                      </Link>
+                    )}
+                  </p>
                 </td>
                 <td className="px-4 py-3 tabular-nums">{u._count.weddings}</td>
                 <td className="px-4 py-3 text-stone-600">{date.format(u.createdAt)}</td>
@@ -107,7 +119,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                   )}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  {hasPermission(actor, "user:manage") && u.role !== "ADMIN" &&
+                  {hasPermission(actor, "user:manage") && u.role === "USER" &&
                     (u.blockedAt ? (
                       <ActionButton action={setUserBlocked.bind(null, u.id, false)}>Mở khóa</ActionButton>
                     ) : (

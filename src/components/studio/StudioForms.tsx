@@ -100,6 +100,8 @@ type ProfileInput = {
   tiktokUrl: string | null;
   specialties: string[];
   isPublic: boolean;
+  /** Quản trị viên đã ẩn hồ sơ vì vi phạm: không tự công khai lại được */
+  adminHidden?: boolean;
 } | null;
 
 const ROLE_CARDS: { role: StudioRole; icon: IconName; title: L; desc: L }[] = [
@@ -326,6 +328,14 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
           }
           defaultChecked={isPublic}
         />
+        {profile?.adminHidden && (
+          <p className="mt-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {tr(
+              "Trang của bạn đang bị quản trị viên tạm ẩn nên chưa công khai lại được. Liên hệ hỗ trợ để biết lý do.",
+              "Your page has been hidden by an administrator and cannot be made public. Contact support to learn why.",
+            )}
+          </p>
+        )}
       </FormSection>
 
       {/* Thanh lưu dính đáy màn hình để không phải cuộn tìm nút */}

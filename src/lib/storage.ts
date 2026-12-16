@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, createHmac } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { access, constants, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   DeleteObjectCommand,
@@ -254,6 +254,39 @@ export function createPresignedUploadUrl(key: string, expiresInSec = 900) {
     uploadUrl: `${origin}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`,
     contentType,
   };
+}
+
+/**
+ * Trạng thái kho file cho trang /admin/he-thong: nơi lưu đang dùng và một lượt thử thật
+ * (liệt kê 1 object trên S3, hoặc quyền ghi thư mục trên ổ đĩa). Không bao giờ ném lỗi.
+ */
+export async function storageStatus(): Promise<{ mode: "s3" | "disk"; where: string; ok: boolean; message: string; ms: number }> {
+  const t = Date.now();
+  if (BUCKET) {
+    let host = "AWS S3";
+    try {
+      if (process.env.S3_ENDPOINT) host = new URL(process.env.S3_ENDPOINT.trim().replace(/^["']|["']$/g, "")).host;
+    } catch {
+      host = "endpoint sai định dạng";
+    }
+    const where = `${host} / ${BUCKET}${PREFIX ? `/${PREFIX}` : ""}`;
+    try {
+      await s3().send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: PREFIX ? `${PREFIX}/` : undefined, MaxKeys: 1 }), { abortSignal: AbortSignal.timeout(8000) });
+      return { mode: "s3", where, ok: true, message: "Kết nối và quyền đọc bucket ổn", ms: Date.now() - t };
+    } catch (e) {
+      const err = e as { name?: string; Code?: string; $metadata?: { httpStatusCode?: number } };
+      const status = err.$metadata?.httpStatusCode;
+      return { mode: "s3", where, ok: false, message: `${err.Code ?? err.name ?? "Lỗi"}${status ? ` (HTTP ${status})` : ""}`, ms: Date.now() - t };
+    }
+  }
+  if (process.env.VERCEL) return { mode: "disk", where: ROOT, ok: false, message: "Đang chạy trên Vercel mà chưa đặt S3_BUCKET: không tải file lên được", ms: 0 };
+  try {
+    await mkdir(ROOT, { recursive: true });
+    await access(ROOT, constants.W_OK);
+    return { mode: "disk", where: ROOT, ok: true, message: "Thư mục ghi được", ms: Date.now() - t };
+  } catch (e) {
+    return { mode: "disk", where: ROOT, ok: false, message: (e as { code?: string }).code ?? "Không ghi được thư mục", ms: Date.now() - t };
+  }
 }
 
 /** Kiểm tra file đã thực sự được đẩy lên kho lưu trữ chưa */

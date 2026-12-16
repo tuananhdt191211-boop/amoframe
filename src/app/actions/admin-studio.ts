@@ -1,0 +1,134 @@
+"use server";
+
+import { refresh, updateTag } from "next/cache";
+import { recordGameGemPayment, cancelGameGemOrder } from "@/game/server/gem-topup";
+import { FEED_TAG } from "@/lib/community";
+import { forgetHost } from "@/lib/custom-domain";
+import { logAdminAction, requirePermission } from "@/lib/dal";
+import { db } from "@/lib/db";
+import { recordStudioPayment } from "@/lib/studio-payments";
+import { STUDIO_FEED_TAG, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
+import { TRENDING_TAG } from "@/lib/trending";
+import { bookingTag } from "@/lib/booking";
+
+/*
+ * Thao tác quản trị cho Creator Studio và các nguồn tiền ngoài đơn thiệp (đơn mở khóa ảnh Studio, đơn nạp Gems game).
+ * Mỗi hàm tự kiểm tra quyền (server action là endpoint công khai) và ghi nhật ký.
+ */
+
+const clean = (v: unknown, max = 300) => String(v ?? "").trim().slice(0, max);
+
+/* ---------------- Đơn mở khóa ảnh gốc Studio ---------------- */
+
+/** Xác nhận đã nhận tiền (đối chiếu sao kê): đơn PAID, trình duyệt của khách tải được bản gốc */
+export async function confirmStudioOrder(orderId: string, rawNote = "") {
+  const actor = await requirePermission("order:confirm");
+  const order = await db.studioOrder.findUnique({ where: { id: orderId }, select: { amount: true, paidAmount: true } });
+  if (!order) return;
+  const note = clean(rawNote, 200);
+  await recordStudioPayment(orderId, {
+    amount: Math.max(0, order.amount - (order.paidAmount ?? 0)),
+    force: true,
+    note: `Xác nhận tay bởi ${actor.email}${note ? `: ${note}` : ""}`,
+  });
+  await logAdminAction({ actorId: actor.id, action: "STUDIO_ORDER_CONFIRM", targetType: "STUDIO_ORDER", targetId: orderId, note: note || null });
+  refresh();
+}
+
+export async function cancelStudioOrder(orderId: string) {
+  const actor = await requirePermission("order:confirm");
+  const { count } = await db.studioOrder.updateMany({ where: { id: orderId, status: "PENDING" }, data: { status: "CANCELLED" } });
+  if (count) await logAdminAction({ actorId: actor.id, action: "STUDIO_ORDER_CANCEL", targetType: "STUDIO_ORDER", targetId: orderId });
+  refresh();
+}
+
+/**
+ * Đánh dấu đã chuyển tiền bán ảnh cho thợ. Chỉ các đơn admin nhìn thấy lúc bấm (orderIds), đã PAID, chưa trả,
+ * và đúng là của Studio này: đơn mới phát sinh sau đó vẫn nằm lại cho lần trả sau.
+ */
+export async function markStudioPayout(profileId: string, orderIds: string[], rawNote = "") {
+  const actor = await requirePermission("payout:manage");
+  const ids = [...new Set(orderIds.map(String))].slice(0, 500);
+  if (!ids.length) return;
+  const note = clean(rawNote, 200) || null;
+  const where = { id: { in: ids }, status: "PAID" as const, payoutAt: null, album: { profileId } };
+  const sum = await db.studioOrder.aggregate({ where, _sum: { amount: true }, _count: true });
+  const { count } = await db.studioOrder.updateMany({ where, data: { payoutAt: new Date(), payoutNote: note } });
+  if (count) {
+    await logAdminAction({
+      actorId: actor.id,
+      action: "STUDIO_PAYOUT",
+      targetType: "STUDIO",
+      targetId: profileId,
+      note,
+      metadata: { orders: sum._count, amount: sum._sum.amount ?? 0 },
+    });
+  }
+  refresh();
+}
+
+/* ---------------- Đơn nạp Gems (mini game) ---------------- */
+
+export async function confirmGemOrder(code: string) {
+  const actor = await requirePermission("order:confirm");
+  const res = await recordGameGemPayment(clean(code, 40), { amount: 0, forceApprove: true, note: `Admin ${actor.email} duyệt thủ công` });
+  if (res.order) await logAdminAction({ actorId: actor.id, action: "GEM_ORDER_CONFIRM", targetType: "GEM_ORDER", targetId: res.order.code });
+  refresh();
+}
+
+export async function cancelGemOrder(code: string) {
+  const actor = await requirePermission("order:confirm");
+  const order = await cancelGameGemOrder(clean(code, 40), `Admin ${actor.email} hủy`);
+  if (order) await logAdminAction({ actorId: actor.id, action: "GEM_ORDER_CANCEL", targetType: "GEM_ORDER", targetId: order.code });
+  refresh();
+}
+
+/* ---------------- Hồ sơ Creator Studio ---------------- */
+
+async function invalidateStudio(profileId: string, username: string) {
+  const albums = await db.studioAlbum.findMany({ where: { profileId }, select: { id: true } });
+  updateTag(STUDIO_FEED_TAG);
+  updateTag(TRENDING_TAG);
+  updateTag(FEED_TAG);
+  updateTag(studioProfileTag(username));
+  updateTag(bookingTag(profileId));
+  for (const a of albums) updateTag(studioAlbumTag(a.id));
+}
+
+/**
+ * Ẩn hồ sơ vi phạm: tắt isPublic và khóa lại (adminHiddenAt) để chủ hồ sơ không tự bật lên được.
+ * Album có mã PIN vẫn mở được cho khách đã có mã (giống khi chủ tự ẩn hồ sơ). Bỏ ẩn thì công khai lại.
+ */
+export async function setStudioHidden(profileId: string, hidden: boolean, rawNote = "") {
+  const actor = await requirePermission("studio:manage");
+  const note = clean(rawNote, 500);
+  if (hidden && !note) throw new Error("Nhập lý do ẩn hồ sơ");
+  const p = await db.creatorProfile.update({
+    where: { id: profileId },
+    data: hidden ? { isPublic: false, adminHiddenAt: new Date(), adminNote: note } : { isPublic: true, adminHiddenAt: null },
+    select: { username: true },
+  });
+  await logAdminAction({ actorId: actor.id, action: hidden ? "STUDIO_HIDE" : "STUDIO_UNHIDE", targetType: "STUDIO", targetId: profileId, note: note || null });
+  await invalidateStudio(profileId, p.username);
+  refresh();
+}
+
+/** Ghi chú nội bộ về một Studio (chủ hồ sơ không thấy) */
+export async function setStudioNote(profileId: string, rawNote: string) {
+  const actor = await requirePermission("studio:manage");
+  const note = clean(rawNote, 500);
+  await db.creatorProfile.update({ where: { id: profileId }, data: { adminNote: note || null } });
+  await logAdminAction({ actorId: actor.id, action: "STUDIO_NOTE", targetType: "STUDIO", targetId: profileId, note: note || null });
+  refresh();
+}
+
+/** Gỡ tên miền riêng (vd trỏ về trang lừa đảo); chủ Studio thêm lại được nhưng phải xác minh DNS lại */
+export async function adminRemoveStudioDomain(profileId: string) {
+  const actor = await requirePermission("studio:manage");
+  const d = await db.studioDomain.findUnique({ where: { profileId }, select: { host: true } });
+  if (!d) return;
+  await db.studioDomain.delete({ where: { profileId } });
+  forgetHost(d.host);
+  await logAdminAction({ actorId: actor.id, action: "STUDIO_DOMAIN_REMOVE", targetType: "STUDIO", targetId: profileId, note: d.host });
+  refresh();
+}

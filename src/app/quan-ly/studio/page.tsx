@@ -157,6 +157,7 @@ function ProfileTab({ profile, t }: { profile: Profile; t: Tr }) {
           tiktokUrl: profile.tiktokUrl,
           specialties: profile.specialties,
           isPublic: profile.isPublic,
+          adminHidden: !!profile.adminHiddenAt,
         }}
       />
     </div>

@@ -5,6 +5,7 @@ import { db } from "./db";
 import type { Prisma } from "@/generated/prisma/client";
 import { getSession } from "./session";
 import { type AdminPermission, canAccessAdminPanel, hasPermission } from "./permissions";
+import type { AuditTarget } from "./admin-audit";
 
 /**
 - Data Access Layer: mọi truy cập dữ liệu cần đăng nhập đi qua đây,
@@ -77,21 +78,24 @@ export async function requirePermission(perm: AdminPermission) {
 export async function logAdminAction(input: {
   actorId: string;
   action: string;
-  targetType: "WEDDING" | "USER" | "ORDER";
+  targetType: AuditTarget;
   targetId: string;
   note?: string | null;
   metadata?: Prisma.InputJsonValue;
 }) {
-  await db.adminAuditLog.create({
-    data: {
-      actorId: input.actorId,
-      action: input.action,
-      targetType: input.targetType,
-      targetId: input.targetId,
-      note: input.note ?? null,
-      metadata: input.metadata,
-    },
-  });
+  // Nhật ký không được làm hỏng thao tác chính: lỗi ghi chỉ in ra log máy chủ
+  await db.adminAuditLog
+    .create({
+      data: {
+        actorId: input.actorId,
+        action: input.action,
+        targetType: input.targetType,
+        targetId: input.targetId,
+        note: input.note ?? null,
+        metadata: input.metadata,
+      },
+    })
+    .catch((err) => console.error("logAdminAction", err));
 }
 
 export async function getMyWeddings() {

@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAdmin, requireUser } from "@/lib/dal";
+import { logAdminAction, requirePermission, requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { findPlacesForForm, isPlaceId, mapsKey, type GooglePlace } from "@/lib/google-places";
 import { hit } from "@/lib/rate-limit";
@@ -181,7 +181,7 @@ async function searchGooglePlacesIn(query: string, provinceCode: string): Promis
 // ============ Admin ============
 
 export async function moderateVendor(id: string, action: "approve" | "reject" | "hide" | "unhide", reason?: string) {
-  await requireAdmin();
+  const actor = await requirePermission("vendor:moderate");
   const note = String(reason ?? "").trim().slice(0, 300) || null;
   const data =
     action === "approve"
@@ -192,13 +192,15 @@ export async function moderateVendor(id: string, action: "approve" | "reject" | 
           ? { hiddenAt: new Date(), rejectReason: note }
           : { hiddenAt: null };
   const v = await db.vendor.update({ where: { id }, data, select: { slug: true } });
+  await logAdminAction({ actorId: actor.id, action: `VENDOR_${action.toUpperCase()}`, targetType: "VENDOR", targetId: id, note });
   updateTag(VENDOR_TAG);
   updateTag(vendorTag(v.slug));
   refresh();
 }
 
 export async function adminDeleteVendor(id: string) {
-  await requireAdmin();
+  const actor = await requirePermission("vendor:moderate");
   await destroy(id);
+  await logAdminAction({ actorId: actor.id, action: "VENDOR_DELETE", targetType: "VENDOR", targetId: id });
   refresh();
 }

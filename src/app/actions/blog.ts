@@ -7,7 +7,8 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { BLOG_KEY_RE, BLOG_LIMITS, BLOG_TAG, BLOG_CATEGORIES, blogPostTag } from "@/lib/blog";
-import { getCurrentUser, requireAdmin, requireUser } from "@/lib/dal";
+import { getCurrentUser, logAdminAction, requirePermission, requireUser } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { clientIp, hit } from "@/lib/rate-limit";
@@ -196,7 +197,7 @@ export async function moderateBlogComment(commentId: string, action: "hide" | "s
     select: { id: true, userId: true, hiddenAt: true, post: { select: { id: true, slug: true, authorId: true } }, _count: { select: { replies: true } } },
   });
   if (!c) return { ok: false };
-  const moderator = user.role === "ADMIN" || c.post.authorId === user.id;
+  const moderator = hasPermission(user, "blog:moderate") || c.post.authorId === user.id;
   if (action === "delete") {
     if (c.userId !== user.id && !moderator) return { ok: false };
     await db.$transaction([
@@ -220,7 +221,7 @@ export async function moderateBlogComment(commentId: string, action: "hide" | "s
 /* ============================ Admin duyệt bài ============================ */
 
 export async function moderateBlogPost(postId: string, decision: "approve" | "reject" | "unpublish", reason?: string) {
-  await requireAdmin();
+  const actor = await requirePermission("blog:moderate");
   const post = await db.blogPost.findUnique({ where: { id: postId }, select: { id: true, slug: true, publishedAt: true } });
   if (!post) return;
   const note = reason?.trim().slice(0, 300) || null;
@@ -231,6 +232,7 @@ export async function moderateBlogPost(postId: string, decision: "approve" | "re
         ? { status: "PUBLISHED", rejectReason: null, ...(!post.publishedAt && { publishedAt: new Date() }) }
         : { status: "REJECTED", rejectReason: note ?? (decision === "reject" ? "Bài chưa phù hợp với cộng đồng." : "Bài đã được gỡ khỏi blog.") },
   });
+  await logAdminAction({ actorId: actor.id, action: `BLOG_${decision.toUpperCase()}`, targetType: "BLOG", targetId: post.id, note });
   updateTag(BLOG_TAG);
   updateTag(blogPostTag(post.slug));
   refresh();

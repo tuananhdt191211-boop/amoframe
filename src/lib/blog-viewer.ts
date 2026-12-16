@@ -1,4 +1,5 @@
 import "server-only";
+import { hasPermission } from "@/lib/permissions";
 import { cache } from "react";
 import type { BlogCommentView } from "@/app/actions/blog";
 import { getCurrentUser } from "@/lib/dal";
@@ -17,7 +18,7 @@ export function getBlogViewer(post: { id: string; authorId: string }) {
 const viewer = cache(async (postId: string, authorId: string) => {
   const post = { id: postId, authorId };
   const user = await getCurrentUser();
-  const moderator = !!user && (user.role === "ADMIN" || user.id === post.authorId);
+  const moderator = !!user && (hasPermission(user, "blog:moderate") || user.id === post.authorId);
   const [liked, rows] = await Promise.all([
     user ? db.blogLike.findUnique({ where: { postId_userId: { postId: post.id, userId: user.id } }, select: { postId: true } }) : null,
     db.blogComment.findMany({

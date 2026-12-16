@@ -1,4 +1,5 @@
 import "server-only";
+import { hasPermission } from "@/lib/permissions";
 import { cache } from "react";
 import type { FeedCommentView } from "@/app/actions/community";
 import { getCurrentUser } from "@/lib/dal";
@@ -16,7 +17,7 @@ export const getCommunityViewer = cache(async () => {
   const user = await getCurrentUser();
   if (!user) return null;
   const profile = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, displayName: true, role: true, avatarKey: true, isPublic: true } });
-  return { id: user.id, name: user.name, isAdmin: user.role === "ADMIN", profile, avatar: commenterAvatar({ avatarKey: user.avatarKey, creatorProfile: profile }) };
+  return { id: user.id, name: user.name, isAdmin: hasPermission(user, "community:moderate"), profile, avatar: commenterAvatar({ avatarKey: user.avatarKey, creatorProfile: profile }) };
 });
 
 /** Những bài trong danh sách mà người xem đã thích */

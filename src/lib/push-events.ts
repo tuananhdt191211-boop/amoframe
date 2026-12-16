@@ -41,6 +41,9 @@ export const pushBookingRequest = (bookingId: string) =>
  * Nhắc lịch đã xác nhận (cron /api/cron/nhac-lich): "mai" = các lịch bắt đầu ngày mai, "nay" = hôm nay.
  * Mỗi thợ nhận một thông báo gộp; khóa PushLog theo ngày nên cron chạy lại cũng không gửi trùng.
  */
+/** Khóa Setting lưu kết quả lần chạy gần nhất của cron nhắc lịch (JSON), đọc ở /admin/he-thong */
+export const CRON_LAST_KEY = "CRON_LAST_NHAC_LICH";
+
 export async function remindBookings(when: "mai" | "nay") {
   const today = dayKey(new Date());
   const day = when === "mai" ? addDays(today, 1) : today;

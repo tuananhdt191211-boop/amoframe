@@ -53,3 +53,4 @@ next-env.d.ts
 raw_assets/
 *.bak
 set1.png
+/backups

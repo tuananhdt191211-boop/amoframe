@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { EXTERIOR_ITEMS, FLOOR_TILES } from "@/game/data/exterior";
 import { FURNITURE } from "@/game/data/furniture";
 import { getCurrentUser } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
 import {
   detectAndSplitSideBySide,
   ensureCustomCatalogLoaded,
@@ -27,7 +28,7 @@ const MAX_BYTES = 15 * 1024 * 1024;
 
 async function assertAdmin() {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") return null;
+  if (!user || !hasPermission(user, "decor:manage")) return null;
   return user;
 }
 

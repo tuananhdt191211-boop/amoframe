@@ -1,10 +1,12 @@
 /* eslint-disable @next/next/no-img-element -- ảnh đã được nén sẵn khi tải lên */
 import Link from "next/link";
 import { moderatePhoto, resolveReports } from "@/app/actions/admin";
-import { requireAdmin } from "@/lib/dal";
+import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/media";
+import { bulkModeratePhotos, bulkResolvePhotoReports } from "@/app/actions/admin-bulk";
 import { ActionButton } from "../ActionButton";
+import { BulkCheck, BulkForm } from "../BulkForm";
 import { Pill, strParam } from "../ui";
 
 export const metadata = { title: "Kiểm duyệt ảnh" };
@@ -24,7 +26,7 @@ const photoSelect = {
 } as const;
 
 export default async function ModerationPage({ searchParams }: PageProps<"/admin/kiem-duyet">) {
-  await requireAdmin();
+  await requirePermission("media:moderate");
   const tab = strParam((await searchParams).tab);
 
   const [pendingCount, reportCount] = await Promise.all([
@@ -67,9 +69,14 @@ type Row = {
   wedding: { groomName: string; brideName: string; owner: { id: string; email: string } };
 };
 
-function Card({ p, children, extra }: { p: Row; children: React.ReactNode; extra?: React.ReactNode }) {
+function Card({ p, children, extra, check }: { p: Row; children: React.ReactNode; extra?: React.ReactNode; check?: boolean }) {
   return (
-    <li className="overflow-hidden rounded-2xl bg-white shadow-sm">
+    <li className="relative overflow-hidden rounded-2xl bg-white shadow-sm">
+      {check && (
+        <span className="absolute left-2 top-2 z-10 rounded-md bg-white/90 p-1 shadow">
+          <BulkCheck value={p.id} />
+        </span>
+      )}
       <a href={photoUrl(p.storageKey, "lg")} target="_blank" rel="noopener">
         <img src={photoUrl(p.storageKey, "sm")} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover" />
       </a>
@@ -99,19 +106,27 @@ async function Pending() {
     take: 60,
     select: photoSelect,
   });
+  if (!photos.length) return <Grid empty="Không có ảnh nào chờ duyệt">{[]}</Grid>;
   return (
-    <Grid empty="Không có ảnh nào chờ duyệt">
-      {photos.map((p) => (
-        <Card key={p.id} p={p}>
-          <ActionButton tone="primary" action={moderatePhoto.bind(null, p.id, true)}>
-            ✓ Duyệt
-          </ActionButton>
-          <ActionButton tone="danger" action={moderatePhoto.bind(null, p.id, false)}>
-            Từ chối
-          </ActionButton>
-        </Card>
-      ))}
-    </Grid>
+    <BulkForm
+      actions={[
+        { label: "✓ Duyệt", action: bulkModeratePhotos.bind(null, true), tone: "primary" },
+        { label: "Từ chối", action: bulkModeratePhotos.bind(null, false), tone: "danger", confirm: "Từ chối {n} ảnh?" },
+      ]}
+    >
+      <Grid empty="Không có ảnh nào chờ duyệt">
+        {photos.map((p) => (
+          <Card key={p.id} p={p} check>
+            <ActionButton tone="primary" action={moderatePhoto.bind(null, p.id, true)}>
+              ✓ Duyệt
+            </ActionButton>
+            <ActionButton tone="danger" action={moderatePhoto.bind(null, p.id, false)}>
+              Từ chối
+            </ActionButton>
+          </Card>
+        ))}
+      </Grid>
+    </BulkForm>
   );
 }
 
@@ -126,7 +141,14 @@ async function Reported() {
     },
   });
   photos.sort((a, b) => b.reports.length - a.reports.length);
+  if (!photos.length) return <Grid empty="Không có báo cáo nào cần xử lý">{[]}</Grid>;
   return (
+    <BulkForm
+      actions={[
+        { label: "Gỡ ảnh", action: bulkResolvePhotoReports.bind(null, true), tone: "danger", confirm: "Gỡ {n} ảnh khỏi trang Khoảnh khắc?" },
+        { label: "Bỏ qua báo cáo", action: bulkResolvePhotoReports.bind(null, false) },
+      ]}
+    >
     <Grid empty="Không có báo cáo nào cần xử lý">
       {photos.map((p) => {
         const reasons = new Map<string, number>();
@@ -135,6 +157,7 @@ async function Reported() {
           <Card
             key={p.id}
             p={p}
+            check
             extra={
               <ul className="space-y-1">
                 {[...reasons].map(([reason, n]) => (
@@ -155,6 +178,7 @@ async function Reported() {
         );
       })}
     </Grid>
+    </BulkForm>
   );
 }
 

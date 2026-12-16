@@ -13,6 +13,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getCurrentUser, requireUser } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
 import { deleteFile, deleteStudioFolder } from "@/lib/storage";
 import { orderCutoff, paymentAccount } from "@/lib/payments";
 import { clientIp, hit } from "@/lib/rate-limit";
@@ -151,6 +152,8 @@ async function saveCreatorProfileIn(
   }
 
   const oldUsername = existing?.username;
+  // Hồ sơ bị admin ẩn vì vi phạm: chủ hồ sơ không tự công khai lại được
+  if (existing?.adminHiddenAt) parsed.data.isPublic = false;
 
   await db.creatorProfile.upsert({
     where: { userId: user.id },
@@ -761,7 +764,7 @@ export async function hideStudioComment(commentId: string, hidden: boolean): Pro
     select: { id: true, media: { select: { album: { select: { profile: { select: { userId: true } } } } } } },
   });
   if (!comment) return { ok: false };
-  if (user.role !== "ADMIN" && comment.media.album.profile.userId !== user.id) return { ok: false };
+  if (!hasPermission(user, "studio:manage") && comment.media.album.profile.userId !== user.id) return { ok: false };
   await db.studioComment.update({ where: { id: comment.id }, data: { hiddenAt: hidden ? new Date() : null } });
   return { ok: true };
 }

@@ -1,11 +1,12 @@
 import { getCurrentUser } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
 import { titleFromFilename } from "@/lib/tracks";
 import { UploadError, saveLibraryTrack } from "@/lib/uploads";
 
 /** Admin thêm một bài vào kho nhạc chung (mỗi request một file; tên bài lấy từ tên file, sửa sau ở /admin/nhac) */
 export async function POST(req: Request) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") return Response.json({ error: "Không có quyền" }, { status: 403 });
+  if (!hasPermission(user, "music:manage")) return Response.json({ error: "Không có quyền" }, { status: 403 });
   try {
     const form = await req.formData();
     const file = form.get("file");

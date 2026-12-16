@@ -3,7 +3,7 @@
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAdmin, requireUser } from "@/lib/dal";
+import { logAdminAction, requirePermission, requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { hit } from "@/lib/rate-limit";
 import { normalizeLink } from "@/lib/studio-links";
@@ -102,7 +102,7 @@ export async function cancelVendorClaim(id: string) {
 // ============ Admin ============
 
 export async function approveVendorClaim(id: string): Promise<{ ok: boolean; message?: string }> {
-  const admin = await requireAdmin();
+  const admin = await requirePermission("vendor:moderate");
   const claim = await db.vendorClaim.findUnique({ where: { id: String(id ?? "") }, select: { id: true, status: true, vendorId: true, userId: true } });
   if (!claim || claim.status !== "PENDING") return { ok: false, message: "Yêu cầu không còn chờ duyệt." };
 
@@ -124,6 +124,7 @@ export async function approveVendorClaim(id: string): Promise<{ ok: boolean; mes
     return (await tx.vendor.findUnique({ where: { id: claim.vendorId }, select: { slug: true } }))?.slug ?? null;
   });
   if (!slug) return { ok: false, message: "Trang này đã có chủ." };
+  await logAdminAction({ actorId: admin.id, action: "CLAIM_APPROVE", targetType: "CLAIM", targetId: claim.id, metadata: { vendorId: claim.vendorId, userId: claim.userId } });
   updateTag(VENDOR_TAG);
   updateTag(vendorTag(slug));
   refresh();
@@ -131,10 +132,12 @@ export async function approveVendorClaim(id: string): Promise<{ ok: boolean; mes
 }
 
 export async function rejectVendorClaim(id: string, reason?: string) {
-  const admin = await requireAdmin();
-  await db.vendorClaim.updateMany({
+  const admin = await requirePermission("vendor:moderate");
+  const note = String(reason ?? "").trim().slice(0, 300) || "Chưa đủ thông tin để xác nhận";
+  const { count } = await db.vendorClaim.updateMany({
     where: { id: String(id ?? ""), status: "PENDING" },
-    data: { status: "REJECTED", rejectReason: String(reason ?? "").trim().slice(0, 300) || "Chưa đủ thông tin để xác nhận", reviewedById: admin.id, reviewedAt: new Date() },
+    data: { status: "REJECTED", rejectReason: note, reviewedById: admin.id, reviewedAt: new Date() },
   });
+  if (count) await logAdminAction({ actorId: admin.id, action: "CLAIM_REJECT", targetType: "CLAIM", targetId: String(id), note });
   refresh();
 }

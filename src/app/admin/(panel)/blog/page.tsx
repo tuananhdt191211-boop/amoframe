@@ -6,9 +6,11 @@ import type { BlogStatus } from "@/generated/prisma/enums";
 import { blogCategoryLabel, blogImageUrl, formatBlogDate } from "@/lib/blog";
 import { BlogBody } from "@/lib/blog-markdown";
 import { aiEnabled, asAiReview } from "@/lib/ai";
-import { requireAdmin } from "@/lib/dal";
+import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { bulkModerateBlog } from "@/app/actions/admin-bulk";
 import { ActionButton } from "../ActionButton";
+import { BulkCheck, BulkForm } from "../BulkForm";
 import { AiReviewBox, AiReviewButton } from "../AiReview";
 import { Pagination, Pill, pageParam, strParam } from "../ui";
 import { RejectButton } from "./RejectButton";
@@ -25,7 +27,7 @@ const TABS: [string, string, BlogStatus][] = [
 const PER_PAGE = 20;
 
 export default async function BlogModerationPage({ searchParams }: PageProps<"/admin/blog">) {
-  await requireAdmin();
+  await requirePermission("blog:moderate");
   const sp = await searchParams;
   const tabKey = strParam(sp.tab);
   const [, , status] = TABS.find(([k]) => k === tabKey) ?? TABS[0];
@@ -95,10 +97,18 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
       {posts.length === 0 ? (
         <p className="rounded-2xl bg-white p-10 text-center text-sm text-stone-500">Không có bài nào.</p>
       ) : (
+        <BulkForm
+          enabled={status === "PENDING"}
+          actions={[
+            { label: "Duyệt đăng", action: bulkModerateBlog.bind(null, "approve"), tone: "primary", confirm: "Đăng {n} bài? Nên đọc qua từng bài trước." },
+            { label: "Từ chối", action: bulkModerateBlog.bind(null, "reject"), tone: "danger", ask: "Lý do từ chối (các tác giả đều thấy):" },
+          ]}
+        >
         <ul className="space-y-4">
           {posts.map((p) => (
-            <li key={p.id} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
+            <li key={p.id} id={`bai-${p.id}`} className="scroll-mt-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
               <div className="flex flex-col gap-4 sm:flex-row">
+                {status === "PENDING" && <BulkCheck value={p.id} />}
                 {p.coverKey && <img src={blogImageUrl(p.coverKey, "sm")} alt="" className="aspect-[16/10] w-full shrink-0 rounded-xl object-cover sm:w-40" />}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500">
@@ -149,6 +159,7 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
             </li>
           ))}
         </ul>
+        </BulkForm>
       )}
       <Pagination page={page} hasMore={rows.length > PER_PAGE} href={href} />
     </div>

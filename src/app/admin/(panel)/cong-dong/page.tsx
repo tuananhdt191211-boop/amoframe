@@ -3,9 +3,11 @@ import Link from "next/link";
 import { adminDeleteFeedPost, adminDismissFeedReports, adminSetFeedHidden } from "@/app/actions/community";
 import type { Prisma } from "@/generated/prisma/client";
 import { feedImageUrl, topicLabel } from "@/lib/community";
-import { requireAdmin } from "@/lib/dal";
+import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { bulkFeedReports } from "@/app/actions/admin-bulk";
 import { ActionButton } from "../ActionButton";
+import { BulkCheck, BulkForm } from "../BulkForm";
 import { Pagination, Pill, pageParam, strParam } from "../ui";
 import { Icon } from "@/components/MenuIcon";
 
@@ -19,7 +21,7 @@ const TABS: [key: string, label: string, where: Prisma.FeedPostWhereInput][] = [
 const PER_PAGE = 20;
 
 export default async function CommunityModerationPage({ searchParams }: PageProps<"/admin/cong-dong">) {
-  await requireAdmin();
+  await requirePermission("community:moderate");
   const sp = await searchParams;
   const tabKey = strParam(sp.tab);
   const [, , where] = TABS.find(([k]) => k === tabKey) ?? TABS[0];
@@ -77,10 +79,18 @@ export default async function CommunityModerationPage({ searchParams }: PageProp
       {posts.length === 0 ? (
         <p className="rounded-2xl bg-white p-10 text-center text-sm text-stone-500">Không có bài nào.</p>
       ) : (
+        <BulkForm
+          enabled={tabKey === ""}
+          actions={[
+            { label: "Ẩn bài", action: bulkFeedReports.bind(null, true), tone: "danger", confirm: "Ẩn {n} bài khỏi bảng tin?" },
+            { label: "Giữ bài, bỏ qua báo cáo", action: bulkFeedReports.bind(null, false) },
+          ]}
+        >
         <ul className="space-y-4">
           {posts.map((p) => (
             <li key={p.id} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
               <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500">
+                {tabKey === "" && <BulkCheck value={p.id} />}
                 <Pill tone="stone">{p.kind === "WORK" ? "Tác phẩm" : `Bàn luận · ${topicLabel(p.topic)}`}</Pill>
                 {p.hiddenAt && <Pill tone="red">Đã ẩn</Pill>}
                 <span>
@@ -131,6 +141,7 @@ export default async function CommunityModerationPage({ searchParams }: PageProp
             </li>
           ))}
         </ul>
+        </BulkForm>
       )}
       <Pagination page={page} hasMore={rows.length > PER_PAGE} href={href} />
     </div>

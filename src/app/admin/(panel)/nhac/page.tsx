@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { deleteLibraryTrack } from "@/app/actions/admin";
-import { requireAdmin } from "@/lib/dal";
+import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { TRACK_SRC_SELECT, trackSrc } from "@/lib/music";
 import { jamendoClientId } from "@/lib/settings";
@@ -11,7 +11,7 @@ import { Icon } from "@/components/MenuIcon";
 export const metadata = { title: "Kho nhạc" };
 
 export default async function MusicLibraryPage() {
-  await requireAdmin();
+  await requirePermission("music:manage");
   const [tracks, jamendo] = await Promise.all([
     db.track.findMany({
       where: { weddingId: null },
@@ -46,7 +46,7 @@ export default async function MusicLibraryPage() {
         <JamendoLibraryAdd jamendoIds={tracks.flatMap((t) => (t.jamendoId ? [t.jamendoId] : []))} />
       ) : (
         <p className="text-xs text-stone-500">
-          Muốn tìm và thêm nhạc miễn phí bản quyền từ Jamendo ngay tại đây? Nhập Jamendo Client ID ở <Link href="/admin/cai-dat#jamendo" className="underline">Cài đặt</Link>.
+          Muốn tìm và thêm nhạc miễn phí bản quyền từ Jamendo ngay tại đây? Nhập Jamendo Client ID ở <Link href="/admin/cai-dat?tab=tich-hop#jamendo" className="underline">Cài đặt</Link>.
         </p>
       )}
 

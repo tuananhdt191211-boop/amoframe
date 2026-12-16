@@ -5,10 +5,12 @@ import { approveVendorClaim } from "@/app/actions/vendor-claims";
 import { adminDeleteVendor, moderateVendor } from "@/app/actions/vendors";
 import type { Prisma } from "@/generated/prisma/client";
 import { aiEnabled, asAiReview } from "@/lib/ai";
-import { requireAdmin } from "@/lib/dal";
+import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { claimRoleLabel, formatPrice, provinceName, vendorCategory, vendorImageUrl } from "@/lib/vendors";
+import { bulkModerateVendors } from "@/app/actions/admin-bulk";
 import { ActionButton } from "../ActionButton";
+import { BulkCheck, BulkForm } from "../BulkForm";
 import { AiReviewBox, AiReviewButton } from "../AiReview";
 import { Pagination, Pill, pageParam, strParam } from "../ui";
 import { ClaimRejectButton, ReasonButton } from "./ReasonButton";
@@ -27,7 +29,7 @@ const CLAIM_TAB = "nhan-trang";
 const PER_PAGE = 20;
 
 export default async function AdminVendorsPage({ searchParams }: PageProps<"/admin/dich-vu">) {
-  await requireAdmin();
+  await requirePermission("vendor:moderate");
   const sp = await searchParams;
   const tabKey = strParam(sp.tab);
   const [, , where] = TABS.find(([k]) => k === tabKey) ?? TABS[0];
@@ -91,12 +93,20 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
       ) : vendors.length === 0 ? (
         <p className="rounded-2xl bg-white p-10 text-center text-sm text-stone-500">Không có trang nào.</p>
       ) : (
+        <BulkForm
+          enabled={tabKey === ""}
+          actions={[
+            { label: "Duyệt & hiện", action: bulkModerateVendors.bind(null, "approve"), tone: "primary", confirm: "Duyệt {n} trang?" },
+            { label: "Từ chối", action: bulkModerateVendors.bind(null, "reject"), tone: "danger", ask: "Lý do từ chối (gửi cho chủ trang):" },
+          ]}
+        >
         <ul className="space-y-4">
           {vendors.map((v) => {
             const cat = vendorCategory(v.category);
             return (
               <li key={v.id} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500">
+                  {tabKey === "" && <BulkCheck value={v.id} />}
                   <Pill tone="stone">
                     {cat && <Icon name={cat.icon} />} {cat?.label}
                   </Pill>
@@ -172,6 +182,7 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
             );
           })}
         </ul>
+        </BulkForm>
       )}
       {!claimTab && <Pagination page={page} hasMore={rows.length > PER_PAGE} href={href} />}
     </div>

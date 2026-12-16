@@ -8,8 +8,8 @@ import { z } from "zod";
 import { refresh, updateTag } from "next/cache";
 import type { Plan, Role } from "@/generated/prisma/enums";
 import { MAX_AI_FALLBACKS, aiTest, validAiBaseUrl } from "@/lib/ai";
-import { logAdminAction, requireAdmin, requirePermission } from "@/lib/dal";
-import { ADMIN_PERMISSIONS, type AdminPermission } from "@/lib/permissions";
+import { logAdminAction, requirePermission } from "@/lib/dal";
+import { type AdminPermission, hasPermission, isAdminPermission } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { JamendoError, searchJamendoTracks } from "@/lib/jamendo";
 import { MOMENTS_TAG } from "@/lib/moments";
@@ -24,8 +24,8 @@ import { formToObject, invalid, trackSchema, type FormState } from "@/lib/valida
 import { VENDOR_TAG } from "@/lib/vendors";
 
 /*
- * Thao tác của admin. Mỗi hàm tự gọi requireAdmin(): server action là endpoint công khai,
- * không được dựa vào việc trang /admin đã kiểm tra quyền.
+ * Thao tác của admin. Mỗi hàm tự gọi requirePermission(<quyền>): server action là endpoint công khai,
+ * không được dựa vào việc trang /admin đã kiểm tra quyền. Thao tác thay đổi dữ liệu ghi nhật ký (logAdminAction).
  */
 
 /** Khóa / mở khóa tài khoản thường (không khóa được admin, kể cả chính mình). */
@@ -33,6 +33,8 @@ export async function setUserBlocked(userId: string, blocked: boolean) {
   const actor = await requirePermission("user:manage");
   const user = await db.user.findUnique({ where: { id: userId }, select: { role: true } });
   if (!user || user.role === "ADMIN") return;
+  // Chỉ Admin khóa được nhân viên
+  if (user.role === "STAFF" && actor.role !== "ADMIN") return;
   await db.user.update({ where: { id: userId }, data: { blockedAt: blocked ? new Date() : null } });
   await logAdminAction({ actorId: actor.id, action: blocked ? "USER_BLOCK" : "USER_UNBLOCK", targetType: "USER", targetId: userId });
   // Ảnh công khai của người bị khóa cũng không hiện nữa (lọc trong lib/moments)
@@ -69,6 +71,7 @@ export async function setWeddingPlan(weddingId: string, plan: Plan, rawNote = ""
       });
     }
   });
+  await logAdminAction({ actorId: admin.id, action: "WEDDING_PLAN", targetType: "WEDDING", targetId: weddingId, note: note || null, metadata: { from: wedding.plan, to: plan } });
   updateTag(weddingTag(wedding.slug));
   refresh();
 }
@@ -87,14 +90,16 @@ export async function confirmOrder(orderId: string, rawNote = "") {
     force: true,
     note: `Xác nhận tay bởi ${admin.email}${note ? `: ${note}` : ""}`,
   });
+  await logAdminAction({ actorId: admin.id, action: "ORDER_CONFIRM", targetType: "ORDER", targetId: orderId, note: note || null });
   if (slug) updateTag(weddingTag(slug));
   refresh();
 }
 
 /** Hủy một đơn đang chờ (khách bỏ ngang, tạo nhầm). Đơn đã thanh toán không hủy được. */
 export async function cancelOrder(orderId: string) {
-  await requirePermission("order:confirm");
-  await db.order.updateMany({ where: { id: orderId, status: "PENDING" }, data: { status: "CANCELLED" } });
+  const actor = await requirePermission("order:confirm");
+  const { count } = await db.order.updateMany({ where: { id: orderId, status: "PENDING" }, data: { status: "CANCELLED" } });
+  if (count) await logAdminAction({ actorId: actor.id, action: "ORDER_CANCEL", targetType: "ORDER", targetId: orderId });
   refresh();
 }
 
@@ -114,12 +119,13 @@ export async function setWeddingHidden(weddingId: string, hidden: boolean) {
 
 /** Duyệt hoặc từ chối ảnh xin công khai. */
 export async function moderatePhoto(photoId: string, approve: boolean) {
-  await requirePermission("media:moderate");
+  const actor = await requirePermission("media:moderate");
   await db.photo.update({
     where: { id: photoId },
     data: approve ? { shareStatus: "APPROVED", sharedAt: new Date() } : { shareStatus: "REJECTED" },
   });
   if (!approve) await db.photoReport.updateMany({ where: { photoId, resolvedAt: null }, data: { resolvedAt: new Date() } });
+  await logAdminAction({ actorId: actor.id, action: approve ? "PHOTO_APPROVE" : "PHOTO_REJECT", targetType: "PHOTO", targetId: photoId });
   updateTag(MOMENTS_TAG);
   refresh();
 }
@@ -145,11 +151,12 @@ export async function updateLibraryTrack(trackId: string, _prev: FormState, form
 
 /** Xóa bài khỏi kho: bài cũng biến mất khỏi danh sách phát của mọi thiệp đang dùng */
 export async function deleteLibraryTrack(trackId: string) {
-  await requirePermission("music:manage");
+  const actor = await requirePermission("music:manage");
   const track = await libraryTrack(trackId);
   if (!track) return;
   const slugs = await slugsUsingTrack(trackId);
   await db.track.delete({ where: { id: trackId } });
+  await logAdminAction({ actorId: actor.id, action: "TRACK_DELETE", targetType: "TRACK", targetId: trackId, note: track.title });
   // Bài Jamendo không có file trên kho lưu trữ
   if (track.storageKey) await deleteFile(track.storageKey);
   for (const slug of slugs) updateTag(weddingTag(slug));
@@ -158,11 +165,21 @@ export async function deleteLibraryTrack(trackId: string) {
 
 /** Xử lý báo cáo: gỡ ảnh (từ chối) hoặc bỏ qua báo cáo. Đóng mọi báo cáo của ảnh đó. */
 export async function resolveReports(photoId: string, removePhoto: boolean) {
-  await requirePermission("media:moderate");
+  const actor = await requirePermission("media:moderate");
   if (removePhoto) await db.photo.update({ where: { id: photoId }, data: { shareStatus: "REJECTED" } });
   await db.photoReport.updateMany({ where: { photoId, resolvedAt: null }, data: { resolvedAt: new Date() } });
+  await logAdminAction({ actorId: actor.id, action: removePhoto ? "PHOTO_REPORT_REMOVE" : "PHOTO_REPORT_DISMISS", targetType: "PHOTO", targetId: photoId });
   updateTag(MOMENTS_TAG);
   refresh();
+}
+
+/** Quyền sửa cài đặt; trả về người thao tác. Nhật ký chỉ ghi tên khóa, không ghi giá trị bí mật */
+async function requireSettings() {
+  return requirePermission("settings:manage");
+}
+
+async function logSettings(actorId: string, keys: string[]) {
+  await logAdminAction({ actorId, action: "SETTINGS_UPDATE", targetType: "SETTINGS", targetId: "settings", metadata: { keys } });
 }
 
 /** Bỏ dấu tiếng Việt, viết hoa: tên chủ tài khoản như ngân hàng in trên thẻ */
@@ -195,7 +212,7 @@ const loginSettingsSchema = z.object({
 
 /** Admin lưu khóa đăng nhập bằng Google / Facebook (src/lib/oauth.ts). Mỗi nhà cung cấp: đủ cả hai ô hoặc để trống cả hai (tắt). */
 export async function updateLoginSettings(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
+  const actor = await requireSettings();
   const raw = formToObject(formData);
   const clean = {
     GOOGLE_CLIENT_ID: (raw.GOOGLE_CLIENT_ID ?? "").trim(),
@@ -212,6 +229,7 @@ export async function updateLoginSettings(_prev: FormState, formData: FormData):
   if (!!d.FACEBOOK_APP_ID !== !!d.FACEBOOK_APP_SECRET) errors[d.FACEBOOK_APP_ID ? "FACEBOOK_APP_SECRET" : "FACEBOOK_APP_ID"] = ["Nhập đủ cả hai ô Facebook"];
   if (Object.keys(errors).length) return invalid(errors, raw);
   await saveSettings(d);
+  await logSettings(actor.id, Object.keys(d));
   refresh();
   const on = [d.GOOGLE_CLIENT_ID && "Google", d.FACEBOOK_APP_ID && "Facebook"].filter(Boolean).join(" và ");
   return { ok: true, message: on ? `Đã lưu. Khách đăng nhập được bằng ${on}.` : "Đã lưu. Đăng nhập bằng Google/Facebook đang tắt.", values: d };
@@ -219,7 +237,7 @@ export async function updateLoginSettings(_prev: FormState, formData: FormData):
 
 /** Admin lưu cài đặt thanh toán (tài khoản nhận tiền, khóa SePay, Zalo hỗ trợ). Có hiệu lực ngay, không cần khởi động lại. */
 export async function updatePaymentSettings(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
+  const actor = await requireSettings();
   const raw = formToObject(formData);
   const clean = {
     PAYMENT_BANK_BIN: (raw.PAYMENT_BANK_BIN ?? "").trim(),
@@ -244,18 +262,20 @@ export async function updatePaymentSettings(_prev: FormState, formData: FormData
     );
   }
   await saveSettings(d);
+  await logSettings(actor.id, Object.keys(d));
   refresh();
   return { ok: true, message: "Đã lưu. Khách thanh toán được ngay với thông tin này.", values: d };
 }
 
 /** Admin lưu khóa Google Maps (Places API) cho trang Dịch vụ cưới; trống = tắt phần Google */
 export async function updateMapsSettings(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
+  const actor = await requireSettings();
   const key = String(formData.get("GOOGLE_MAPS_API_KEY") ?? "").trim();
   if (key && !/^[A-Za-z0-9_-]{30,60}$/.test(key)) {
     return invalid({ GOOGLE_MAPS_API_KEY: ["Khóa không hợp lệ (thường bắt đầu bằng AIza…)"] }, { GOOGLE_MAPS_API_KEY: key });
   }
   await saveSettings({ GOOGLE_MAPS_API_KEY: key });
+  await logSettings(actor.id, ["GOOGLE_MAPS_API_KEY"]);
   updateTag(VENDOR_TAG);
   refresh();
   return {
@@ -267,12 +287,13 @@ export async function updateMapsSettings(_prev: FormState, formData: FormData): 
 
 /** Admin lưu Client ID Jamendo (kho nhạc trực tuyến); trống = ẩn phần tìm nhạc Jamendo. Lưu xong thử tìm 1 bài để báo khóa sai ngay. */
 export async function updateJamendoSettings(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
+  const actor = await requireSettings();
   const id = String(formData.get("JAMENDO_CLIENT_ID") ?? "").trim();
   if (id && !/^[A-Za-z0-9]{4,64}$/.test(id)) {
     return invalid({ JAMENDO_CLIENT_ID: ["Client ID không hợp lệ (chuỗi chữ và số, vd 1a2b3c4d)"] }, { JAMENDO_CLIENT_ID: id });
   }
   await saveSettings({ JAMENDO_CLIENT_ID: id });
+  await logSettings(actor.id, ["JAMENDO_CLIENT_ID"]);
   refresh();
   if (!id) return { ok: true, message: "Đã lưu. Phần tìm nhạc Jamendo đang tắt.", values: { JAMENDO_CLIENT_ID: id } };
   try {
@@ -286,7 +307,7 @@ export async function updateJamendoSettings(_prev: FormState, formData: FormData
 
 /** Admin bật nhập ảnh Studio từ Google Drive: API key (dán link) + số dự án (Google Picker) */
 export async function updateDriveSettings(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
+  const actor = await requireSettings();
   const values = {
     GOOGLE_DRIVE_API_KEY: String(formData.get("GOOGLE_DRIVE_API_KEY") ?? "").trim(),
     GOOGLE_PROJECT_NUMBER: String(formData.get("GOOGLE_PROJECT_NUMBER") ?? "").replace(/\s/g, ""),
@@ -297,6 +318,7 @@ export async function updateDriveSettings(_prev: FormState, formData: FormData):
   if (values.GOOGLE_PROJECT_NUMBER && !values.GOOGLE_DRIVE_API_KEY) errors.GOOGLE_DRIVE_API_KEY = ["Cần nhập API key"];
   if (Object.keys(errors).length) return invalid(errors, values);
   await saveSettings(values);
+  await logSettings(actor.id, Object.keys(values));
   refresh();
   const s = await getSettings();
   const message = !values.GOOGLE_DRIVE_API_KEY
@@ -311,7 +333,7 @@ export async function updateDriveSettings(_prev: FormState, formData: FormData):
 
 /** Admin bật tên miền riêng cho Studio: CUSTOM_DOMAIN_TARGET (CNAME) + CUSTOM_DOMAIN_IP (bản ghi A cho tên miền gốc) */
 export async function updateDomainSettings(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
+  const actor = await requireSettings();
   const values = {
     CUSTOM_DOMAIN_TARGET: String(formData.get("CUSTOM_DOMAIN_TARGET") ?? "").trim().toLowerCase().replace(/\.$/, ""),
     CUSTOM_DOMAIN_IP: String(formData.get("CUSTOM_DOMAIN_IP") ?? "").trim(),
@@ -321,6 +343,7 @@ export async function updateDomainSettings(_prev: FormState, formData: FormData)
   if (values.CUSTOM_DOMAIN_IP && isIP(values.CUSTOM_DOMAIN_IP) !== 4) errors.CUSTOM_DOMAIN_IP = ["Cần một địa chỉ IPv4, vd 140.238.1.2"];
   if (Object.keys(errors).length) return invalid(errors, values);
   await saveSettings(values);
+  await logSettings(actor.id, Object.keys(values));
   refresh();
   if (!values.CUSTOM_DOMAIN_TARGET) return { ok: true, message: "Đã lưu. Tên miền riêng đang tắt.", values };
   const ips = await resolve4(values.CUSTOM_DOMAIN_TARGET).catch(() => [] as string[]);
@@ -334,7 +357,7 @@ export async function updateDomainSettings(_prev: FormState, formData: FormData)
  * test = số thứ tự AI cần "Kiểm tra" (0 = AI chính): chỉ thử, không lưu.
  */
 export async function updateAiSettings(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
+  const actor = await requireSettings();
   const clean = (o: Record<string, unknown>) => ({
     baseUrl: String(o.baseUrl ?? "").trim().replace(/\/+$/, ""),
     apiKey: String(o.apiKey ?? "").trim(),
@@ -386,6 +409,7 @@ export async function updateAiSettings(_prev: FormState, formData: FormData): Pr
     AI_MODEL: main?.model ?? "",
     AI_FALLBACKS: rest.length ? JSON.stringify(rest) : "",
   });
+  await logSettings(actor.id, ["AI_BASE_URL", "AI_API_KEY", "AI_MODEL", "AI_FALLBACKS"]);
   refresh();
   return {
     ok: true,
@@ -453,24 +477,34 @@ export async function revokeFreeWeddingPlan(weddingId: string) {
   refresh();
 }
 
-/** Chỉ ADMIN: phân quyền STAFF & cấp lượt mở thiệp miễn phí */
+/**
+ * Phân quyền nhân viên & cấp lượt mở thiệp miễn phí.
+ * ADMIN làm được mọi thứ. Nhân viên có quyền staff:manage chỉ sửa tài khoản USER/STAFF (không phải chính mình, không phải ADMIN),
+ * không nâng ai lên ADMIN và chỉ trao những quyền chính họ đang có.
+ */
 export async function updateStaffPermissions(input: {
   userId: string;
   role: Role;
   permissions: string[];
   canBypassPayment: boolean;
   freeWeddingQuota: number;
-}) {
-  const admin = await requireAdmin();
-  if (admin.id === input.userId && input.role !== "ADMIN") {
-    throw new Error("Không thể tự hạ quyền Admin của chính mình");
+}): Promise<{ ok: boolean; message?: string }> {
+  const actor = await requirePermission("staff:manage");
+  const target = await db.user.findUnique({ where: { id: input.userId }, select: { id: true, role: true } });
+  if (!target) return { ok: false, message: "Không tìm thấy tài khoản" };
+  if (!["USER", "STAFF", "ADMIN"].includes(input.role)) return { ok: false, message: "Vai trò không hợp lệ" };
+  if (actor.id === input.userId && input.role !== actor.role) return { ok: false, message: "Không tự đổi vai trò của chính mình" };
+
+  if (actor.role !== "ADMIN") {
+    if (actor.id === input.userId) return { ok: false, message: "Nhân viên không tự sửa quyền của mình" };
+    if (target.role === "ADMIN" || input.role === "ADMIN") return { ok: false, message: "Chỉ Admin mới thay đổi được tài khoản Admin" };
   }
 
-  const validKeys = new Set(Object.keys(ADMIN_PERMISSIONS));
-  const cleanPerms =
-    input.role === "STAFF"
-      ? [...new Set(input.permissions)].filter((p): p is AdminPermission => validKeys.has(p))
-      : [];
+  const requested = [...new Set(input.permissions)].filter(isAdminPermission);
+  // Nhân viên chỉ trao quyền chính mình có
+  if (requested.some((p: AdminPermission) => !hasPermission(actor, p))) return { ok: false, message: "Bạn chỉ trao được những quyền mình đang có" };
+  const cleanPerms = input.role === "STAFF" ? requested : [];
+  if (input.role === "STAFF" && cleanPerms.length === 0) return { ok: false, message: "Nhân viên cần ít nhất một quyền để vào khu quản trị" };
 
   const updated = await db.user.update({
     where: { id: input.userId },
@@ -478,17 +512,18 @@ export async function updateStaffPermissions(input: {
       role: input.role,
       permissions: cleanPerms,
       canBypassPayment: input.role === "ADMIN" ? true : input.canBypassPayment,
-      freeWeddingQuota: Number.isFinite(input.freeWeddingQuota) ? Math.trunc(input.freeWeddingQuota) : 0,
+      freeWeddingQuota: Number.isFinite(input.freeWeddingQuota) ? Math.max(-1, Math.trunc(input.freeWeddingQuota)) : 0,
     },
     select: { id: true, role: true, permissions: true, canBypassPayment: true, freeWeddingQuota: true },
   });
 
   await logAdminAction({
-    actorId: admin.id,
+    actorId: actor.id,
     action: "USER_PERMISSIONS",
     targetType: "USER",
     targetId: updated.id,
     metadata: {
+      from: target.role,
       role: updated.role,
       permissions: updated.permissions,
       canBypassPayment: updated.canBypassPayment,
@@ -497,4 +532,24 @@ export async function updateStaffPermissions(input: {
   });
 
   refresh();
+  return { ok: true };
+}
+
+/** Thêm nhân viên bằng email (tài khoản phải có sẵn: người đó tự đăng ký trên trang) với các quyền ban đầu */
+export async function addStaffByEmail(_prev: FormState, formData: FormData): Promise<FormState> {
+  const actor = await requirePermission("staff:manage");
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const perms = [...new Set(formData.getAll("permissions").map(String).filter(isAdminPermission))];
+  const values = { email, permissions: perms.join(",") };
+  if (!email) return invalid({ email: ["Nhập email tài khoản"] }, values);
+  if (!perms.length) return { ok: false, message: "Chọn ít nhất một quyền", values };
+  if (perms.some((p) => !hasPermission(actor, p))) return { ok: false, message: "Bạn chỉ trao được những quyền mình đang có", values };
+  const user = await db.user.findUnique({ where: { email }, select: { id: true, role: true, blockedAt: true } });
+  if (!user) return invalid({ email: ["Chưa có tài khoản với email này. Người đó cần đăng ký trên trang trước."] }, values);
+  if (user.role !== "USER") return invalid({ email: ["Tài khoản này đã là nhân viên hoặc admin"] }, values);
+  if (user.blockedAt) return invalid({ email: ["Tài khoản đang bị khóa"] }, values);
+  await db.user.update({ where: { id: user.id }, data: { role: "STAFF", permissions: perms } });
+  await logAdminAction({ actorId: actor.id, action: "USER_PERMISSIONS", targetType: "USER", targetId: user.id, metadata: { from: "USER", role: "STAFF", permissions: perms } });
+  refresh();
+  return { ok: true, message: `Đã thêm ${email} làm nhân viên. Họ đăng nhập ở /admin/dang-nhap.` };
 }

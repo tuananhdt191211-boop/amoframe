@@ -5,7 +5,8 @@ import { pushFeedComment, pushFeedLike, pushNewFeedWork } from "@/lib/push-event
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { COMMUNITY_LIMITS, COMMUNITY_TOPICS, FEED_TAG, REPORT_REASONS, feedPostTag } from "@/lib/community";
-import { getCurrentUser, requireAdmin, requireUser } from "@/lib/dal";
+import { getCurrentUser, logAdminAction, requirePermission, requireUser } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { clientIp, hit } from "@/lib/rate-limit";
 import { deleteFile } from "@/lib/storage";
@@ -244,7 +245,7 @@ export async function moderateFeedComment(commentId: string, action: "hide" | "s
     select: { id: true, userId: true, hiddenAt: true, post: { select: { id: true, authorId: true } }, _count: { select: { replies: { where: { hiddenAt: null } } } } },
   });
   if (!c) return { ok: false };
-  const moderator = user.role === "ADMIN" || c.post.authorId === user.id;
+  const moderator = hasPermission(user, "community:moderate") || c.post.authorId === user.id;
   if (action === "delete") {
     if (c.userId !== user.id && !moderator) return { ok: false };
     await db.$transaction([
@@ -284,11 +285,12 @@ export async function reportFeedPost(postId: string, reason: string): Promise<{ 
 
 /** Ẩn / hiện lại bài; ẩn hay giữ đều đánh dấu các báo cáo của bài là đã xử lý */
 export async function adminSetFeedHidden(postId: string, hidden: boolean) {
-  await requireAdmin();
+  const actor = await requirePermission("community:moderate");
   await db.$transaction([
     db.feedPost.update({ where: { id: postId }, data: { hiddenAt: hidden ? new Date() : null } }),
     db.feedReport.updateMany({ where: { postId, resolvedAt: null }, data: { resolvedAt: new Date() } }),
   ]);
+  await logAdminAction({ actorId: actor.id, action: hidden ? "FEED_HIDE" : "FEED_UNHIDE", targetType: "FEED", targetId: postId });
   updateTag(FEED_TAG);
   updateTag(feedPostTag(postId));
   refresh();
@@ -296,13 +298,15 @@ export async function adminSetFeedHidden(postId: string, hidden: boolean) {
 
 /** Giữ bài: bỏ qua các báo cáo */
 export async function adminDismissFeedReports(postId: string) {
-  await requireAdmin();
+  const actor = await requirePermission("community:moderate");
   await db.feedReport.updateMany({ where: { postId, resolvedAt: null }, data: { resolvedAt: new Date() } });
+  await logAdminAction({ actorId: actor.id, action: "FEED_DISMISS", targetType: "FEED", targetId: postId });
   refresh();
 }
 
 export async function adminDeleteFeedPost(postId: string) {
-  await requireAdmin();
+  const actor = await requirePermission("community:moderate");
   await deleteFeedPost(postId);
+  await logAdminAction({ actorId: actor.id, action: "FEED_DELETE", targetType: "FEED", targetId: postId });
   refresh();
 }

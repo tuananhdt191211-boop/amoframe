@@ -434,6 +434,10 @@ model CreatorProfile {
   watermarkKey    String?
   specialties     String[]         @default([])
   isPublic        Boolean          @default(true)
+  /// Admin ẩn hồ sơ vi phạm: isPublic bị tắt và chủ hồ sơ không tự bật lại được cho tới khi admin bỏ ẩn
+  adminHiddenAt   DateTime?
+  /// Ghi chú nội bộ của admin (lý do ẩn…), chủ hồ sơ không thấy
+  adminNote       String?
   storageBytes    BigInt           @default(0)
   albums          StudioAlbum[]
   followers       StudioFollow[]
@@ -672,9 +676,13 @@ model StudioOrder {
   paidAt     DateTime?
   bankRef    String?     @unique
   note       String?
+  /// Tiền về tài khoản của trang; admin chuyển lại cho thợ rồi đánh dấu ở /admin/don-hang?ds=tra-tho
+  payoutAt   DateTime?
+  payoutNote String?
   createdAt  DateTime    @default(now())
 
   @@index([albumId, visitorId, status])
+  @@index([status, payoutAt])
   @@index([status, createdAt])
 }
 

@@ -33,7 +33,7 @@ export function StudioUploader({
 }: {
   albumId: string;
   role: "PHOTOGRAPHER" | "ARTIST" | "CLIENT";
-  /** Nhập từ Google Drive (admin bật ở /admin/cai-dat#google-drive) */
+  /** Nhập từ Google Drive (admin bật ở /admin/cai-dat?tab=tich-hop#google-drive) */
   drive?: DriveOptions;
 }) {
   const router = useRouter();

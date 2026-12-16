@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { AiError, aiConfig, aiJson, toAiReview, type AiConfig, type AiMessage } from "@/lib/ai";
 import { blogCategoryLabel } from "@/lib/blog";
-import { requireAdmin } from "@/lib/dal";
+import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { SITE_NAME } from "@/lib/site";
 import { getFile } from "@/lib/storage";
@@ -49,7 +49,7 @@ const failed = (err: unknown): Result => ({ error: err instanceof AiError ? err.
 
 /** AI đọc một bài blog chờ duyệt và lưu nhận xét cho admin */
 export async function aiReviewBlogPost(postId: string): Promise<Result> {
-  await requireAdmin();
+  await requirePermission("blog:moderate");
   const cfg = await config();
   if ("error" in cfg) return cfg;
   const post = await db.blogPost.findUnique({
@@ -85,7 +85,7 @@ Tác giả: tài khoản tạo ${ageDays} ngày trước, đã gửi ${post.auth
 
 /** Kiểm tra lần lượt tối đa 5 bài chờ duyệt chưa có nhận xét AI (gói miễn phí giới hạn lượt/phút nên không chạy song song) */
 export async function aiReviewPendingBlog(): Promise<Result & { done?: number }> {
-  await requireAdmin();
+  await requirePermission("blog:moderate");
   const cfg = await config();
   if ("error" in cfg) return cfg;
   const rows = await db.blogPost.findMany({ where: { status: "PENDING", aiReview: { equals: Prisma.DbNull } }, select: { id: true }, orderBy: { updatedAt: "asc" }, take: 5 });
@@ -117,7 +117,7 @@ const fbPath = (u: string | null | undefined) => {
 
 /** AI đối chiếu một yêu cầu nhận trang (kèm ảnh chứng minh nếu model xem được ảnh) */
 export async function aiReviewClaim(claimId: string): Promise<Result> {
-  await requireAdmin();
+  await requirePermission("vendor:moderate");
   const cfg = await config();
   if ("error" in cfg) return cfg;
   const c = await db.vendorClaim.findUnique({

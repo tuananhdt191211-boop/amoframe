@@ -2,6 +2,7 @@ import { msgIn } from "@/lib/site-messages";
 import { getSiteLang } from "@/lib/site-lang-server";
 import { revalidateTag } from "next/cache";
 import { getCurrentUser } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { JAMENDO_TAGS, JamendoError, getJamendoTrack, searchJamendoTracks } from "@/lib/jamendo";
 import { PICKER_SELECT, slugsUsingTrack, toPicker } from "@/lib/music";
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
 
   try {
     if (scope === "library") {
-      if (user.role !== "ADMIN") return json({ error: "Không có quyền" }, 403);
+      if (!hasPermission(user, "music:manage")) return json({ error: "Không có quyền" }, 403);
       const info = await getJamendoTrack(jamendoId);
       if (!info) return json({ error: "Không tìm thấy bài này trên Jamendo" }, 404);
       const category = String(body?.category ?? "").trim().slice(0, 60) || null;

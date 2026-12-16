@@ -27,6 +27,7 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
   const where: Prisma.WeddingWhereInput = {
     ...(q && {
       OR: [
+        { id: q },
         { slug: { contains: q, mode: "insensitive" } },
         { groomName: { contains: q, mode: "insensitive" } },
         { brideName: { contains: q, mode: "insensitive" } },

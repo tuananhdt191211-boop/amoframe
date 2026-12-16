@@ -1,4 +1,5 @@
 import { msgIn } from "@/lib/site-messages";
+import { hasPermission } from "@/lib/permissions";
 import { getSiteLang } from "@/lib/site-lang-server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/dal";
@@ -29,7 +30,7 @@ export async function GET(_request: Request, context: RouteContext<"/api/studio/
   const user = await getCurrentUser();
   const { canView, isOwner } = await albumAccess(media.album, user?.id ?? null);
   if (!canView) return Response.json({ error: msgIn(lang, "Không có quyền") }, { status: 403 });
-  const canModerate = isOwner || user?.role === "ADMIN";
+  const canModerate = isOwner || hasPermission(user, "studio:manage");
 
   const rows = await db.studioComment.findMany({
     where: {
