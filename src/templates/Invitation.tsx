@@ -8,7 +8,7 @@ import { SITE_NAME } from "@/lib/site";
 import { readTimeline } from "@/lib/timeline";
 import { eventsFor, type Side, type WeddingEvent } from "@/lib/events";
 import { mediaUrl, photoUrl, type InvitationPhoto } from "@/lib/media";
-import { resolveSectionPhoto, resolveSectionPhotoList } from "@/lib/section-photos";
+import { parseSectionPhotos, resolveSectionPhoto, resolveSectionPhotoList, withFit } from "@/lib/section-photos";
 import type { PlayerTrack } from "@/lib/tracks";
 import { bankName, vietQrPayload } from "@/lib/vietqr";
 import { Countdown } from "./Countdown";
@@ -237,7 +237,7 @@ export function Invitation({
   const usePlaceholders = !!placeholders && data.photos.length === 0;
   const baseHero = data.photos.slice(0, 3).map((p) => photoUrl(p.storageKey, "lg"));
   if (heroSlot) {
-    const heroUrl = photoUrl(heroSlot.photo.storageKey, "lg");
+    const heroUrl = withFit(photoUrl(heroSlot.photo.storageKey, "lg"), heroSlot);
     baseHero[0] = heroUrl;
   }
   const heroImages: (string | null)[] = usePlaceholders ? [null, null, null] : baseHero;
@@ -252,15 +252,19 @@ export function Invitation({
       }));
   // Ảnh chuyển cảnh giữa các mục (ưu tiên ảnh đã chọn riêng cho từng mục nếu có)
   const baseInterludes = data.photos.slice(1, 3).map((p) => photoUrl(p.storageKey, "lg"));
-  if (invitationSlot) baseInterludes[0] = photoUrl(invitationSlot.photo.storageKey, "lg");
+  if (invitationSlot) baseInterludes[0] = withFit(photoUrl(invitationSlot.photo.storageKey, "lg"), invitationSlot);
   const interludes: (string | null)[] = usePlaceholders ? [null, null] : baseInterludes;
-  const portrait = (id: string | null) => {
+  // Khung chân dung chỉnh trong form lưu ở sectionPhotos.groomPortrait / bridePortrait (chỉ dùng khi còn đúng ảnh đó)
+  const portrait = (id: string | null, key: string) => {
     const p = id ? data.photos.find((x) => x.id === id) : undefined;
-    return p ? photoUrl(p.storageKey, "lg") : null;
+    if (!p) return null;
+    const slot = parseSectionPhotos(data.sectionPhotos)[key];
+    const fit = slot && !Array.isArray(slot) && slot.photoId === p.id ? slot : null;
+    return withFit(photoUrl(p.storageKey, "lg"), fit);
   };
   const portraits = {
-    groom: portrait(data.groomPhotoId),
-    bride: portrait(data.bridePhotoId),
+    groom: portrait(data.groomPhotoId, "groomPortrait"),
+    bride: portrait(data.bridePhotoId, "bridePortrait"),
     show: usePlaceholders || !!(data.groomPhotoId || data.bridePhotoId),
   };
   // Mẫu có hoa thật: hoa văn ngăn cách là cụm hoa thật thay cho hoa văn vẽ
@@ -386,8 +390,7 @@ export function Invitation({
           {countdownSlot && (
             <div className="mx-auto mb-6 max-w-sm overflow-hidden rounded-2xl border border-[var(--accent)]/30 shadow-md">
               <Photo
-                src={photoUrl(countdownSlot.photo.storageKey, "lg")}
-                objectPosition={`${countdownSlot.focalX}% ${countdownSlot.focalY}%`}
+                src={withFit(photoUrl(countdownSlot.photo.storageKey, "lg"), countdownSlot)}
                 className="aspect-[16/10] w-full"
               />
             </div>
@@ -833,8 +836,7 @@ function CoupleSection({
       {coupleSlot && (
         <div className="mx-auto mb-6 max-w-sm overflow-hidden rounded-2xl border-2 border-[var(--accent)]/35 shadow-md">
           <Photo
-            src={photoUrl(coupleSlot.photo.storageKey, "lg")}
-            objectPosition={`${coupleSlot.focalX}% ${coupleSlot.focalY}%`}
+            src={withFit(photoUrl(coupleSlot.photo.storageKey, "lg"), coupleSlot)}
             className="aspect-[4/3] w-full"
           />
         </div>
@@ -929,8 +931,7 @@ function EventsSection({
               {eventSlot && (
                 <div className="mb-4 overflow-hidden rounded-lg border border-[var(--accent)]/20">
                   <Photo
-                    src={photoUrl(eventSlot.photo.storageKey, "lg")}
-                    objectPosition={`${eventSlot.focalX}% ${eventSlot.focalY}%`}
+                    src={withFit(photoUrl(eventSlot.photo.storageKey, "lg"), eventSlot)}
                     className="aspect-[16/9] w-full"
                   />
                 </div>
@@ -1277,8 +1278,7 @@ async function GiftSection({ data, hf, body, tx }: { data: InvitationData; hf: s
       {giftSlot && (
         <div className="mx-auto mb-6 max-w-xs overflow-hidden rounded-2xl border border-[var(--accent)]/30 shadow-sm">
           <Photo
-            src={photoUrl(giftSlot.photo.storageKey, "lg")}
-            objectPosition={`${giftSlot.focalX}% ${giftSlot.focalY}%`}
+            src={withFit(photoUrl(giftSlot.photo.storageKey, "lg"), giftSlot)}
             className="aspect-[4/3] w-full"
           />
         </div>

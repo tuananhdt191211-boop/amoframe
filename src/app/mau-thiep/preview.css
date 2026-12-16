@@ -1,0 +1,61 @@
+/*
+ * Trang xem thử mẫu (/mau-thiep/[id], TemplatePreview.tsx). Thiệp chạy trong <iframe class="tp-frame">:
+ * điện thoại = tràn màn hình dưới thanh điều hướng 52px; máy tính = trong khung điện thoại kim loại 390px.
+ */
+.tp-page {
+  min-height: 0;
+}
+/* Quầng màu theo màu nhấn của mẫu sau khung điện thoại */
+.tp-page::before {
+  background:
+    radial-gradient(40% 38% at 72% 30%, color-mix(in oklab, var(--tp-accent) 22%, transparent), transparent 70%),
+    radial-gradient(45% 35% at 8% 0%, rgb(254 205 211 / 0.7), transparent 70%),
+    radial-gradient(40% 30% at 30% 60%, rgb(254 215 170 / 0.45), transparent 70%);
+}
+.tp-frame {
+  display: block;
+  width: 100%;
+  height: calc(100dvh - 52px);
+  border: 0;
+}
+
+@media (min-width: 1024px) {
+  .tp-phone {
+    position: relative;
+    margin: 0 auto;
+    width: fit-content;
+    border-radius: 3.1rem;
+    padding: 11px;
+    background: linear-gradient(145deg, #4a443c, #16130f 35%, #2b2620 60%, #0b0907);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.1),
+      0 0 0 1px rgb(0 0 0 / 0.6),
+      0 60px 90px -40px rgb(28 25 23 / 0.55),
+      0 30px 70px -30px color-mix(in oklab, var(--tp-accent) 55%, transparent);
+  }
+  /* Nút bên hông */
+  .tp-phone::before,
+  .tp-phone::after {
+    content: "";
+    position: absolute;
+    width: 3px;
+    border-radius: 2px;
+    background: #2b2620;
+  }
+  .tp-phone::before {
+    left: -3px;
+    top: 22%;
+    height: 9%;
+  }
+  .tp-phone::after {
+    right: -3px;
+    top: 28%;
+    height: 14%;
+  }
+  .tp-frame {
+    width: 390px;
+    height: min(844px, calc(100dvh - 52px - 8.5rem));
+    min-height: 560px;
+    border-radius: 2.4rem;
+  }
+}

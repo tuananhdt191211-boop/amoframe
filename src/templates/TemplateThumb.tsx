@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { FlowerPic } from "./Decor";
 import type { Template } from "./index";
+import { samplePhotoOf } from "./sample-photo";
 import "./skins.css";
 import "./europe.css";
 import "./bodies.css";
@@ -11,7 +12,7 @@ import "./photo.css";
  * Ảnh minh họa thu nhỏ (3:4) của một mẫu, vẽ bằng HTML/CSS theo màu và bố cục của mẫu.
  * Không dùng hook nên dùng được cả ở server lẫn client component.
  */
-export function TemplateThumb({ template: t, className = "" }: { template: Template; className?: string }) {
+export function TemplateThumb({ template: t, className = "", photo }: { template: Template; className?: string; /** Ảnh thay cho ảnh minh họa (vd ảnh cưới của chính khách trong form) */ photo?: string }) {
   const c = t.colors;
   const style = {
     "--bg": c.bg,
@@ -24,7 +25,7 @@ export function TemplateThumb({ template: t, className = "" }: { template: Templ
     "--seal": t.seal ?? c.accent,
     "--paper": t.paper ?? c.surface,
     // Ảnh minh họa trong public/mau (xem CREDITS.md)
-    "--thumb-photo": `url(/mau/${t.layout === "oriental" || t.layout === "songhy" || t.layout === "hyred" ? "red" : "white"}-sm.webp)`,
+    "--thumb-photo": `url(${photo ?? `/mau/${samplePhotoOf(t)}-sm.webp`})`,
   } as CSSProperties;
 
   return (

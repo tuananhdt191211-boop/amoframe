@@ -194,9 +194,17 @@ export function TemplatesGallery({ lang }: { lang: SiteLang }) {
                     </span>
                   </Device>
                 </div>
-                <p className="mt-4 truncate text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[var(--lx-gold)] sm:mt-5 sm:text-[9.5px] sm:tracking-[0.32em]">
-                  {categoryLabel(categoryOf(t), lang)} · {openingLabel(t.opening, lang)}
-                </p>
+                <div className="mt-4 flex items-center gap-2 sm:mt-5">
+                  {/* Bảng màu của mẫu: nền, màu nhấn, chữ */}
+                  <span className="flex shrink-0 -space-x-1" aria-hidden>
+                    {[t.colors.bg, t.colors.accent, t.colors.text].map((color, k) => (
+                      <span key={k} className="h-3 w-3 rounded-full ring-2 ring-[var(--lx-bg)]" style={{ background: color }} />
+                    ))}
+                  </span>
+                  <p className="min-w-0 truncate text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[var(--lx-gold)] sm:text-[9.5px] sm:tracking-[0.32em]">
+                    {categoryLabel(categoryOf(t), lang)} · {openingLabel(t.opening, lang)}
+                  </p>
+                </div>
                 <h2 className={`${display.className} lx-card-name mt-1 text-lg leading-tight sm:mt-1.5 sm:text-xl`}>{t.name}</h2>
                 {/* Mô tả mẫu chỉ có tiếng Việt */}
                 {lang === "vi" && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--lx-dim)] sm:mt-1.5 sm:text-[13px]">{t.description}</p>}

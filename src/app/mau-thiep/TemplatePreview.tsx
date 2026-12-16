@@ -1,124 +1,92 @@
-import { CREATE_HREF } from "@/lib/auth-redirect";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { InvitationPhoto } from "@/lib/media";
-import { createHrefIn, hrefIn, type SiteLang } from "@/lib/site-lang";
+import { CREATE_HREF } from "@/lib/auth-redirect";
+import { PLANS } from "@/lib/plans";
+import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
+import { display } from "@/components/site/Brand";
+import { LuxeDevice } from "@/components/site/LuxeDevice";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
-import { TEMPLATES, getTemplate, isTemplateId, type Template } from "@/templates";
-import { Invitation, type InvitationData } from "@/templates/Invitation";
-import { SongRequestForm } from "@/app/thiep/[slug]/SongRequestForm";
+import { TEMPLATES, categoryLabel, categoryOf, getTemplate, isTemplateId, openingLabel, type Effect, type Template } from "@/templates";
 import { Icon } from "@/components/MenuIcon";
-
-/*
- * Xem thử một mẫu thiệp với dữ liệu minh họa: /mau-thiep/[id] (tiếng Việt) và /en/mau-thiep/[id] (thiệp và dữ liệu mẫu bằng tiếng Anh).
- */
-
-/** Dữ liệu minh họa (tên, ngân hàng... đều là giả) */
-const SAMPLE: InvitationData = {
-  groomName: "Minh Khang",
-  brideName: "Thu Hà",
-  eventTitle: "Lễ Thành Hôn",
-  eventDate: new Date("2027-12-20T18:00:00+07:00"),
-  venueName: "Trung tâm Tiệc cưới Hoa Sen",
-  venueAddress: "123 Đường Lê Lợi, Quận 1, TP. Hồ Chí Minh",
-  mapUrl: null,
-  message: "Sự hiện diện của quý khách là niềm vinh hạnh cho gia đình chúng tôi.",
-  coupleStory:
-    "Từ hai người xa lạ, chúng mình đã cùng nhau đi qua bao mùa mưa nắng. Và giờ đây, chúng mình chọn nắm tay nhau về chung một nhà. Hẹn gặp bạn trong ngày vui nhất của tụi mình nhé!",
-  groomFather: "Nguyễn Văn An",
-  groomMother: "Trần Thị Bình",
-  groomFamilyAddress: "Quận 3, TP. Hồ Chí Minh",
-  brideFather: "Lê Văn Cường",
-  brideMother: "Phạm Thị Dung",
-  brideFamilyAddress: "TP. Biên Hòa, Đồng Nai",
-  dressCode: "Rất vui nếu bạn diện trang phục theo bảng màu dưới đây",
-  dressColors: ["#f5efe2", "#a8c2a5", "#6d7650", "#c5a66d"],
-  hotelName: "Khách sạn Bến Thành Riverside",
-  hotelAddress: "Cách nơi tổ chức 5 phút đi bộ. Nhắn cô dâu chú rể để được giá ưu đãi.",
-  hotelUrl: null,
-  timeline: [
-    { time: "17:30", title: "Đón khách" },
-    { time: "18:00", title: "Làm lễ" },
-    { time: "18:30", title: "Khai tiệc" },
-    { time: "20:30", title: "Tiễn khách" },
-  ],
-  groomBankBin: "970436",
-  groomBankAccount: "0123456789",
-  groomBankHolder: "NGUYEN MINH KHANG",
-  brideBankBin: "970422",
-  brideBankAccount: "9876543210",
-  brideBankHolder: "LE THU HA",
-  wishes: [
-    {
-      id: "1",
-      name: "Lan Anh",
-      message: "Chúc hai bạn trăm năm hạnh phúc, sớm có thiên thần nhỏ nhé!",
-      createdAt: new Date("2027-12-10T09:00:00+07:00"),
-    },
-    {
-      id: "2",
-      name: "Hoàng Nam",
-      message: "Chúc mừng hạnh phúc! Hẹn gặp hai bạn ở tiệc cưới.",
-      createdAt: new Date("2027-12-08T20:15:00+07:00"),
-    },
-  ],
-  photos: [],
-  groomPhotoId: "groom",
-  bridePhotoId: "bride",
-  tracks: [],
-};
-
-/** Ảnh minh họa trong public/mau (nguồn: public/mau/CREDITS.md) */
-const SAMPLE_PHOTOS: InvitationPhoto[] = (
-  [
-    ["white", 1200, 1800],
-    ["red", 1200, 1800],
-    ["tea", 1800, 1204],
-    ["letter", 1201, 1800],
-    ["roses", 1800, 1200],
-    ["bouquet", 1200, 1800],
-    ["rings", 1440, 1800],
-    ["groom", 1080, 1440],
-    ["bride", 890, 1187],
-  ] as const
-).map(([id, width, height]) => ({ id, storageKey: `/mau/${id}`, width, height }));
-
-/** Ảnh bìa hợp với từng bố cục: mẫu truyền thống dùng ảnh áo dài đỏ */
-function samplePhotos(layout: Template["layout"]) {
-  // Đôi ảnh: hai ảnh chân dung chú rể, cô dâu đứng cạnh nhau
-  if (layout === "diptych") return [SAMPLE_PHOTOS[7], SAMPLE_PHOTOS[8], ...SAMPLE_PHOTOS.slice(0, 7)];
-  if (layout !== "oriental" && layout !== "songhy" && layout !== "hyred") return SAMPLE_PHOTOS;
-  return [SAMPLE_PHOTOS[1], SAMPLE_PHOTOS[0], ...SAMPLE_PHOTOS.slice(2)];
-}
-
-/** Dữ liệu minh họa bằng tiếng Anh (cùng tên cặp đôi, ngân hàng; chữ cặp đôi nhập viết bằng tiếng Anh) */
-const SAMPLE_EN: InvitationData = {
-  ...SAMPLE,
-  venueName: "Lotus Wedding Center",
-  venueAddress: "123 Le Loi Street, District 1, Ho Chi Minh City",
-  message: "We would be honoured by your presence as we celebrate our wedding day.",
-  coupleStory:
-    "From two strangers, we have walked through so many seasons together. Now we have chosen to hold hands and build one home. See you on the happiest day of our lives!",
-  groomFamilyAddress: "District 3, Ho Chi Minh City",
-  brideFamilyAddress: "Bien Hoa City, Dong Nai",
-  dressCode: "We would love to see you dressed in the colours below",
-  hotelName: "Ben Thanh Riverside Hotel",
-  hotelAddress: "A 5-minute walk from the venue. Message the couple for a special rate.",
-  timeline: [
-    { time: "17:30", title: "Guests arrive" },
-    { time: "18:00", title: "Ceremony" },
-    { time: "18:30", title: "Dinner" },
-    { time: "20:30", title: "Farewell" },
-  ],
-  wishes: [
-    { id: "1", name: "Lan Anh", message: "Wishing you a lifetime of love and happiness together!", createdAt: new Date("2027-12-10T09:00:00+07:00") },
-    { id: "2", name: "James", message: "Congratulations! Can't wait to celebrate with you both.", createdAt: new Date("2027-12-08T20:15:00+07:00") },
-  ],
-};
+import "../luxe.css";
+import "./preview.css";
 
 const NAV_TEXT = {
-  vi: { all: "Tất cả mẫu", prev: "Mẫu trước", next: "Mẫu sau", use: "Dùng mẫu này", loading: "Đang mở mẫu…" },
-  en: { all: "All templates", prev: "Previous template", next: "Next template", use: "Use this template", loading: "Opening template…" },
+  vi: {
+    all: "Tất cả mẫu",
+    prev: "Mẫu trước",
+    next: "Mẫu sau",
+    use: "Dùng mẫu này",
+    loading: "Đang mở mẫu…",
+    frameTitle: "Thiệp mẫu",
+    hint: "Chạm vào thiệp để mở, cuộn để xem tiếp",
+    full: "Xem toàn màn hình",
+    free: "Miễn phí",
+    premium: (price: string) => `Mẫu Premium · mở khóa ${price}, trả một lần cho đám cưới`,
+    freeNote: "Dùng miễn phí, nâng gói bất cứ lúc nào",
+    colors: "Bảng màu",
+    highlights: "Trong mẫu này",
+    opening: "Màn mở đầu",
+    effect: "Hiệu ứng",
+    style: "Phong cách",
+    features: [
+      "Ảnh cưới, album và nhạc nền của chính bạn",
+      "Khách xác nhận tham dự và gửi lời chúc ngay trên thiệp",
+      "Hộp mừng cưới với mã QR ngân hàng",
+      "Bản đồ, lịch trình, ngày âm lịch, đếm ngược",
+      "Viết bằng tiếng Việt, tiếng Anh hoặc song ngữ",
+    ],
+    similar: "Mẫu cùng phong cách",
+    seeAll: "Xem tất cả mẫu",
+  },
+  en: {
+    all: "All templates",
+    prev: "Previous template",
+    next: "Next template",
+    use: "Use this template",
+    loading: "Opening template…",
+    frameTitle: "Sample invitation",
+    hint: "Tap the invitation to open it, scroll to read on",
+    full: "Open full screen",
+    free: "Free",
+    premium: (price: string) => `Premium template · unlocks for ${price}, paid once per wedding`,
+    freeNote: "Free to use, upgrade any time",
+    colors: "Palette",
+    highlights: "In this template",
+    opening: "Opening",
+    effect: "Effect",
+    style: "Style",
+    features: [
+      "Your own wedding photos, album and music",
+      "Guests RSVP and leave wishes right on the invitation",
+      "Gift box with bank QR codes",
+      "Map, schedule, lunar date, countdown",
+      "Write it in English, Vietnamese or both",
+    ],
+    similar: "More in this style",
+    seeAll: "See all templates",
+  },
+};
+
+const EFFECT_LABEL: Record<Effect, [string, string] | null> = {
+  petals: ["Cánh hoa rơi", "Falling petals"],
+  hearts: ["Trái tim bay", "Floating hearts"],
+  sparkles: ["Lấp lánh", "Sparkles"],
+  stars: ["Sao đêm", "Night stars"],
+  snow: ["Tuyết rơi", "Snowfall"],
+  leaves: ["Lá bay", "Drifting leaves"],
+  fireflies: ["Đom đóm", "Fireflies"],
+  bubbles: ["Bong bóng", "Bubbles"],
+  confetti: ["Pháo giấy", "Confetti"],
+  lanterns: ["Đèn lồng", "Lanterns"],
+  gold: ["Nhũ vàng", "Gold dust"],
+  butterflies: ["Bướm bay", "Butterflies"],
+  balloons: ["Bóng bay", "Balloons"],
+  blossoms: ["Hoa đào", "Blossoms"],
+  dandelion: ["Bồ công anh", "Dandelions"],
+  feathers: ["Lông vũ", "Feathers"],
+  none: null,
 };
 
 export function PreviewFallback({ lang }: { lang: SiteLang }) {
@@ -130,23 +98,45 @@ export function PreviewFallback({ lang }: { lang: SiteLang }) {
   );
 }
 
+/** Các mẫu cùng phong cách, bắt đầu ngay sau mẫu đang xem (mỗi mẫu gợi ý một nhóm khác nhau) */
+function similarTo(t: Template, n: number) {
+  const same = TEMPLATES.filter((x) => categoryOf(x) === categoryOf(t));
+  const i = same.indexOf(t);
+  return Array.from({ length: Math.min(n, same.length - 1) }, (_, k) => same[(i + 1 + k) % same.length]);
+}
+
+/**
+ * Trang xem thử: thiệp chạy trong <iframe> tới /mau-thiep/[id]/khung, nên màn mở đầu, hiệu ứng và chiều cao
+ * màn hình giống hệt trên điện thoại. Máy tính: khung điện thoại bên phải, giới thiệu mẫu bên trái.
+ * Điện thoại: thiệp chiếm trọn màn hình dưới thanh điều hướng, phần giới thiệu nằm sau thiệp.
+ */
 export async function TemplatePreview({ params, lang }: { params: Promise<{ id: string }>; lang: SiteLang }) {
   const { id } = await params;
   const t = NAV_TEXT[lang];
+  const ui = SITE_TEXT[lang];
   const base = hrefIn(lang, "/mau-thiep");
   if (!isTemplateId(id)) notFound();
   const template = getTemplate(id);
   const i = TEMPLATES.indexOf(template);
   const prev = TEMPLATES[(i - 1 + TEMPLATES.length) % TEMPLATES.length];
   const next = TEMPLATES[(i + 1) % TEMPLATES.length];
+  const useHref = template.premium ? (lang === "en" ? createHrefIn("en") : CREATE_HREF) : createHrefIn(lang, template.id);
+  const frameSrc = `${base}/${template.id}/khung`;
+  const effect = EFFECT_LABEL[template.effect];
+  const c = template.colors;
+  const facts: [string, string][] = [
+    [t.style, categoryLabel(categoryOf(template), lang)],
+    [t.opening, openingLabel(template.opening, lang)],
+    ...(effect ? [[t.effect, effect[lang === "en" ? 1 : 0]] as [string, string]] : []),
+  ];
 
   return (
     <>
-      <nav className="sticky top-0 z-40 flex items-center gap-2 bg-stone-900/90 px-3 py-2.5 text-sm text-white backdrop-blur">
-        <Link href={base} className="rounded-full px-2 py-1 hover:bg-stone-200" title={t.all} aria-label={t.all}>
+      <nav className="sticky top-0 z-40 flex h-[52px] items-center gap-2 bg-stone-900/90 px-3 text-sm text-white backdrop-blur">
+        <Link href={base} className="rounded-full px-2 py-1 hover:bg-white/15" title={t.all} aria-label={t.all}>
           <Icon name="menu" />
         </Link>
-        <Link href={`${base}/${prev.id}`} className="rounded-full px-2 py-1 hover:bg-stone-200" aria-label={`${t.prev}: ${prev.name}`}>
+        <Link href={`${base}/${prev.id}`} className="rounded-full px-2 py-1 hover:bg-white/15" aria-label={`${t.prev}: ${prev.name}`}>
           ‹
         </Link>
         <SiteLangSwitch lang={lang} className="max-sm:hidden" />
@@ -154,25 +144,114 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
           <b>{template.name}</b>
           {template.premium && <span className="ml-1 text-amber-300">★ Premium</span>}
         </span>
-        <Link href={`${base}/${next.id}`} className="rounded-full px-2 py-1 hover:bg-stone-200" aria-label={`${t.next}: ${next.name}`}>
+        <Link href={`${base}/${next.id}`} className="rounded-full px-2 py-1 hover:bg-white/15" aria-label={`${t.next}: ${next.name}`}>
           ›
         </Link>
-        <Link
-          href={template.premium ? (lang === "en" ? createHrefIn("en") : CREATE_HREF) : createHrefIn(lang, template.id)}
-          className="shrink-0 whitespace-nowrap rounded-full bg-white px-4 py-1.5 font-semibold text-stone-900"
-        >
+        <Link href={useHref} className="shrink-0 whitespace-nowrap rounded-full bg-white px-4 py-1.5 font-semibold text-stone-900">
           {t.use}
         </Link>
       </nav>
-      <Invitation
-        template={template}
-        data={{ ...(lang === "en" ? SAMPLE_EN : SAMPLE), photos: samplePhotos(template.layout) }}
-        lang={lang}
-        guestName={lang === "en" ? undefined : "Bạn"}
-        showBranding={false}
-        showGiftBox
-        songRequestForm={<SongRequestForm />}
-      />
+
+      <div className="lx-page tp-page" style={{ "--tp-accent": c.accent } as CSSProperties}>
+        <div className="tp-layout mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-16 lg:px-8 lg:py-10">
+          {/* Thiệp: trên điện thoại tràn màn hình, trên máy tính nằm trong khung điện thoại */}
+          <div className="lg:order-2">
+            <div className="tp-phone">
+              <iframe
+                key={template.id}
+                src={frameSrc}
+                title={`${t.frameTitle}: ${template.name}`}
+                className="tp-frame"
+                style={{ background: c.bg }}
+                allow="autoplay; fullscreen; clipboard-write"
+              />
+            </div>
+            <p className="mt-4 hidden items-center justify-center gap-3 text-xs text-[var(--lx-dim)] lg:flex">
+              <span>{t.hint}</span>
+              <span aria-hidden>·</span>
+              <a href={frameSrc} target="_blank" rel="noopener" className="font-semibold text-[var(--lx-gold)] hover:underline">
+                {t.full} ↗
+              </a>
+            </p>
+          </div>
+
+          {/* Giới thiệu mẫu */}
+          <section className="px-5 py-10 lg:order-1 lg:px-0 lg:py-0">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-[var(--lx-gold)]">
+              {categoryLabel(categoryOf(template), lang)} · {openingLabel(template.opening, lang)}
+            </p>
+            <h1 className={`${display.className} mt-3 text-4xl leading-tight sm:text-5xl lg:text-6xl`}>{template.name}</h1>
+            {lang === "vi" && <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--lx-dim)]">{template.description}</p>}
+
+            <p className="mt-5 flex flex-wrap items-center gap-2 text-sm">
+              <span className={`lx-badge !static ${template.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{template.premium ? "✦ Premium" : t.free}</span>
+              <span className="text-[var(--lx-dim)]">{template.premium ? t.premium(moneyIn(lang, PLANS.PREMIUM.price)) : t.freeNote}</span>
+            </p>
+
+            <dl className="mt-7 grid max-w-md grid-cols-2 gap-x-6 gap-y-4 border-t border-[var(--lx-line)] pt-6 text-sm sm:grid-cols-3">
+              {facts.map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--lx-dim)]">{k}</dt>
+                  <dd className="mt-1 font-medium">{v}</dd>
+                </div>
+              ))}
+              <div>
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--lx-dim)]">{t.colors}</dt>
+                <dd className="mt-1.5 flex gap-1.5">
+                  {[c.bg, c.surface, c.accent, c.text].map((color, k) => (
+                    <span key={k} className="h-5 w-5 rounded-full ring-1 ring-black/10" style={{ background: color }} />
+                  ))}
+                </dd>
+              </div>
+            </dl>
+
+            <h2 className="mt-8 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--lx-dim)]">{t.highlights}</h2>
+            <ul className="mt-3 max-w-md space-y-2 text-sm">
+              {t.features.map((f) => (
+                <li key={f} className="flex gap-3">
+                  <span className="mt-2.5 h-px w-4 shrink-0 bg-[var(--lx-gold)]" aria-hidden />
+                  {f}
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href={useHref} className="lx-btn lx-btn-gold">
+                {t.use} <span aria-hidden>→</span>
+              </Link>
+              <Link href={`${base}/${next.id}`} className="lx-btn lx-btn-ghost">
+                {t.next} <span aria-hidden>›</span>
+              </Link>
+            </div>
+          </section>
+        </div>
+
+        <section className="mx-auto max-w-6xl border-t border-[var(--lx-line)] px-5 pb-20 pt-12 lg:px-8">
+          <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className={`${display.className} text-2xl sm:text-3xl`}>{t.similar}</h2>
+            <Link href={base} className="text-sm font-semibold text-[var(--lx-gold)] hover:underline">
+              {t.seeAll} →
+            </Link>
+          </div>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-8">
+            {similarTo(template, 4).map((s) => (
+              <li key={s.id}>
+                <Link href={`${base}/${s.id}`} className="lx-card outline-none">
+                  <div className="relative">
+                    <span className={`lx-badge ${s.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{s.premium ? "✦ Premium" : ui.free}</span>
+                    <LuxeDevice t={s}>
+                      <span className="lx-peek">
+                        {ui.preview} <span aria-hidden>⟶</span>
+                      </span>
+                    </LuxeDevice>
+                  </div>
+                  <h3 className={`${display.className} lx-card-name mt-4 truncate text-lg`}>{s.name}</h3>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </>
   );
 }

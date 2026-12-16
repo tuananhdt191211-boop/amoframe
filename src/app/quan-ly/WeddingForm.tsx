@@ -20,11 +20,12 @@ import { parseDraft, useFormDraft, type FormDraft } from "./form-draft";
 import { LivePreview } from "./LivePreview";
 import { MusicPicker } from "./MusicPicker";
 import { TemplatePicker } from "./TemplatePicker";
-import { setPortrait } from "@/app/actions/media";
+import { setPortrait, setSectionPhoto } from "@/app/actions/media";
 import { SectionGalleryField } from "@/components/SectionGalleryField";
 import { QrCropUploader } from "@/components/QrCropUploader";
 import { SectionPhotoField, type PickerPhotoItem } from "@/components/SectionPhotoField";
 import { parseSectionPhotos, type SectionPhotoSlot } from "@/lib/section-photos";
+import { photoUrl } from "@/lib/media";
 import { Icon, type IconName } from "@/components/MenuIcon";
 import { WEDDING_LANGS, isWeddingLang, type WeddingLang } from "@/templates/i18n";
 import { useAiEnabled } from "@/components/Translatable";
@@ -174,8 +175,16 @@ const EVENT_TITLES = ["Lễ Thành Hôn", "Lễ Vu Quy", "Tiệc Cưới", "Lễ
  * Mọi bước nằm chung một <form> (bước khác chỉ bị ẩn) nên một lần bấm lưu gửi đủ dữ liệu.
  * Ô bắt buộc nằm ở bước đang ẩn mà còn trống: tự chuyển tới bước đó và báo lỗi.
  */
-export function WeddingForm(props: Props & { draftKey: string; pickedTemplate?: boolean }) {
-  const { draftKey, pickedTemplate, ...rest } = props;
+export function WeddingForm(
+  props: Props & {
+    draftKey: string;
+    pickedTemplate?: boolean;
+    /** Thiệp mới điền sẵn từ thiệp cũ: tên thiệp nguồn và bộ giá trị trống để "Điền mới từ đầu" */
+    prefill?: { from: string; blank: WeddingFormValues };
+  },
+) {
+  const { draftKey, pickedTemplate, prefill, ...rest } = props;
+  const [startBlank, setStartBlank] = useState(false);
   const { raw, save, clear } = useFormDraft(draftKey);
   const base = JSON.stringify(rest.defaults);
 
@@ -188,9 +197,11 @@ export function WeddingForm(props: Props & { draftKey: string; pickedTemplate?: 
   }
   const [bannerHidden, setBannerHidden] = useState(false);
   const tr = useTr();
-  const defaults = draft
-    ? { ...rest.defaults, ...draft.v, ...(pickedTemplate ? { templateId: rest.defaults.templateId } : {}) }
-    : rest.defaults;
+  const defaults = startBlank
+    ? prefill!.blank
+    : draft
+      ? { ...rest.defaults, ...draft.v, ...(pickedTemplate ? { templateId: rest.defaults.templateId } : {}) }
+      : rest.defaults;
 
   const onDraft = useCallback((v: WeddingFormValues) => save(v, base), [save, base]);
   const onSaved = useCallback(() => {
@@ -220,8 +231,27 @@ export function WeddingForm(props: Props & { draftKey: string; pickedTemplate?: 
           </button>
         </div>
       )}
+      {prefill && !draft && !startBlank && !bannerHidden && (
+        <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+          <span className="flex-1">
+            <Icon name="check" /> {tr("Đã điền sẵn thông tin từ thiệp", "Pre-filled with the details from")} <b>{prefill.from}</b>
+            {tr(": tên, gia đình, ngày giờ, địa điểm, lời mời, tài khoản mừng cưới… Chỉ cần chọn mẫu và sửa chỗ khác.", ": names, families, date, venue, message, gift accounts… Just pick a template and change what differs.")}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (!confirm(tr("Xóa thông tin điền sẵn và bắt đầu thiệp trống?", "Clear the pre-filled details and start from a blank invitation?"))) return;
+              clear();
+              setStartBlank(true);
+            }}
+            className="font-semibold underline underline-offset-2"
+          >
+            {tr("Điền mới từ đầu", "Start blank")}
+          </button>
+        </div>
+      )}
       <WeddingFormInner
-        key={draft ? `draft-${draft.at}` : "saved"}
+        key={startBlank ? "blank" : draft ? `draft-${draft.at}` : "saved"}
         {...rest}
         defaults={defaults}
         isNew={!rest.weddingId}
@@ -262,6 +292,16 @@ function WeddingFormInner({
   const e = state.errors ?? {};
   const limits = PLANS[plan];
   const secPhotos = parseSectionPhotos(sectionPhotos);
+  // Ảnh bìa của khách (ảnh đã chọn cho Hero, không thì ảnh đầu tiên) để ảnh thu nhỏ các mẫu dùng ảnh thật
+  const heroSaved = secPhotos.hero && !Array.isArray(secPhotos.hero) ? secPhotos.hero.photoId : null;
+  const coverPhoto = photos?.find((p) => p.id === heroSaved) ?? photos?.[0];
+  const coverThumb = coverPhoto ? photoUrl(coverPhoto.storageKey, "sm") : undefined;
+  /** Khung chân dung đã chỉnh (lưu ở sectionPhotos.<side>Portrait), chỉ khi còn đúng ảnh đang gắn */
+  const portraitSlot = (key: string, photoId: string | null): SectionPhotoSlot | null => {
+    if (!photoId) return null;
+    const saved = secPhotos[key];
+    return saved && !Array.isArray(saved) && saved.photoId === photoId ? saved : { photoId };
+  };
   const form = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
   // Thiệp tiếng Anh / song ngữ: hiện thêm ô bản tiếng Anh cạnh lời mời, câu chuyện, tên lễ, trang phục
@@ -468,7 +508,7 @@ function WeddingFormInner({
                   </div>
                   <FieldErrors errors={e.lang} />
                 </fieldset>
-                <TemplatePicker value={v.templateId} plan={plan} errors={e.templateId} />
+                <TemplatePicker value={v.templateId} plan={plan} errors={e.templateId} photo={coverThumb} />
                 {weddingId && photos ? (
                   <div className="grid gap-4 sm:grid-cols-2">
                     <SectionPhotoField
@@ -521,11 +561,13 @@ function WeddingFormInner({
                         slotKey="groomPortrait"
                         label={tr("Ảnh chân dung Chú rể", "Groom portrait")}
                         photos={photos}
-                        value={groomPic ? { photoId: groomPic } : null}
-                        hideFocal
+                        value={portraitSlot("groomPortrait", groomPic)}
                         onCustomSave={async (next) => {
-                          const targetId = next?.photoId ?? groomPic;
-                          if (targetId) await setPortrait(weddingId, targetId, "groom");
+                          // setPortrait bật/tắt: chỉ gọi khi đổi ảnh hoặc gỡ ảnh, không gọi khi chỉ chỉnh khung
+                          if (!next) {
+                            if (groomPic) await setPortrait(weddingId, groomPic, "groom");
+                          } else if (next.photoId !== groomPic) await setPortrait(weddingId, next.photoId, "groom");
+                          await setSectionPhoto(weddingId, "groomPortrait", next);
                           setGroomPic(next?.photoId ?? null);
                           bumpPhotoPreview();
                         }}
@@ -535,11 +577,13 @@ function WeddingFormInner({
                         slotKey="bridePortrait"
                         label={tr("Ảnh chân dung Cô dâu", "Bride portrait")}
                         photos={photos}
-                        value={bridePic ? { photoId: bridePic } : null}
-                        hideFocal
+                        value={portraitSlot("bridePortrait", bridePic)}
                         onCustomSave={async (next) => {
-                          const targetId = next?.photoId ?? bridePic;
-                          if (targetId) await setPortrait(weddingId, targetId, "bride");
+                          // setPortrait bật/tắt: chỉ gọi khi đổi ảnh hoặc gỡ ảnh, không gọi khi chỉ chỉnh khung
+                          if (!next) {
+                            if (bridePic) await setPortrait(weddingId, bridePic, "bride");
+                          } else if (next.photoId !== bridePic) await setPortrait(weddingId, next.photoId, "bride");
+                          await setSectionPhoto(weddingId, "bridePortrait", next);
                           setBridePic(next?.photoId ?? null);
                           bumpPhotoPreview();
                         }}

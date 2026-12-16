@@ -94,3 +94,21 @@ export function weddingToForm(w: Wedding, trackIds: string[] = []): WeddingFormV
   values.albumSeconds = String(w.albumSeconds);
   return values;
 }
+
+/**
+ * Giá trị điền sẵn cho thiệp mới từ một thiệp cũ của chính người đó: mọi thông tin đã nhập (tên, gia đình,
+ * ngày giờ, địa điểm, lời mời, lịch trình, trang phục, tài khoản mừng cưới, ảnh QR…), trừ mẫu thiệp
+ * (giữ mặc định / mẫu vừa chọn) và danh sách nhạc (nhạc tự tải gắn với thiệp cũ). Ảnh thuộc từng thiệp nên không chép.
+ * Ảnh QR ngân hàng chỉ chép khi nằm trong thư mục của chính chủ (`qr/{ownerId}/…`).
+ */
+export function prefillFromWedding(w: Wedding, ownerId: string): WeddingFormValues {
+  const values = weddingToForm(w);
+  values.templateId = DEFAULT_TEMPLATE_ID;
+  values.tracks = "";
+  const sec = (w.sectionPhotos && typeof w.sectionPhotos === "object" && !Array.isArray(w.sectionPhotos) ? w.sectionPhotos : {}) as Record<string, { qrKey?: unknown } | undefined>;
+  for (const side of ["groom", "bride"] as const) {
+    const key = sec[`${side}Qr`]?.qrKey;
+    if (typeof key === "string" && key.startsWith(`qr/${ownerId}/`)) values[`${side}QrKey`] = key;
+  }
+  return values;
+}

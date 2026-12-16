@@ -6,7 +6,8 @@ import { useRef, useState, useTransition } from "react";
 import { setSectionPhoto } from "@/app/actions/media";
 import { prepareImage, uploadErrorText } from "@/lib/client-image";
 import { photoUrl } from "@/lib/media";
-import type { SectionPhotoSlot } from "@/lib/section-photos";
+import { fitOf, type SectionPhotoSlot } from "@/lib/section-photos";
+import { PhotoAdjuster, fittedStyle, slotAspect } from "@/components/PhotoAdjuster";
 
 export type PickerPhotoItem = {
   id: string;
@@ -31,10 +32,13 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  /** Ảnh đang mở trong trình chỉnh khung (vừa chọn hoặc bấm "Chỉnh khung") */
+  const [adjusting, setAdjusting] = useState<string | null>(null);
 
   const selectedPhoto = value?.photoId ? photos.find((p) => p.id === value.photoId) ?? null : null;
-  const focalX = value?.focalX ?? 50;
-  const focalY = value?.focalY ?? 50;
+  const fit = fitOf(value);
+  const aspect = slotAspect(slotKey);
+  const adjustPhoto = adjusting ? photos.find((p) => p.id === adjusting) ?? null : null;
 
   function applySlot(next: SectionPhotoSlot | null) {
     onChange?.(next);
@@ -61,6 +65,7 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
       if (data?.photo?.id) {
         applySlot({ photoId: data.photo.id, focalX: 50, focalY: 50 });
         setOpen(false);
+        // Ảnh mới chưa có trong danh sách cho tới khi trang làm mới; chỉnh khung sau bằng nút "Chỉnh khung"
       } else {
         router.refresh();
       }
@@ -100,35 +105,33 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
 
       {selectedPhoto ? (
         <div className="mt-2.5 flex items-center gap-3">
-          <div
-            onClick={(e) => {
-              if (hideFocal) return;
-              const rect = e.currentTarget.getBoundingClientRect();
-              const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
-              const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
-              applySlot({ ...value!, photoId: selectedPhoto.id, focalX: x, focalY: y });
-            }}
-            title={hideFocal ? undefined : "Bấm vào vị trí khuôn mặt để căn điểm lấy nét"}
-            className={`relative h-20 w-32 shrink-0 overflow-hidden rounded-lg border border-stone-300 bg-stone-200 ${hideFocal ? "" : "cursor-crosshair"}`}
+          <button
+            type="button"
+            disabled={hideFocal}
+            onClick={() => setAdjusting(selectedPhoto.id)}
+            title={hideFocal ? undefined : "Chỉnh khung ảnh"}
+            style={{ aspectRatio: String(aspect) }}
+            className={`relative shrink-0 overflow-hidden rounded-lg border border-stone-300 bg-stone-200 ${aspect >= 1 ? "w-32" : "h-24"} ${hideFocal ? "" : "cursor-pointer hover:ring-2 hover:ring-brand/40"}`}
           >
-            <img
-              src={photoUrl(selectedPhoto.storageKey, "sm")}
-              alt=""
-              style={{ objectPosition: `${focalX}% ${focalY}%` }}
-              className="h-full w-full object-cover"
-            />
-            {!hideFocal && (
-              <span
-                style={{ left: `${focalX}%`, top: `${focalY}%` }}
-                className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-brand shadow"
-              />
-            )}
-          </div>
-          <p className="text-xs text-stone-500">
-            {hideFocal
-              ? "Ảnh đã được gắn vào khung này."
-              : `Bấm trực tiếp lên khung ảnh bên trái để chỉnh điểm lấy nét (${focalX}%, ${focalY}%).`}
-          </p>
+            <img src={photoUrl(selectedPhoto.storageKey, "sm")} alt="" style={fittedStyle(fit)} className="absolute inset-0 h-full w-full object-cover" />
+          </button>
+          {hideFocal ? (
+            <p className="text-xs text-stone-500">Ảnh đã được gắn vào khung này.</p>
+          ) : (
+            <div className="min-w-0 space-y-1.5">
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => setAdjusting(selectedPhoto.id)}
+                className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:border-brand hover:text-brand"
+              >
+                Chỉnh khung ảnh
+              </button>
+              <p className="text-[11px] leading-snug text-stone-500">
+                {fit.focalX === 50 && fit.focalY === 50 && fit.zoom === 1 ? "Kéo, phóng to để chọn phần ảnh đẹp nhất cho mục này." : `Đã chỉnh${fit.zoom !== 1 ? ` · phóng ${fit.zoom}×` : ""}`}
+              </p>
+            </div>
+          )}
         </div>
       ) : (
         <button
@@ -185,6 +188,7 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
                         onClick={() => {
                           applySlot({ photoId: p.id, focalX: 50, focalY: 50 });
                           setOpen(false);
+                          if (!hideFocal) setAdjusting(p.id);
                         }}
                         className={`group relative aspect-square w-full overflow-hidden rounded-xl border-2 transition ${
                           active ? "border-brand ring-2 ring-brand/30" : "border-transparent hover:border-stone-400"
@@ -208,6 +212,21 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
             )}
           </div>
         </div>
+      )}
+
+      {adjustPhoto && (
+        <PhotoAdjuster
+          src={photoUrl(adjustPhoto.storageKey, "lg")}
+          aspect={aspect}
+          label={label}
+          initial={value?.photoId === adjustPhoto.id ? value : null}
+          saving={pending}
+          onClose={() => setAdjusting(null)}
+          onSave={(f) => {
+            applySlot({ ...(value?.photoId === adjustPhoto.id ? value : {}), photoId: adjustPhoto.id, ...f });
+            setAdjusting(null);
+          }}
+        />
       )}
     </div>
   );

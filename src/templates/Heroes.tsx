@@ -6,6 +6,7 @@ import { AtelierHero } from "./HeroesEurope";
 import { ArchHero, CoverHero, SongHyHero } from "./HeroesVN";
 import { BoardingHero, FilmCalHero, ScrapbookHero, SeoulHero } from "./HeroesStyle";
 import { DiptychHero, GlassHero, HeartFrameHero, HyRedHero, RibbonHero, StampHero } from "./HeroesPhoto";
+import { parseFit, type PhotoFit } from "@/lib/section-photos";
 import { SmartPhoto } from "./SmartPhoto";
 import type { Template } from "./index";
 
@@ -117,11 +118,36 @@ export function Photo({
       </div>
     );
   }
+  // Chủ thiệp đã chỉnh khung ảnh (`#fit=` do withFit gắn vào URL): cắt đúng điểm và độ phóng đã chọn
+  const { url, fit } = parseFit(src);
+  if (fit) return <FittedPhoto src={url} className={className} fit={fit} />;
   if (objectPosition && objectPosition !== "50% 50%") {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" loading="lazy" style={{ objectPosition }} className={`object-cover ${className}`} />;
+    const [x, y] = objectPosition.split(" ").map((v) => parseFloat(v));
+    return <FittedPhoto src={url} className={className} fit={{ focalX: x, focalY: y, zoom: 1 }} />;
   }
-  return <SmartPhoto src={src} className={className} maxCrop={maxCrop} />;
+  return <SmartPhoto src={url} className={className} maxCrop={maxCrop} />;
+}
+
+/**
+ * Ảnh lấp khung theo thông số chủ thiệp chỉnh: điểm (x%, y%) của ảnh nằm ở (x%, y%) của khung (object-position),
+ * phóng to quanh chính điểm đó. Trình chỉnh ảnh trong form (PhotoAdjuster) vẽ bằng đúng công thức này.
+ */
+function FittedPhoto({ src, className, fit }: { src: string; className: string; fit: PhotoFit }) {
+  const pos = `${fit.focalX}% ${fit.focalY}%`;
+  const positioned = /(^|\s)(absolute|fixed|relative|sticky)(\s|$)/.test(className);
+  return (
+    <div className={`${positioned ? "" : "relative"} overflow-hidden ${className}`} data-photo-fit="fill">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover"
+        style={{ objectPosition: pos, transformOrigin: pos, transform: fit.zoom !== 1 ? `scale(${fit.zoom})` : undefined }}
+      />
+    </div>
+  );
 }
 
 function ScrollHint({ className = "" }: { className?: string }) {

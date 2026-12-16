@@ -107,6 +107,12 @@ export async function getMyWeddings() {
   });
 }
 
+/** Thiệp sửa gần nhất của người đang đăng nhập (để điền sẵn thông tin khi tạo thiệp mới); chưa có thì null */
+export async function getMyLatestWedding() {
+  const user = await requireUser();
+  return db.wedding.findFirst({ where: { ownerId: user.id }, orderBy: { updatedAt: "desc" } });
+}
+
 /** Lấy đám cưới của chính người đang đăng nhập; của người khác thì trả 404. */
 export async function getMyWedding(id: string) {
   const user = await requireUser();
