@@ -30,6 +30,9 @@ export type Metrics = { sharp: number; mean: number; p5: number; p99: number; br
 
 const SIDE = 512;
 const DUP_BITS = 6;
+/** Ảnh chụp liên tiếp cùng cảnh khác nhau nhiều hơn ảnh trùng: ngưỡng rộng hơn nhưng chỉ xét tấm gần nhau */
+const SERIES_BITS = 12;
+const SERIES_GAP = 3;
 
 function canvas(w: number, h: number) {
   if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h);
@@ -126,12 +129,42 @@ const pop = (v: number) => {
 };
 const hamming = (a: [number, number], b: [number, number]) => pop((a[0] ^ b[0]) >>> 0) + pop((a[1] ^ b[1]) >>> 0);
 
-/** Từ số đo của cả album ra cờ lỗi từng ảnh; `dupOf`: ảnh trùng nào được giữ lại */
+/** Số đo lưu gọn trong `StudioMedia.qcMetrics`; `e`: nhắm mắt (undefined = chưa kiểm tra) */
+export type PackedQc = { v: 1; s: number; me: number; p5: number; p99: number; bf: number; h: [number, number]; r: number; e?: boolean };
+
+const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
+
+export function packQc(m: Metrics, eyesClosed?: boolean): PackedQc {
+  const out: PackedQc = { v: 1, s: round(m.sharp, 1), me: round(m.mean, 1), p5: m.p5, p99: m.p99, bf: round(m.brightFrac, 4), h: m.hash, r: round(m.ratio, 4) };
+  if (eyesClosed !== undefined) out.e = eyesClosed;
+  return out;
+}
+
+/** Đọc lại số đo đã lưu; dữ liệu lạ trả null (coi như chưa quét) */
+export function unpackQc(raw: unknown): { m: Metrics; eyesClosed?: boolean } | null {
+  if (!raw || typeof raw !== "object") return null;
+  const q = raw as Partial<PackedQc>;
+  const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+  if (q.v !== 1 || ![q.s, q.me, q.p5, q.p99, q.bf, q.r].every(num) || !Array.isArray(q.h) || q.h.length !== 2 || !q.h.every(num)) return null;
+  return {
+    m: { sharp: q.s!, mean: q.me!, p5: q.p5!, p99: q.p99!, brightFrac: q.bf!, hash: [q.h[0] >>> 0, q.h[1] >>> 0], ratio: q.r! },
+    eyesClosed: typeof q.e === "boolean" ? q.e : undefined,
+  };
+}
+
+/** Nhóm ảnh giống nhau: `keep` là tấm gợi ý giữ (ít lỗi nhất, nét nhất) */
+export type QcGroup = { ids: string[]; keep: string };
+
+/**
+ * Từ số đo của cả album ra cờ lỗi từng ảnh và các nhóm ảnh giống nhau.
+ * `rows` nên theo thứ tự chụp (tên file): ảnh chụp liên tiếp (burst, cùng dáng khác biểu cảm) được gom với ngưỡng
+ * rộng hơn `SERIES_BITS` nếu cách nhau ≤ `SERIES_GAP` tấm; còn ảnh gần như y hệt (≤ `DUP_BITS`) gom ở bất cứ đâu.
+ * Cờ `dup` chỉ gắn cho ảnh gần như y hệt; nhóm liên tiếp chỉ để chủ album tự chọn.
+ */
 export function judge(rows: { id: string; m: Metrics; eyesClosed?: boolean }[]) {
   const sharps = rows.map((r) => r.m.sharp).sort((a, b) => a - b);
   const median = sharps[Math.floor(sharps.length / 2)] ?? 0;
   const flags = new Map<string, Set<QcFlag>>(rows.map((r) => [r.id, new Set<QcFlag>()]));
-  const dupOf = new Map<string, string>();
 
   for (const r of rows) {
     const f = flags.get(r.id)!;
@@ -145,31 +178,55 @@ export function judge(rows: { id: string; m: Metrics; eyesClosed?: boolean }[]) 
     if (r.eyesClosed) f.add("eyes");
   }
 
-  // Nhóm ảnh gần giống (union-find), giữ ảnh nét nhất và ít lỗi nhất
-  const parent = rows.map((_, i) => i);
-  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const uf = () => {
+    const parent = rows.map((_, i) => i);
+    const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+    return { find, join: (a: number, b: number) => void (parent[find(b)] = find(a)) };
+  };
+  const dup = uf();
+  const series = uf();
   for (let i = 0; i < rows.length; i++) {
     for (let j = i + 1; j < rows.length; j++) {
       if (Math.abs(rows[i].m.ratio - rows[j].m.ratio) > 0.03) continue;
-      if (hamming(rows[i].m.hash, rows[j].m.hash) <= DUP_BITS) parent[find(j)] = find(i);
+      const d = hamming(rows[i].m.hash, rows[j].m.hash);
+      if (d <= DUP_BITS) {
+        dup.join(i, j);
+        series.join(i, j);
+      } else if (j - i <= SERIES_GAP && d <= SERIES_BITS) series.join(i, j);
     }
   }
-  const groups = new Map<number, number[]>();
-  rows.forEach((_, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), i]));
-  for (const members of groups.values()) {
-    if (members.length < 2) continue;
-    const best = members.reduce((a, b) => {
+  const members = (find: (i: number) => number) => {
+    const m = new Map<number, number[]>();
+    rows.forEach((_, i) => m.set(find(i), [...(m.get(find(i)) ?? []), i]));
+    return [...m.values()].filter((g) => g.length > 1);
+  };
+  const best = (g: number[]) =>
+    g.reduce((a, b) => {
       const fa = flags.get(rows[a].id)!.size;
       const fb = flags.get(rows[b].id)!.size;
       return fb < fa || (fb === fa && rows[b].m.sharp > rows[a].m.sharp) ? b : a;
     });
-    for (const i of members) {
-      if (i === best) continue;
-      flags.get(rows[i].id)!.add("dup");
-      dupOf.set(rows[i].id, rows[best].id);
+
+  // Chọn tấm giữ trước khi gắn `dup`, để cờ trùng không làm lệch so sánh
+  const groups: QcGroup[] = members(series.find).map((g) => ({ ids: g.map((i) => rows[i].id), keep: rows[best(g)].id }));
+  const dupOf = new Map<string, string>();
+  for (const g of members(dup.find)) {
+    const keep = best(g);
+    for (const i of g) {
+      if (i === keep) continue;
+      dupOf.set(rows[i].id, rows[keep].id);
     }
   }
-  return { flags: new Map([...flags].map(([id, s]) => [id, [...s]])), dupOf };
+  for (const id of dupOf.keys()) flags.get(id)!.add("dup");
+  return { flags: new Map([...flags].map(([id, s]) => [id, [...s]])), dupOf, groups };
+}
+
+/** Thứ tự chụp: theo tên file (IMG_0012 < IMG_0103), ảnh không có tên giữ thứ tự cũ ở cuối */
+export function shotOrder<T extends { fileName: string | null }>(items: T[]) {
+  return items
+    .map((it, i) => ({ it, i }))
+    .sort((a, b) => (a.it.fileName && b.it.fileName ? a.it.fileName.localeCompare(b.it.fileName, undefined, { numeric: true }) : a.it.fileName ? -1 : b.it.fileName ? 1 : a.i - b.i) || a.i - b.i)
+    .map((x) => x.it);
 }
 
 /* ── Nhắm mắt: MediaPipe Face Landmarker, tải khi cần ── */

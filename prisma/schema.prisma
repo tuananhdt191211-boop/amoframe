@@ -515,6 +515,8 @@ model StudioMedia {
   hiddenAt    DateTime?
   /// Lỗi bộ lọc trên trình duyệt phát hiện: blur | dark | bright | dup | eyes
   qcFlags     String[]        @default([])
+  /// Số đo của bộ lọc (độ nét, độ sáng, mã băm, nhắm mắt) để lần sau chỉ quét ảnh mới; null = chưa quét
+  qcMetrics   Json?
   width       Int
   height      Int
   sizeBytes   Int

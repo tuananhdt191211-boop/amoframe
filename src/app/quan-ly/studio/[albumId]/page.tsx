@@ -17,7 +17,7 @@ import { fileLines, lightroomFilter, pickTagLabel, retouchList } from "@/lib/pro
 import { PickGuestActions } from "./PickActions";
 import { VideoManager } from "./VideoManager";
 import { HideButton, QualityCheck } from "./QualityCheck";
-import { QC_LABEL, QC_LABEL_EN, type QcFlag } from "@/lib/photo-qc";
+import { QC_LABEL, QC_LABEL_EN, judge, shotOrder, unpackQc, type QcFlag } from "@/lib/photo-qc";
 import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
 
@@ -41,6 +41,9 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
   const link = ownHost ? customAlbumUrl(ownHost, album.profile.username, album.slug) : `${siteUrl()}${path}`;
   const qrPng = await QRCode.toDataURL(link, { margin: 2, width: 720, errorCorrectionLevel: "M" });
   const usedBytes = album.items.reduce((n, m) => n + m.sizeBytes, 0);
+  const pickedIds = new Set(guests.flatMap((g) => g.picks.map((p) => p.media.id)));
+  // Tóm tắt bộ lọc ảnh cạnh tiêu đề (cùng cách tính với khung lọc, từ số đo đã lưu)
+  const qc = qcSummary(album.items);
 
   return (
     <>
@@ -53,6 +56,15 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
           <p className="mt-1 text-sm text-stone-500">
             {album.items.length} {t("ảnh", "photos")} · {formatBytes(usedBytes)}
           </p>
+          {(qc.errors > 0 || qc.groups > 0) && (
+            <a href="#loc-anh" className="mt-2 inline-flex flex-wrap items-center gap-x-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100">
+              <Icon name="warning" />
+              {qc.errors > 0 && <span>{qc.errors} {t("ảnh lỗi", "flagged photos")}</span>}
+              {qc.errors > 0 && qc.groups > 0 && <span>·</span>}
+              {qc.groups > 0 && <span>{qc.groups} {t("nhóm ảnh giống nhau", "look-alike groups")}</span>}
+              <span aria-hidden>→</span>
+            </a>
+          )}
         </div>
         <Link href={path} className="btn-secondary">
           {t("Xem album", "View album")} →
@@ -101,6 +113,13 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
         </section>
         <StudioUploader albumId={album.id} role={album.profile.role} drive={{ link: drive.link, picker: drive.picker }} />
       </div>
+
+      {album.items.length > 0 && (
+        <QualityCheck
+          albumId={album.id}
+          items={album.items.map((m) => ({ id: m.id, fileName: m.fileName, hidden: !!m.hiddenAt, qcFlags: m.qcFlags, qc: m.qcMetrics, picked: pickedIds.has(m.id) }))}
+        />
+      )}
 
       <VideoManager albumId={album.id} videos={videos} />
 
@@ -181,10 +200,6 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
         </section>
       )}
 
-      {album.items.length > 0 && (
-        <QualityCheck albumId={album.id} items={album.items.map((m) => ({ id: m.id, fileName: m.fileName, hidden: !!m.hiddenAt, qcFlags: m.qcFlags }))} />
-      )}
-
       <section className="mt-10">
         <h2 className="text-xl font-bold">
           {t("Ảnh trong album", "Photos in this album")}
@@ -251,4 +266,17 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
       </details>
     </>
   );
+}
+
+/** Số ảnh lỗi (trừ trùng) và số nhóm ảnh giống nhau còn chưa chọn (chưa có tấm nào bị ẩn) */
+function qcSummary(items: { id: string; fileName: string | null; qcFlags: string[]; qcMetrics: unknown; hiddenAt: Date | null }[]) {
+  const rows = shotOrder(items).flatMap((m) => {
+    const q = unpackQc(m.qcMetrics);
+    return q ? [{ id: m.id, m: q.m, eyesClosed: q.eyesClosed }] : [];
+  });
+  const res = judge(rows);
+  const hidden = new Set(items.filter((m) => m.hiddenAt).map((m) => m.id));
+  const errors = items.filter((m) => !m.hiddenAt && (res.flags.get(m.id) ?? m.qcFlags).some((f) => f !== "dup")).length;
+  const groups = res.groups.filter((g) => !g.ids.some((id) => hidden.has(id))).length;
+  return { errors, groups };
 }

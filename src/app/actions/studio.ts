@@ -35,6 +35,7 @@ import {
 } from "@/lib/studio-tags";
 import { both, stateIn } from "@/lib/site-messages";
 import { getSiteLang } from "@/lib/site-lang-server";
+import { packQc, unpackQc } from "@/lib/photo-qc";
 
 const VISIBILITIES = ["PUBLIC", "PASSCODE", "PRIVATE"] as const;
 
@@ -891,19 +892,24 @@ export async function moveAlbumVideo(videoId: string, dir: -1 | 1) {
 const QC_FLAGS = new Set(["blur", "dark", "bright", "dup", "eyes"]);
 
 /** Lưu kết quả bộ lọc ảnh lỗi cho các ảnh vừa kiểm tra (ảnh không lỗi được xóa cờ) */
-export async function saveQcFlags(albumId: string, results: { id: string; flags: string[] }[]) {
+export async function saveQcFlags(albumId: string, results: { id: string; flags: string[]; qc?: unknown }[]) {
   const album = await myAlbum(albumId);
   if (!album || !Array.isArray(results)) return { ok: false };
-  const rows = results.slice(0, 5000).map((r) => ({ id: String(r.id), flags: [...new Set((r.flags ?? []).filter((f) => QC_FLAGS.has(f)))] }));
+  const rows = results.slice(0, 5000).map((r) => ({ id: String(r.id), flags: [...new Set((r.flags ?? []).filter((f) => QC_FLAGS.has(f)))], qc: unpackQc(r.qc) }));
   // Gom theo bộ cờ để cập nhật ít câu lệnh
   const groups = new Map<string, string[]>();
   for (const r of rows) {
     const key = r.flags.sort().join(",");
     groups.set(key, [...(groups.get(key) ?? []), r.id]);
   }
-  await db.$transaction(
-    [...groups].map(([key, ids]) => db.studioMedia.updateMany({ where: { albumId, id: { in: ids } }, data: { qcFlags: key ? key.split(",") : [] } })),
-  );
+  await db.$transaction([
+    ...[...groups].map(([key, ids]) => db.studioMedia.updateMany({ where: { albumId, id: { in: ids } }, data: { qcFlags: key ? key.split(",") : [] } })),
+    // Số đo mỗi ảnh một giá trị: chỉ gửi kèm cho ảnh vừa quét (client chia nhỏ từng đợt)
+    ...rows
+      .filter((r) => r.qc)
+      .slice(0, 500)
+      .map((r) => db.studioMedia.updateMany({ where: { albumId, id: r.id }, data: { qcMetrics: packQc(r.qc!.m, r.qc!.eyesClosed) } })),
+  ]);
   return { ok: true };
 }
 
