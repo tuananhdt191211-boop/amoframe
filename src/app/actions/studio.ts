@@ -33,7 +33,8 @@ import {
   studioAlbumTag,
   studioProfileTag,
 } from "@/lib/studio-tags";
-import { both, stateIn } from "@/lib/site-messages";
+import { both, msgIn, stateIn } from "@/lib/site-messages";
+import { VideoUploadError, finishVideoUpload, removeUploadVideo, startVideoUpload, type StartVideoInput } from "@/lib/studio-video-upload";
 import { getSiteLang } from "@/lib/site-lang-server";
 import { packQc, unpackQc } from "@/lib/photo-qc";
 
@@ -521,11 +522,15 @@ export async function deleteStudioAlbum(albumId: string) {
   });
   if (!album) return;
 
-  const used = await db.studioMedia.aggregate({ where: { albumId: album.id }, _sum: { sizeBytes: true } });
+  const [used, videoBytes] = await Promise.all([
+    db.studioMedia.aggregate({ where: { albumId: album.id }, _sum: { sizeBytes: true } }),
+    db.studioAlbumVideo.aggregate({ where: { albumId: album.id }, _sum: { sizeBytes: true } }),
+  ]);
   await db.$transaction(async (tx) => {
     await tx.studioAlbum.delete({ where: { id: album.id } });
     const profile = await tx.creatorProfile.findUniqueOrThrow({ where: { id: album.profileId }, select: { storageBytes: true } });
-    const freed = BigInt(used._sum.sizeBytes ?? 0);
+    // Ảnh + video tải lên (file nằm chung thư mục album, deleteStudioFolder xóa cả hai)
+    const freed = BigInt(used._sum.sizeBytes ?? 0) + BigInt(videoBytes._sum.sizeBytes ?? 0);
     await tx.creatorProfile.update({
       where: { id: album.profileId },
       data: { storageBytes: profile.storageBytes > freed ? profile.storageBytes - freed : BigInt(0) },
@@ -859,16 +864,51 @@ async function addAlbumVideoIn(albumId: string, _prev: StudioActionState, formDa
   if (count >= MAX_ALBUM_VIDEOS) return { error: both(`Mỗi album tối đa ${MAX_ALBUM_VIDEOS} video`, `At most ${MAX_ALBUM_VIDEOS} videos per album`) };
   await db.studioAlbumVideo.create({ data: { albumId, url, title, ...parsed, sortOrder: count } });
   updateTag(studioAlbumTag(albumId));
+  updateTag(STUDIO_FEED_TAG);
   refresh();
   return { ok: true };
 }
 
+/** Video tải lên, bước 1: giữ chỗ dung lượng, trả link đẩy file (xem src/lib/studio-video-upload.ts) */
+export async function startStudioVideoUpload(input: StartVideoInput) {
+  try {
+    return { ok: true as const, ...(await startVideoUpload(input)) };
+  } catch (e) {
+    return { ok: false as const, error: msgIn(await getSiteLang(), videoError(e)) };
+  }
+}
+
+/** Video tải lên, bước 3: đo file thật trên kho và mở cho khách xem */
+export async function finishStudioVideoUpload(videoId: string) {
+  try {
+    const v = await finishVideoUpload(videoId);
+    updateTag(studioAlbumTag(v.albumId));
+    updateTag(STUDIO_FEED_TAG);
+    refresh();
+    return { ok: true as const };
+  } catch (e) {
+    return { ok: false as const, error: msgIn(await getSiteLang(), videoError(e)) };
+  }
+}
+
+function videoError(e: unknown) {
+  if (e instanceof VideoUploadError) return e.message;
+  console.error("studio video upload:", e);
+  return "Chưa tải được video, thử lại sau";
+}
+
 export async function deleteAlbumVideo(videoId: string) {
   const user = await requireUser();
-  const v = await db.studioAlbumVideo.findFirst({ where: { id: videoId, album: { profile: { userId: user.id } } }, select: { id: true, albumId: true } });
+  const v = await db.studioAlbumVideo.findFirst({
+    where: { id: videoId, album: { profile: { userId: user.id } } },
+    select: { id: true, albumId: true, provider: true, storageKey: true, posterKey: true, sizeBytes: true, album: { select: { profileId: true } } },
+  });
   if (!v) return;
-  await db.studioAlbumVideo.delete({ where: { id: v.id } });
+  // Video tải lên: xóa cả file trên kho và trả lại dung lượng Studio
+  if (v.provider === "upload") await removeUploadVideo(v);
+  else await db.studioAlbumVideo.delete({ where: { id: v.id } });
   updateTag(studioAlbumTag(v.albumId));
+  updateTag(STUDIO_FEED_TAG);
   refresh();
 }
 
@@ -884,6 +924,7 @@ export async function moveAlbumVideo(videoId: string, dir: -1 | 1) {
   [list[i], list[j]] = [list[j], list[i]];
   await db.$transaction(list.map((x, k) => db.studioAlbumVideo.update({ where: { id: x.id }, data: { sortOrder: k } })));
   updateTag(studioAlbumTag(v.albumId));
+  updateTag(STUDIO_FEED_TAG);
   refresh();
 }
 

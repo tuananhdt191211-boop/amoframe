@@ -31,7 +31,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
     getMyAlbumPicks(album.id),
     paymentAccount(),
     db.studioOrder.aggregate({ where: { albumId: album.id, status: "PAID" }, _count: { _all: true }, _sum: { amount: true } }),
-    db.studioAlbumVideo.findMany({ where: { albumId: album.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, provider: true, title: true, url: true } }),
+    db.studioAlbumVideo.findMany({ where: { albumId: album.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, provider: true, title: true, url: true, sizeBytes: true, durationSec: true, ready: true, posterKey: true } }),
     activeDomainOf(album.profileId),
     driveConfig(),
   ]);

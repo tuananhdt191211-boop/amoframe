@@ -253,13 +253,14 @@ export async function getClientRequests(opts: { need?: string; cursor?: string; 
   return { items, nextCursor: hasMore ? items[items.length - 1].id : null };
 }
 
-/** Video của album (link nhúng), theo thứ tự chủ album sắp */
+/** Video của album (link nhúng + file tải lên), theo thứ tự chủ album sắp */
 export async function getCachedAlbumVideos(albumId: string) {
   "use cache";
   cacheTag(studioAlbumTag(albumId));
   return db.studioAlbumVideo.findMany({
-    where: { albumId },
+    // Video tải lên chưa xong không hiện cho khách
+    where: { albumId, ready: true },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    select: { id: true, provider: true, ref: true, startSec: true, title: true },
-  });
+    select: { id: true, provider: true, ref: true, startSec: true, title: true, posterKey: true, durationSec: true, width: true, height: true },
+  }).then((rows) => rows.map(({ posterKey, ...v }) => ({ ...v, poster: !!posterKey })));
 }

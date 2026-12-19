@@ -203,6 +203,42 @@ export async function getTrendingAlbums(limit = 6) {
     .filter((a) => a.cover);
 }
 
+/**
+ * Video mới trong album công khai cho Khám phá: file tải lên có ảnh bìa và link YouTube (có ảnh bìa sẵn).
+ * Mỗi album tối đa 2 video để một studio không chiếm cả hàng.
+ */
+export async function getRecentStudioVideos(limit = 8) {
+  "use cache";
+  cacheTag(STUDIO_FEED_TAG);
+  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+
+  const rows = await db.studioAlbumVideo.findMany({
+    where: {
+      ready: true,
+      OR: [{ provider: "upload", posterKey: { not: null } }, { provider: "youtube" }],
+      album: PUBLIC_MEDIA.album,
+    },
+    orderBy: { createdAt: "desc" },
+    take: limit * 4,
+    select: {
+      id: true,
+      provider: true,
+      ref: true,
+      title: true,
+      durationSec: true,
+      album: { select: { id: true, slug: true, title: true, profile: { select: { username: true, displayName: true } } } },
+    },
+  });
+  const perAlbum = new Map<string, number>();
+  return rows
+    .filter((r) => {
+      const n = perAlbum.get(r.album.id) ?? 0;
+      perAlbum.set(r.album.id, n + 1);
+      return n < 2;
+    })
+    .slice(0, limit);
+}
+
 /** Người sáng tác được thích nhiều nhất tuần */
 export async function getTopCreators(limit = 5) {
   "use cache";

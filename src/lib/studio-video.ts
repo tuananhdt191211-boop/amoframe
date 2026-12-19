@@ -1,9 +1,12 @@
 /**
- * Video trong album Studio: thợ dán link, trang chỉ nhúng trình phát của nhà cung cấp (không tải file lên máy chủ).
+ * Video trong album Studio, hai cách:
+ *  - dán link: trang chỉ nhúng trình phát của nhà cung cấp (YouTube, Vimeo, Drive, file .mp4 ở nơi khác);
+ *  - tải file lên (provider "upload"): trình duyệt đẩy thẳng lên R2/S3 bằng link ký sẵn (ổ đĩa: từng khúc qua máy chủ),
+ *    ảnh bìa chụp từ khung hình trên trình duyệt; khách xem qua /api/studio/videos/{id} sau khi kiểm tra quyền album.
  * Dùng chung cho client (xem trước khi thêm) và server (kiểm tra trước khi lưu).
  */
 
-export type VideoProvider = "youtube" | "vimeo" | "drive" | "file";
+export type VideoProvider = "youtube" | "vimeo" | "drive" | "file" | "upload";
 export type ParsedVideo = { provider: VideoProvider; ref: string; startSec: number };
 
 export const MAX_ALBUM_VIDEOS = 20;
@@ -13,7 +16,34 @@ export const PROVIDER_LABEL: Record<VideoProvider, string> = {
   vimeo: "Vimeo",
   drive: "Google Drive",
   file: "File video",
+  upload: "Tải lên",
 };
+
+/** Đuôi video nhận khi tải lên (m4v lưu thành mp4) */
+export const UPLOAD_VIDEO_ACCEPT = "video/mp4,video/webm,video/quicktime,.mp4,.m4v,.mov,.webm";
+export function uploadVideoExt(name: string, type: string): "mp4" | "webm" | "mov" | null {
+  const ext = name.toLowerCase().split(".").pop() ?? "";
+  if (ext === "mp4" || ext === "m4v" || type === "video/mp4" || type === "video/x-m4v") return "mp4";
+  if (ext === "webm" || type === "video/webm") return "webm";
+  if (ext === "mov" || type === "video/quicktime") return "mov";
+  return null;
+}
+
+/** Khúc gửi mỗi lần khi kho là ổ đĩa (dưới giới hạn 10MB body của proxy) */
+export const VIDEO_CHUNK_BYTES = 8 * 1024 * 1024;
+
+/** Phát video tải lên / ảnh bìa: route có kiểm tra quyền xem album */
+export const studioVideoUrl = (id: string) => `/api/studio/videos/${id}`;
+export const studioVideoPosterUrl = (id: string) => `/api/studio/videos/${id}?poster=1`;
+
+/** 75 -> "1:15", 3725 -> "1:02:05" */
+export function formatDuration(sec: number | null | undefined) {
+  if (!sec || sec < 0) return "";
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.floor(sec % 60);
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+}
 
 /** "1m30s", "90", "1:30" -> giây */
 function parseStart(v: string | null) {
@@ -78,5 +108,6 @@ export function embedUrl(v: { provider: string; ref: string; startSec: number },
   }
 }
 
-/** Ảnh bìa có sẵn không cần API (YouTube); nhà cung cấp khác hiện trình phát luôn */
-export const videoThumb = (v: { provider: string; ref: string }) => (v.provider === "youtube" ? `https://i.ytimg.com/vi/${v.ref}/hqdefault.jpg` : null);
+/** Ảnh bìa có sẵn không cần API (YouTube, video tải lên có ảnh bìa); nhà cung cấp khác hiện trình phát luôn */
+export const videoThumb = (v: { id?: string; provider: string; ref: string; poster?: boolean }) =>
+  v.provider === "youtube" ? `https://i.ytimg.com/vi/${v.ref}/hqdefault.jpg` : v.provider === "upload" && v.id && v.poster ? studioVideoPosterUrl(v.id) : null;

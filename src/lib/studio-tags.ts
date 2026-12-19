@@ -61,8 +61,9 @@ export const specialtyLabel = (v: string, lang: "vi" | "en" = "vi") => {
 export const isCreatorRole = (role: StudioRole) => role !== "CLIENT";
 
 export const STUDIO_LIMITS = {
-  MAX_STORAGE_BYTES: BigInt(2 * 1024 * 1024 * 1024), // 2GB mặc định mỗi Studio
+  MAX_STORAGE_BYTES: BigInt(20 * 1024 * 1024 * 1024), // 20GB mặc định mỗi Studio (ảnh + video)
   MAX_FILE_BYTES: 25 * 1024 * 1024, // 25MB mỗi ảnh
+  MAX_VIDEO_BYTES: 1024 * 1024 * 1024, // 1GB mỗi video tải lên
 };
 
 export type StudioVariant = "thumb" | "preview" | "original";

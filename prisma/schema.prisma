@@ -630,18 +630,31 @@ model StudioAlbumVideo {
   id        String      @id @default(cuid())
   albumId   String
   album     StudioAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
-  /// youtube | vimeo | drive | file
+  /// youtube | vimeo | drive | file (link) | upload (file tải lên kho, src/lib/studio-video.ts)
   provider  String
-  /// Mã video của nhà cung cấp (file: URL https đầy đủ)
+  /// Mã video của nhà cung cấp (file: URL https đầy đủ; upload: rỗng)
   ref       String
   /// Giây bắt đầu (link YouTube có ?t=)
   startSec  Int         @default(0)
   title     String?
+  /// Link thợ dán (upload: rỗng)
   url       String
   sortOrder Int         @default(0)
   createdAt DateTime    @default(now())
 
+  /// upload: khóa file video "studio/{profileId}/{albumId}/v-{id}.(mp4|webm|mov)" và ảnh bìa chụp trên trình duyệt
+  storageKey  String?
+  posterKey   String?
+  /// upload: byte đã tính vào CreatorProfile.storageBytes (video + ảnh bìa; lúc đang tải là dung lượng giữ chỗ)
+  sizeBytes   Int     @default(0)
+  durationSec Int?
+  width       Int?
+  height      Int?
+  /// upload: false cho tới khi file lên kho xong (khách không thấy video chưa xong)
+  ready       Boolean @default(true)
+
   @@index([albumId, sortOrder])
+  @@index([provider, createdAt])
 }
 
 /// Khách bấm "Gửi lựa chọn" (chốt): lựa chọn của trình duyệt đó trong album bị khóa cho tới khi chủ album mở lại.

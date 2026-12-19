@@ -8,7 +8,8 @@ import type { CreatorRole } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/dal";
 import { getFollowingFeed } from "@/lib/studio-dal";
 import { getClientRequests, getPublicFeed } from "@/lib/studio-public";
-import { getFeaturedMedia, getTopCreators, getTrendingAlbums, getTrendingFeed } from "@/lib/trending";
+import { getFeaturedMedia, getRecentStudioVideos, getTopCreators, getTrendingAlbums, getTrendingFeed } from "@/lib/trending";
+import { formatDuration, videoThumb } from "@/lib/studio-video";
 import { FeaturedCarousel } from "@/components/studio/FeaturedCarousel";
 import { CREATOR_SPECIALTIES, ROLE_LABEL, ROLE_LABEL_EN, roleL, SPECIALTIES_BY_ROLE, specialtyLabel, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
 import { Avatar } from "@/components/studio/MasonryGallery";
@@ -140,6 +141,44 @@ async function Featured() {
         likes: m.likeCount,
       }))}
     />
+  );
+}
+
+/** Phim cưới & video mới từ album công khai (bấm vào mở album ở mục #video) */
+async function RecentVideos() {
+  const videos = await getRecentStudioVideos(8);
+  if (!videos.length) return null;
+  return (
+    <section className="mt-8">
+      <h2 className="mb-3 text-lg font-bold text-stone-900">
+        <Icon name="video" /> <T vi="Phim cưới & video mới" en="New wedding films & videos" />
+      </h2>
+      <ul className="-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+        {videos.map((v) => {
+          const thumb = videoThumb({ id: v.id, provider: v.provider, ref: v.ref, poster: true });
+          return (
+            <li key={v.id} className="w-[72%] shrink-0 snap-start sm:w-auto">
+              <Link href={`/studio/${v.album.profile.username}/${v.album.slug}#video`} className="group block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200/70 transition hover:-translate-y-0.5 hover:shadow-md">
+                <div className="relative aspect-video overflow-hidden bg-stone-900">
+                  {thumb && (
+                    // eslint-disable-next-line @next/next/no-img-element -- ảnh bìa video (YouTube / route có kiểm tra quyền)
+                    <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105 group-hover:opacity-100" />
+                  )}
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 pl-0.5 text-lg text-rose-600 shadow-lg transition group-hover:scale-110">▶</span>
+                  </span>
+                  {v.durationSec ? <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white">{formatDuration(v.durationSec)}</span> : null}
+                </div>
+                <div className="p-3">
+                  <p className="truncate font-semibold text-stone-900 group-hover:text-rose-600">{v.title ?? v.album.title}</p>
+                  <p className="truncate text-xs text-stone-500">{v.album.profile.displayName}</p>
+                </div>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -407,6 +446,7 @@ async function Feed({ searchParams }: { searchParams: Promise<Search> }) {
       {home && (
         <div className="mb-10">
           <Featured />
+          <RecentVideos />
           <WeeklyBoard />
         </div>
       )}

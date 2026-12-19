@@ -1,6 +1,8 @@
 import "server-only";
 import { createHash, createHmac } from "node:crypto";
-import { access, constants, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { access, constants, mkdir, open, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { Readable } from "node:stream";
 import path from "node:path";
 import {
   DeleteObjectCommand,
@@ -27,6 +29,7 @@ import { GAME_SPRITE_KEY_RE } from "./game-sprites-shared";
  *
  * Khóa (key) thiệp cưới: "{weddingId}/{tên-file}.(webp|mp3|m4a)"
  * Khóa (key) Studio:     "studio/{profileId}/{albumId?}/{tên-file}.(webp|jpg|jpeg|png|avif)"
+ * Video Studio:          "studio/{profileId}/{albumId}/v-{id}.(mp4|webm|mov)" (tải thẳng lên kho, xem src/lib/studio-video.ts)
  * Khóa (key) Blog:       "blog/{userId}/{tên}-(lg|sm).webp" (công khai, phát qua /media)
  * File Studio không bao giờ phát qua /media (luôn 403), chỉ qua /api/studio/** có kiểm tra quyền.
  */
@@ -35,9 +38,12 @@ const QR_KEY_RE = /^qr\/[A-Za-z0-9_-]+\/[a-z0-9]+\.(png|webp|jpg)$/;
 const WEDDING_KEY_RE = /^[a-z0-9]+\/[a-z0-9-]+\.(webp|mp3|m4a|ogg|wav)$/;
 const USER_MUSIC_KEY_RE = /^u[A-Za-z0-9_-]+\/music-[a-z0-9]+\.(mp3|m4a|ogg|wav)$/;
 const STUDIO_KEY_RE = /^studio\/[a-z0-9]+(?:\/[a-z0-9]+)?\/[a-z0-9-]+\.(webp|jpg|jpeg|png|avif)$/;
+export const STUDIO_VIDEO_KEY_RE = /^studio\/[a-z0-9]+\/[a-z0-9]+\/v-[a-z0-9]+\.(mp4|webm|mov)$/;
+/** Video mở đầu thiệp (H.264 MP4 trình duyệt đã nén lại, ≤ 8MB), phát công khai qua /media */
+const WEDDING_VIDEO_KEY_RE = /^[a-z0-9]+\/opening-[a-z0-9]+\.mp4$/;
 
 export function isValidKey(key: string) {
-  return WEDDING_KEY_RE.test(key) || QR_KEY_RE.test(key) || USER_MUSIC_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key) || CLAIM_KEY_RE.test(key) || AVATAR_KEY_RE.test(key) || GAME_SPRITE_KEY_RE.test(key);
+  return WEDDING_KEY_RE.test(key) || QR_KEY_RE.test(key) || USER_MUSIC_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || STUDIO_VIDEO_KEY_RE.test(key) || WEDDING_VIDEO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key) || CLAIM_KEY_RE.test(key) || AVATAR_KEY_RE.test(key) || GAME_SPRITE_KEY_RE.test(key);
 }
 
 function checkKey(key: string) {
@@ -55,7 +61,13 @@ const CONTENT_TYPES: Record<string, string> = {
   m4a: "audio/mp4",
   ogg: "audio/ogg",
   wav: "audio/wav",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mov: "video/quicktime",
 };
+
+/** Kho đang dùng: "s3" (R2/S3, tải video thẳng lên bằng link ký sẵn) hoặc "disk" (tải từng khúc qua máy chủ) */
+export const storageMode = (): "s3" | "disk" => (BUCKET ? "s3" : "disk");
 
 /* ───────────── S3-compatible ───────────── */
 
@@ -183,6 +195,22 @@ function encodeS3Path(key: string) {
 export function createPresignedUploadUrl(key: string, expiresInSec = 900) {
   checkKey(key);
   if (!BUCKET) return null;
+  const ext = key.split(".").pop() ?? "";
+  return { uploadUrl: presign("PUT", key, expiresInSec), contentType: CONTENT_TYPES[ext] ?? "application/octet-stream" };
+}
+
+/**
+ * Link GET ký sẵn (trình phát <video> tua bằng Range thẳng với R2/S3, không đi qua máy chủ).
+ * Chỉ gọi sau khi đã kiểm tra quyền xem; null nếu đang lưu ổ đĩa.
+ */
+export function createPresignedDownloadUrl(key: string, expiresInSec = 4 * 3600, contentType?: string) {
+  checkKey(key);
+  if (!BUCKET) return null;
+  return presign("GET", key, expiresInSec, contentType ? [["response-content-type", contentType]] : []);
+}
+
+function presign(method: "PUT" | "GET", key: string, expiresInSec: number, extraQuery: [string, string][] = []) {
+  if (!BUCKET) throw new StorageError("Chưa cấu hình S3_BUCKET");
 
   const accessKeyId = process.env.S3_ACCESS_KEY_ID?.trim().replace(/^["']|["']$/g, "");
   const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim().replace(/^["']|["']$/g, "");
@@ -193,8 +221,6 @@ export function createPresignedUploadUrl(key: string, expiresInSec = 900) {
   const region = (process.env.S3_REGION || "auto").trim().replace(/^["']|["']$/g, "");
   const rawEndpoint = (process.env.S3_ENDPOINT || "").trim().replace(/^["']|["']$/g, "");
   const objKey = objectKey(key);
-  const ext = key.split(".").pop() ?? "";
-  const contentType = CONTENT_TYPES[ext] ?? "application/octet-stream";
 
   let origin: string;
   let host: string;
@@ -228,12 +254,13 @@ export function createPresignedUploadUrl(key: string, expiresInSec = 900) {
     ["X-Amz-Date", amzDate],
     ["X-Amz-Expires", String(expiresInSec)],
     ["X-Amz-SignedHeaders", "host"],
+    ...extraQuery,
   ];
   queryParams.sort((a, b) => a[0].localeCompare(b[0]));
   const canonicalQuery = queryParams.map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`).join("&");
 
   const canonicalRequest = [
-    "PUT",
+    method,
     canonicalUri,
     canonicalQuery,
     `host:${host.toLowerCase()}\n`,
@@ -250,10 +277,61 @@ export function createPresignedUploadUrl(key: string, expiresInSec = 900) {
   const kSigning = createHmac("sha256", kService).update("aws4_request").digest();
   const signature = createHmac("sha256", kSigning).update(stringToSign).digest("hex");
 
-  return {
-    uploadUrl: `${origin}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`,
-    contentType,
-  };
+  return `${origin}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+}
+
+/** Kích thước file trong kho (byte), null nếu chưa có */
+export async function objectSize(key: string): Promise<number | null> {
+  if (!isValidKey(key)) return null;
+  if (BUCKET) {
+    try {
+      const head = await s3().send(new HeadObjectCommand({ Bucket: BUCKET, Key: objectKey(key) }));
+      return head.ContentLength ?? null;
+    } catch {
+      return null;
+    }
+  }
+  try {
+    return (await stat(path.join(/* turbopackIgnore: true */ ROOT, key))).size;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Chỉ khi lưu ổ đĩa: ghi một khúc vào cuối file (tải video lớn từng khúc nhỏ hơn giới hạn body của proxy).
+ * `offset` phải bằng đúng kích thước file hiện tại, nên gửi lại một khúc vừa lỗi không làm hỏng file.
+ * Trả kích thước file sau khi ghi.
+ */
+export async function appendDiskChunk(key: string, offset: number, data: Uint8Array): Promise<number> {
+  checkKey(key);
+  if (BUCKET) throw new StorageError("Đang dùng kho S3: tải thẳng bằng link ký sẵn");
+  assertWritableDisk();
+  const file = path.join(/* turbopackIgnore: true */ ROOT, key);
+  await mkdir(path.dirname(file), { recursive: true });
+  const size = await stat(file).then((st) => st.size, () => 0);
+  if (offset !== size) return size;
+  const fh = await open(file, offset === 0 ? "w" : "r+");
+  try {
+    await fh.write(data, 0, data.length, offset);
+  } finally {
+    await fh.close();
+  }
+  return offset + data.length;
+}
+
+/** Chỉ khi lưu ổ đĩa: đọc một đoạn file (phát video có tua, HTTP Range) */
+export async function diskFileRange(key: string, range: { start: number; end: number } | null) {
+  if (!isValidKey(key) || BUCKET) return null;
+  const file = path.join(/* turbopackIgnore: true */ ROOT, key);
+  const size = await stat(file).then((st) => st.size, () => null);
+  if (size === null) return null;
+  const start = range ? Math.min(range.start, size) : 0;
+  const end = range ? Math.min(range.end, size - 1) : size - 1;
+  // Đoạn xin nằm ngoài file (hoặc file rỗng): không mở stream, route trả 416
+  if (start > end) return { size, start, end, stream: null };
+  const stream = Readable.toWeb(createReadStream(file, { start, end })) as ReadableStream<Uint8Array>;
+  return { size, start, end, stream };
 }
 
 /**
