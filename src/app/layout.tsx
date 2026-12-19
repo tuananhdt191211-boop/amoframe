@@ -4,7 +4,7 @@ import { AppTabBar } from "@/components/app/AppTabBar";
 import { APP_MODE_SCRIPT } from "@/components/app/app-mode";
 import { SITE_NAME, siteUrl } from "@/lib/site";
 import { SITE_LANG_SCRIPT } from "@/lib/site-lang";
-import { beVietnam } from "./landing-fonts";
+import { beVietnam, display } from "./landing-fonts";
 import "./globals.css";
 import "./site.css";
 import "./bright-theme.css";
@@ -30,7 +30,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // data-app do script trong <head> đặt trước khi vẽ (chỉ khi chạy như app), nên React không so thuộc tính này
-    <html lang="vi" className={`${beVietnam.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="vi" className={`${beVietnam.variable} ${display.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: APP_MODE_SCRIPT }} />
         {/* Ngôn ngữ giao diện (trang /en hoặc nút VI / EN): đặt trước khi vẽ để <T> không nháy chữ */}

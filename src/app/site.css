@@ -11,7 +11,10 @@
   --ui-plum: #be123c;
   --ui-gold: #fb923c;
   --ui-cream: #fdfaf7;
-  --ui-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ui-ink: #1c1917;
+  --ui-ink-soft: #33261f;
+  --ui-line: rgb(28 25 23 / 0.08);
+  --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ui-spring: cubic-bezier(0.2, 0.9, 0.3, 1.25);
 }
 
@@ -23,90 +26,92 @@
  * Nằm trong layer components như bản gốc, để class tiện ích Tailwind (bg-amber-50, px-4…) vẫn thắng. */
 
 @layer components {
+/* Nút chính: mực đen, chữ trắng, nổi nhẹ khi rê chuột (kiểu các trang cưới châu Âu: tiết chế, rõ ràng) */
 .btn-primary {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   gap: 0.5rem;
-  background: linear-gradient(135deg, var(--ui-rose), var(--ui-rose-deep));
-  box-shadow: 0 12px 26px -12px rgb(194 86 111 / 0.75);
+  background: var(--ui-ink);
+  color: white;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  box-shadow:
+    0 1px 2px rgb(28 25 23 / 0.2),
+    0 10px 24px -14px rgb(28 25 23 / 0.55);
   transition:
-    transform 0.25s var(--ui-ease),
-    box-shadow 0.25s,
-    filter 0.25s;
+    transform 0.35s var(--ui-ease),
+    box-shadow 0.35s var(--ui-ease),
+    background 0.25s;
 }
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--ui-rose), var(--ui-rose-deep));
-  transform: translateY(-2px);
-  box-shadow: 0 18px 34px -14px rgb(194 86 111 / 0.9);
+  background: var(--ui-ink-soft);
+  transform: translateY(-1px);
+  box-shadow:
+    0 1px 2px rgb(28 25 23 / 0.2),
+    0 18px 32px -16px rgb(28 25 23 / 0.6),
+    0 0 0 4px rgb(190 18 60 / 0.08);
 }
 .btn-primary:active:not(:disabled) {
   transform: translateY(0) scale(0.98);
 }
-/* Vệt sáng lướt qua nút */
+/* Vệt sáng lướt qua một lần khi rê chuột (không lặp mãi) */
 .btn-primary::after {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
-  width: 30%;
+  width: 40%;
   z-index: -1;
-  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.4), transparent);
-  transform: translateX(-140%) skewX(-20deg);
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.16), transparent);
+  transform: translateX(-160%) skewX(-20deg);
 }
-/* Chỉ chạy trên máy có chuột: trên điện thoại hàng chục nút chạy mãi làm trang giật.
-   Dùng transform (chạy trên GPU), không animate left (bắt trình duyệt dàn trang mỗi khung hình). */
 @media (hover: hover) and (pointer: fine) {
-  .btn-primary::after {
-    animation: ui-shine 4s ease-in-out infinite;
+  .btn-primary:hover::after {
+    animation: ui-shine 0.9s var(--ui-ease) both;
   }
 }
 @keyframes ui-shine {
-  0%,
-  60% {
-    transform: translateX(-140%) skewX(-20deg);
-  }
-  90%,
-  100% {
-    transform: translateX(400%) skewX(-20deg);
+  to {
+    transform: translateX(380%) skewX(-20deg);
   }
 }
 
 .btn-secondary {
   gap: 0.5rem;
-  border-color: rgb(63 26 42 / 0.12);
-  background: rgb(255 255 255 / 0.75);
-  color: var(--ui-plum);
-  backdrop-filter: blur(8px);
+  border-color: rgb(28 25 23 / 0.12);
+  background: white;
+  color: var(--ui-ink);
+  font-weight: 500;
   transition:
-    transform 0.25s var(--ui-ease),
+    transform 0.35s var(--ui-ease),
     border-color 0.25s,
     background 0.25s,
-    box-shadow 0.25s;
+    box-shadow 0.35s var(--ui-ease);
 }
 .btn-secondary:hover {
   background: white;
-  border-color: rgb(194 86 111 / 0.45);
+  border-color: rgb(28 25 23 / 0.35);
   transform: translateY(-1px);
-  box-shadow: 0 12px 24px -16px rgb(63 26 42 / 0.4);
+  box-shadow: 0 12px 24px -18px rgb(28 25 23 / 0.45);
 }
 
 .card {
-  border-radius: 1.5rem;
-  border-color: rgb(63 26 42 / 0.07);
-  background: rgb(255 255 255 / 0.86);
+  border-radius: 1.25rem;
+  border-color: rgb(28 25 23 / 0.07);
+  background: white;
   box-shadow:
-    0 1px 2px rgb(63 26 42 / 0.04),
-    0 18px 40px -28px rgb(63 26 42 / 0.28);
-  backdrop-filter: blur(10px);
+    0 1px 2px rgb(28 25 23 / 0.03),
+    0 16px 36px -30px rgb(28 25 23 / 0.3);
 }
 
 .field-label {
-  color: #57343f;
+  color: #44403c;
+  font-weight: 500;
 }
 .field-input {
   border-radius: 0.85rem;
-  border-color: rgb(63 26 42 / 0.14);
-  background: rgb(255 255 255 / 0.9);
+  border-color: rgb(28 25 23 / 0.13);
+  background: white;
   padding: 0.65rem 0.9rem;
   transition:
     border-color 0.2s,
@@ -114,7 +119,7 @@
     background 0.2s;
 }
 .field-input:hover {
-  border-color: rgb(194 86 111 / 0.4);
+  border-color: rgb(28 25 23 / 0.28);
 }
 
 /*
@@ -144,10 +149,8 @@
 }
 .field-input:focus {
   background: white;
-  border-color: var(--ui-rose);
-  box-shadow:
-    0 0 0 4px rgb(194 86 111 / 0.14),
-    0 10px 24px -16px rgb(194 86 111 / 0.6);
+  border-color: var(--ui-ink);
+  box-shadow: 0 0 0 4px rgb(28 25 23 / 0.07);
 }
 }
 
@@ -271,9 +274,9 @@
 .ui-progress {
   position: absolute;
   inset: auto 0 -1px 0;
-  height: 2px;
+  height: 1.5px;
   transform-origin: left;
-  background: linear-gradient(90deg, var(--ui-rose), var(--ui-gold));
+  background: linear-gradient(90deg, var(--ui-ink), var(--ui-plum));
 }
 
 /* Mỗi lần chuyển trang: nội dung mới hiện nhẹ */
@@ -290,42 +293,48 @@
 /* ================= Header ================= */
 
 .ui-header {
-  background: rgb(253 250 247 / 0.82);
-  box-shadow: 0 1px 0 rgb(63 26 42 / 0.06);
-  backdrop-filter: blur(14px) saturate(1.4);
+  background: rgb(250 247 243 / 0.86);
+  box-shadow: 0 1px 0 var(--ui-line);
+  backdrop-filter: blur(16px) saturate(1.5);
 }
 @keyframes ui-header {
   from {
-    background: rgb(253 250 247 / 0);
-    box-shadow: 0 1px 0 rgb(63 26 42 / 0);
+    background: rgb(250 247 243 / 0);
+    box-shadow: 0 1px 0 rgb(28 25 23 / 0);
   }
   to {
-    background: rgb(253 250 247 / 0.86);
-    box-shadow: 0 12px 30px -20px rgb(63 26 42 / 0.35);
+    background: rgb(250 247 243 / 0.88);
+    box-shadow: 0 1px 0 var(--ui-line);
   }
 }
+/* Menu: chữ xám đậm vừa, đường kẻ mảnh trượt từ trái khi rê chuột */
 .ui-nav a {
   position: relative;
-  transition: color 0.2s;
+  color: #57534e;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  transition: color 0.25s;
+}
+.ui-nav a:hover,
+.ui-nav a[aria-current="page"] {
+  color: var(--ui-ink);
 }
 .ui-nav a::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -6px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--ui-rose);
+  bottom: -5px;
+  height: 1px;
+  background: currentColor;
   transform: scaleX(0);
-  transition: transform 0.35s cubic-bezier(0.6, 0, 0.2, 1);
+  transform-origin: right;
+  transition: transform 0.45s var(--ui-ease);
 }
 .ui-nav a:hover::after,
 .ui-nav a[aria-current="page"]::after {
   transform: scaleX(1);
-}
-.ui-nav a[aria-current="page"] {
-  color: var(--ui-plum);
+  transform-origin: left;
 }
 .ui-logo-mark {
   transition: transform 0.6s var(--ui-spring);

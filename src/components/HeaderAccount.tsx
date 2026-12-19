@@ -9,7 +9,7 @@ import { S } from "@/components/T";
 function GuestLinks({ lang }: { lang?: SiteLang }) {
   return (
     <>
-      <Link href={hrefIn(lang ?? "vi", "/login")} className="whitespace-nowrap font-semibold text-stone-600 hover:text-stone-900">
+      <Link href={hrefIn(lang ?? "vi", "/login")} className="whitespace-nowrap font-medium text-stone-600 transition-colors hover:text-stone-900">
         <S k="login" lang={lang} />
       </Link>
       <Link href={createHrefIn(lang ?? "vi")} className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
@@ -25,7 +25,7 @@ async function AccountLinks({ lang }: { lang?: SiteLang }) {
   return (
     <>
       <span className="hidden lg:block">
-        <Link href="/dashboard" className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
+        <Link href="/dashboard" className="btn-secondary whitespace-nowrap px-4 py-2 text-[13px]">
           <S k="myInvitations" lang={lang} />
         </Link>
       </span>

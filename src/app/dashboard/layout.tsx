@@ -35,7 +35,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
     <div className="br-theme relative isolate flex min-h-screen flex-1 flex-col">
       <Backdrop fixed />
       <header className="ui-header sticky top-0 z-40">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-6 px-5 lg:px-8">
           <div className="flex min-w-0 items-center gap-1">
             <AppBack />
             <Logo href="/" />

@@ -6,12 +6,12 @@
  */
 
 .lx-page {
-  --lx-bg: #f7f5f9;
+  --lx-bg: #faf7f3;
   --lx-ink: #1c1917;
-  --lx-dim: #6b6460;
-  --lx-gold: #e11d48;
-  --lx-gold-hi: #f43f5e;
-  --lx-line: rgb(244 63 94 / 0.2);
+  --lx-dim: #6b625c;
+  --lx-gold: #9f1239;
+  --lx-gold-hi: #be123c;
+  --lx-line: rgb(28 25 23 / 0.12);
   position: relative;
   isolation: isolate;
   min-height: 100vh;
@@ -27,9 +27,9 @@
   height: 1100px;
   z-index: -1;
   background:
-    radial-gradient(60% 45% at 78% 16%, rgb(254 215 170 / 0.7), transparent 70%),
-    radial-gradient(45% 35% at 8% 0%, rgb(254 205 211 / 0.85), transparent 70%),
-    radial-gradient(40% 30% at 45% 55%, rgb(224 242 254 / 0.8), transparent 70%);
+    radial-gradient(60% 45% at 78% 16%, rgb(254 243 199 / 0.45), transparent 70%),
+    radial-gradient(45% 35% at 8% 0%, rgb(255 228 230 / 0.7), transparent 70%),
+    radial-gradient(40% 30% at 45% 55%, rgb(250 232 226 / 0.55), transparent 70%);
   pointer-events: none;
 }
 .lx-page::after {
@@ -106,16 +106,25 @@
     border-color 0.4s,
     transform 0.4s;
 }
+/* Nút chính: mực đen (cùng .btn-primary), nổi nhẹ và có viền hồng mờ khi rê */
 .lx-btn-gold {
   color: white;
-  background: linear-gradient(120deg, #e11d48, #fb7185 35%, #fb923c 65%, #e11d48);
-  background-size: 200% 100%;
-  box-shadow: 0 12px 28px -12px rgb(244 63 94 / 0.65);
-  transition: background-position 0.7s, transform 0.4s;
+  background: #1c1917;
+  box-shadow:
+    0 1px 2px rgb(28 25 23 / 0.2),
+    0 12px 28px -14px rgb(28 25 23 / 0.6);
+  transition:
+    background 0.3s,
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .lx-btn-gold:hover {
-  background-position: 100% 0;
+  background: #33261f;
   transform: translateY(-2px);
+  box-shadow:
+    0 1px 2px rgb(28 25 23 / 0.2),
+    0 20px 36px -16px rgb(28 25 23 / 0.6),
+    0 0 0 4px rgb(190 18 60 / 0.08);
 }
 .lx-btn-ghost {
   color: var(--lx-ink);
@@ -123,14 +132,15 @@
   border: 1px solid rgb(28 25 23 / 0.1);
 }
 .lx-btn-ghost:hover {
-  border-color: var(--lx-gold);
-  color: var(--lx-gold-hi);
+  border-color: rgb(28 25 23 / 0.4);
+  color: var(--lx-ink);
+  transform: translateY(-2px);
 }
 
 /* ---------- Header ---------- */
 
 .lx-header {
-  background: rgb(255 255 255 / 0.75);
+  background: rgb(250 247 243 / 0.85);
   backdrop-filter: blur(16px) saturate(1.3);
   border-bottom: 1px solid rgb(28 25 23 / 0.06);
 }
@@ -150,13 +160,15 @@
   right: 0;
   bottom: -6px;
   height: 1px;
-  background: var(--lx-gold);
+  background: currentColor;
   transform: scaleX(0);
-  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform-origin: right;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .lx-nav a:hover::after,
 .lx-nav a[aria-current="page"]::after {
   transform: scaleX(1);
+  transform-origin: left;
 }
 
 /* ---------- Hero: ba mẫu xếp xòe ---------- */

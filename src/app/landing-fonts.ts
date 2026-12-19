@@ -10,7 +10,7 @@ import { Be_Vietnam_Pro, Great_Vibes, Playfair_Display } from "next/font/google"
 export const beVietnam = Be_Vietnam_Pro({
   variable: "--font-be-vietnam",
   subsets: ["latin", "vietnamese"],
-  weight: ["300", "400", "600", "700"],
+  weight: ["300", "400", "500", "600", "700"],
 });
 
 /**
@@ -18,6 +18,7 @@ export const beVietnam = Be_Vietnam_Pro({
  * Không preload: trình duyệt chỉ tải kiểu chữ trang thực sự dùng.
  */
 export const display = Playfair_Display({
+  variable: "--font-playfair",
   subsets: ["latin", "vietnamese"],
   style: ["normal", "italic"],
   display: "swap",

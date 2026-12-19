@@ -104,25 +104,25 @@ export function SiteHeader({ active }: { active?: Section }) {
   ];
   return (
     <header className="ui-header sticky top-0 z-40">
-      <div className="mx-auto flex h-[64px] w-full max-w-6xl items-center justify-between gap-4 px-5">
-        <div className="flex min-w-0 items-center gap-1">
+      <div className="mx-auto flex h-[68px] w-full max-w-7xl items-center justify-between gap-8 px-5 lg:px-8">
+        <div className="flex min-w-0 shrink-0 items-center gap-1">
           <AppBack />
           <Logo />
         </div>
-        <nav className="ui-nav hidden items-center gap-5 whitespace-nowrap text-sm font-semibold xl:flex 2xl:gap-7">
+        <nav className="ui-nav hidden flex-1 items-center justify-center gap-6 whitespace-nowrap text-[13.5px] xl:flex 2xl:gap-8">
           {links.map(([href, label, key]) => (
             <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false}>
               <S k={label} />
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <SiteLangSwitch className="max-xl:hidden" />
           <HeaderAccount />
         </div>
       </div>
       {/* Điện thoại, máy tính bảng: menu thành một hàng cuộn ngang dưới logo, nút VI / EN đứng đầu */}
-      <nav className="ui-nav flex items-center gap-6 overflow-x-auto border-t border-stone-200/70 bg-white/85 px-5 py-2.5 text-[13px] font-semibold [scrollbar-width:none] xl:hidden">
+      <nav className="ui-nav flex items-center gap-6 overflow-x-auto border-t border-stone-900/[0.06] bg-[#faf7f3]/90 px-5 py-2.5 text-[13px] [scrollbar-width:none] xl:hidden">
         <SiteLangSwitch />
         {links.map(([href, label, key]) => (
           <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false} className="shrink-0">
@@ -234,13 +234,12 @@ const FOOTER_LINKS: [string, keyof (typeof SITE_TEXT)["vi"]][] = [
 /** Chân trang sáng: đường kẻ hồng mảnh, logo, liên kết, dòng ký tên */
 export function SiteFooter() {
   return (
-    <footer className="site-footer relative mt-auto border-t border-stone-200/80 bg-white/80 py-12 text-sm text-stone-500 backdrop-blur">
-      <span className="absolute inset-x-0 top-0 mx-auto h-px max-w-md bg-gradient-to-r from-transparent via-[#fb7185] to-transparent" aria-hidden />
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-5 md:flex-row">
+    <footer className="site-footer relative mt-auto border-t border-stone-900/[0.07] bg-white/70 py-12 text-sm text-stone-500 backdrop-blur">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-5 md:flex-row">
         <Logo />
         <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           {FOOTER_LINKS.map(([href, label]) => (
-            <Link key={href} href={href} prefetch={false} className="transition hover:text-rose-600">
+            <Link key={href} href={href} prefetch={false} className="transition-colors duration-300 hover:text-stone-900">
               <S k={label} />
             </Link>
           ))}

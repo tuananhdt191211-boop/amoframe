@@ -2,6 +2,8 @@
 
 @theme inline {
   --font-sans: var(--font-be-vietnam);
+  /* Tiêu đề có chân (Playfair): lớp font-display */
+  --font-display: var(--font-playfair), Georgia, serif;
 }
 
 /* Màu thương hiệu: hồng tươi */
@@ -11,8 +13,10 @@
 }
 
 body {
-  background: #fdfaf7;
-  color: #292524;
+  background: #faf7f3;
+  color: #1c1917;
+  font-feature-settings: "kern", "liga", "calt";
+  text-rendering: optimizeLegibility;
 }
 
 /* Lưới chưa khai báo cột (`grid` trơn, thường là bản điện thoại của `sm:grid-cols-2`):
