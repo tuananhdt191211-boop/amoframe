@@ -80,18 +80,28 @@ export function useOpening(leaveAt: number, doneAt: number) {
   // Rời trang thiệp (điều hướng phía client) thì bỏ cờ đã mở
   useEffect(() => () => void delete document.documentElement.dataset.invOpen, []);
 
-  const open = () => {
-    if (stage !== "closed") return;
+  const start = () => {
     window.dispatchEvent(new Event(OPEN_EVENT));
     setStage("opening");
-    setTimeout(() => {
-      document.documentElement.dataset.invOpen = "";
-      setStage("leaving");
-    }, leaveAt);
-    setTimeout(() => setStage("open"), doneAt);
+  };
+  /** Rời màn mở: gắn data-inv-open, sau (doneAt - leaveAt) thì gỡ hẳn */
+  const leave = () => {
+    document.documentElement.dataset.invOpen = "";
+    setStage("leaving");
+    setTimeout(() => setStage("open"), doneAt - leaveAt);
+  };
+  const open = () => {
+    if (stage !== "closed") return;
+    start();
+    setTimeout(leave, leaveAt);
+  };
+  /** Mở nhưng tự gọi `leave` khi xong (màn có độ dài không cố định, như video mở phong bì) */
+  const begin = () => {
+    if (stage !== "closed") return;
+    start();
   };
 
-  return { stage, open };
+  return { stage, open, begin, leave };
 }
 
 /** Trang xem trước trong form: không có màn mở đầu, coi như thiệp đã mở để animation phần đầu chạy luôn */

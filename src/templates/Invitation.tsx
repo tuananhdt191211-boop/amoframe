@@ -21,6 +21,8 @@ import { Interactions } from "./Interactions";
 import { MusicButton, MusicProvider, StationPlayer } from "./MusicPlayer";
 import { AlreadyOpen, Opening } from "./Opening";
 import { OpeningVideo } from "./OpeningVideo";
+import { PhotoOpening } from "./PhotoOpening";
+import { PHOTO_OPENINGS } from "./photo-openings";
 import { bodyOf, type Body, type Effect, type Template } from "./index";
 import * as FONTS from "./fonts";
 import { flowerUrl, type Flower } from "./flowers";
@@ -230,6 +232,7 @@ export function Invitation({
   const d = vietnamParts(data.eventDate);
   const shortDate = `${String(d.day).padStart(2, "0")} . ${String(d.month).padStart(2, "0")} . ${d.year}`;
   const timeline = readTimeline(data.timeline);
+  const photoOpening = template.photoOpening ? PHOTO_OPENINGS[template.photoOpening] : undefined;
 
   const heroSlot = resolveSectionPhoto(data.sectionPhotos, "hero", data.photos, null);
   const invitationSlot = resolveSectionPhoto(data.sectionPhotos, "invitation", data.photos, null);
@@ -293,6 +296,16 @@ export function Invitation({
             <OpeningVideo
               src={openingVideo.src}
               poster={openingVideo.poster}
+              nameFont={nf}
+              headingFont={hf}
+              groomName={data.groomName}
+              brideName={data.brideName}
+              dateText={shortDate}
+              guestName={guestName}
+            />
+          ) : photoOpening ? (
+            <PhotoOpening
+              spec={photoOpening}
               nameFont={nf}
               headingFont={hf}
               groomName={data.groomName}

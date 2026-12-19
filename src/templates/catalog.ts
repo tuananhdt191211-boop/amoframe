@@ -98,6 +98,8 @@ type Row = {
   sf?: SealFinish;
   /** hoa văn dập nổi của phong bì cách tân (màn mở emboss) */
   em?: Template["emboss"];
+  /** màn mở bằng ảnh / video thật (photo-openings.ts) */
+  po?: Template["photoOpening"];
 };
 
 function build(r: Row): Template {
@@ -125,6 +127,7 @@ function build(r: Row): Template {
     sealDesign: r.sd,
     sealFinish: r.sf,
     emboss: r.em,
+    photoOpening: r.po,
   };
 }
 
@@ -1832,6 +1835,7 @@ const ROWS: Row[] = [
     sd: "monogram",
     sf: "pearl",
     paper: "#fbf7ef",
+    po: "thu-hong-sap-do",
   },
   {
     id: "paris",
@@ -1929,6 +1933,7 @@ const ROWS: Row[] = [
     seal: "#7d1a2d",
     sd: "rose",
     sf: "pearl",
+    po: "bo-cau-sap-vang",
   },
   {
     id: "santorini",

@@ -1,3 +1,4 @@
+import type { PhotoOpeningId } from "./photo-openings";
 import {
   beVietnam,
   cormorant,
@@ -297,6 +298,8 @@ export type Template = {
   sealFinish?: SealFinish;
   /** Hoa văn dập nổi trên nắp phong bì cách tân (màn mở "emboss"); mặc định baroque */
   emboss?: "baroque" | "lace";
+  /** Màn mở bằng ảnh / video thật (photo-openings.ts); có thì thay cho `opening` */
+  photoOpening?: PhotoOpeningId;
 };
 
 export const LAYOUT_LABEL: Record<Layout, string> = {
