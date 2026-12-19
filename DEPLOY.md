@@ -54,8 +54,8 @@ ssh -i duong-dan/ssh-key.key ubuntu@PUBLIC_IP
 Trên máy chủ:
 
 ```bash
-git clone https://github.com/tuananhdt191211-boop/wd-love.git
-cd wd-love
+git clone https://github.com/tuananhdt191211-boop/amoframe.git
+cd amoframe
 bash deploy/setup-server.sh
 exit
 ```
@@ -65,7 +65,7 @@ exit
 SSH vào lại, tạo file cấu hình bí mật:
 
 ```bash
-cd wd-love
+cd amoframe
 cp deploy/prod.env.example deploy/prod.env
 openssl rand -hex 24   # chép làm POSTGRES_PASSWORD
 openssl rand -hex 32   # chép làm SESSION_SECRET
@@ -105,13 +105,13 @@ crontab -e
 Thêm dòng (đổi đường dẫn nếu khác):
 
 ```
-0 3 * * * /home/ubuntu/wd-love/deploy/backup.sh >> /home/ubuntu/backup.log 2>&1
+0 3 * * * /home/ubuntu/amoframe/deploy/backup.sh >> /home/ubuntu/backup.log 2>&1
 ```
 
 Bản sao lưu nằm ở `data/backups/` (giữ 14 ngày). Thỉnh thoảng tải về máy mình cho chắc:
 
 ```bash
-scp -i duong-dan/ssh-key.key -r ubuntu@PUBLIC_IP:wd-love/data/backups ./backup-thiepcuoi
+scp -i duong-dan/ssh-key.key -r ubuntu@PUBLIC_IP:amoframe/data/backups ./backup-thiepcuoi
 ```
 
 ## 6b. Thông báo trên điện thoại (nhắc lịch chụp)
@@ -170,7 +170,7 @@ Mỗi khi code mới đã vào nhánh `main` trên GitHub:
 
 ```bash
 ssh -i duong-dan/ssh-key.key ubuntu@PUBLIC_IP
-cd wd-love && ./deploy/deploy.sh
+cd amoframe && ./deploy/deploy.sh
 ```
 
 Web cũ vẫn chạy trong lúc build, chỉ gián đoạn vài giây khi chuyển sang bản mới.

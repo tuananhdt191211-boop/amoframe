@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sao lưu database + ảnh/nhạc vào data/backups, giữ 14 ngày gần nhất.
 # Chạy tự động mỗi đêm (crontab -e):
-#   0 3 * * * /home/ubuntu/wd-love/deploy/backup.sh >> /home/ubuntu/backup.log 2>&1
+#   0 3 * * * /home/ubuntu/amoframe/deploy/backup.sh >> /home/ubuntu/backup.log 2>&1
 # Nên chép thêm thư mục data/backups ra ngoài máy chủ (Google Drive, máy cá nhân...) định kỳ.
 set -euo pipefail
 cd "$(dirname "$0")/.."
