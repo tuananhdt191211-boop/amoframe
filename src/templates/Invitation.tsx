@@ -541,7 +541,7 @@ export function Invitation({
 
         {/* Sổ lưu bút */}
         {(wishForm || data.wishes.length > 0) && (
-          <Section className="text-left" body={body}>
+          <Section id="inv-wishes" className="text-left" body={body}>
             <Heading label="Guestbook" title={tx.guestbookTitle} hf={hf} />
             {wishForm}
             {data.wishes.length > 0 && (

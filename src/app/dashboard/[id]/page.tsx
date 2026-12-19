@@ -110,6 +110,23 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
         </div>
       </section>
 
+      <Link
+        href={`/dashboard/${wedding.id}/slideshow`}
+        className="card flex items-center justify-between gap-4 transition hover:bg-stone-50"
+      >
+        <span>
+          <span className="block text-lg font-semibold"><Icon name="video" /> {t("Slideshow tiệc cưới", "Reception slideshow")}</span>
+          <span className="mt-1 block text-sm text-stone-500">
+            {PLANS[wedding.plan].slideshow
+              ? wedding.slideshowToken
+                ? t("Đang bật: lấy link chiếu lên máy chiếu ở tiệc, lời chúc của khách hiện trực tiếp.", "On: get the link for the venue's projector; guests' wishes appear live.")
+                : t("Chiếu ảnh cưới, nhạc và lời chúc trực tiếp lên màn hình ở tiệc. Bấm để bật.", "Show your photos, music and live wishes on the screen at the reception. Tap to turn on.")
+              : t("Chiếu ảnh cưới và lời chúc trực tiếp lên màn hình tiệc (gói Premium trở lên).", "Show your photos and live wishes on the reception screen (Premium and above).")}
+          </span>
+        </span>
+        <span className="shrink-0 text-rose-600">→</span>
+      </Link>
+
       {next && (
         <div className="card flex flex-wrap items-center justify-between gap-4 border-amber-200 bg-amber-50">
           <div>

@@ -16,7 +16,7 @@ export const SITE_LANG_COOKIE = "site_lang";
  * Thiệp cưới (/invite, /preview) có ngôn ngữ riêng của thiệp nên không theo cookie.
  */
 export const SITE_LANG_SCRIPT = `(function(){try{var p=location.pathname,d=document.documentElement;
-var en=/^\\/en(\\/|$)/.test(p)||(!/^\\/(invite|preview)(\\/|$)/.test(p)&&/(^|; )${"site_lang"}=en(;|$)/.test(document.cookie));
+var en=/^\\/en(\\/|$)/.test(p)||(!/^\\/(invite|preview|slideshow)(\\/|$)/.test(p)&&/(^|; )${"site_lang"}=en(;|$)/.test(document.cookie));
 d.setAttribute("data-lang",en?"en":"vi");if(en)d.lang="en";}catch(e){}})();`;
 
 /** Các trang đã có bản tiếng Anh (đường dẫn tiếng Việt). Thêm trang mới: tạo src/app/en/<đường dẫn> rồi thêm vào đây. */

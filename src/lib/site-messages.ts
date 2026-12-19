@@ -60,6 +60,7 @@ const EN: Record<string, string> = {
   "Bạn thao tác hơi nhanh, đợi một phút rồi thử lại nhé": "You are going a bit fast, wait a minute and try again",
   "Yêu cầu không hợp lệ": "Invalid request",
   "Không có quyền": "Not allowed",
+  "Slideshow dành cho gói Premium trở lên": "The slideshow comes with Premium and above",
   "Không tìm thấy bài này trên Jamendo": "This track was not found on Jamendo",
   "Kho nhạc Jamendo chưa được bật": "The Jamendo library is not enabled",
   "Không kết nối được Jamendo, thử lại sau ít phút": "Could not reach Jamendo, try again in a few minutes",

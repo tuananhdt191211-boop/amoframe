@@ -1,0 +1,292 @@
+/* Slideshow tiệc cưới (/slideshow/[token]): màn chiếu toàn màn hình, nền tối, chữ vàng hồng. Cỡ chữ theo vw để đọc được từ xa. */
+
+.ss-root {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: #0c0a09;
+  color: #f7efe7;
+  font-family: var(--font-be-vietnam), system-ui, sans-serif;
+  user-select: none;
+}
+.ss-serif {
+  font-family: var(--font-playfair), "Playfair Display", Georgia, serif;
+}
+
+/* ── Ảnh ── */
+.ss-slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.ss-in {
+  animation: ss-fade-in 1.6s ease forwards;
+}
+.ss-out {
+  animation: ss-fade-out 1.6s ease forwards;
+}
+@keyframes ss-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ss-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.ss-cover,
+.ss-contain,
+.ss-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ss-cover {
+  object-fit: cover;
+}
+.ss-contain {
+  object-fit: contain;
+  filter: drop-shadow(0 30px 60px rgb(0 0 0 / 0.55));
+}
+.ss-backdrop {
+  object-fit: cover;
+  filter: blur(40px) brightness(0.45) saturate(1.1);
+  transform: scale(1.15);
+}
+
+/* Ken Burns: trôi và phóng to chậm, mỗi ảnh một hướng */
+.ss-kb {
+  animation: var(--ss-kb) var(--ss-dur, 9s) ease-out forwards;
+  will-change: transform;
+}
+.ss-kb-a { --ss-kb: ss-kb-a; }
+.ss-kb-b { --ss-kb: ss-kb-b; }
+.ss-kb-c { --ss-kb: ss-kb-c; }
+.ss-kb-d { --ss-kb: ss-kb-d; }
+@keyframes ss-kb-a {
+  from { transform: scale(1.02) translate(0, 0); }
+  to { transform: scale(1.12) translate(-1.5%, -1%); }
+}
+@keyframes ss-kb-b {
+  from { transform: scale(1.12) translate(1.5%, 0); }
+  to { transform: scale(1.02) translate(0, 0); }
+}
+@keyframes ss-kb-c {
+  from { transform: scale(1.03) translate(1%, 1%); }
+  to { transform: scale(1.12) translate(-1%, -0.5%); }
+}
+@keyframes ss-kb-d {
+  from { transform: scale(1.1) translate(-1%, 1%); }
+  to { transform: scale(1.02) translate(1%, 0); }
+}
+.ss-contain.ss-kb {
+  /* Ảnh dọc chỉ phóng nhẹ để không chạm mép */
+  --ss-kb: ss-kb-soft;
+}
+@keyframes ss-kb-soft {
+  from { transform: scale(0.97); }
+  to { transform: scale(1.02); }
+}
+
+/* ── Màn tên cô dâu chú rể ── */
+.ss-intro,
+.ss-start {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 6vh 6vw;
+  background: radial-gradient(ellipse at center, rgb(12 10 9 / 0.35), rgb(12 10 9 / 0.8));
+}
+.ss-kicker {
+  font-size: clamp(12px, 1.2vw, 22px);
+  letter-spacing: 0.45em;
+  text-transform: uppercase;
+  color: #e3bc9c;
+}
+.ss-names {
+  margin-top: 2.5vh;
+  font-size: clamp(40px, 7.5vw, 150px);
+  font-style: italic;
+  line-height: 1.05;
+  color: #fbf3ea;
+  text-shadow: 0 10px 40px rgb(0 0 0 / 0.5);
+}
+.ss-names span {
+  display: block;
+  margin: 1.2vh 0;
+  font-size: 0.5em;
+  color: #e3bc9c;
+}
+.ss-date {
+  margin-top: 3vh;
+  font-size: clamp(14px, 1.6vw, 30px);
+  letter-spacing: 0.18em;
+  color: #f7efe7cc;
+}
+.ss-hint {
+  margin-top: 3vh;
+  max-width: 46rem;
+  font-size: clamp(12px, 1vw, 16px);
+  color: #f7efe799;
+}
+.ss-start {
+  z-index: 5;
+  background: radial-gradient(ellipse at 50% 35%, #2a211c, #0c0a09 70%);
+}
+.ss-start .ss-names {
+  font-size: clamp(36px, 5.5vw, 110px);
+}
+.ss-start-btn {
+  margin-top: 5vh;
+  border-radius: 999px;
+  padding: 1rem 2.4rem;
+  font-size: clamp(15px, 1.3vw, 22px);
+  font-weight: 600;
+  color: #1c1714;
+  background: linear-gradient(100deg, #f3d9c1, #cf9d79 50%, #efcfb1);
+  box-shadow: 0 18px 50px rgb(207 157 121 / 0.35);
+  transition: transform 0.3s ease;
+}
+.ss-start-btn:hover {
+  transform: translateY(-2px);
+}
+
+/* ── Lời chúc ── */
+.ss-wish {
+  position: absolute;
+  left: 3vw;
+  bottom: 4vh;
+  z-index: 3;
+  max-width: min(42vw, 760px);
+  padding: 1.6vw 2vw;
+  border-radius: 1.4vw;
+  background: rgb(18 14 12 / 0.55);
+  border: 1px solid rgb(227 188 156 / 0.25);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.35);
+  animation: ss-rise 0.9s ease both;
+}
+@keyframes ss-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ss-wish-label {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  font-size: clamp(11px, 0.9vw, 16px);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #e3bc9c;
+}
+.ss-fresh {
+  border-radius: 999px;
+  padding: 0.25em 0.8em;
+  letter-spacing: 0.1em;
+  background: #e3bc9c;
+  color: #1c1714;
+  font-weight: 600;
+}
+.ss-wish-text {
+  margin-top: 0.8vh;
+  font-family: var(--font-playfair), "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(16px, 1.7vw, 34px);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ss-wish-name {
+  margin-top: 0.8vh;
+  font-size: clamp(12px, 1.05vw, 20px);
+  font-weight: 600;
+  color: #f7efe7cc;
+}
+
+/* ── Mã QR ── */
+.ss-qr {
+  position: absolute;
+  right: 3vw;
+  bottom: 4vh;
+  z-index: 3;
+  width: clamp(120px, 10vw, 210px);
+  padding: 0.8vw;
+  border-radius: 1.2vw;
+  background: #fbf7f2;
+  color: #1c1714;
+  text-align: center;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.4);
+}
+.ss-qr img {
+  width: 100%;
+  border-radius: 0.5vw;
+}
+.ss-qr p {
+  margin-top: 0.5vw;
+  font-size: clamp(10px, 0.75vw, 14px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ss-qr .ss-qr-url {
+  margin-top: 0.2vw;
+  font-weight: 400;
+  color: #78716c;
+  word-break: break-all;
+}
+
+/* ── Nút điều khiển ── */
+.ss-controls {
+  position: absolute;
+  top: 3vh;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(18 14 12 / 0.6);
+  backdrop-filter: blur(12px);
+  transform: translateX(-50%);
+  transition: opacity 0.4s ease;
+}
+.ss-controls button {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 999px;
+  font-size: 1.1rem;
+  color: #f7efe7;
+}
+.ss-controls button:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+.ss-count {
+  padding: 0 0.6rem;
+  font-size: 0.85rem;
+  color: #f7efe7aa;
+  font-variant-numeric: tabular-nums;
+}
+.ss-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-kb,
+  .ss-wish {
+    animation: none;
+  }
+  .ss-in,
+  .ss-out {
+    animation-duration: 0.01s;
+  }
+}

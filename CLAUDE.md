@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A commercial wedding invitation builder for the Vietnamese market. The UI text and routes are in Vietnamese. Each wedding gets an invitation made from a template, a photo album and a slideshow for the reception. Pricing is per wedding, paid once: FREE, PREMIUM (89.000đ) or VIP (199.000đ, adds 2.000 photos, 30 tracks and human 1-1 support); upgrading pays only the difference.
 
-Built so far: auth, invitation create/edit from 229 templates, the public invitation page with RSVP, guestbook and gift box, photo and music upload with the album, template previews, an admin panel, the public "Khoảnh khắc cưới" photo wall, Creator Studio (portfolios and client galleries for photographers and artists, see `docs/agents/studio.md`), and the wedding vendor directory with Google Maps ratings (see `docs/agents/vendors.md`). Payment is bank-transfer VietQR (see `docs/agents/payments.md`). Not built yet: the reception slideshow.
+Built so far: auth, invitation create/edit from 229 templates, the public invitation page with RSVP, guestbook and gift box, photo and music upload with the album, template previews, an admin panel, the public "Khoảnh khắc cưới" photo wall, Creator Studio (portfolios and client galleries for photographers and artists, see `docs/agents/studio.md`), and the wedding vendor directory with Google Maps ratings (see `docs/agents/vendors.md`). Payment is bank-transfer VietQR (see `docs/agents/payments.md`). The reception slideshow (`/slideshow/[token]`, see `docs/agents/invitations.md`).
 
 ## Commands
 
@@ -55,6 +55,7 @@ This file holds the commands and the rules that apply everywhere. Each feature h
   - `(auth)/signup` and `(auth)/login` are signup and login.
   - `/dashboard/**` is the owner dashboard. Every page renders per request (`instant = false` on the layout only turns off dev validation). The layout itself awaits nothing: the account menu (`Account`) and the login gate + avatar sync (`SessionCheck`) stream inside `<Suspense>`, so a tap shows the header + `quan-ly/loading.tsx` at once; each page still gates itself through the DAL.
   - `/invite/[slug]` is the public invitation guests open.
+  - `/slideshow/[token]` is the reception slideshow (secret link, no login), managed at `/dashboard/[id]/slideshow`.
   - `/admin/login` is the admin login (ADMIN and STAFF). `/admin/(panel)/**` is the admin panel, grouped menu in `src/app/admin/(panel)/nav.ts` (see `docs/agents/admin.md`).
   - `/moments` is the public photo wall.
   - `/community` (+ `/community/[id]`) is the creators' community feed, `/admin/(panel)/community` where admins handle reports (see `docs/agents/community.md`).
