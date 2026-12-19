@@ -22,6 +22,9 @@ import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
 import { planLabel } from "@/lib/plan-features";
 import { moneyIn } from "@/lib/site-lang";
+import { formatWeddingDate } from "@/lib/dates";
+import { daysUntil } from "@/lib/home";
+import { photoUrl } from "@/lib/media";
 
 export const metadata = { title: "Sửa thiệp · Edit invitation" };
 
@@ -55,6 +58,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
   const attending = rsvps.filter((r) => r.attendance === "ATTENDING");
   const totalGuests = attending.reduce((sum, r) => sum + r.guestCount, 0);
   const inviteUrl = `${siteUrl()}/invite/${wedding.slug}`;
+  const days = daysUntil(wedding.eventDate);
   const qrSvg = await QRCode.toString(inviteUrl, { type: "svg", margin: 1, width: 160 });
   // Bên nào có lễ riêng thì cho tạo link mời riêng cho khách bên đó
   const sides = (["groom", "bride"] as const).filter((s) =>
@@ -63,17 +67,35 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">
-            {wedding.groomName} &amp; {wedding.brideName}
-          </h1>
-          <p className="mt-1 text-sm text-stone-500">{t("Gói", "Plan:")} {planLabel(wedding.plan, L)}</p>
+      {/* Phần đầu: ảnh bìa (ảnh đầu album) phủ tối, tên hai bạn chữ có chân, ngày cưới, đếm ngược */}
+      <header className={`br-noir relative flex min-h-[15rem] flex-col justify-end rounded-[1.25rem] px-6 pb-7 pt-20 sm:min-h-[16rem] sm:px-8 ${photos[0] ? "br-has-photo" : ""}`}>
+        {photos[0] && (
+          // eslint-disable-next-line @next/next/no-img-element -- ảnh thiệp đã nén sẵn (webp) qua /media
+          <img src={photoUrl(photos[0].storageKey, "lg")} alt="" className="br-cover absolute inset-0 -z-10 h-full w-full object-cover object-[50%_22%]" />
+        )}
+        <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/50 to-black/15" aria-hidden />
+        <span className="absolute left-6 top-6 rounded-full border border-white/25 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/90 backdrop-blur-sm sm:left-8">
+          {t("Gói", "Plan")} {planLabel(wedding.plan, L)}
+        </span>
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div className="min-w-0">
+            <h1 className="text-balance break-words text-[2rem] font-normal leading-[1.08] text-white [text-shadow:0_2px_24px_rgb(0_0_0/0.35)] sm:text-[2.8rem]">
+              {wedding.groomName} <span className="italic text-rose-200">&amp;</span> {wedding.brideName}
+            </h1>
+            <p className="mt-2.5 text-sm text-white/75 first-letter:uppercase">
+              {formatWeddingDate(wedding.eventDate, L)}
+              {days > 0 && <span className="text-white/55"> · {t(`còn ${days} ngày`, `${days} day${days === 1 ? "" : "s"} to go`)}</span>}
+            </p>
+          </div>
+          <Link
+            href={`/invite/${wedding.slug}`}
+            target="_blank"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-stone-900 transition hover:-translate-y-px hover:bg-rose-50"
+          >
+            {t("Xem thiệp", "View invitation")} <span className="br-arrow" aria-hidden>↗</span>
+          </Link>
         </div>
-        <Link href={`/invite/${wedding.slug}`} target="_blank" className="btn-secondary">
-          {t("Xem thiệp", "View invitation")} ↗
-        </Link>
-      </div>
+      </header>
 
       <section className="card grid gap-6 sm:grid-cols-[1fr_auto]">
         <div>

@@ -109,7 +109,7 @@ html[data-app] .ui-intro > div {
   position: absolute;
   inset: 0 0 auto 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(251 113 133 / 0.45) 30%, rgb(251 146 60 / 0.45) 70%, transparent);
+  background: linear-gradient(90deg, transparent, rgb(251 113 133 / 0.45) 30%, rgb(201 151 122 / 0.45) 70%, transparent);
 }
 .app-tab {
   display: flex;
@@ -141,7 +141,7 @@ html[data-app] .ui-intro > div {
   inset: 0;
   width: 45%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #f43f5e, #fb923c);
+  background: linear-gradient(90deg, #f43f5e, #c9977a);
   animation: app-pending 0.8s ease-in-out infinite;
 }
 @keyframes app-pending {
@@ -212,7 +212,7 @@ html[data-app] .ui-intro > div {
   justify-content: center;
   border-radius: 16px;
   color: white;
-  background: linear-gradient(135deg, #f43f5e, #fb7185 50%, #fb923c);
+  background: linear-gradient(135deg, #f43f5e, #fb7185 50%, #c9977a);
   box-shadow:
     0 10px 22px -8px rgb(244 63 94 / 0.65),
     inset 0 1px 0 rgb(255 255 255 / 0.35);

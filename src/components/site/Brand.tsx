@@ -204,7 +204,7 @@ export function PageIntro({
             <span className="relative inline-block">
               <span className={`${script.className} ui-shimmer px-1 text-[3.1rem] font-normal leading-[1.2] sm:text-[4.2rem]`}>{accent}</span>
               <svg viewBox="0 0 400 24" preserveAspectRatio="none" className="ui-underline absolute -bottom-1 left-0 h-4 w-full" aria-hidden>
-                <path d="M4 16 C 90 4, 180 22, 260 10 S 370 6, 396 14" fill="none" stroke="#fb923c" strokeWidth="2.5" strokeLinecap="round" />
+                <path d="M4 16 C 90 4, 180 22, 260 10 S 370 6, 396 14" fill="none" stroke="#c29473" strokeWidth="2.5" strokeLinecap="round" />
               </svg>
             </span>
           </>

@@ -106,7 +106,11 @@ export async function getMyWeddings() {
   return db.wedding.findMany({
     where: { ownerId: user.id },
     orderBy: { createdAt: "desc" },
-    include: { _count: { select: { rsvps: true, photos: true } } },
+    include: {
+      _count: { select: { rsvps: true, photos: true } },
+      // Ảnh đầu album làm ảnh bìa thẻ thiệp
+      photos: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], take: 1, select: { storageKey: true } },
+    },
   });
 }
 

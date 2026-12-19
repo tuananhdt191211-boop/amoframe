@@ -18,6 +18,15 @@
   --color-rose-700: #8c1f41;
   --color-brand: #a8294d;
   --color-brand-dark: #8c1f41;
+  /* Cam đổi sang vàng hồng của logo: mọi gradient "rose → orange" thành hồng trầm → vàng hồng */
+  --color-orange-50: #fbf5f0;
+  --color-orange-100: #f5e9df;
+  --color-orange-200: #ecd5c3;
+  --color-orange-300: #ddb89c;
+  --color-orange-400: #c9977a;
+  --color-orange-500: #b07a5c;
+  --color-orange-600: #93603f;
+  --color-orange-700: #774b31;
 }
 /* Tiêu đề trang: chữ có chân, mảnh, khít chữ: cảm giác tạp chí cưới châu Âu.
    Trong layer base để lớp tiện ích Tailwind trên thẻ (font-sans, leading-*) vẫn thắng. */

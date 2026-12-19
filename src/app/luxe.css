@@ -66,7 +66,7 @@
 }
 /* Chữ chuyển màu hồng → cam, ánh sáng trôi chậm qua */
 .lx-gold-text {
-  background: linear-gradient(100deg, #e11d48 0%, #f472b6 25%, #fb7185 45%, #fb923c 60%, #e11d48 85%);
+  background: linear-gradient(100deg, #e11d48 0%, #f472b6 25%, #fb7185 45%, #c9977a 60%, #e11d48 85%);
   background-size: 250% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -245,7 +245,7 @@
   height: 34rem;
   translate: -50% -50%;
   border-radius: 999px;
-  background: radial-gradient(circle, rgb(251 113 133 / 0.32), rgb(251 146 60 / 0.12) 45%, transparent 70%);
+  background: radial-gradient(circle, rgb(251 113 133 / 0.32), rgb(201 151 122 / 0.12) 45%, transparent 70%);
   filter: blur(10px);
   animation: lx-breathe 8s ease-in-out infinite;
 }
@@ -408,7 +408,7 @@
 }
 .lx-badge-premium {
   color: white;
-  background: linear-gradient(120deg, #f43f5e, #fb923c);
+  background: linear-gradient(120deg, #f43f5e, #c9977a);
   box-shadow: 0 4px 14px -4px rgb(244 63 94 / 0.7);
 }
 .lx-badge-free {
@@ -476,7 +476,7 @@
 .lx-chip[aria-current="page"] {
   color: white;
   border-color: transparent;
-  background: linear-gradient(120deg, #f43f5e, #fb923c);
+  background: linear-gradient(120deg, #f43f5e, #c9977a);
   box-shadow: 0 8px 18px -10px rgb(244 63 94 / 0.8);
 }
 .lx-chip .lx-count {

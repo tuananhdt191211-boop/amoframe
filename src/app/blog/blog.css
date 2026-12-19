@@ -29,7 +29,7 @@
   width: 2.5rem;
   height: 1px;
   margin-top: 0.5rem;
-  background: linear-gradient(90deg, #f43f5e, #fb923c, transparent);
+  background: linear-gradient(90deg, #f43f5e, #c9977a, transparent);
 }
 .bl-prose h3 {
   font-size: 1.25em;
@@ -69,7 +69,7 @@
   width: 6px;
   height: 6px;
   rotate: 45deg;
-  background: linear-gradient(135deg, #f43f5e, #fb923c);
+  background: linear-gradient(135deg, #f43f5e, #c9977a);
 }
 .bl-prose ol {
   list-style: decimal;
@@ -197,7 +197,7 @@
     z-index: 60;
     height: 2px;
     transform-origin: left;
-    background: linear-gradient(90deg, #f43f5e, #fb923c, #facc15);
+    background: linear-gradient(90deg, #f43f5e, #c9977a, #facc15);
     animation: bl-progress linear both;
     animation-timeline: scroll(root);
   }

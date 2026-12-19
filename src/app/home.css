@@ -92,7 +92,7 @@
 .hm-price-hi {
   background:
     linear-gradient(#1c1917, #1c1917) padding-box,
-    linear-gradient(140deg, #fb7185, #f97316 60%, #1c1917) border-box;
+    linear-gradient(140deg, #fb7185, #b07a5c 60%, #1c1917) border-box;
   border: 1.5px solid transparent;
   box-shadow: 0 40px 80px -40px rgb(76 5 25 / 0.7);
 }
