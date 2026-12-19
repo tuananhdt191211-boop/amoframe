@@ -6,7 +6,7 @@
  * - Thông báo đẩy (src/lib/push.ts): hiện thông báo kể cả khi app đã đóng; bấm vào thì mở đúng trang.
  * Đổi VERSION khi sửa file này để xóa bộ nhớ cũ.
  */
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL = `amo-shell-${VERSION}`;
 const STATIC = `amo-static-${VERSION}`;
 const OFFLINE = "/offline";

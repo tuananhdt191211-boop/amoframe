@@ -81,7 +81,7 @@ This file holds the commands and the rules that apply everywhere. Each feature h
 - **Forms:** client components use `useActionState`, and actions return `FormState` (`src/lib/validation.ts`, zod v4). Return errors through `invalid(errors, raw)`, which echoes the submitted values back. React 19 resets forms after an action, and the forms use `state.values` as `defaultValue` to restore input.
 - **Dates:** wedding times are entered and displayed in Vietnam time (UTC+7) via `src/lib/dates.ts`. `datetime-local` strings are parsed as `+07:00`. The lunar date comes from `src/lib/lunar.ts` (Hồ Ngọc Đức algorithm, verified against known Tết dates and leap months).
 - `SITE_URL` (in `.env`) is the absolute base URL used for share links and the invitation QR code.
-- **Branding:** the site name lives in `SITE_NAME` (`src/lib/site.ts`).
+- **Branding:** the site name lives in `SITE_NAME` (`src/lib/site.ts`). The logo (owner choice, December 2026) is a rose-gold monogram: an italic Playfair "A" (stored as a path) inside two thin wedding rings with a small heart on top, next to "AMOFRAME" in wide-tracked capitals and "Wedding · Studio" (`Logo` / `LogoMark` in `src/components/site/Brand.tsx`). Tab and app icons (`src/app/icon.svg`, `src/app/apple-icon.png`, `public/app/*.png`) put the same monogram on a dark ink tile with thicker strokes so it stays readable at 16–32px; regenerate all of them together, and bump `VERSION` in `public/sw.js` when they change.
 
 ## Stack and versions (newer than most training data)
 

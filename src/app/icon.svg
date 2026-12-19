@@ -1,12 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fb7185"/>
-      <stop offset=".5" stop-color="#f43f5e"/>
-      <stop offset="1" stop-color="#fb923c"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="18" fill="url(#g)"/>
-  <path d="M13 24v-5a6 6 0 0 1 6-6h5M40 13h5a6 6 0 0 1 6 6v5M51 40v5a6 6 0 0 1-6 6h-5M24 51h-5a6 6 0 0 1-6-6v-5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>
-  <path fill="#fff" d="M32 44.5s-12-7.3-12-15.4c0-4.1 3-7.1 6.7-7.1 2.4 0 4.3 1.2 5.3 3.1 1-1.9 2.9-3.1 5.3-3.1 3.7 0 6.7 3 6.7 7.1 0 8.1-12 15.4-12 15.4z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d9c1"/><stop offset=".45" stop-color="#cf9d79"/><stop offset=".72" stop-color="#efcfb1"/><stop offset="1" stop-color="#b98260"/></linearGradient>
+<radialGradient id="ink" cx=".35" cy=".25" r="1"><stop offset="0" stop-color="#2c2420"/><stop offset="1" stop-color="#141110"/></radialGradient></defs><rect width="64" height="64" rx="15" fill="url(#ink)"/>
+    <g transform="translate(0 0) scale(1)">
+      <circle cx="32" cy="32" r="25" fill="none" stroke="url(#g)" stroke-width="2.4"/>
+      <circle cx="32" cy="32" r="21.2" fill="none" stroke="url(#g)" stroke-width="1"/>
+      <path transform="translate(21.28 22.10) scale(0.03226)" fill="url(#g)" d="M167 551Q130 603 122.5 634Q115 665 134 678.5Q153 692 194 693L189 713Q161 711 131 710.5Q101 710 75 710Q50 710 33 710.5Q16 711 0 713L5 693Q19 690 34 680.5Q49 671 67 653Q85 635 105 606L536 0Q540 0 543.5 0Q547 0 551 0L591 629Q594 665 609.5 678.5Q625 692 640 693L636 713Q616 711 586 710.5Q556 710 527 710Q491 710 459 710.5Q427 711 407 713L411 693Q459 691 479 675.5Q499 660 497 609L470 115L477 113ZM247 425H539L531 445H229Z"/>
+      <g fill="url(#g)"><path transform="translate(29.8 14.2) scale(0.9565217391304349)" d="M2.3 4C.8 3 0 2.1 0 1.2 0 .5.5 0 1.2 0c.5 0 .9.3 1.1.7C2.5.3 2.9 0 3.4 0c.7 0 1.2.5 1.2 1.2 0 .9-.8 1.8-2.3 2.8z"/></g>
+    </g></svg>

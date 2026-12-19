@@ -1,9 +1,6 @@
 /** Tên thương hiệu: đổi ở đây là đổi toàn bộ web. */
 export const SITE_NAME = "Amoframe";
 
-/** Hai nửa của chữ logo ("amo" nghiêng có chân + "frame" không chân), ghép lại phải ra SITE_NAME. */
-export const LOGO_PARTS = ["amo", "frame"] as const;
-
 /** Múi giờ hiển thị/nhập ngày cưới. */
 export const TIME_ZONE = "Asia/Ho_Chi_Minh";
 

@@ -328,10 +328,10 @@
   color: var(--ui-plum);
 }
 .ui-logo-mark {
-  transition: transform 0.5s var(--ui-spring);
+  transition: transform 0.6s var(--ui-spring);
 }
 a:hover > .ui-logo-mark {
-  transform: rotate(-12deg) scale(1.08);
+  transform: rotate(-8deg) scale(1.04);
 }
 
 /* ================= Nền trang trí ================= */
