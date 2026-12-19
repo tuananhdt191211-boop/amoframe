@@ -10,6 +10,7 @@ import { recordStudioPayment } from "@/lib/studio-payments";
 import { STUDIO_FEED_TAG, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
 import { TRENDING_TAG } from "@/lib/trending";
 import { bookingTag } from "@/lib/booking";
+import { removeUploadVideo } from "@/lib/studio-video-upload";
 
 /*
  * Thao tác quản trị cho Creator Studio và các nguồn tiền ngoài đơn thiệp (đơn mở khóa ảnh Studio, đơn nạp Gems game).
@@ -64,6 +65,47 @@ export async function markStudioPayout(profileId: string, orderIds: string[], ra
       metadata: { orders: sum._count, amount: sum._sum.amount ?? 0 },
     });
   }
+  refresh();
+}
+
+/* ---------------- Video trong album Studio ---------------- */
+
+/**
+ * Gỡ một video vi phạm (file tải lên hoặc link nhúng). File tải lên bị xóa khỏi kho và dung lượng trả lại cho Studio.
+ * Lý do bắt buộc, ghi vào nhật ký (kèm tên video, album, dung lượng) để trả lời chủ Studio khi họ hỏi.
+ */
+export async function adminRemoveStudioVideo(videoId: string, rawNote = "") {
+  const actor = await requirePermission("studio:manage");
+  const note = clean(rawNote, 300);
+  if (!note) return;
+  const v = await db.studioAlbumVideo.findUnique({
+    where: { id: String(videoId) },
+    select: {
+      id: true,
+      provider: true,
+      title: true,
+      url: true,
+      storageKey: true,
+      posterKey: true,
+      sizeBytes: true,
+      albumId: true,
+      album: { select: { profileId: true, title: true, profile: { select: { username: true } } } },
+    },
+  });
+  if (!v) return;
+  if (v.provider === "upload") await removeUploadVideo(v);
+  else await db.studioAlbumVideo.delete({ where: { id: v.id } });
+  await logAdminAction({
+    actorId: actor.id,
+    action: "STUDIO_VIDEO_REMOVE",
+    targetType: "STUDIO",
+    targetId: v.album.profileId,
+    note,
+    metadata: { videoId: v.id, title: v.title, provider: v.provider, url: v.url || null, album: v.album.title, sizeBytes: v.sizeBytes },
+  });
+  updateTag(studioAlbumTag(v.albumId));
+  updateTag(studioProfileTag(v.album.profile.username));
+  updateTag(STUDIO_FEED_TAG);
   refresh();
 }
 

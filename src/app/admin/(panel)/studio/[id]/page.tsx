@@ -11,6 +11,7 @@ import { bankName } from "@/lib/vietqr";
 import { ActionButton } from "../../ActionButton";
 import { PromptButton } from "../../PromptButton";
 import { Card, Empty, Pill, Stat, bytesLabel, dateFmt, dateTimeFmt } from "../../ui";
+import { ADMIN_VIDEO_SELECT, VideoTable } from "../VideoTable";
 
 export const metadata = { title: "Chi tiết Studio" };
 
@@ -61,7 +62,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
   });
   if (!p) notFound();
 
-  const [sold, owed, logs] = await Promise.all([
+  const [sold, owed, logs, videos] = await Promise.all([
     db.studioOrder.aggregate({ where: { status: "PAID", album: { profileId: id } }, _sum: { amount: true }, _count: true }),
     db.studioOrder.aggregate({ where: { status: "PAID", payoutAt: null, album: { profileId: id } }, _sum: { amount: true } }),
     hasPermission(actor, "audit:read")
@@ -72,6 +73,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
           select: { id: true, action: true, note: true, createdAt: true, actor: { select: { name: true, email: true } } },
         })
       : null,
+    db.studioAlbumVideo.findMany({ where: { album: { profileId: id } }, orderBy: { createdAt: "desc" }, take: 200, select: ADMIN_VIDEO_SELECT }),
   ]);
   const limit = Number(STUDIO_LIMITS.MAX_STORAGE_BYTES);
   const pct = Math.min(100, Math.round((Number(p.storageBytes) / limit) * 100));
@@ -202,6 +204,13 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
           </table>
           {p.albums.length === 0 && <Empty>Chưa có album</Empty>}
         </div>
+      </Card>
+
+      <Card
+        title={`Video (${videos.length})`}
+        action={<span className="text-xs text-stone-500">{bytesLabel(videos.reduce((s, v) => s + v.sizeBytes, 0))} video tải lên</span>}
+      >
+        <VideoTable videos={videos} canManage={canManage} />
       </Card>
 
       {p.bio && (

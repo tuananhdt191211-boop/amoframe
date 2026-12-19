@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
 import { createPresignedDownloadUrl, diskFileRange, getFile, storageMode } from "@/lib/storage";
 import { ACCESS_ALBUM_SELECT, albumAccess } from "@/lib/studio-access";
 
@@ -8,6 +9,7 @@ const PLAY_TYPES: Record<string, string> = { mp4: "video/mp4", mov: "video/mp4",
 
 /**
  * Phát video Studio tải lên (provider "upload") hoặc ảnh bìa (?poster=1), sau khi kiểm tra quyền xem album (albumAccess).
+ * Nhân viên có quyền studio:read xem được mọi video để kiểm duyệt (không cache).
  * Kho S3/R2: chuyển hướng sang link GET ký sẵn 4 giờ, trình phát tua (Range) thẳng với R2, máy chủ không gánh băng thông.
  * Ổ đĩa: tự trả từng đoạn theo header Range.
  */
@@ -21,14 +23,17 @@ export async function GET(request: Request, context: RouteContext<"/api/studio/v
   if (!v || v.provider !== "upload" || !v.storageKey) return new Response("Not Found", { status: 404 });
 
   const user = await getCurrentUser();
-  const { canView, isOwner } = await albumAccess(v.album, user?.id ?? null);
+  const access = await albumAccess(v.album, user?.id ?? null);
+  const moderator = !access.isOwner && !!user && hasPermission(user, "studio:read");
+  const canView = access.canView || moderator;
+  const isOwner = access.isOwner || moderator;
   if (!canView || (!v.ready && !isOwner)) {
     return new Response(v.album.visibility === "PASSCODE" ? "Forbidden" : "Not Found", {
       status: v.album.visibility === "PASSCODE" ? 403 : 404,
       headers: { "Cache-Control": "private, no-store" },
     });
   }
-  const isPublic = v.album.visibility === "PUBLIC" && v.album.profile.isPublic;
+  const isPublic = v.album.visibility === "PUBLIC" && v.album.profile.isPublic && !moderator;
 
   if (wantPoster) {
     const buf = v.posterKey ? await getFile(v.posterKey) : null;

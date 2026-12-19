@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { requirePermission } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
+import { ADMIN_VIDEO_SELECT, VideoTable } from "./VideoTable";
 import { db } from "@/lib/db";
 import { ROLE_LABEL, STUDIO_LIMITS } from "@/lib/studio-tags";
 import { FilterPills, PageHeader, Pagination, Pill, SearchBox, Stat, bytesLabel, dateFmt, pageParam, strParam } from "../ui";
@@ -16,6 +18,7 @@ const FILTERS = [
   ["rieng-tu", "Đang ẩn"],
   ["an", "Admin ẩn"],
   ["ten-mien", "Có tên miền"],
+  ["video", "Video mới"],
 ] as const;
 const SORTS = [
   ["", "Mới nhất"],
@@ -25,12 +28,13 @@ const SORTS = [
 
 /** Danh sách hồ sơ Creator Studio: tìm, lọc theo vai trò / trạng thái, sắp theo dung lượng hoặc người theo dõi */
 export default async function AdminStudioPage({ searchParams }: PageProps<"/admin/studio">) {
-  await requirePermission("studio:read");
+  const actor = await requirePermission("studio:read");
   const sp = await searchParams;
   const q = strParam(sp.q);
   const loc = strParam(sp.loc);
   const sx = strParam(sp.sx);
   const page = pageParam(sp.trang);
+  if (loc === "video") return <RecentVideos q={q} page={page} canManage={hasPermission(actor, "studio:manage")} />;
 
   const where: Prisma.CreatorProfileWhereInput = {
     ...(q && {
@@ -156,6 +160,43 @@ export default async function AdminStudioPage({ searchParams }: PageProps<"/admi
             )}
           </tbody>
         </table>
+      </div>
+      <Pagination page={page} hasMore={rows.length > PAGE} href={href} />
+    </div>
+  );
+}
+
+/** Bộ lọc "Video mới": mọi video Studio (tải lên + link), mới nhất trước, để rà nội dung vi phạm */
+async function RecentVideos({ q, page, canManage }: { q: string; page: number; canManage: boolean }) {
+  const where: Prisma.StudioAlbumVideoWhereInput = q
+    ? {
+        OR: [
+          { title: { contains: q, mode: "insensitive" } },
+          { album: { title: { contains: q, mode: "insensitive" } } },
+          { album: { profile: { username: { contains: q.toLowerCase() } } } },
+          { album: { profile: { displayName: { contains: q, mode: "insensitive" } } } },
+        ],
+      }
+    : {};
+  const [rows, total, uploaded] = await Promise.all([
+    db.studioAlbumVideo.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE, take: PAGE + 1, select: ADMIN_VIDEO_SELECT }),
+    db.studioAlbumVideo.count({ where }),
+    db.studioAlbumVideo.aggregate({ where: { provider: "upload" }, _sum: { sizeBytes: true }, _count: true }),
+  ]);
+  const href = (p: number) => `/admin/studio?${new URLSearchParams({ loc: "video", ...(q && { q }), trang: String(p) })}`;
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Creator Studio" sub="Video trong album Studio: file tải lên và link nhúng. Gỡ video vi phạm kèm lý do." />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Video" value={total.toLocaleString("vi-VN")} />
+        <Stat label="File tải lên" value={uploaded._count.toLocaleString("vi-VN")} sub={bytesLabel(uploaded._sum.sizeBytes ?? 0)} />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchBox placeholder="Tên video, album, Studio…" q={q} hidden={{ loc: "video" }} />
+        <FilterPills options={FILTERS} active="video" href={(v) => `/admin/studio?${new URLSearchParams(v ? { loc: v } : {})}`} />
+      </div>
+      <div className="rounded-2xl bg-white p-4 shadow-sm">
+        <VideoTable videos={rows.slice(0, PAGE)} canManage={canManage} showStudio />
       </div>
       <Pagination page={page} hasMore={rows.length > PAGE} href={href} />
     </div>
