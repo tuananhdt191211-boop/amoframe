@@ -1210,7 +1210,7 @@ html:not([data-inv-open]) .decor-frame {
   justify-content: center;
   padding-inline: 1.5rem;
   text-align: center;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 0 18px rgb(0 0 0 / 0.35);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 18px rgb(0 0 0 / 0.4);
   transition:
     opacity 0.5s ease,
     translate 0.7s cubic-bezier(0.4, 0, 0.2, 1);
