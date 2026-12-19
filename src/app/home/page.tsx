@@ -361,7 +361,7 @@ function StudioCard({
             <span>
               <Icon name="calendar" /> {t(`${requests} yêu cầu đặt lịch chờ bạn xác nhận`, `${requests} booking request${requests === 1 ? "" : "s"} waiting for you`)}
             </span>
-            <span aria-hidden>›</span>
+            <span className="br-arrow" aria-hidden>→</span>
           </Link>
         )}
         {bookings.length === 0 ? (
