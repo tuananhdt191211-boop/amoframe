@@ -11,6 +11,13 @@
   --font-weight-bold: 600;
   --font-weight-semibold: 500;
   --font-weight-extrabold: 700;
+  /* Hồng trầm thay cho hồng tươi: mọi bg-rose-600 / text-rose-600… của các trang bớt chói, đúng tông "rượu vang" */
+  --color-rose-400: #d9718a;
+  --color-rose-500: #c23a5c;
+  --color-rose-600: #a8294d;
+  --color-rose-700: #8c1f41;
+  --color-brand: #a8294d;
+  --color-brand-dark: #8c1f41;
 }
 /* Tiêu đề trang: chữ có chân, mảnh, khít chữ: cảm giác tạp chí cưới châu Âu.
    Trong layer base để lớp tiện ích Tailwind trên thẻ (font-sans, leading-*) vẫn thắng. */

@@ -173,7 +173,7 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: Re
   return (
     <div className="rounded-2xl border border-stone-900/[0.06] bg-[#faf7f3] px-4 py-3.5">
       <p className="text-[10.5px] font-medium uppercase tracking-[0.16em] text-stone-500">{label}</p>
-      <p className="mt-1 font-display text-[1.75rem] leading-none text-stone-900">{typeof value === "number" ? <Count n={value} /> : value}</p>
+      <p className="mt-1.5 text-[1.6rem] font-light leading-none tracking-tight text-stone-900">{typeof value === "number" ? <Count n={value} /> : value}</p>
       {sub && <p className="mt-1.5 text-xs text-stone-500">{sub}</p>}
     </div>
   );
@@ -241,16 +241,16 @@ function WeddingCard({ data, t }: { data: NonNullable<Awaited<ReturnType<typeof 
             {focus.hiddenAt && t(" · đang bị ẩn", " · hidden")}
           </span>
         </div>
-        <div className="mt-4 flex items-end justify-between gap-6">
+        <div className="mt-4 flex items-end justify-between gap-4 sm:gap-6">
           <div className="min-w-0">
-            <h2 className="line-clamp-2 break-words font-display text-[1.85rem] font-normal leading-[1.12] sm:text-[2.4rem]">
+            <h2 className="line-clamp-3 text-balance break-words font-display text-[1.7rem] font-normal leading-[1.12] sm:line-clamp-2 sm:text-[2.4rem]">
               {focus.groomName} <span className="italic text-rose-300">&amp;</span> {focus.brideName}
             </h2>
             <p className="mt-2.5 text-sm text-white/65 first-letter:uppercase">{formatWeddingDate(focus.eventDate, t.lang)}</p>
           </div>
           <div className="shrink-0 text-right">
-            <p className="font-display text-[3.4rem] font-normal leading-none sm:text-[4.5rem]">{/^\d+$/.test(c.big) ? <Count n={Number(c.big)} /> : c.big}</p>
-            <p className="mt-2 max-w-[8rem] text-[10.5px] font-medium uppercase tracking-[0.18em] text-white/60">{c.small}</p>
+            <p className="font-display text-[3.4rem] font-normal leading-none lining-nums sm:text-[4.5rem]">{/^\d+$/.test(c.big) ? <Count n={Number(c.big)} /> : c.big}</p>
+            <p className="ml-auto mt-2 max-w-[5.5rem] text-balance text-[10px] sm:max-w-[11rem] sm:text-[10.5px] font-medium uppercase tracking-[0.16em] text-white/60">{c.small}</p>
           </div>
         </div>
       </div>
@@ -454,7 +454,7 @@ function Row({ href, icon, children }: { href: string; icon: IconName; children:
 
 async function Featured({ t }: { t: Tr }) {
   const items = (await getFeaturedMedia(9)).slice(0, 9);
-  if (!items.length) return null;
+  if (!items.length) return <Inspiration t={t} />;
   return (
     <Card title={t("Nổi bật tuần này", "Trending this week")} href="/explore" more={t("Khám phá", "Explore")}>
       <ul className="ui-stagger grid grid-cols-3 gap-2" style={{ "--d0": "0.2s" } as CSSProperties}>
@@ -467,6 +467,25 @@ async function Featured({ t }: { t: Tr }) {
         ))}
       </ul>
       <p className="mt-3 truncate text-xs text-stone-500">{t("Từ", "From")} {[...new Set(items.map((m) => m.album.profile.displayName))].slice(0, 3).join(", ")}…</p>
+    </Card>
+  );
+}
+
+/** Chưa có ảnh nổi bật (site mới, máy dev): thẻ cảm hứng bằng ảnh cưới có sẵn, dẫn tới Mẫu thiệp */
+function Inspiration({ t }: { t: Tr }) {
+  const photos = ["red", "white", "bouquet"];
+  return (
+    <Card title={t("Cảm hứng cho thiệp của bạn", "Inspiration for your invitation")} href={t.lang === "en" ? "/en/templates" : "/templates"} more={t("Mẫu thiệp", "Templates")}>
+      <Link href={t.lang === "en" ? "/en/templates" : "/templates"} className="ui-stagger grid grid-cols-3 gap-2" style={{ "--d0": "0.2s" } as CSSProperties}>
+        {photos.map((p) => (
+          <span key={p} className="br-zoom relative block aspect-[4/5] overflow-hidden rounded-xl bg-stone-100">
+            <img src={`/mau/${p}-sm.webp`} alt="" loading="lazy" className="h-full w-full object-cover" />
+          </span>
+        ))}
+      </Link>
+      <p className="mt-3 text-xs leading-relaxed text-stone-500">
+        {t("229 mẫu thiệp: hiện đại, cổ điển, châu Âu và truyền thống Việt.", "229 templates: modern, classic, European and traditional Vietnamese.")}
+      </p>
     </Card>
   );
 }
