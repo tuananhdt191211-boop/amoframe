@@ -74,6 +74,7 @@ model User {
   blogLikes      BlogLike[]
   feedPosts      FeedPost[]
   feedImages     FeedImage[]
+  feedVideos     FeedVideo[]
   feedComments   FeedComment[]
   feedLikes      FeedLike[]
   feedReports    FeedReport[]
@@ -194,6 +195,10 @@ model Wedding {
   slideshowWishes  Boolean @default(true)
   /// Hiện mã QR mở thiệp để khách gửi lời chúc
   slideshowQr      Boolean @default(true)
+  /// Video mở thiệp của cặp đôi (gói có PLANS.videoOpening): MP4 H.264 đã nén trên trình duyệt, "{weddingId}/opening-{id}.mp4"
+  openingVideoKey       String?
+  /// Khung hình đầu của video làm ảnh chờ / dự phòng: "{weddingId}/opening-{id}-poster.webp"
+  openingVideoPosterKey String?
 
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -833,6 +838,7 @@ model FeedPost {
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   images       FeedImage[]
+  video        FeedVideo?
   comments     FeedComment[]
   likes        FeedLike[]
   reports      FeedReport[]
@@ -861,6 +867,31 @@ model FeedImage {
   createdAt DateTime  @default(now())
 
   @@index([postId, sortOrder])
+  @@index([ownerId, postId])
+}
+
+/// Video của bài Cộng đồng (tối đa 1 mỗi bài). Tải thẳng lên kho như video Studio (src/lib/feed-video.ts),
+/// tính vào dung lượng Studio của người đăng; phát qua /api/cong-dong/videos/{id}, không bao giờ qua /media.
+model FeedVideo {
+  id          String    @id @default(cuid())
+  ownerId     String
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// null = vừa tải lên, chưa gắn vào bài (bỏ sau 1 ngày)
+  postId      String?   @unique
+  post        FeedPost? @relation(fields: [postId], references: [id], onDelete: SetNull)
+  /// Studio chịu dung lượng (CreatorProfile.storageBytes)
+  profileId   String
+  /// feed/{userId}/v-{id}.(mp4|webm|mov); ảnh bìa feed/{userId}/v-{id}-poster.webp (công khai qua /media)
+  storageKey  String
+  posterKey   String?
+  /// Byte đã tính vào dung lượng Studio (video + ảnh bìa; lúc đang tải là dung lượng giữ chỗ)
+  sizeBytes   Int       @default(0)
+  durationSec Int?
+  width       Int?
+  height      Int?
+  ready       Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
   @@index([ownerId, postId])
 }
 

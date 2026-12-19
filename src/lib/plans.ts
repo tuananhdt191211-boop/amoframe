@@ -12,6 +12,8 @@ export type PlanLimits = {
   /** Số bài tối đa trong danh sách phát (Trạm phát nhạc); cũng là số bài được tự tải lên */
   maxTracks: number;
   slideshow: boolean;
+  /** Màn mở thiệp bằng video của chính cặp đôi (thay cho màn mở đầu của mẫu) */
+  videoOpening: boolean;
   /** Hộp quà mừng: hiện mã QR chuyển khoản mừng cưới trên thiệp */
   giftBox: boolean;
   /** Hiện dòng "Tạo bởi ..." ở cuối thiệp */
@@ -30,6 +32,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxPhotos: 10,
     maxTracks: 20,
     slideshow: false,
+    videoOpening: false,
     giftBox: false,
     branding: true,
     concierge: false,
@@ -42,6 +45,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxPhotos: 500,
     maxTracks: 30,
     slideshow: true,
+    videoOpening: true,
     giftBox: true,
     branding: false,
     concierge: false,
@@ -54,6 +58,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxPhotos: 2000,
     maxTracks: 50,
     slideshow: true,
+    videoOpening: true,
     giftBox: true,
     branding: false,
     concierge: true,

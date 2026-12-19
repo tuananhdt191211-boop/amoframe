@@ -18,13 +18,14 @@ import { weddingToForm } from "@/lib/wedding-form";
 import { WeddingForm } from "../WeddingForm";
 import { GuestLink } from "./GuestLink";
 import { MediaManager } from "./MediaManager";
+import { OpeningVideoField } from "./OpeningVideoField";
 import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
 import { planLabel } from "@/lib/plan-features";
 import { moneyIn } from "@/lib/site-lang";
 import { formatWeddingDate } from "@/lib/dates";
 import { daysUntil } from "@/lib/home";
-import { photoUrl } from "@/lib/media";
+import { mediaUrl, photoUrl } from "@/lib/media";
 
 export const metadata = { title: "Sửa thiệp · Edit invitation" };
 
@@ -55,6 +56,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
   const plan = PLANS[wedding.plan];
   const next = upgradesFrom(wedding.plan)[0] ?? null;
   const photoPlan = nextPlanFor(wedding.plan, "maxPhotos");
+  const videoPlan = upgradesFrom(wedding.plan).find((p) => PLANS[p].videoOpening) ?? null;
   const attending = rsvps.filter((r) => r.attendance === "ATTENDING");
   const totalGuests = attending.reduce((sum, r) => sum + r.guestCount, 0);
   const inviteUrl = `${siteUrl()}/invite/${wedding.slug}`;
@@ -193,6 +195,30 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
                   `Nâng cấp ${PLANS[photoPlan].label} ${formatVnd(upgradePrice(wedding.plan, photoPlan))} để tải tới ${num(PLANS[photoPlan].maxPhotos)} ảnh.`,
                   `Upgrade to ${planLabel(photoPlan, "en")} for ${moneyIn("en", upgradePrice(wedding.plan, photoPlan))} to upload up to ${num(PLANS[photoPlan].maxPhotos)} photos.`,
                 )
+              : undefined
+          }
+        />
+      </section>
+
+      <section className="card" id="video-mo-thiep">
+        <h2 className="text-lg font-semibold">{t("Video mở thiệp", "Opening video")}</h2>
+        <p className="mb-6 mt-1 text-sm text-stone-500">
+          {t("Thay màn mở đầu của mẫu bằng chính video của hai bạn.", "Replace the template's opening with your own video.")}
+        </p>
+        <OpeningVideoField
+          weddingId={wedding.id}
+          videoUrl={wedding.openingVideoKey ? mediaUrl(wedding.openingVideoKey) : null}
+          posterUrl={wedding.openingVideoPosterKey ? mediaUrl(wedding.openingVideoPosterKey) : null}
+          allowed={plan.videoOpening}
+          upgrade={
+            videoPlan
+              ? {
+                  text: t(
+                    `Nâng cấp ${PLANS[videoPlan].label} ${formatVnd(upgradePrice(wedding.plan, videoPlan))} để dùng video mở thiệp.`,
+                    `Upgrade to ${planLabel(videoPlan, "en")} for ${moneyIn("en", upgradePrice(wedding.plan, videoPlan))} to use an opening video.`,
+                  ),
+                  href: `/dashboard/${wedding.id}/upgrade`,
+                }
               : undefined
           }
         />

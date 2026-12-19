@@ -20,6 +20,7 @@ import { Hero, Photo } from "./Heroes";
 import { Interactions } from "./Interactions";
 import { MusicButton, MusicProvider, StationPlayer } from "./MusicPlayer";
 import { AlreadyOpen, Opening } from "./Opening";
+import { OpeningVideo } from "./OpeningVideo";
 import { bodyOf, type Body, type Effect, type Template } from "./index";
 import * as FONTS from "./fonts";
 import { flowerUrl, type Flower } from "./flowers";
@@ -108,6 +109,8 @@ type Props = {
   placeholders?: boolean;
   /** Xem trước trực tiếp trong form sửa thiệp: bỏ màn mở đầu, không tự cuộn, không tự phát nhạc */
   preview?: boolean;
+  /** Video mở thiệp của cặp đôi (gói có PLANS.videoOpening): thay cho màn mở đầu của mẫu */
+  openingVideo?: { src: string; poster?: string };
   /** Link mời riêng cho khách nhà trai / nhà gái (?ben=): chỉ hiện lễ của bên đó và lễ chung */
   side?: Exclude<Side, "both">;
   /** Ngôn ngữ khách đang xem (src/templates/i18n.ts) */
@@ -175,6 +178,7 @@ export function Invitation({
   side,
   lang = "vi",
   langSwitch = false,
+  openingVideo,
 }: Props) {
   const tx = INV_TEXT[lang];
   const en = lang === "en";
@@ -285,21 +289,34 @@ export function Invitation({
       ) : (
         <>
           <Interactions glyph={TAP_GLYPH[template.effect]} autoScroll={body !== "deck"} />
-          <Opening
-            kind={template.opening}
-            nameFont={nf}
-            headingFont={hf}
-            groomName={data.groomName}
-            brideName={data.brideName}
-            dateText={shortDate}
-            guestName={guestName}
-            coverUrl={heroImages[0] ?? undefined}
-            photoUrls={heroImages.filter((u): u is string => !!u)}
-            flowers={template.decor?.flowers}
-            sealDesign={template.sealDesign}
-            sealFinish={template.sealFinish}
-            emboss={template.emboss}
-          />
+          {openingVideo ? (
+            <OpeningVideo
+              src={openingVideo.src}
+              poster={openingVideo.poster}
+              nameFont={nf}
+              headingFont={hf}
+              groomName={data.groomName}
+              brideName={data.brideName}
+              dateText={shortDate}
+              guestName={guestName}
+            />
+          ) : (
+            <Opening
+              kind={template.opening}
+              nameFont={nf}
+              headingFont={hf}
+              groomName={data.groomName}
+              brideName={data.brideName}
+              dateText={shortDate}
+              guestName={guestName}
+              coverUrl={heroImages[0] ?? undefined}
+              photoUrls={heroImages.filter((u): u is string => !!u)}
+              flowers={template.decor?.flowers}
+              sealDesign={template.sealDesign}
+              sealFinish={template.sealFinish}
+              emboss={template.emboss}
+            />
+          )}
         </>
       )}
       <Effects kind={template.effect} flowers={template.decor?.flowers} />

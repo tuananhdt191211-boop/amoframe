@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { isAlbumStyle } from "@/lib/album";
 import { getPublicWedding } from "@/lib/public-data";
 import { PLANS } from "@/lib/plans";
+import { mediaUrl } from "@/lib/media";
 import { formatWeddingDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { eventsFor, isSide, sideFromParam } from "@/lib/events";
@@ -71,6 +72,11 @@ export default async function PublicInvitationPage({ params, searchParams }: Pag
         guestName={guestName}
         showBranding={plan.branding}
         showGiftBox={plan.giftBox}
+        openingVideo={
+          plan.videoOpening && wedding.openingVideoKey
+            ? { src: mediaUrl(wedding.openingVideoKey), poster: wedding.openingVideoPosterKey ? mediaUrl(wedding.openingVideoPosterKey) : undefined }
+            : undefined
+        }
         rsvp={<RsvpForm slug={wedding.slug} guestName={guestName} guestToken={listed?.token} />}
         wishForm={<WishForm slug={wedding.slug} guestName={guestName} />}
         songRequestForm={wedding.songRequests ? <SongRequestForm slug={wedding.slug} guestName={guestName} /> : undefined}
