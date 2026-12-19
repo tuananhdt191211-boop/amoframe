@@ -11,6 +11,7 @@ import { getCurrentUser } from "@/lib/dal";
 import { formatWeddingDate } from "@/lib/dates";
 import { getStudioHome, getWeddingHome } from "@/lib/home";
 import { studioMediaUrl } from "@/lib/studio-tags";
+import { photoUrl } from "@/lib/media";
 import { getFeaturedMedia } from "@/lib/trending";
 import { getTr } from "@/lib/site-lang-server";
 import { planLabel } from "@/lib/plan-features";
@@ -71,14 +72,17 @@ export default async function PersonalHome() {
           <span className="br-rule mt-6 max-w-md" aria-hidden />
         </header>
 
-        <nav className="-mx-5 mt-7 flex gap-2.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0" aria-label={t("Lối tắt", "Shortcuts")}>
-          {actions.map(([href, icon, label]) => (
+        <nav
+          className="-mx-5 mt-8 flex overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:rounded-[1.25rem] sm:bg-white sm:px-2 sm:py-2 sm:shadow-[0_16px_36px_-30px_rgb(28_25_23/0.3)] sm:ring-1 sm:ring-stone-900/[0.06]"
+          aria-label={t("Lối tắt", "Shortcuts")}
+        >
+          {actions.map(([href, icon, label], i) => (
             <Link
               key={href}
               href={href}
-              className="br-tile br-lift flex min-w-[6.5rem] flex-1 flex-col items-center gap-2.5 rounded-2xl bg-white px-3 py-4 text-center text-[13px] font-medium text-stone-700 ring-1 ring-stone-900/[0.06] active:scale-[0.98]"
+              className={`br-tile group flex min-w-[5.75rem] flex-1 flex-col items-center gap-2.5 rounded-2xl px-2 py-3.5 text-center text-[12.5px] font-medium text-stone-600 transition-colors duration-300 hover:text-stone-900 sm:min-w-0 ${i > 0 ? "sm:border-l sm:border-stone-900/[0.06] sm:rounded-none" : ""}`}
             >
-              <span className="br-tile-ico grid h-10 w-10 place-content-center rounded-full bg-[#f4efe9] text-[1.1rem] text-stone-800">
+              <span className="br-tile-ico grid h-11 w-11 place-content-center rounded-full border border-stone-900/10 bg-white text-[1.15rem] text-stone-800 sm:bg-[#faf7f3]">
                 <Icon name={icon} />
               </span>
               <span className="whitespace-nowrap">{label}</span>
@@ -171,9 +175,9 @@ function Count({ n }: { n: number }) {
 
 function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-stone-900/[0.06] bg-[#faf7f3] px-4 py-3.5">
-      <p className="text-[10.5px] font-medium uppercase tracking-[0.16em] text-stone-500">{label}</p>
-      <p className="mt-1.5 text-[1.6rem] font-light leading-none tracking-tight text-stone-900">{typeof value === "number" ? <Count n={value} /> : value}</p>
+    <div className="px-1 py-1 sm:px-5 sm:first:pl-0">
+      <p className="text-[10.5px] font-medium uppercase tracking-[0.18em] text-stone-500">{label}</p>
+      <p className="mt-2 text-[1.9rem] font-light leading-none tracking-tight text-stone-900">{typeof value === "number" ? <Count n={value} /> : value}</p>
       {sub && <p className="mt-1.5 text-xs text-stone-500">{sub}</p>}
     </div>
   );
@@ -214,7 +218,7 @@ function countdown(days: number, t: Tr) {
 }
 
 function WeddingCard({ data, t }: { data: NonNullable<Awaited<ReturnType<typeof getWeddingHome>>>; t: Tr }) {
-  const { focus, stats, days, wishes, others } = data;
+  const { focus, stats, days, wishes, others, cover } = data;
   const c = countdown(days, t);
   const id = focus.id;
   // Việc nên làm tiếp (chỉ trước ngày cưới)
@@ -233,30 +237,43 @@ function WeddingCard({ data, t }: { data: NonNullable<Awaited<ReturnType<typeof 
 
   return (
     <section className="overflow-hidden rounded-[1.25rem] bg-white shadow-[0_24px_48px_-34px_rgb(28_25_23/0.45)] ring-1 ring-stone-900/[0.06]">
-      <div className="br-noir px-6 py-7 sm:px-8 sm:py-9">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium uppercase tracking-[0.26em] text-white/55">
-          {t("Thiệp cưới", "Wedding invitation")}
-          <span className="rounded-full border border-white/20 px-2.5 py-0.5 text-[10px] tracking-[0.18em] text-white/85">
-            {planLabel(focus.plan, t.lang)}
-            {focus.hiddenAt && t(" · đang bị ẩn", " · hidden")}
+      <div className={`br-noir relative flex min-h-[16rem] flex-col justify-end px-6 pb-7 pt-6 sm:min-h-[20rem] sm:px-8 sm:pb-9 ${cover ? "br-has-photo" : ""}`}>
+        {cover && (
+          <>
+            <img src={photoUrl(cover, "lg")} alt="" className="br-cover absolute inset-0 -z-10 h-full w-full object-cover object-[50%_22%]" />
+            <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/40 to-black/10" aria-hidden />
+          </>
+        )}
+        <div className="absolute inset-x-6 top-6 flex items-center justify-between gap-3 sm:inset-x-8">
+          <span className="flex flex-wrap items-center gap-2 text-[11px] font-medium uppercase tracking-[0.26em] text-white/70">
+            {t("Thiệp cưới", "Wedding invitation")}
+            <span className="rounded-full border border-white/25 px-2.5 py-0.5 text-[10px] tracking-[0.18em] text-white/90 backdrop-blur-sm">
+              {planLabel(focus.plan, t.lang)}
+              {focus.hiddenAt && t(" · đang bị ẩn", " · hidden")}
+            </span>
           </span>
+          {!cover && (
+            <Link href={`/dashboard/${id}`} className="whitespace-nowrap text-xs text-white/60 underline decoration-white/25 underline-offset-4 transition hover:text-white">
+              {t("Thêm ảnh bìa", "Add a cover photo")}
+            </Link>
+          )}
         </div>
-        <div className="mt-4 flex items-end justify-between gap-4 sm:gap-6">
+        <div className="mt-16 flex items-end justify-between gap-4 sm:gap-6">
           <div className="min-w-0">
-            <h2 className="line-clamp-3 text-balance break-words font-display text-[1.7rem] font-normal leading-[1.12] sm:line-clamp-2 sm:text-[2.4rem]">
-              {focus.groomName} <span className="italic text-rose-300">&amp;</span> {focus.brideName}
+            <h2 className="line-clamp-3 text-balance break-words font-display text-[1.9rem] font-normal leading-[1.08] [text-shadow:0_2px_24px_rgb(0_0_0/0.35)] sm:line-clamp-2 sm:text-[2.8rem]">
+              {focus.groomName} <span className="italic text-rose-200">&amp;</span> {focus.brideName}
             </h2>
-            <p className="mt-2.5 text-sm text-white/65 first-letter:uppercase">{formatWeddingDate(focus.eventDate, t.lang)}</p>
+            <p className="mt-3 text-sm text-white/75 first-letter:uppercase">{formatWeddingDate(focus.eventDate, t.lang)}</p>
           </div>
-          <div className="shrink-0 text-right">
-            <p className="font-display text-[3.4rem] font-normal leading-none lining-nums sm:text-[4.5rem]">{/^\d+$/.test(c.big) ? <Count n={Number(c.big)} /> : c.big}</p>
-            <p className="ml-auto mt-2 max-w-[5.5rem] text-balance text-[10px] sm:max-w-[11rem] sm:text-[10.5px] font-medium uppercase tracking-[0.16em] text-white/60">{c.small}</p>
+          <div className="shrink-0 border-l border-white/20 pl-4 text-right sm:pl-6">
+            <p className="font-display text-[3.2rem] font-normal leading-none lining-nums sm:text-[4.25rem]">{/^\d+$/.test(c.big) ? <Count n={Number(c.big)} /> : c.big}</p>
+            <p className="ml-auto mt-2 max-w-[5.5rem] text-balance text-[10px] font-medium uppercase tracking-[0.16em] text-white/70 sm:max-w-[9rem] sm:text-[10.5px]">{c.small}</p>
           </div>
         </div>
       </div>
 
-      <div className="space-y-5 p-6 sm:p-7">
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="space-y-6 p-6 sm:p-8">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-stone-900/[0.07]">
           <Stat label={t("Đã gửi", "Sent")} value={stats.guests ? `${stats.sent}/${stats.guests}` : stats.sent} sub={t("khách mời", "guests")} />
           <Stat
             label={t("Đã mở thiệp", "Opened")}
@@ -299,13 +316,13 @@ function WeddingCard({ data, t }: { data: NonNullable<Awaited<ReturnType<typeof 
         )}
 
         <div className="grid grid-cols-3 gap-2.5">
-          <Link href={`/dashboard/${id}`} className="btn-secondary justify-center whitespace-nowrap px-3 text-sm">
+          <Link href={`/dashboard/${id}`} className="btn-secondary justify-center whitespace-nowrap px-2 text-[13px] sm:px-3 sm:text-sm">
             {t("Quản lý", "Manage")}
           </Link>
-          <Link href={`/dashboard/${id}/guests`} className="btn-primary justify-center whitespace-nowrap px-3 text-sm">
+          <Link href={`/dashboard/${id}/guests`} className="btn-primary justify-center whitespace-nowrap px-2 text-[13px] sm:px-3 sm:text-sm">
             {t("Gửi thiệp", "Send")}
           </Link>
-          <a href={`/invite/${focus.slug}`} target="_blank" rel="noopener" className="btn-secondary justify-center whitespace-nowrap px-3 text-sm">
+          <a href={`/invite/${focus.slug}`} target="_blank" rel="noopener" className="btn-secondary justify-center whitespace-nowrap px-2 text-[13px] sm:px-3 sm:text-sm">
             {t("Xem thiệp", "View")} <span className="br-arrow" aria-hidden>↗</span>
           </a>
         </div>

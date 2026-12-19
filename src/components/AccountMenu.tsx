@@ -62,7 +62,7 @@ export function AccountMenu({ user }: { user: MenuUser }) {
         aria-label={tr("Menu tài khoản", "Account menu")}
         className={`group flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 outline-none transition hover:bg-stone-900/5 focus-visible:ring-2 focus-visible:ring-rose-300 ${open ? "bg-stone-900/5" : ""}`}
       >
-        <UserAvatar url={user.avatarUrl} name={user.name} size={36} className={`shadow-sm ring-2 ${inMenu || open ? "ring-rose-400" : "ring-white"}`} />
+        <UserAvatar url={user.avatarUrl} name={user.name} size={36} className={`ring-1 ring-offset-2 ring-offset-[#faf7f3] transition-shadow ${inMenu || open ? "ring-stone-900" : "ring-stone-900/10"}`} />
         <svg viewBox="0 0 20 20" className={`h-4 w-4 text-stone-500 transition ${open ? "rotate-180" : ""}`} aria-hidden>
           <path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

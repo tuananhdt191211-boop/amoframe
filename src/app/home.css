@@ -25,7 +25,7 @@
 
 /* Chữ chuyển màu hồng → cam (tiêu đề, số liệu) */
 .hm-grad {
-  background: linear-gradient(100deg, #be123c 0%, #e11d48 35%, #f97316 100%);
+  background: linear-gradient(100deg, #881337 0%, #be123c 45%, #c2410c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -102,13 +102,13 @@
   font-size: 0.72rem;
   font-weight: 600;
   color: white;
-  background: linear-gradient(100deg, #e11d48, #f97316);
+  background: #be123c;
 }
-.hm-btn-glow {
-  background: linear-gradient(100deg, #e11d48, #f97316);
+.hm-btn.hm-btn-glow {
+  background: linear-gradient(100deg, #be123c, #e11d48);
 }
-.hm-btn-glow:hover {
-  background: linear-gradient(100deg, #be123c, #ea580c);
+.hm-btn.hm-btn-glow:hover {
+  background: linear-gradient(100deg, #9f1239, #be123c);
 }
 
 /* Dải tối: quầng hồng ấm phía sau */
@@ -181,13 +181,17 @@ section.hm-dark > * {
 .hm-btn:active {
   transform: scale(0.98);
 }
+/* Nút chính: mực đen như toàn site (nút gói nổi bật trên thẻ tối dùng hm-btn-glow hồng trầm) */
 .hm-btn-primary {
-  background: linear-gradient(100deg, #e11d48, #f43f5e 60%, #fb7185);
+  background: #1c1917;
   color: white;
-  box-shadow: 0 10px 24px -14px rgb(190 18 60 / 0.9);
+  box-shadow:
+    0 1px 2px rgb(28 25 23 / 0.2),
+    0 12px 26px -14px rgb(28 25 23 / 0.6);
 }
 .hm-btn-primary:hover {
-  background: linear-gradient(100deg, #be123c, #e11d48 60%, #f43f5e);
+  background: #33261f;
+  transform: translateY(-1px);
 }
 .hm-btn-outline {
   border: 1px solid rgb(28 25 23 / 0.18);
@@ -282,13 +286,13 @@ section.hm-dark > * {
 
 /* Header trang chủ: nút "Tạo thiệp" phẳng, chữ thường như các nút khác của trang */
 .hm .lx-account a.btn-primary {
-  background: #e11d48;
+  background: #1c1917;
   letter-spacing: 0;
   text-transform: none;
   font-size: 0.85rem;
 }
 .hm .lx-account a.btn-primary:hover {
-  background: #be123c;
+  background: #33261f;
 }
 
 /* Câu hỏi thường gặp: kẻ mảnh, không khung */

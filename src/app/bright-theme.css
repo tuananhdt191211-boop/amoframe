@@ -367,3 +367,41 @@ html[data-app] .br-noir::before,
 html[data-app] .br-noir::after {
   animation: none;
 }
+
+/* Giấy mịn: hạt nhiễu rất nhẹ phủ nền trang sáng (ảnh SVG tĩnh, không chuyển động) */
+.br-theme::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Ảnh bìa thẻ thiệp: hiện dần rồi phóng rất chậm (chỉ máy có chuột) */
+.br-cover {
+  animation: br-cover-in 1.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes br-cover-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .br-has-photo:hover .br-cover {
+    transform: scale(1.04);
+    transition: transform 6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+/* Có ảnh thì quầng sáng nhạt bớt để ảnh là chủ đạo */
+.br-has-photo::before,
+.br-has-photo::after {
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .br-cover {
+    animation: none;
+  }
+}

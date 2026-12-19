@@ -552,16 +552,16 @@
 .lx-account a.btn-primary {
   border-radius: 999px;
   border: 0;
-  background: linear-gradient(120deg, #f43f5e, #fb923c);
+  background: #1c1917;
   color: white;
-  box-shadow: 0 8px 18px -10px rgb(244 63 94 / 0.8);
+  box-shadow: 0 8px 18px -12px rgb(28 25 23 / 0.7);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .lx-account a.btn-primary:hover {
-  background: linear-gradient(120deg, #e11d48, #f97316);
+  background: #33261f;
   color: white;
 }
 /* Điện thoại hẹp (≤ 419px): logo + "Đăng nhập" + "Tạo thiệp" vừa một hàng, không tràn mép phải */

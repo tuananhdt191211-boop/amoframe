@@ -26,7 +26,7 @@ export async function getWeddingHome(userId: string) {
   // Thiệp chính: lễ sắp tới gần nhất, hết thì thiệp vừa cưới gần nhất
   const focus = weddings.find((w) => w.eventDate >= today) ?? weddings.at(-1)!;
   const weekAgo = new Date(Date.now() - 7 * DAY);
-  const [guests, sent, opened, attending, declined, newRsvps, wishes, newWishes, photos, tracks] = await Promise.all([
+  const [guests, sent, opened, attending, declined, newRsvps, wishes, newWishes, photos, tracks, cover] = await Promise.all([
     db.guest.count({ where: { weddingId: focus.id } }),
     db.guest.count({ where: { weddingId: focus.id, sentAt: { not: null } } }),
     db.guest.count({ where: { weddingId: focus.id, openedAt: { not: null } } }),
@@ -37,11 +37,14 @@ export async function getWeddingHome(userId: string) {
     db.wish.count({ where: { weddingId: focus.id, hidden: false, createdAt: { gte: weekAgo } } }),
     db.photo.count({ where: { weddingId: focus.id } }),
     db.weddingTrack.count({ where: { weddingId: focus.id } }),
+    // Ảnh đầu album làm nền thẻ thiệp ở trang chủ cá nhân
+    db.photo.findFirst({ where: { weddingId: focus.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { storageKey: true } }),
   ]);
   return {
     focus,
     others: weddings.filter((w) => w.id !== focus.id),
     days: daysUntil(focus.eventDate),
+    cover: cover?.storageKey ?? null,
     stats: {
       guests,
       sent,
