@@ -4,99 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { deleteAlbumVideo, finishStudioVideoUpload, startStudioVideoUpload } from "@/app/actions/studio";
 import { formatBytes, STUDIO_LIMITS } from "@/lib/studio-tags";
 import { UPLOAD_VIDEO_ACCEPT, formatDuration, uploadVideoExt } from "@/lib/studio-video";
+import { Aborted, probeVideo, runVideoUpload } from "@/lib/video-upload-client";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 
-type Probe = { duration: number | null; width: number | null; height: number | null; poster: Blob | null; unplayable: boolean };
-
-/** Đọc thời lượng, kích thước và chụp một khung hình làm ảnh bìa ngay trên trình duyệt (không tải gì lên) */
-async function probeVideo(file: File): Promise<Probe> {
-  // Chrome không nhận kiểu "video/quicktime" nhưng phát được .mov H.264 nếu coi là mp4
-  const url = URL.createObjectURL(uploadVideoExt(file.name, file.type) === "mov" ? new Blob([file], { type: "video/mp4" }) : file);
-  const video = document.createElement("video");
-  video.muted = true;
-  video.playsInline = true;
-  video.preload = "auto";
-  video.src = url;
-  const wait = (ev: "loadedmetadata" | "seeked", ms: number) =>
-    new Promise<void>((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error("timeout")), ms);
-      video.addEventListener(ev, () => (clearTimeout(t), resolve()), { once: true });
-      video.addEventListener("error", () => (clearTimeout(t), reject(new Error("decode"))), { once: true });
-    });
-  try {
-    await wait("loadedmetadata", 15000);
-    const duration = Number.isFinite(video.duration) ? Math.round(video.duration) : null;
-    const width = video.videoWidth || null;
-    const height = video.videoHeight || null;
-    let poster: Blob | null = null;
-    if (width && height) {
-      try {
-        video.currentTime = Math.min(2, (video.duration || 0) * 0.1);
-        await wait("seeked", 10000);
-        const scale = Math.min(1, 1280 / Math.max(width, height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(width * scale);
-        canvas.height = Math.round(height * scale);
-        canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
-        poster = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
-      } catch {
-        poster = null;
-      }
-    }
-    // Đọc được thông tin mà không có hình (videoWidth 0): codec trình duyệt không giải được
-    return { duration, width, height, poster, unplayable: !width };
-  } catch (e) {
-    // Chỉ cảnh báo khi trình duyệt báo lỗi giải mã; quá thời gian (máy chậm, file lớn) thì bỏ qua ảnh bìa
-    return { duration: null, width: null, height: null, poster: null, unplayable: e instanceof Error && e.message === "decode" };
-  } finally {
-    video.removeAttribute("src");
-    video.load();
-    URL.revokeObjectURL(url);
-  }
-}
-
-class Aborted extends Error {}
-
 /** Hạn mức tròn: 1073741824 -> "1GB" */
 const gb = (bytes: number | bigint) => `${Math.round(Number(bytes) / 1024 ** 3)}GB`;
-
-/** PUT thẳng lên R2/S3 bằng XHR để có tiến độ */
-function putWithProgress(url: string, file: File, contentType: string, onProgress: (sent: number) => void, signal: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
-    xhr.setRequestHeader("Content-Type", contentType);
-    xhr.upload.onprogress = (e) => onProgress(e.loaded);
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`HTTP ${xhr.status}`)));
-    xhr.onerror = () => reject(new Error("network"));
-    xhr.onabort = () => reject(new Aborted());
-    signal.addEventListener("abort", () => xhr.abort(), { once: true });
-    xhr.send(file);
-  });
-}
-
-/** Kho ổ đĩa: gửi từng khúc, máy chủ báo số byte đã có để gửi lại đúng chỗ khi rớt mạng */
-async function putChunks(chunkUrl: string, chunkSize: number, file: File, onProgress: (sent: number) => void, signal: AbortSignal) {
-  let offset = 0;
-  let retries = 0;
-  while (offset < file.size) {
-    if (signal.aborted) throw new Aborted();
-    const part = file.slice(offset, Math.min(file.size, offset + chunkSize));
-    try {
-      const res = await fetch(`${chunkUrl}?offset=${offset}`, { method: "PUT", body: part, signal });
-      const data = (await res.json().catch(() => null)) as { size?: number; error?: string } | null;
-      if (!res.ok || typeof data?.size !== "number") throw new Error(data?.error ?? `HTTP ${res.status}`);
-      offset = data.size;
-      retries = 0;
-      onProgress(offset);
-    } catch (e) {
-      if (signal.aborted) throw new Aborted();
-      if (++retries > 4) throw e;
-      await new Promise((r) => setTimeout(r, 1500 * retries));
-    }
-  }
-}
 
 type Job = { name: string; size: number; sent: number; phase: "probe" | "upload" | "finish"; startedAt: number; at: number; warn: string | null };
 
@@ -140,40 +53,32 @@ export function VideoUpload({ albumId, disabled }: { albumId: string; disabled: 
           "Trình duyệt này không mở được video (thường là HEVC / H.265 của iPhone): nhiều khách cũng sẽ không xem được. Nên xuất lại bằng H.264.",
           "This browser cannot open the video (often iPhone HEVC / H.265), so many clients will not be able to play it either. Re-export it as H.264.",
         );
-    let id: string | null = null;
     try {
-      const start = await startStudioVideoUpload({
-        albumId,
-        fileName: file.name,
-        size: file.size,
-        type: file.type,
-        title: title.trim() || null,
-        durationSec: meta.duration,
-        width: meta.width,
-        height: meta.height,
+      await runVideoUpload({
+        file,
+        poster: meta.poster,
+        start: () =>
+          startStudioVideoUpload({
+            albumId,
+            fileName: file.name,
+            size: file.size,
+            type: file.type,
+            title: title.trim() || null,
+            durationSec: meta.duration,
+            width: meta.width,
+            height: meta.height,
+          }),
+        posterUrl: (id) => `/api/studio/videos/${id}/poster`,
+        finish: finishStudioVideoUpload,
+        discard: deleteAlbumVideo,
+        onUploading: () => setJob((j) => j && { ...j, phase: "upload", startedAt: Date.now(), at: Date.now(), warn }),
+        onProgress: (sent) => setJob((j) => j && { ...j, sent, at: Date.now(), phase: sent >= file.size ? "finish" : j.phase }),
+        signal: ctrl.signal,
+        networkError: (d) => tr(`Không đẩy được video lên kho (${d}). Kiểm tra mạng rồi thử lại.`, `Could not upload the video (${d}). Check your connection and try again.`),
       });
-      if (!start.ok) throw new Error(start.error);
-      id = start.id;
-      setJob((j) => j && { ...j, phase: "upload", startedAt: Date.now(), at: Date.now(), warn });
-      const onProgress = (sent: number) => setJob((j) => j && { ...j, sent, at: Date.now() });
-      if (meta.poster) {
-        await fetch(`/api/studio/videos/${id}/poster`, { method: "POST", body: meta.poster, signal: ctrl.signal }).catch(() => undefined);
-      }
-      if (start.mode === "presigned") {
-        await putWithProgress(start.uploadUrl, file, start.contentType, onProgress, ctrl.signal).catch((e) => {
-          if (e instanceof Aborted) throw e;
-          throw new Error(tr(`Không đẩy được video lên kho (${e.message}). Kiểm tra mạng rồi thử lại.`, `Could not upload the video (${e.message}). Check your connection and try again.`));
-        });
-      } else {
-        await putChunks(start.chunkUrl, start.chunkSize, file, onProgress, ctrl.signal);
-      }
-      setJob((j) => j && { ...j, phase: "finish", sent: file.size });
-      const fin = await finishStudioVideoUpload(id);
-      if (!fin.ok) throw new Error(fin.error);
       setDone(warn ?? tr("Đã thêm video vào album.", "Video added to the album."));
       setTitle("");
     } catch (e) {
-      if (id) await deleteAlbumVideo(id).catch(() => undefined);
       if (!(e instanceof Aborted)) setError(e instanceof Error && e.message ? e.message : tr("Chưa tải được video, thử lại sau", "Could not upload the video, try again later"));
     } finally {
       abort.current = null;

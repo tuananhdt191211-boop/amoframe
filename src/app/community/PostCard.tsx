@@ -146,6 +146,9 @@ export function PostCard({
           body: post.body,
           likeCount: post.likeCount,
           images: post.images.map((i) => ({ id: i.id, key: i.key, width: i.width, height: i.height, exif: exifLine(i.exif) })),
+          video: post.video
+            ? { id: post.video.id, poster: post.video.posterKey ? `/media/${post.video.posterKey}` : null, durationSec: post.video.durationSec, width: post.video.width, height: post.video.height }
+            : null,
         }}
         header={header}
         liked={liked}

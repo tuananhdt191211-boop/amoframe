@@ -16,6 +16,8 @@ export async function GET(req: Request, ctx: RouteContext<"/media/[...key]">) {
   const { key: parts } = await ctx.params;
   const key = parts.join("/");
   if (key.startsWith("studio/") || key.startsWith("claim/")) return new Response("Forbidden", { status: 403 });
+  // Video Cộng đồng (tới 1GB) không bao giờ đọc cả file vào bộ nhớ ở đây: phát qua /api/cong-dong/videos/{id}
+  if (/^feed\/.+\.(mp4|webm|mov)$/.test(key)) return new Response("Not found", { status: 404 });
   if (!isValidKey(key)) return new Response("Not found", { status: 404 });
 
   const data = await getFile(key);

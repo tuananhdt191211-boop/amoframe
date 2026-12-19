@@ -27,6 +27,8 @@ export const POST_SELECT = {
   author: { select: { name: true } },
   profile: { select: { id: true, username: true, displayName: true, role: true, avatarKey: true, isPublic: true } },
   images: { select: { id: true, key: true, width: true, height: true, exif: true }, orderBy: { sortOrder: "asc" } },
+  // Chỉ video đã tải xong mới gắn được vào bài (createFeedPost)
+  video: { select: { id: true, posterKey: true, durationSec: true, width: true, height: true } },
 } as const;
 
 export type FeedFilter = { kind: FeedKind; role?: CreatorRole; topic?: CommunityTopic; cursor?: string };

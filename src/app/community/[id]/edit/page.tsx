@@ -22,7 +22,7 @@ async function EditSlot({ id }: { id: string }) {
   const post = /^[a-z0-9]{10,40}$/.test(id)
     ? await db.feedPost.findFirst({
         where: { id, authorId: viewer.id },
-        select: { id: true, kind: true, title: true, body: true, topic: true, images: { select: { id: true, key: true }, orderBy: { sortOrder: "asc" } } },
+        select: { id: true, kind: true, title: true, body: true, topic: true, images: { select: { id: true, key: true }, orderBy: { sortOrder: "asc" } }, video: { select: { id: true, posterKey: true, durationSec: true } } },
       })
     : null;
   if (!post) notFound();
@@ -35,11 +35,13 @@ async function EditSlot({ id }: { id: string }) {
         body: post.body,
         topic: post.topic ?? "",
         images: post.images.map((i) => ({ id: i.id, url: feedImageUrl(i.key, "sm") })),
+        video: post.video ? { id: post.video.id, poster: post.video.posterKey ? `/media/${post.video.posterKey}` : null, durationSec: post.video.durationSec } : null,
       }}
       viewer={{
         name: viewer.profile?.displayName || viewer.name,
         avatarUrl: viewer.profile ? studioProfileImageUrl(viewer.profile.id, "avatar", viewer.profile.avatarKey) : null,
         hasProfile: !!viewer.profile && viewer.profile.role !== "CLIENT",
+        hasStudio: !!viewer.profile,
       }}
     />
   );

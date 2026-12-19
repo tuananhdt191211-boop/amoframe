@@ -41,9 +41,11 @@ const STUDIO_KEY_RE = /^studio\/[a-z0-9]+(?:\/[a-z0-9]+)?\/[a-z0-9-]+\.(webp|jpg
 export const STUDIO_VIDEO_KEY_RE = /^studio\/[a-z0-9]+\/[a-z0-9]+\/v-[a-z0-9]+\.(mp4|webm|mov)$/;
 /** Video mở đầu thiệp (H.264 MP4 trình duyệt đã nén lại, ≤ 8MB), phát công khai qua /media */
 const WEDDING_VIDEO_KEY_RE = /^[a-z0-9]+\/opening-[a-z0-9]+\.mp4$/;
+/** Video bài Cộng đồng + ảnh bìa: "feed/{userId}/v-{id}.(mp4|webm|mov)" phát qua /api/cong-dong/videos, ảnh bìa công khai qua /media */
+export const FEED_VIDEO_KEY_RE = /^feed\/[a-z0-9]+\/v-[a-z0-9]+(?:\.(mp4|webm|mov)|-poster\.webp)$/;
 
 export function isValidKey(key: string) {
-  return WEDDING_KEY_RE.test(key) || QR_KEY_RE.test(key) || USER_MUSIC_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || STUDIO_VIDEO_KEY_RE.test(key) || WEDDING_VIDEO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key) || CLAIM_KEY_RE.test(key) || AVATAR_KEY_RE.test(key) || GAME_SPRITE_KEY_RE.test(key);
+  return WEDDING_KEY_RE.test(key) || QR_KEY_RE.test(key) || USER_MUSIC_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || STUDIO_VIDEO_KEY_RE.test(key) || WEDDING_VIDEO_KEY_RE.test(key) || FEED_VIDEO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key) || CLAIM_KEY_RE.test(key) || AVATAR_KEY_RE.test(key) || GAME_SPRITE_KEY_RE.test(key);
 }
 
 function checkKey(key: string) {

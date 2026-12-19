@@ -4,7 +4,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { createFeedPost, updateFeedPost } from "@/app/actions/community";
+import { createFeedPost, discardFeedVideo, finishFeedVideoUpload, startFeedVideoUpload, updateFeedPost } from "@/app/actions/community";
+import { STUDIO_LIMITS } from "@/lib/studio-tags";
+import { UPLOAD_VIDEO_ACCEPT, formatDuration, uploadVideoExt } from "@/lib/studio-video";
+import { Aborted, probeVideo, runVideoUpload } from "@/lib/video-upload-client";
 import { COMMUNITY_LIMITS, COMMUNITY_TOPICS, type FeedExif } from "@/lib/community";
 import type { FormState } from "@/lib/validation";
 import { Icon } from "@/components/MenuIcon";
@@ -15,6 +18,8 @@ const pick = (vi: string, en: string) => (document.documentElement.dataset.lang 
 
 type Kind = "WORK" | "DISCUSSION";
 type Item = { local: string; preview: string; id?: string; error?: string };
+/** Video của bài (tối đa 1): đang tải (chưa có id), xong (id), lỗi */
+type VideoItem = { id?: string; poster: string | null; name: string; size: number; sent: number; durationSec: number | null; error?: string; warn?: string };
 
 /** Trên ~4MB máy chủ (Vercel) từ chối request, nên ảnh lớn được thu nhỏ trên trình duyệt trước khi gửi */
 const SEND_LIMIT = 4 * 1024 * 1024;
@@ -69,7 +74,8 @@ async function upload(file: File): Promise<string> {
   return data.id;
 }
 
-export type ComposerViewer = { name: string; avatarUrl: string | null; hasProfile: boolean };
+/** hasProfile: Studio nhiếp ảnh gia / họa sĩ (đăng tác phẩm); hasStudio: có bất kỳ hồ sơ Studio nào (đăng video, tính vào dung lượng Studio) */
+export type ComposerViewer = { name: string; avatarUrl: string | null; hasProfile: boolean; hasStudio?: boolean };
 
 export function Composer({ viewer, defaultKind }: { viewer: ComposerViewer; defaultKind: Kind }) {
   const [open, setOpen] = useState<Kind | null>(null);
@@ -139,7 +145,7 @@ export function Avatar({ name, url, size = "md" }: { name: string; url: string |
   );
 }
 
-export type EditData = { id: string; kind: Kind; title: string; body: string; topic: string; images: { id: string; url: string }[] };
+export type EditData = { id: string; kind: Kind; title: string; body: string; topic: string; images: { id: string; url: string }[]; video?: { id: string; poster: string | null; durationSec: number | null } | null };
 
 /** Sửa bài đã đăng: cùng khung soạn, lưu xong về trang bài */
 export function EditPostForm({ post, viewer }: { post: EditData; viewer: ComposerViewer }) {
@@ -176,8 +182,14 @@ function ComposerForm({
   const [items, setItems] = useState<Item[]>(() => edit?.images.map((i) => ({ local: i.id, preview: i.url, id: i.id })) ?? []);
   const [state, action, pending] = useActionState<FormState, FormData>(edit ? updateFeedPost : createFeedPost, {});
   const fileRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  const [video, setVideo] = useState<VideoItem | null>(() =>
+    edit?.video ? { id: edit.video.id, poster: edit.video.poster, name: "", size: 0, sent: 0, durationSec: edit.video.durationSec } : null,
+  );
+  const videoAbort = useRef<AbortController | null>(null);
   const max = kind === "WORK" ? COMMUNITY_LIMITS.workImages : COMMUNITY_LIMITS.discussionImages;
-  const uploading = items.some((i) => !i.id && !i.error);
+  const videoUploading = !!video && !video.id && !video.error;
+  const uploading = items.some((i) => !i.id && !i.error) || videoUploading;
   const ready = items.filter((i) => i.id);
   const v = state.values ?? {};
   const err = (k: string) => state.errors?.[k]?.[0];
@@ -192,6 +204,61 @@ function ComposerForm({
     itemsRef.current = items;
   }, [items]);
   useEffect(() => () => itemsRef.current.forEach((i) => i.preview.startsWith("blob:") && URL.revokeObjectURL(i.preview)), []);
+
+  // Đóng khung soạn khi video đang tải: dừng lượt tải (runVideoUpload tự trả lại dung lượng)
+  useEffect(() => () => videoAbort.current?.abort(), []);
+  // Đang tải video mà đóng tab: hỏi lại
+  useEffect(() => {
+    if (!videoUploading) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [videoUploading]);
+
+  const addVideo = async (file: File | undefined) => {
+    if (!file) return;
+    if (!uploadVideoExt(file.name, file.type)) return setVideo({ poster: null, name: file.name, size: file.size, sent: 0, durationSec: null, error: tr("Chỉ nhận video MP4, MOV hoặc WebM", "Only MP4, MOV or WebM videos") });
+    if (file.size > STUDIO_LIMITS.MAX_VIDEO_BYTES) {
+      return setVideo({ poster: null, name: file.name, size: file.size, sent: 0, durationSec: null, error: tr("Video quá lớn (tối đa 1GB). Hãy xuất bản nhẹ hơn, VD 1080p H.264.", "The video is too large (1GB max). Export a lighter version, e.g. 1080p H.264.") });
+    }
+    const ctrl = new AbortController();
+    videoAbort.current = ctrl;
+    setVideo({ poster: null, name: file.name, size: file.size, sent: 0, durationSec: null });
+    const meta = await probeVideo(file);
+    if (ctrl.signal.aborted) return;
+    const poster = meta.poster ? URL.createObjectURL(meta.poster) : null;
+    const warn = meta.unplayable
+      ? tr("Trình duyệt không mở được video này (thường là HEVC / H.265 của iPhone): nhiều người sẽ không xem được. Nên xuất lại bằng H.264.", "Your browser cannot open this video (often iPhone HEVC / H.265), so many people will not be able to play it. Re-export it as H.264.")
+      : undefined;
+    setVideo((v) => v && { ...v, poster, durationSec: meta.duration, warn });
+    try {
+      const id = await runVideoUpload({
+        file,
+        poster: meta.poster,
+        start: () => startFeedVideoUpload({ fileName: file.name, size: file.size, type: file.type, durationSec: meta.duration, width: meta.width, height: meta.height }),
+        posterUrl: (vid) => `/api/cong-dong/videos/${vid}/poster`,
+        finish: finishFeedVideoUpload,
+        discard: discardFeedVideo,
+        onProgress: (sent) => setVideo((v) => v && { ...v, sent }),
+        signal: ctrl.signal,
+        networkError: (d) => tr(`Không tải được video (${d}). Kiểm tra mạng rồi thử lại.`, `Could not upload the video (${d}). Check your connection and try again.`),
+      });
+      setVideo((v) => v && { ...v, id, sent: v.size });
+    } catch (e) {
+      if (e instanceof Aborted) return;
+      setVideo((v) => v && { ...v, error: e instanceof Error && e.message ? e.message : tr("Chưa tải được video, thử lại sau", "Could not upload the video, try again later") });
+    } finally {
+      if (videoAbort.current === ctrl) videoAbort.current = null;
+    }
+  };
+
+  const removeVideo = () => {
+    videoAbort.current?.abort();
+    if (video?.poster?.startsWith("blob:")) URL.revokeObjectURL(video.poster);
+    // Video vừa tải mà chưa đăng: xóa ngay trên máy chủ; video cũ của bài sửa thì chỉ bỏ khi bấm Lưu
+    if (video?.id && video.id !== edit?.video?.id) void discardFeedVideo(video.id);
+    setVideo(null);
+  };
 
   const addFiles = async (files: FileList | null) => {
     if (!files) return;
@@ -234,6 +301,7 @@ function ComposerForm({
       <input type="hidden" name="kind" value={kind} />
       {edit && <input type="hidden" name="id" value={edit.id} />}
       <input type="hidden" name="images" value={ready.map((i) => i.id).join(",")} />
+      <input type="hidden" name="video" value={video?.id ?? ""} />
 
       <div className="flex items-center justify-between gap-3">
         {edit ? (
@@ -342,7 +410,7 @@ function ComposerForm({
           <div>
             <div className="mb-2 flex items-center justify-between text-xs font-semibold text-stone-500">
               <span>
-                {kind === "WORK" ? tr("Ảnh tác phẩm", "Photos") : tr("Ảnh (không bắt buộc)", "Photos (optional)")} · {items.filter((i) => !i.error).length}/{max}
+                {kind === "WORK" ? (video ? tr("Ảnh tác phẩm (không bắt buộc khi có video)", "Photos (optional with a video)") : tr("Ảnh tác phẩm", "Photos")) : tr("Ảnh (không bắt buộc)", "Photos (optional)")} · {items.filter((i) => !i.error).length}/{max}
               </span>
               <span className="font-normal">{tr("Ảnh đầu tiên là ảnh bìa", "The first photo is the cover")}</span>
             </div>
@@ -396,13 +464,76 @@ function ComposerForm({
             {err("images") && <span className="mt-1 block text-xs text-red-600">{err("images")}</span>}
           </div>
 
+          <div>
+            <div className="mb-2 flex items-center justify-between text-xs font-semibold text-stone-500">
+              <span>{tr("Video (không bắt buộc)", "Video (optional)")} · {video && !video.error ? 1 : 0}/1</span>
+              <span className="font-normal">{tr("MP4 / MOV / WebM, tối đa 1GB", "MP4 / MOV / WebM, up to 1GB")}</span>
+            </div>
+            {video ? (
+              <div className="flex items-center gap-3 rounded-xl bg-stone-50 p-2 ring-1 ring-stone-200">
+                <span className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-stone-900">
+                  {video.poster && <img src={video.poster} alt="" className="h-full w-full object-cover" />}
+                  <span className="absolute inset-0 grid place-content-center text-sm text-white/90">▶</span>
+                  {video.durationSec ? <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1 text-[10px] font-semibold tabular-nums text-white">{formatDuration(video.durationSec)}</span> : null}
+                </span>
+                <span className="min-w-0 flex-1 text-xs">
+                  {video.name && <span className="block truncate font-semibold text-stone-800">{video.name}</span>}
+                  {video.error ? (
+                    <span className="block font-semibold text-red-600">{video.error}</span>
+                  ) : video.id ? (
+                    <span className="block text-emerald-700">✓ {tr("Video đã sẵn sàng", "Video ready")}</span>
+                  ) : (
+                    <>
+                      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-stone-200" role="progressbar" aria-valuenow={video.size ? Math.round((video.sent / video.size) * 100) : 0} aria-valuemin={0} aria-valuemax={100}>
+                        <span className="block h-full rounded-full bg-rose-500 transition-[width] duration-300" style={{ width: `${video.size ? Math.min(100, (video.sent / video.size) * 100) : 0}%` }} />
+                      </span>
+                      <span className="mt-1 block tabular-nums text-stone-500">
+                        {video.sent ? `${Math.round((video.sent / video.size) * 100)}% · ${tr("giữ trang này mở", "keep this page open")}` : tr("Đang đọc video…", "Reading the video…")}
+                      </span>
+                    </>
+                  )}
+                  {video.warn && <span className="mt-1 block font-semibold text-amber-700">{video.warn}</span>}
+                </span>
+                <button type="button" onClick={removeVideo} aria-label={videoUploading ? tr("Hủy tải video", "Cancel upload") : tr("Bỏ video", "Remove video")} className="cd-mini !static shrink-0">
+                  ✕
+                </button>
+              </div>
+            ) : viewer.hasStudio ? (
+              <button
+                type="button"
+                onClick={() => videoRef.current?.click()}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-stone-200 py-3 text-xs font-semibold text-stone-500 transition hover:border-rose-300 hover:text-rose-600"
+              >
+                <Icon name="video" /> {tr("Thêm video", "Add a video")}
+              </button>
+            ) : (
+              <p className="rounded-xl border border-dashed border-stone-200 px-3 py-2.5 text-xs text-stone-500">
+                <Icon name="video" /> {tr("Đăng video cần hồ sơ Studio (miễn phí), video tính vào dung lượng của Studio.", "Posting videos needs a (free) Studio profile; videos count toward your Studio storage.")}{" "}
+                <Link href="/dashboard/studio" className="font-semibold text-rose-600 underline">
+                  {tr("Tạo Studio", "Create a Studio")}
+                </Link>
+              </p>
+            )}
+            <input
+              ref={videoRef}
+              type="file"
+              accept={UPLOAD_VIDEO_ACCEPT}
+              hidden
+              onChange={(e) => {
+                void addVideo(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            {err("video") && <span className="mt-1 block text-xs text-red-600">{err("video")}</span>}
+          </div>
+
           {state.message && !state.ok && <p className="text-sm text-red-600">{state.message}</p>}
 
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-stone-500">{tr("Chỉ đăng tác phẩm của chính bạn. Bài vi phạm sẽ bị ẩn.", "Only post your own work. Posts that break the rules are hidden.")}</p>
             <button
               type="submit"
-              disabled={pending || uploading || (kind === "WORK" && ready.length === 0)}
+              disabled={pending || uploading || (kind === "WORK" && ready.length === 0 && !video?.id)}
               className="btn-primary shrink-0 px-6 py-2 text-sm"
             >
               {pending
@@ -410,7 +541,9 @@ function ComposerForm({
                   ? tr("Đang lưu…", "Saving…")
                   : tr("Đang đăng…", "Posting…")
                 : uploading
-                  ? tr("Đang tải ảnh…", "Uploading photos…")
+                  ? videoUploading
+                    ? tr("Đang tải video…", "Uploading the video…")
+                    : tr("Đang tải ảnh…", "Uploading photos…")
                   : edit
                     ? tr("Lưu thay đổi", "Save changes")
                     : tr("Đăng", "Post")}

@@ -96,6 +96,7 @@ async function ComposerSlot({ f }: { f: Filters }) {
         name: viewer.profile?.displayName || viewer.name,
         avatarUrl: viewer.profile ? studioProfileImageUrl(viewer.profile.id, "avatar", viewer.profile.avatarKey) : null,
         hasProfile: !!viewer.profile && viewer.profile.role !== "CLIENT",
+        hasStudio: !!viewer.profile,
       }}
     />
   );

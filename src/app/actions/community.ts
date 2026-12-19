@@ -13,7 +13,9 @@ import { deleteFile } from "@/lib/storage";
 import { COMMENTER_SELECT, commenterAvatar } from "@/lib/studio-tags";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
 import { getSiteLang } from "@/lib/site-lang-server";
-import { both, stateIn } from "@/lib/site-messages";
+import { both, msgIn, stateIn } from "@/lib/site-messages";
+import { finishFeedVideo, ownedFeedVideo, removeFeedVideo, startFeedVideo } from "@/lib/feed-video";
+import { VideoUploadError } from "@/lib/video-server";
 
 /**
  * Cộng đồng (/community). Server action là endpoint công khai nên mỗi hàm tự kiểm tra đăng nhập / quyền.
@@ -30,7 +32,9 @@ const workSchema = z.object({
   kind: z.literal("WORK"),
   title: z.string().trim().max(L.title[1], `Tên tác phẩm tối đa ${L.title[1]} ký tự`).default(""),
   body: z.string().trim().max(L.caption, `Lời giới thiệu tối đa ${L.caption.toLocaleString("vi-VN")} ký tự`).default(""),
-  images: ids.pipe(z.array(z.string()).min(1, "Thêm ít nhất 1 ảnh tác phẩm").max(L.workImages, `Tối đa ${L.workImages} ảnh mỗi bài`)),
+  // Ít nhất 1 ảnh hoặc 1 video: kiểm tra sau khi đọc trường video
+  images: ids.pipe(z.array(z.string()).max(L.workImages, `Tối đa ${L.workImages} ảnh mỗi bài`)),
+  video: z.string().trim().default(""),
 });
 
 const discussionSchema = z.object({
@@ -39,7 +43,11 @@ const discussionSchema = z.object({
   body: z.string().trim().min(L.body[0], `Nội dung cần ít nhất ${L.body[0]} ký tự`).max(L.body[1], `Nội dung tối đa ${L.body[1].toLocaleString("vi-VN")} ký tự`),
   topic: z.enum(COMMUNITY_TOPICS.map((t) => t.value) as [string, ...string[]], "Chọn một chủ đề"),
   images: ids.pipe(z.array(z.string()).max(L.discussionImages, `Tối đa ${L.discussionImages} ảnh mỗi bài bàn luận`)),
+  video: z.string().trim().default(""),
 });
+
+const NEED_MEDIA = "Thêm ít nhất 1 ảnh hoặc 1 video tác phẩm";
+const BAD_VIDEO = "Video không còn hợp lệ, hãy bỏ và tải lại video đó";
 
 const postSchema = z.discriminatedUnion("kind", [workSchema, discussionSchema], "Chọn kiểu bài đăng");
 
@@ -71,6 +79,10 @@ async function createFeedPostIn(_prev: FormState, formData: FormData): Promise<F
   if (images.length !== d.images.length) {
     return invalid({ images: ["Có ảnh không còn hợp lệ, hãy xóa và tải lại ảnh đó"] }, raw);
   }
+  // Video: chỉ video chính người đăng vừa tải xong và chưa thuộc bài nào
+  const video = d.video ? await db.feedVideo.findFirst({ where: { id: d.video, ownerId: user.id, postId: null, ready: true }, select: { id: true } }) : null;
+  if (d.video && !video) return invalid({ video: [BAD_VIDEO] }, raw);
+  if (d.kind === "WORK" && !d.images.length && !video) return invalid({ images: [NEED_MEDIA] }, raw);
 
   const post = await db.$transaction(async (tx) => {
     const p = await tx.feedPost.create({
@@ -86,6 +98,7 @@ async function createFeedPostIn(_prev: FormState, formData: FormData): Promise<F
       select: { id: true },
     });
     await Promise.all(d.images.map((id, i) => tx.feedImage.update({ where: { id }, data: { postId: p.id, sortOrder: i } })));
+    if (video) await tx.feedVideo.update({ where: { id: video.id }, data: { postId: p.id } });
     return p;
   });
 
@@ -107,7 +120,13 @@ async function updateFeedPostIn(_prev: FormState, formData: FormData): Promise<F
   const raw = formToObject(formData);
   const post = await db.feedPost.findUnique({
     where: { id: raw.id ?? "" },
-    select: { id: true, kind: true, authorId: true, images: { select: { id: true, key: true } } },
+    select: {
+      id: true,
+      kind: true,
+      authorId: true,
+      images: { select: { id: true, key: true } },
+      video: { select: { id: true, storageKey: true, posterKey: true, sizeBytes: true, profileId: true } },
+    },
   });
   if (!post || post.authorId !== user.id) return { message: "Không tìm thấy bài đăng của bạn." };
 
@@ -124,6 +143,13 @@ async function updateFeedPostIn(_prev: FormState, formData: FormData): Promise<F
   if (fresh.length !== added.length) return invalid({ images: ["Có ảnh không còn hợp lệ, hãy xóa và tải lại ảnh đó"] }, raw);
   const kept = new Set(d.images);
   const removed = post.images.filter((i) => !kept.has(i.id));
+  // Video: giữ video cũ, thay bằng video mới vừa tải xong, hoặc bỏ (trường trống)
+  const keepVideo = !!post.video && d.video === post.video.id;
+  const newVideo =
+    d.video && !keepVideo ? await db.feedVideo.findFirst({ where: { id: d.video, ownerId: user.id, postId: null, ready: true }, select: { id: true } }) : null;
+  if (d.video && !keepVideo && !newVideo) return invalid({ video: [BAD_VIDEO] }, raw);
+  if (d.kind === "WORK" && !d.images.length && !keepVideo && !newVideo) return invalid({ images: [NEED_MEDIA] }, raw);
+  const dropVideo = post.video && !keepVideo ? post.video : null;
 
   await db.$transaction(async (tx) => {
     await tx.feedPost.update({
@@ -132,8 +158,11 @@ async function updateFeedPostIn(_prev: FormState, formData: FormData): Promise<F
     });
     if (removed.length) await tx.feedImage.deleteMany({ where: { id: { in: removed.map((i) => i.id) }, postId: post.id } });
     await Promise.all(d.images.map((id, i) => tx.feedImage.update({ where: { id }, data: { postId: post.id, sortOrder: i } })));
+    if (dropVideo) await tx.feedVideo.update({ where: { id: dropVideo.id }, data: { postId: null } });
+    if (newVideo) await tx.feedVideo.update({ where: { id: newVideo.id }, data: { postId: post.id } });
   });
   await removeImages(removed.map((i) => i.key));
+  if (dropVideo) await removeFeedVideo(dropVideo);
 
   updateTag(FEED_TAG);
   updateTag(feedPostTag(post.id));
@@ -144,16 +173,61 @@ async function removeImages(keys: string[]) {
   await Promise.all(keys.flatMap((k) => [deleteFile(k), deleteFile(k.replace(/-lg\.webp$/, "-sm.webp"))])).catch(() => {});
 }
 
-/** Tác giả hoặc admin xóa bài (kèm ảnh, bình luận, lượt thích, báo cáo) */
+/** Tác giả hoặc người kiểm duyệt (community:moderate) xóa bài (kèm ảnh, video, bình luận, lượt thích, báo cáo) */
 export async function deleteFeedPost(postId: string): Promise<{ ok: boolean }> {
   const user = await requireUser();
-  const post = await db.feedPost.findUnique({ where: { id: postId }, select: { id: true, authorId: true, images: { select: { key: true } } } });
-  if (!post || (post.authorId !== user.id && user.role !== "ADMIN")) return { ok: false };
+  const post = await db.feedPost.findUnique({
+    where: { id: postId },
+    select: {
+      id: true,
+      authorId: true,
+      images: { select: { key: true } },
+      video: { select: { id: true, storageKey: true, posterKey: true, sizeBytes: true, profileId: true } },
+    },
+  });
+  if (!post || (post.authorId !== user.id && !hasPermission(user, "community:moderate"))) return { ok: false };
   await db.feedPost.delete({ where: { id: post.id } });
   await removeImages(post.images.map((i) => i.key));
+  // Video: xóa file và trả lại dung lượng Studio của người đăng
+  if (post.video) await removeFeedVideo(post.video);
   updateTag(FEED_TAG);
   updateTag(feedPostTag(post.id));
   return { ok: true };
+}
+
+/* ============================ Video trong bài ============================ */
+
+/** Bước 1: giữ chỗ dung lượng Studio, trả link đẩy file (src/lib/feed-video.ts) */
+export async function startFeedVideoUpload(input: { fileName: string; size: number; type: string; durationSec?: number | null; width?: number | null; height?: number | null }) {
+  try {
+    if (!hit(`feed-video:${(await requireUser()).id}`, 10, 60 * 60_000)) throw new VideoUploadError("Bạn thao tác hơi nhanh, đợi một phút rồi thử lại nhé");
+    return { ok: true as const, ...(await startFeedVideo(input)) };
+  } catch (e) {
+    return { ok: false as const, error: msgIn(await getSiteLang(), feedVideoError(e)) };
+  }
+}
+
+/** Bước 3: đo file thật trên kho; video sẵn sàng để gắn vào bài */
+export async function finishFeedVideoUpload(videoId: string) {
+  try {
+    await finishFeedVideo(videoId);
+    return { ok: true as const };
+  } catch (e) {
+    return { ok: false as const, error: msgIn(await getSiteLang(), feedVideoError(e)) };
+  }
+}
+
+/** Bỏ video vừa tải (chưa gắn bài) hoặc lượt tải hỏng: xóa file, trả lại dung lượng */
+export async function discardFeedVideo(videoId: string) {
+  const v = await ownedFeedVideo(videoId).catch(() => null);
+  if (!v || v.postId) return;
+  await removeFeedVideo(v);
+}
+
+function feedVideoError(e: unknown) {
+  if (e instanceof VideoUploadError) return e.message;
+  console.error("feed video upload:", e);
+  return "Chưa tải được video, thử lại sau";
 }
 
 /* ============================ Thích, bình luận, báo cáo ============================ */

@@ -14,13 +14,37 @@ import {
   type FeedCommentView,
 } from "@/app/actions/community";
 import { COMMUNITY_LIMITS, REPORT_REASONS, REPORT_REASON_EN, feedImageUrl, timeAgo } from "@/lib/community";
+import { formatDuration } from "@/lib/studio-video";
 import { Icon } from "@/components/MenuIcon";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
 
 const loginHref = (postId: string) => `/login?next=${encodeURIComponent(`/community/${postId}`)}`;
 
 export type PostImg = { id: string; key: string; width: number; height: number; exif: string | null };
-export type PostView = { id: string; title: string; body: string; images: PostImg[]; likeCount: number };
+export type PostVideo = { id: string; poster: string | null; durationSec: number | null; width: number | null; height: number | null };
+export type PostView = { id: string; title: string; body: string; images: PostImg[]; likeCount: number; video?: PostVideo | null };
+
+/** Video của bài: ảnh bìa + nút ▶, chỉ tải file khi bấm; khung theo tỉ lệ video (dọc thì giới hạn chiều cao) */
+function PostVideoPlayer({ v, title }: { v: PostVideo; title: string }) {
+  const [play, setPlay] = useState(false);
+  const tr = useTr();
+  const ratio = v.width && v.height ? Math.min(Math.max(v.width / v.height, 9 / 16), 21 / 9) : 16 / 9;
+  return (
+    <div className="mx-auto max-h-[75vh] w-full overflow-hidden bg-black" style={{ aspectRatio: String(ratio), maxWidth: `calc(75vh * ${ratio})` }}>
+      {play ? (
+        <video src={`/api/cong-dong/videos/${v.id}`} poster={v.poster ?? undefined} controls autoPlay playsInline controlsList="nodownload" className="h-full w-full object-contain" aria-label={title} />
+      ) : (
+        <button type="button" onClick={() => setPlay(true)} className="group relative block h-full w-full" aria-label={`${tr("Phát video", "Play video")}: ${title}`}>
+          {v.poster && <img src={v.poster} alt="" loading="lazy" className="h-full w-full object-contain" />}
+          <span className="absolute inset-0 flex items-center justify-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 pl-1 text-2xl text-rose-600 shadow-lg transition group-hover:scale-110">▶</span>
+          </span>
+          {v.durationSec ? <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white">{formatDuration(v.durationSec)}</span> : null}
+        </button>
+      )}
+    </div>
+  );
+}
 export type ViewerFlags = { loggedIn: boolean; name: string | null; avatar?: string | null; moderator: boolean; canDelete: boolean; canEdit: boolean; canReport: boolean };
 
 /** Đoạn văn dài thu gọn, bấm "Xem thêm" để mở */
@@ -626,8 +650,13 @@ export function PostInteractive({
 
   return (
     <>
-      {post.images.length > 0 && (
+      {post.video && (
         <div className="mt-3">
+          <PostVideoPlayer v={post.video} title={post.title} />
+        </div>
+      )}
+      {post.images.length > 0 && (
+        <div className={post.video ? "mt-1" : "mt-3"}>
           <PhotoGrid images={post.images} alt={post.title} onOpen={setOpen} />
         </div>
       )}
