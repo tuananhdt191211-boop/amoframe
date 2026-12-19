@@ -32,7 +32,7 @@ export const pushBookingRequest = (bookingId: string) =>
     await notify([b.profile.userId], "booking", {
       title: "📅 Yêu cầu đặt lịch mới",
       body: `${b.clientName ?? "Khách"}${b.service ? ` · ${b.service}` : ""} · ${formatDay(day)}${b.allDay ? "" : ` lúc ${timeOf(b.startAt)}`}`,
-      url: `/quan-ly/studio/lich?ngay=${day}#chi-tiet`,
+      url: `/dashboard/studio/calendar?ngay=${day}#chi-tiet`,
       tag: `booking-req-${bookingId}`,
     });
   });
@@ -41,7 +41,7 @@ export const pushBookingRequest = (bookingId: string) =>
  * Nhắc lịch đã xác nhận (cron /api/cron/nhac-lich): "mai" = các lịch bắt đầu ngày mai, "nay" = hôm nay.
  * Mỗi thợ nhận một thông báo gộp; khóa PushLog theo ngày nên cron chạy lại cũng không gửi trùng.
  */
-/** Khóa Setting lưu kết quả lần chạy gần nhất của cron nhắc lịch (JSON), đọc ở /admin/he-thong */
+/** Khóa Setting lưu kết quả lần chạy gần nhất của cron nhắc lịch (JSON), đọc ở /admin/system */
 export const CRON_LAST_KEY = "CRON_LAST_NHAC_LICH";
 
 export async function remindBookings(when: "mai" | "nay") {
@@ -64,7 +64,7 @@ export async function remindBookings(when: "mai" | "nay") {
       {
         title: when === "mai" ? `📸 Ngày mai có ${list.length} lịch` : `☀️ Hôm nay có ${list.length} lịch`,
         body: list.length === 1 ? line(first) : list.slice(0, 3).map(line).join("\n") + (list.length > 3 ? `\n+${list.length - 3} lịch nữa` : ""),
-        url: `/quan-ly/studio/lich?ngay=${day}#chi-tiet`,
+        url: `/dashboard/studio/calendar?ngay=${day}#chi-tiet`,
         tag: `remind-${day}`,
       },
       { once: `remind:${when}:${day}` },
@@ -84,7 +84,7 @@ export const pushNewFollower = (followerId: string, profileId: string) =>
     await notify(
       [p.userId],
       "follow",
-      { title: `👤 ${who} đã theo dõi bạn`, body: "Studio của bạn có thêm người theo dõi mới.", url: fp?.isPublic ? `/studio/${fp.username}` : "/quan-ly/studio", tag: "follow" },
+      { title: `👤 ${who} đã theo dõi bạn`, body: "Studio của bạn có thêm người theo dõi mới.", url: fp?.isPublic ? `/studio/${fp.username}` : "/dashboard/studio", tag: "follow" },
       // Bấm theo dõi / bỏ theo dõi liên tục cũng chỉ báo một lần
       { once: `follow:${followerId}:${profileId}` },
     );
@@ -124,7 +124,7 @@ export const pushFeedLike = (postId: string, likerId: string) =>
       {
         title: `❤️ ${await displayNameOf(likerId)} thích bài của bạn`,
         body: `${short(p.title || p.body) || "Bài trong Cộng đồng"} · ${p.likeCount.toLocaleString("vi-VN")} lượt thích`,
-        url: `/cong-dong/${postId}`,
+        url: `/community/${postId}`,
         tag: `like-f-${postId}`,
       },
       { once: `like:f:${postId}:${bucket(1)}` },
@@ -185,7 +185,7 @@ export const pushFeedComment = (commentId: string) =>
     });
     if (!c) return;
     const t = await commentTargets(c.post.authorId, c.parent?.userId, c.userId);
-    const url = `/cong-dong/${c.postId}`;
+    const url = `/community/${c.postId}`;
     if (t.owner) await notify([t.owner], "comment", { title: `💬 ${t.who} bình luận bài của bạn`, body: short(c.body, 120), url, tag: `cmt-f-${c.postId}` });
     if (t.replied) await notify([t.replied], "comment", { title: `💬 ${t.who} trả lời bình luận của bạn`, body: short(c.body, 120), url, tag: `cmt-f-${c.postId}` });
   });
@@ -233,7 +233,7 @@ export const pushNewFeedWork = (postId: string) =>
       {
         title: `🖼️ ${p.profile.displayName} vừa đăng tác phẩm mới`,
         body: short(p.title || p.body) || `${p._count.images} ảnh mới trong Cộng đồng`,
-        url: `/cong-dong/${postId}`,
+        url: `/community/${postId}`,
         tag: `work-${p.profile.id}`,
         image: p.images[0] ? feedImageUrl(p.images[0].key) : undefined,
       },
@@ -273,7 +273,7 @@ export const pushNewStudioMedia = (mediaId: string) =>
 
 // ============ Hợp đồng ============
 
-/** Khách vừa ký hợp đồng online (/hop-dong/{token}) */
+/** Khách vừa ký hợp đồng online (/contract/{token}) */
 export const pushContractSigned = (contractId: string) =>
   safe(async () => {
     const c = await db.studioContract.findUnique({
@@ -287,7 +287,7 @@ export const pushContractSigned = (contractId: string) =>
       {
         title: "✍️ Khách đã ký hợp đồng",
         body: `${c.signedName ?? c.clientName} đã ký hợp đồng số ${c.number} · ${c.totalVnd.toLocaleString("vi-VN")}đ`,
-        url: `/quan-ly/studio/hop-dong/${c.id}`,
+        url: `/dashboard/studio/contracts/${c.id}`,
         tag: `contract-signed-${c.id}`,
       },
       { once: `contract-signed:${c.id}` },
@@ -308,7 +308,7 @@ export const pushPicksSubmitted = (submitId: string) =>
       {
         title: "✅ Khách đã chốt ảnh",
         body: `${sub.guestName} đã chọn ${sub.count} ảnh trong album “${sub.album.title}”`,
-        url: `/quan-ly/studio/${sub.album.id}#anh-khach-chon`,
+        url: `/dashboard/studio/${sub.album.id}#anh-khach-chon`,
         tag: `proof-${sub.album.id}`,
       },
       { once: `proof:${sub.id}` },

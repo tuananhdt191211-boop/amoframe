@@ -1,4 +1,4 @@
-/** Các loại thông báo đẩy; người dùng tắt từng loại ở /quan-ly/tai-khoan#thong-bao (User.pushOff) */
+/** Các loại thông báo đẩy; người dùng tắt từng loại ở /dashboard/account#thong-bao (User.pushOff) */
 export const PUSH_TYPES = [
   { key: "booking", icon: "calendar", label: "Lịch chụp / lịch vẽ", hint: "Khách gửi yêu cầu đặt lịch, nhắc lịch ngày mai và sáng hôm nay", en: "Bookings", hintEn: "A client requests a booking; reminders the evening before and the same morning" },
   { key: "proof", icon: "checkCircle", label: "Khách chốt ảnh", hint: "Khách gửi danh sách ảnh đã chọn trong album", en: "Photo picks", hintEn: "A client sends the photos they picked in an album" },

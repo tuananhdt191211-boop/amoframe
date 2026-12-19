@@ -128,7 +128,7 @@ export function buildIcs(bookings: IcsBooking[], opts: { siteUrl: string; name?:
     ...(opts.name ? [`X-WR-CALNAME:${esc(opts.name)}`, "X-WR-TIMEZONE:Asia/Ho_Chi_Minh"] : []),
     // Gợi ý app Lịch tải lại (Lịch iPhone, Outlook tôn trọng; Google tự quyết, thường vài giờ)
     ...(opts.refreshHours ? [`REFRESH-INTERVAL;VALUE=DURATION:PT${opts.refreshHours}H`, `X-PUBLISHED-TTL:PT${opts.refreshHours}H`] : []),
-    ...bookings.flatMap((b) => eventLines(b, `${opts.siteUrl}/quan-ly/studio/lich/${b.id}`)),
+    ...bookings.flatMap((b) => eventLines(b, `${opts.siteUrl}/dashboard/studio/calendar/${b.id}`)),
     "END:VCALENDAR",
   ];
   return lines.map(fold).join("\r\n") + "\r\n";

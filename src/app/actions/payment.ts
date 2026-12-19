@@ -15,7 +15,7 @@ import { upgradePrice, upgradesFrom } from "@/lib/plans";
 export async function startUpgrade(weddingId: string, target: Plan) {
   const user = await requireUser();
   const wedding = await getMyWedding(weddingId);
-  const base = `/quan-ly/${wedding.id}/nang-cap`;
+  const base = `/dashboard/${wedding.id}/upgrade`;
   if (!upgradesFrom(wedding.plan).includes(target) || !(await paymentAccount())) redirect(base);
   const amount = upgradePrice(wedding.plan, target);
 
@@ -54,5 +54,5 @@ export async function cancelMyOrder(weddingId: string, code: string) {
     where: { code, weddingId: wedding.id, status: "PENDING" },
     data: { status: "CANCELLED" },
   });
-  redirect(`/quan-ly/${wedding.id}/nang-cap`);
+  redirect(`/dashboard/${wedding.id}/upgrade`);
 }

@@ -4,17 +4,17 @@ import { orderCutoff } from "./payments";
 import { type AdminPermission, type AuthUserLike, hasPermission } from "./permissions";
 
 /**
- * Hàng chờ cần admin xử lý. Một nguồn duy nhất cho số trên menu (layout), trang /admin/can-xu-ly và Tổng quan.
+ * Hàng chờ cần admin xử lý. Một nguồn duy nhất cho số trên menu (layout), trang /admin/inbox và Tổng quan.
  * Mỗi hàng chỉ được đếm khi người xem có quyền tương ứng (nhân viên không thấy số của khu họ không vào được).
  */
 export const QUEUES = {
-  photos: { label: "Ảnh Khoảnh khắc", hint: "chờ duyệt hoặc bị báo cáo", href: "/admin/kiem-duyet", perm: "media:moderate" },
-  orders: { label: "Đơn thiệp chờ tiền", hint: "trong 3 ngày gần đây", href: "/admin/don-hang", perm: "order:read" },
-  studioOrders: { label: "Đơn ảnh Studio chờ tiền", hint: "trong 3 ngày gần đây", href: "/admin/don-hang?ds=studio", perm: "order:read" },
-  payouts: { label: "Thợ chờ nhận tiền", hint: "tiền bán ảnh gốc chưa chuyển", href: "/admin/don-hang?ds=tra-tho", perm: "payout:manage" },
+  photos: { label: "Ảnh Khoảnh khắc", hint: "chờ duyệt hoặc bị báo cáo", href: "/admin/moderation", perm: "media:moderate" },
+  orders: { label: "Đơn thiệp chờ tiền", hint: "trong 3 ngày gần đây", href: "/admin/orders", perm: "order:read" },
+  studioOrders: { label: "Đơn ảnh Studio chờ tiền", hint: "trong 3 ngày gần đây", href: "/admin/orders?ds=studio", perm: "order:read" },
+  payouts: { label: "Thợ chờ nhận tiền", hint: "tiền bán ảnh gốc chưa chuyển", href: "/admin/orders?ds=tra-tho", perm: "payout:manage" },
   blog: { label: "Bài Blog chờ duyệt", hint: "", href: "/admin/blog", perm: "blog:moderate" },
-  community: { label: "Bài Cộng đồng bị báo cáo", hint: "", href: "/admin/cong-dong", perm: "community:moderate" },
-  vendors: { label: "Studio cưới chờ duyệt", hint: "trang mới + yêu cầu nhận trang", href: "/admin/dich-vu", perm: "vendor:moderate" },
+  community: { label: "Bài Cộng đồng bị báo cáo", hint: "", href: "/admin/community", perm: "community:moderate" },
+  vendors: { label: "Studio cưới chờ duyệt", hint: "trang mới + yêu cầu nhận trang", href: "/admin/vendors", perm: "vendor:moderate" },
 } as const satisfies Record<string, { label: string; hint: string; href: string; perm: AdminPermission }>;
 
 export type QueueKey = keyof typeof QUEUES;

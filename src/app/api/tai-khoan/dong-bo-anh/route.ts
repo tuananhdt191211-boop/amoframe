@@ -2,7 +2,7 @@ import { syncAvatars } from "@/lib/avatar-sync";
 import { getCurrentUser } from "@/lib/dal";
 import { hit } from "@/lib/rate-limit";
 
-/** Đồng bộ một lần ảnh tài khoản ↔ ảnh Studio đang lệch nhau (gọi từ AvatarSync trong /quan-ly) */
+/** Đồng bộ một lần ảnh tài khoản ↔ ảnh Studio đang lệch nhau (gọi từ AvatarSync trong /dashboard) */
 export async function POST() {
   const user = await getCurrentUser();
   if (!user) return Response.json({ ok: false }, { status: 401 });

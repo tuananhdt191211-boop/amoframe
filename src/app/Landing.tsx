@@ -17,7 +17,7 @@ import "./landing.css";
 import "./home.css";
 
 /*
- * Trang giới thiệu cho khách chưa đăng nhập (người đã đăng nhập được proxy đưa sang /trang-chu).
+ * Trang giới thiệu cho khách chưa đăng nhập (người đã đăng nhập được proxy đưa sang /home).
  * Phong cách tạp chí cưới (home.css, lớp hm-*): ảnh thật, chữ có chân, kẻ mảnh, không emoji / biểu tượng.
  * Thứ tự: tạo thiệp (sản phẩm chính) → mẫu thiệp → cách làm → tính năng trong thiệp → các dịch vụ khác
  * → Creator Studio cho nhiếp ảnh gia → bảng giá → hỏi đáp → lời mời cuối.
@@ -33,9 +33,9 @@ const FEATURE_TEMPLATE = "xanh-reu";
 
 /** Thẻ ảnh các mục khác của site (chữ theo ngôn ngữ trong landing-copy.ts, cùng thứ tự) */
 const SERVICES: { href: string; img: string }[] = [
-  { href: "/dich-vu-cuoi", img: "/mau/bride-lg.webp" },
-  { href: "/khoanh-khac", img: "/mau/roses-lg.webp" },
-  { href: "/cong-dong", img: "/mau/tea-lg.webp" },
+  { href: "/vendors", img: "/mau/bride-lg.webp" },
+  { href: "/moments", img: "/mau/roses-lg.webp" },
+  { href: "/community", img: "/mau/tea-lg.webp" },
   { href: "/blog", img: "/mau/rings-lg.webp" },
 ];
 
@@ -47,7 +47,7 @@ export function Landing({ lang }: { lang: SiteLang }) {
   const create = createHrefIn(lang);
   const to = (href: string) => hrefIn(lang, href);
   const NAV: [string, string][] = [
-    [to("/mau-thiep"), c.nav.templates],
+    [to("/templates"), c.nav.templates],
     ["#tinh-nang", c.nav.features],
     ["#dich-vu", c.nav.services],
     ["#creator-studio", c.nav.creators],
@@ -106,7 +106,7 @@ export function Landing({ lang }: { lang: SiteLang }) {
                 <Link href={create} className="hm-btn hm-btn-primary">
                   {ui.createFree} <span aria-hidden>→</span>
                 </Link>
-                <Link href={to("/mau-thiep")} prefetch={false} className="hm-btn hm-btn-outline">
+                <Link href={to("/templates")} prefetch={false} className="hm-btn hm-btn-outline">
                   {c.hero.browse}
                 </Link>
               </div>
@@ -156,7 +156,7 @@ export function Landing({ lang }: { lang: SiteLang }) {
             <Heading label={c.collection.label} title={c.collection.title}>
               {c.collection.desc}
             </Heading>
-            <Link href={to("/mau-thiep")} prefetch={false} className="hm-link shrink-0 self-start md:self-auto">
+            <Link href={to("/templates")} prefetch={false} className="hm-link shrink-0 self-start md:self-auto">
               {c.collection.all} <span aria-hidden>→</span>
             </Link>
           </div>
@@ -255,10 +255,10 @@ export function Landing({ lang }: { lang: SiteLang }) {
                 ))}
               </ul>
               <div className="mt-10 flex flex-wrap items-center gap-6">
-                <Link href="/quan-ly/studio" prefetch={false} className="hm-btn hm-btn-light">
+                <Link href="/dashboard/studio" prefetch={false} className="hm-btn hm-btn-light">
                   {c.studio.cta}
                 </Link>
-                <Link href="/kham-pha" prefetch={false} className="hm-link">
+                <Link href="/explore" prefetch={false} className="hm-link">
                   {c.studio.see} <span aria-hidden>→</span>
                 </Link>
               </div>
@@ -350,7 +350,7 @@ export function Landing({ lang }: { lang: SiteLang }) {
           <FooterCol
             title={c.footer.invitations}
             links={[
-              [to("/mau-thiep"), ui.templates],
+              [to("/templates"), ui.templates],
               ["#tinh-nang", c.nav.features],
               ["#bang-gia", ui.pricing],
               [create, c.footer.create],
@@ -359,10 +359,10 @@ export function Landing({ lang }: { lang: SiteLang }) {
           <FooterCol
             title={c.footer.explore}
             links={[
-              ["/dich-vu-cuoi", ui.vendors],
-              ["/khoanh-khac", c.footer.moments],
-              ["/kham-pha", "Creator Studio"],
-              ["/cong-dong", ui.community],
+              ["/vendors", ui.vendors],
+              ["/moments", c.footer.moments],
+              ["/explore", "Creator Studio"],
+              ["/community", ui.community],
               ["/blog", c.footer.blog],
             ]}
           />
@@ -370,9 +370,9 @@ export function Landing({ lang }: { lang: SiteLang }) {
             title={c.footer.support}
             links={[
               ["#hoi-dap", c.nav.faq],
-              [to("/dang-nhap"), ui.login],
-              [to("/dang-ky"), ui.signup],
-              ["/chinh-sach-quyen-rieng-tu", ui.privacyShort],
+              [to("/login"), ui.login],
+              [to("/signup"), ui.signup],
+              ["/privacy", ui.privacyShort],
             ]}
           />
         </div>
@@ -432,7 +432,7 @@ function TemplateRow({ ids, lang }: { ids: string[]; lang: SiteLang }) {
           <ul key={copy} className="flex shrink-0 gap-6 pr-6 sm:gap-8 sm:pr-8" aria-hidden={copy === 1}>
             {list.map((t) => (
               <li key={t.id} className="w-40 shrink-0 sm:w-52">
-                <Link href={hrefIn(lang, `/mau-thiep/${t.id}`)} prefetch={false} tabIndex={copy === 1 ? -1 : undefined} className="lx-card">
+                <Link href={hrefIn(lang, `/templates/${t.id}`)} prefetch={false} tabIndex={copy === 1 ? -1 : undefined} className="lx-card">
                   <LuxeDevice t={t}>
                     <span className="lx-peek">{SITE_TEXT[lang].preview}</span>
                   </LuxeDevice>

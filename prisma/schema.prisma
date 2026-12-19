@@ -25,7 +25,7 @@ enum Role {
   ADMIN
 }
 
-/// Trạng thái chia sẻ ảnh lên trang Khoảnh khắc (/khoanh-khac)
+/// Trạng thái chia sẻ ảnh lên trang Khoảnh khắc (/moments)
 enum ShareStatus {
   /// Chỉ hiện trong thiệp (mặc định)
   PRIVATE
@@ -56,7 +56,10 @@ model User {
   avatarKey      String?
   /// Loại thông báo đẩy người dùng đã tắt (PUSH_TYPES trong src/lib/push-types.ts)
   pushOff        String[]           @default([])
+  /// Phiên đăng nhập tạo trước mốc này hết hiệu lực (đặt lại mật khẩu thì đăng xuất mọi máy)
+  sessionsValidAfter DateTime?
   createdAt      DateTime           @default(now())
+  passwordResets PasswordResetToken[]
   pushSubs       PushSubscription[]
   weddings       Wedding[]
   orders         Order[]
@@ -77,7 +80,7 @@ model User {
   vendors        Vendor[]
   vendorImages   VendorImage[]
   vendorClaims   VendorClaim[]
-  /// Quán ăn trong mini game /nha-hang (tách biệt hẳn với thiệp, Studio, thanh toán)
+  /// Quán ăn trong mini game /restaurant (tách biệt hẳn với thiệp, Studio, thanh toán)
   gameRestaurant GameRestaurant?
   gameFriends      GameFriend[]   @relation("GameFriendOwner")
   gameFriendOf     GameFriend[]   @relation("GameFriendTarget")
@@ -111,7 +114,7 @@ model OAuthAccount {
 /// Một đám cưới = một thiệp + một album + một slide chiếu. Gói (plan) tính theo từng đám cưới.
 model Wedding {
   id           String   @id @default(cuid())
-  /// Đường dẫn công khai của thiệp: /thiep/{slug}
+  /// Đường dẫn công khai của thiệp: /invite/{slug}
   slug         String   @unique
   ownerId      String
   owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -204,7 +207,7 @@ model Wedding {
   @@index([ownerId])
 }
 
-/// Bài nhạc. weddingId null = kho nhạc chung do admin quản lý (/admin/nhac);
+/// Bài nhạc. weddingId null = kho nhạc chung do admin quản lý (/admin/music);
 /// có weddingId = nhạc riêng chủ thiệp tự tải lên, chỉ thiệp đó dùng được.
 model Track {
   id          String         @id @default(cuid())
@@ -278,7 +281,7 @@ model Rsvp {
   @@index([guestId])
 }
 
-/// Danh sách khách mời của một thiệp: mỗi khách có link riêng /thiep/{slug}?khach=Tên&k={token}
+/// Danh sách khách mời của một thiệp: mỗi khách có link riêng /invite/{slug}?khach=Tên&k={token}
 /// (tên hiện trên bìa, lượt mở và câu trả lời RSVP gắn về đúng khách).
 model Guest {
   id         String    @id @default(cuid())
@@ -351,7 +354,7 @@ model PhotoLike {
   @@id([photoId, visitorId])
 }
 
-/// Báo cáo ảnh công khai vi phạm, admin xử lý ở /admin/kiem-duyet
+/// Báo cáo ảnh công khai vi phạm, admin xử lý ở /admin/moderation
 model PhotoReport {
   id         String    @id @default(cuid())
   photoId    String
@@ -393,7 +396,20 @@ model Order {
   @@index([status, createdAt])
 }
 
-/// Cấu hình chung của trang, admin sửa ở /admin/cai-dat (VD tài khoản nhận tiền nâng gói). Xem src/lib/settings.ts
+/// Cấu hình chung của trang, admin sửa ở /admin/settings (VD tài khoản nhận tiền nâng gói). Xem src/lib/settings.ts
+/// Link đặt lại mật khẩu gửi qua email: chỉ lưu SHA-256 của token, dùng một lần, hết hạn sau 30 phút
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
 model Setting {
   key       String   @id
   value     String
@@ -651,7 +667,7 @@ model StudioComment {
   @@index([parentId])
 }
 
-/// Tác phẩm người dùng bấm "Lưu" (xem lại ở /quan-ly/studio/da-luu)
+/// Tác phẩm người dùng bấm "Lưu" (xem lại ở /dashboard/studio/saved)
 model StudioSave {
   userId    String
   mediaId   String
@@ -678,7 +694,7 @@ model StudioOrder {
   paidAt     DateTime?
   bankRef    String?     @unique
   note       String?
-  /// Tiền về tài khoản của trang; admin chuyển lại cho thợ rồi đánh dấu ở /admin/don-hang?ds=tra-tho
+  /// Tiền về tài khoản của trang; admin chuyển lại cho thợ rồi đánh dấu ở /admin/orders?ds=tra-tho
   payoutAt   DateTime?
   payoutNote String?
   createdAt  DateTime    @default(now())
@@ -761,7 +777,7 @@ model BlogLike {
   @@index([userId])
 }
 
-// ============================ Cộng đồng (/cong-dong) ============================
+// ============================ Cộng đồng (/community) ============================
 
 enum FeedKind {
   /// Tác phẩm: nhiếp ảnh gia / họa sĩ (có hồ sơ Creator Studio) đăng ảnh kèm lời giới thiệu
@@ -856,7 +872,7 @@ model FeedLike {
   @@index([userId])
 }
 
-/// Báo cáo bài đăng (mỗi người một lần mỗi bài); admin xử lý ở /admin/cong-dong
+/// Báo cáo bài đăng (mỗi người một lần mỗi bài); admin xử lý ở /admin/community
 model FeedReport {
   postId     String
   post       FeedPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
@@ -993,7 +1009,7 @@ enum ClaimStatus {
   REJECTED
 }
 
-/// Yêu cầu nhận quản lý một trang Studio cưới nhập sẵn (isClaimed = false); admin duyệt ở /admin/dich-vu
+/// Yêu cầu nhận quản lý một trang Studio cưới nhập sẵn (isClaimed = false); admin duyệt ở /admin/vendors
 model VendorClaim {
   id             String      @id @default(cuid())
   vendorId       String
@@ -1091,7 +1107,7 @@ enum ContractStatus {
   CANCELLED
 }
 
-/// Hợp đồng dịch vụ giữa thợ và khách (src/lib/contracts.ts): khách xem và ký online qua /hop-dong/{token}
+/// Hợp đồng dịch vụ giữa thợ và khách (src/lib/contracts.ts): khách xem và ký online qua /contract/{token}
 model StudioContract {
   id            String          @id @default(cuid())
   profileId     String
@@ -1158,7 +1174,7 @@ model AiTranslation {
   @@index([createdAt])
 }
 
-// ───────────── Mini game "Quán Nhỏ Phố Mình" (/nha-hang) ─────────────
+// ───────────── Mini game "Quán Nhỏ Phố Mình" (/restaurant) ─────────────
 // Chỉ dùng trong src/game và /api/nha-hang. Không liên quan tới thiệp, Studio hay thanh toán.
 
 model GameRestaurant {

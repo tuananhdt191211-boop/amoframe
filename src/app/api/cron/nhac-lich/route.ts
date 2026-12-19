@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   const result = await remindBookings(when);
   const pruned = await db.pushLog.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 90 * 86400_000) } } });
   const body = { ok: true, when, ...result, pruned: pruned.count };
-  // Lần chạy gần nhất, hiện ở /admin/he-thong (lỗi ghi không làm hỏng lượt nhắc lịch)
+  // Lần chạy gần nhất, hiện ở /admin/system (lỗi ghi không làm hỏng lượt nhắc lịch)
   const value = JSON.stringify({ ...body, at: new Date().toISOString() });
   await db.setting.upsert({ where: { key: CRON_LAST_KEY }, create: { key: CRON_LAST_KEY, value }, update: { value } }).catch((e) => console.error("[cron] ghi lần chạy lỗi", e));
   return Response.json(body);

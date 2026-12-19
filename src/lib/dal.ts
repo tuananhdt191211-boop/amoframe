@@ -20,9 +20,12 @@ export const getCurrentUser = cache(async () => {
   try {
     const user = await db.user.findUnique({
       where: { id: session.userId },
-      select: { id: true, name: true, email: true, role: true, permissions: true, canBypassPayment: true, freeWeddingQuota: true, blockedAt: true, avatarKey: true },
+      select: { id: true, name: true, email: true, role: true, permissions: true, canBypassPayment: true, freeWeddingQuota: true, blockedAt: true, avatarKey: true, sessionsValidAfter: true },
     });
-    return user && !user.blockedAt ? user : null;
+    if (!user || user.blockedAt) return null;
+    // Phiên tạo trước lần đặt lại mật khẩu gần nhất: coi như đã đăng xuất
+    if (user.sessionsValidAfter && session.issuedAt < user.sessionsValidAfter.getTime()) return null;
+    return user;
   } catch (error) {
     console.error("Temp bypass getCurrentUser:", error);
     return null;
@@ -46,7 +49,7 @@ export const getMenuUser = cache(async () => {
 
 export async function requireUser() {
   const user = await getCurrentUser();
-  if (!user) redirect("/dang-nhap");
+  if (!user) redirect("/login");
   return user;
 }
 
@@ -57,14 +60,14 @@ export async function requireUser() {
  */
 export async function requireAdmin() {
   const user = await getCurrentUser();
-  if (!user) redirect("/admin/dang-nhap");
+  if (!user) redirect("/admin/login");
   if (user.role !== "ADMIN") notFound();
   return user;
 }
 
 export async function requirePanelUser() {
   const user = await getCurrentUser();
-  if (!user) redirect("/admin/dang-nhap");
+  if (!user) redirect("/admin/login");
   if (!canAccessAdminPanel(user)) notFound();
   return user;
 }

@@ -16,7 +16,7 @@ import { getSiteLang } from "@/lib/site-lang-server";
 import { both, stateIn } from "@/lib/site-messages";
 
 /**
- * Cộng đồng (/cong-dong). Server action là endpoint công khai nên mỗi hàm tự kiểm tra đăng nhập / quyền.
+ * Cộng đồng (/community). Server action là endpoint công khai nên mỗi hàm tự kiểm tra đăng nhập / quyền.
  * Bài hiện ngay khi đăng; tác phẩm chỉ người có hồ sơ Creator Studio đăng được.
  */
 

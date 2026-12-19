@@ -550,7 +550,7 @@ export function GemTopUpModal({ game, isAdmin, initialTab, onClose, onLive }: Ge
                       </>
                     ) : (
                       <p className="text-center text-xs font-bold text-amber-800">
-                        Chưa cấu hình tài khoản ngân hàng ở <code>/admin/cai-dat</code>.
+                        Chưa cấu hình tài khoản ngân hàng ở <code>/admin/settings</code>.
                       </p>
                     )}
                   </div>
@@ -905,7 +905,7 @@ export function GemTopUpModal({ game, isAdmin, initialTab, onClose, onLive }: Ge
 
               {!bank && (
                 <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
-                  Cổng ngân hàng chưa cấu hình ở <strong>/admin/cai-dat</strong>. Bạn vẫn có thể tạo đơn để Admin duyệt thủ công.
+                  Cổng ngân hàng chưa cấu hình ở <strong>/admin/settings</strong>. Bạn vẫn có thể tạo đơn để Admin duyệt thủ công.
                 </div>
               )}
 

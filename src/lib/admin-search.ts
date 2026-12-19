@@ -4,7 +4,7 @@ import { type AuthUserLike, hasPermission } from "@/lib/permissions";
 import { PLANS, formatVnd } from "@/lib/plans";
 
 /**
- * Tìm nhanh toàn khu quản trị (Ctrl+K và trang /admin/tim). Mỗi nhóm chỉ chạy khi người xem có quyền
+ * Tìm nhanh toàn khu quản trị (Ctrl+K và trang /admin/search). Mỗi nhóm chỉ chạy khi người xem có quyền
  * đọc khu đó, nên nhân viên không thấy kết quả ngoài phạm vi được giao. Kết quả trỏ tới trang quản trị
  * tương ứng (không trỏ ra trang public) để thao tác tiếp được ngay.
  */
@@ -39,7 +39,7 @@ export async function adminSearch(user: AuthUserLike, raw: string, take = 5): Pr
           hits: rows.map((u) => ({
             title: u.email,
             sub: [u.name, u.role !== "USER" && u.role, u.blockedAt && "đã khóa"].filter(Boolean).join(" · "),
-            href: `/admin/nguoi-dung/${u.id}`,
+            href: `/admin/users/${u.id}`,
           })),
         })),
     );
@@ -59,8 +59,8 @@ export async function adminSearch(user: AuthUserLike, raw: string, take = 5): Pr
           label: "Thiệp cưới",
           hits: rows.map((w) => ({
             title: `${w.groomName} & ${w.brideName}`,
-            sub: [`/thiep/${w.slug}`, PLANS[w.plan].label, w.hiddenAt && "đang ẩn"].filter(Boolean).join(" · "),
-            href: `/admin/thiep?q=${encodeURIComponent(w.id)}`,
+            sub: [`/invite/${w.slug}`, PLANS[w.plan].label, w.hiddenAt && "đang ẩn"].filter(Boolean).join(" · "),
+            href: `/admin/invitations?q=${encodeURIComponent(w.id)}`,
           })),
         })),
     );
@@ -88,12 +88,12 @@ export async function adminSearch(user: AuthUserLike, raw: string, take = 5): Pr
           ...orders.map((o) => ({
             title: o.code,
             sub: `Thiệp ${PLANS[o.plan].label} · ${formatVnd(o.amount)} · ${ORDER_STATUS[o.status]}`,
-            href: `/admin/don-hang?${new URLSearchParams({ q: o.code, loc: "tat-ca" })}`,
+            href: `/admin/orders?${new URLSearchParams({ q: o.code, loc: "tat-ca" })}`,
           })),
           ...studio.map((o) => ({
             title: o.code,
             sub: `Ảnh gốc Studio · ${formatVnd(o.amount)} · ${ORDER_STATUS[o.status]}`,
-            href: `/admin/don-hang?${new URLSearchParams({ ds: "studio", q: o.code, loc: "tat-ca" })}`,
+            href: `/admin/orders?${new URLSearchParams({ ds: "studio", q: o.code, loc: "tat-ca" })}`,
           })),
         ].slice(0, take),
       })),
@@ -138,7 +138,7 @@ export async function adminSearch(user: AuthUserLike, raw: string, take = 5): Pr
             return {
               title: v.name,
               sub: v.hiddenAt ? "Đã ẩn" : v.status === "PENDING" ? "Chờ duyệt" : v.status === "REJECTED" ? "Bị từ chối" : "Đang hiện",
-              href: `/admin/dich-vu${tab ? `?tab=${tab}` : ""}`,
+              href: `/admin/vendors${tab ? `?tab=${tab}` : ""}`,
             };
           }),
         })),

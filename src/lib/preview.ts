@@ -9,7 +9,7 @@ import { MAX_EXTRA_EVENTS, isSide } from "./events";
 import { weddingBase } from "./validation";
 import { WEDDING_FORM_FIELDS } from "./wedding-form";
 
-/** Giải ?d= của /xem-truoc (xem src/lib/draft.ts). Hỏng hoặc quá lớn thì coi như form trống. */
+/** Giải ?d= của /preview (xem src/lib/draft.ts). Hỏng hoặc quá lớn thì coi như form trống. */
 export function decodeDraft(d: string): Record<string, string> {
   if (!d || d.length > 40_000) return {};
   try {

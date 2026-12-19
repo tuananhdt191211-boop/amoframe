@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { COMMENT_PERM, type CommentKind } from "@/lib/admin-audit";
 
 /**
- * Kiểm duyệt bình luận ở /admin/binh-luan cho ba nguồn: ảnh Studio, bài Blog, bài Cộng đồng.
+ * Kiểm duyệt bình luận ở /admin/comments cho ba nguồn: ảnh Studio, bài Blog, bài Cộng đồng.
  * Ẩn / hiện / xóa đi qua đúng action của từng nguồn (chúng giữ bộ đếm commentCount và cache đúng),
  * ở đây chỉ kiểm tra quyền theo nguồn và ghi nhật ký.
  */

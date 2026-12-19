@@ -109,7 +109,7 @@ async function PrivateAlbums({ profileId, userId, username }: { profileId: strin
             <T vi="Chỉ bạn nhìn thấy mục này. Gửi link kèm mã PIN để khách xem album khóa." en="Only you can see this. Send the link with the PIN so clients can open a locked album." />
           </p>
         </div>
-        <Link href="/quan-ly/studio" className="btn-secondary px-4 py-1.5 text-sm">
+        <Link href="/dashboard/studio" className="btn-secondary px-4 py-1.5 text-sm">
           + <T vi="Tạo album" en="New album" />
         </Link>
       </div>
@@ -250,7 +250,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                       {profile.specialties.map((s) => (
                         <Link
                           key={s}
-                          href={creator ? `/kham-pha?chuyen-mon=${s}` : `/kham-pha?tab=khach&can=${s}`}
+                          href={creator ? `/explore?chuyen-mon=${s}` : `/explore?tab=khach&can=${s}`}
                           className="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-100"
                         >
                           #<T vi={specialtyLabel(s)} en={specialtyLabel(s, "en")} />
@@ -292,7 +292,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                 vi="Thêm phần giới thiệu, khu vực và link Website / Instagram / Facebook / TikTok để khách dễ liên hệ hơn."
                 en="Add an intro, your area and Website / Instagram / Facebook / TikTok links so clients can reach you more easily."
               />{" "}
-              <Link href="/quan-ly/studio" className="font-semibold text-rose-600 hover:underline">
+              <Link href="/dashboard/studio" className="font-semibold text-rose-600 hover:underline">
                 <T vi="Sửa hồ sơ" en="Edit profile" /> →
               </Link>
             </p>

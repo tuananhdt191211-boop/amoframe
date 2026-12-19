@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import crypto from "node:crypto";
 
 const PASSCODE_COOKIE_PREFIX = "studio_pin_";
-const VISITOR_COOKIE = "vid"; // Tái sử dụng đúng tên cookie khách từ /khoanh-khac
+const VISITOR_COOKIE = "vid"; // Tái sử dụng đúng tên cookie khách từ /moments
 
 function getSecretKey() {
   const secret = process.env.SESSION_SECRET;

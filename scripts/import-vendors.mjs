@@ -21,7 +21,7 @@
 //    (S3 khi có S3_BUCKET, ngược lại STORAGE_DIR / ./storage). Ảnh cần một tài khoản sở hữu: --owner hoặc admin đầu tiên.
 //  - Chỉ nhập dữ liệu bạn có quyền dùng (thông tin công khai của doanh nghiệp, ảnh được phép). Không lưu đánh giá
 //    hay ảnh lấy từ Google Maps: phần đó web tự hiện trực tiếp qua Google Places khi có API key.
-// Sau khi nhập trên production, mở /admin/dich-vu?tab=nhap-san để kiểm tra; trang công khai cập nhật trong vòng một giờ.
+// Sau khi nhập trên production, mở /admin/vendors?tab=nhap-san để kiểm tra; trang công khai cập nhật trong vòng một giờ.
 import "dotenv/config";
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";

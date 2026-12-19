@@ -75,14 +75,14 @@ self.addEventListener("push", (event) => {
       tag: data.tag || undefined,
       // Cùng tag (gộp lượt thích…) vẫn rung lại để người dùng biết có tin mới
       renotify: !!data.tag,
-      data: { url: data.url || "/quan-ly" },
+      data: { url: data.url || "/dashboard" },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL((event.notification.data && event.notification.data.url) || "/quan-ly", self.location.origin);
+  const target = new URL((event.notification.data && event.notification.data.url) || "/dashboard", self.location.origin);
   if (target.origin !== self.location.origin) return;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {

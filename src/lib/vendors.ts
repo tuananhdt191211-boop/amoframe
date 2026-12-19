@@ -1,6 +1,6 @@
 /**
  * Dịch vụ cưới: danh bạ nhà cung cấp (studio, váy cưới, trang điểm, hoa…), dùng chung server và client.
- * Nhà cung cấp tự đăng ký ở /quan-ly/dich-vu, admin duyệt ở /admin/dich-vu; trang công khai /dich-vu-cuoi
+ * Nhà cung cấp tự đăng ký ở /dashboard/vendors, admin duyệt ở /admin/vendors; trang công khai /vendors
  * gợi ý theo vị trí (định vị trình duyệt) hoặc tỉnh/thành được chọn, kèm sao đánh giá Google (src/lib/google-places.ts).
  */
 
@@ -26,7 +26,7 @@ export type VendorCategory = (typeof VENDOR_CATEGORIES)[number]["value"];
 export const isVendorCategory = (v: unknown): v is VendorCategory => VENDOR_CATEGORIES.some((c) => c.value === v);
 export const vendorCategory = (v: string) => VENDOR_CATEGORIES.find((c) => c.value === v);
 /**
- * Trang /dich-vu-cuoi chỉ tập trung vào 3 mảng (chủ web chọn): studio chụp ảnh / quay phim, váy cô dâu, vest chú rể.
+ * Trang /vendors chỉ tập trung vào 3 mảng (chủ web chọn): studio chụp ảnh / quay phim, váy cô dâu, vest chú rể.
  * Mỗi mảng gom vài danh mục nhà cung cấp và có các "kiểu" con, mỗi kiểu là một câu tìm trên Google Maps
  * (kiểu có categories thì lọc danh bạ riêng theo đó). Các danh mục khác vẫn còn trong VENDOR_CATEGORIES
  * để không vỡ dữ liệu cũ, nhưng không hiện công khai và form đăng ký không cho chọn nữa.

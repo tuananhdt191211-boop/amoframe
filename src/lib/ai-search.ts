@@ -4,7 +4,7 @@ import { FOCUS, PROVINCES, plainText, provinceInText } from "./vendors";
 
 /*
  * Tìm Studio cưới bằng câu hỏi ("studio chụp ngoại cảnh ở Đà Lạt, đánh giá cao").
- * AI chỉ DỊCH câu hỏi thành bộ lọc sẵn có của /dich-vu-cuoi (muc, kieu, tinh, sx, sao, mo), không tự bịa kết quả.
+ * AI chỉ DỊCH câu hỏi thành bộ lọc sẵn có của /vendors (muc, kieu, tinh, sx, sao, mo), không tự bịa kết quả.
  * Luôn có bộ đọc từ khóa (heuristicSearch) làm nền: AI tắt, hết lượt hay lỗi thì trang vẫn lọc được.
  */
 

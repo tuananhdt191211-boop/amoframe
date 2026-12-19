@@ -17,7 +17,7 @@ Web nhận ra đang chạy như app khi có một trong các dấu hiệu (xem `
 1. Tạo tài khoản nhà phát triển Google Play (25 USD, trả một lần).
 2. Trên máy có Node.js: `npm i -g @bubblewrap/cli` rồi `bubblewrap init --manifest https://<tên-miền>/manifest.webmanifest`.
    - Tên gói (package): ví dụ `com.amoframe.app`.
-   - URL khởi động: `/quan-ly?app=1`.
+   - URL khởi động: `/dashboard?app=1`.
 3. `bubblewrap build` tạo file `.aab` để tải lên Play Console (và `.apk` để cài thử).
 4. Trong Play Console → **Toàn vẹn ứng dụng** → **Ký ứng dụng**, chép **vân tay SHA-256**.
 5. Trên máy chủ, thêm vào `deploy/prod.env` rồi chạy lại `./deploy/deploy.sh`:
@@ -38,7 +38,7 @@ Web nhận ra đang chạy như app khi có một trong các dấu hiệu (xem `
    ```
 3. Trong `capacitor.config.ts`:
    ```ts
-   server: { url: "https://<tên-miền>/quan-ly?app=1" },
+   server: { url: "https://<tên-miền>/dashboard?app=1" },
    appendUserAgent: "AmoframeApp",
    ios: { contentInset: "never" },
    ```

@@ -145,7 +145,7 @@ const FEED_SELECT = {
   },
 } as const;
 
-/** Tab "Đang theo dõi" trên /kham-pha: tác phẩm mới của các Studio người dùng đang theo dõi (không cache, theo từng người) */
+/** Tab "Đang theo dõi" trên /explore: tác phẩm mới của các Studio người dùng đang theo dõi (không cache, theo từng người) */
 export async function getFollowingFeed(userId: string, cursor?: string, take = 24) {
   const items = await db.studioMedia.findMany({
     where: {

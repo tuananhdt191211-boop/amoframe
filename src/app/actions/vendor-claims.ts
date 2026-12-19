@@ -14,7 +14,7 @@ import { both, stateIn } from "@/lib/site-messages";
 
 /**
  * Nhận quản lý ("xác nhận chính chủ") một trang Studio cưới nhập sẵn (Vendor.isClaimed = false, chưa có chủ).
- * Người dùng gửi VendorClaim kèm liên hệ đối chiếu, link chính thức và ảnh chứng minh; admin duyệt ở /admin/dich-vu.
+ * Người dùng gửi VendorClaim kèm liên hệ đối chiếu, link chính thức và ảnh chứng minh; admin duyệt ở /admin/vendors.
  * Duyệt = gán ownerId, bật isClaimed và từ chối các yêu cầu khác cho cùng trang, trong một transaction có điều kiện
  * (hai admin bấm cùng lúc không thể giao một trang cho hai người).
  */
@@ -43,7 +43,7 @@ export async function submitVendorClaim(slug: string, prev: FormState, formData:
 async function submitVendorClaimIn(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const vendor = await claimable(String(slug ?? ""));
-  if (!vendor) redirect(`/dich-vu-cuoi/${encodeURIComponent(String(slug ?? ""))}`);
+  if (!vendor) redirect(`/vendors/${encodeURIComponent(String(slug ?? ""))}`);
 
   const raw = formToObject(formData);
   const parsed = claimSchema.safeParse(raw);

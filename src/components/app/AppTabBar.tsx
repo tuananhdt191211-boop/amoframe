@@ -13,7 +13,7 @@ import { useTr } from "@/components/useSiteLang";
  * Web máy tính / trình duyệt điện thoại không thấy thanh này. Ẩn ở các màn cần tập trung (soạn thiệp,
  * thiệp khách mời, đăng nhập, quản trị).
  */
-const HIDE = /^\/(thiep|hop-dong|xem-truoc|admin|dang-nhap|dang-ky|offline|nha-hang)(\/|$)|^\/mau-thiep\/[^/]+|^\/quan-ly\/(tao-moi|(?!studio|blog|dich-vu|tai-khoan|toi)[^/]+)(\/|$)/;
+const HIDE = /^\/(invite|contract|preview|admin|login|signup|forgot-password|reset-password|offline|restaurant)(\/|$)|^\/templates\/[^/]+|^\/dashboard\/(new|(?!studio|blog|vendors|account|me)[^/]+)(\/|$)/;
 
 type Tab = { href: string; label: L; icon: ReactNode; match: (p: string) => boolean };
 
@@ -28,11 +28,11 @@ const TABS: Tab[] = [
     href: "/",
     label: { vi: "Trang chủ", en: "Home" },
     icon: svg(<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />),
-    // "/" của người đã đăng nhập là /trang-chu (proxy rewrite), usePathname có thể trả về đường dẫn đã đổi
-    match: (p) => p === "/" || p === "/trang-chu",
+    // "/" của người đã đăng nhập là /home (proxy rewrite), usePathname có thể trả về đường dẫn đã đổi
+    match: (p) => p === "/" || p === "/home",
   },
   {
-    href: "/kham-pha",
+    href: "/explore",
     label: { vi: "Khám phá", en: "Explore" },
     icon: svg(
       <>
@@ -40,10 +40,10 @@ const TABS: Tab[] = [
         <path d="m15.5 8.5-2 5-5 2 2-5z" />
       </>,
     ),
-    match: (p) => /^\/(kham-pha|studio|dich-vu-cuoi|khoanh-khac|mau-thiep)(\/|$)/.test(p),
+    match: (p) => /^\/(explore|studio|vendors|moments|templates)(\/|$)/.test(p),
   },
   {
-    href: "/cong-dong",
+    href: "/community",
     label: { vi: "Cộng đồng", en: "Community" },
     icon: svg(
       <>
@@ -53,10 +53,10 @@ const TABS: Tab[] = [
         <path d="M16 14.3c2.3.2 3.9 1.7 4.5 4.2" />
       </>,
     ),
-    match: (p) => /^\/(cong-dong|blog)(\/|$)/.test(p),
+    match: (p) => /^\/(community|blog)(\/|$)/.test(p),
   },
   {
-    href: "/quan-ly/toi",
+    href: "/dashboard/me",
     label: { vi: "Tôi", en: "Me" },
     icon: svg(
       <>
@@ -65,16 +65,16 @@ const TABS: Tab[] = [
       </>,
     ),
     // Mọi trang cá nhân: Thiệp của tôi, Studio, lịch, blog, dịch vụ, tài khoản
-    match: (p) => /^\/quan-ly(\/|$)/.test(p),
+    match: (p) => /^\/dashboard(\/|$)/.test(p),
   },
 ];
 
 const CREATE: { href: string; icon: IconName; label: L; note: L }[] = [
-  { href: "/quan-ly/tao-moi", icon: "invite", label: { vi: "Tạo thiệp cưới", en: "Create an invitation" }, note: { vi: "Chọn mẫu, điền thông tin, gửi khách", en: "Pick a template, fill in, send to guests" } },
-  { href: "/cong-dong", icon: "image", label: { vi: "Đăng lên Cộng đồng", en: "Post to Community" }, note: { vi: "Khoe tác phẩm hoặc hỏi đáp", en: "Show your work or ask a question" } },
-  { href: "/quan-ly/studio", icon: "camera", label: { vi: "Album Studio mới", en: "New Studio album" }, note: { vi: "Portfolio, giao ảnh cho khách", en: "Portfolio, deliver photos to clients" } },
-  { href: "/quan-ly/studio/lich", icon: "calendar", label: { vi: "Thêm lịch hẹn", en: "Add a booking" }, note: { vi: "Lịch chụp, lịch vẽ, tiền cọc", en: "Shoots, commissions, deposits" } },
-  { href: "/quan-ly/blog/viet", icon: "pen", label: { vi: "Viết bài blog", en: "Write a blog post" }, note: { vi: "Chia sẻ kinh nghiệm cưới", en: "Share wedding tips" } },
+  { href: "/dashboard/new", icon: "invite", label: { vi: "Tạo thiệp cưới", en: "Create an invitation" }, note: { vi: "Chọn mẫu, điền thông tin, gửi khách", en: "Pick a template, fill in, send to guests" } },
+  { href: "/community", icon: "image", label: { vi: "Đăng lên Cộng đồng", en: "Post to Community" }, note: { vi: "Khoe tác phẩm hoặc hỏi đáp", en: "Show your work or ask a question" } },
+  { href: "/dashboard/studio", icon: "camera", label: { vi: "Album Studio mới", en: "New Studio album" }, note: { vi: "Portfolio, giao ảnh cho khách", en: "Portfolio, deliver photos to clients" } },
+  { href: "/dashboard/studio/calendar", icon: "calendar", label: { vi: "Thêm lịch hẹn", en: "Add a booking" }, note: { vi: "Lịch chụp, lịch vẽ, tiền cọc", en: "Shoots, commissions, deposits" } },
+  { href: "/dashboard/blog/new", icon: "pen", label: { vi: "Viết bài blog", en: "Write a blog post" }, note: { vi: "Chia sẻ kinh nghiệm cưới", en: "Share wedding tips" } },
 ];
 
 /** Phải nằm trong <Link>: sáng lên khi trang của tab đang tải (trang cần dữ liệu riêng, như Tôi). */

@@ -16,7 +16,7 @@ const LOGIN_WINDOW = 15 * 60_000; // trong 15 phút
 /** Hash giả để so sánh khi email không tồn tại: thời gian phản hồi như nhau, không dò được email nào đã đăng ký */
 const DUMMY_HASH = "$2b$10$KsnBEEPue7hupPoP5id8YuecHzg.K2gxuXvRMbMWVOuvG97OJparu";
 
-/** Form tiếng Anh (/en/dang-ky, input ẩn lang=en) nhận lỗi bằng tiếng Anh */
+/** Form tiếng Anh (/en/signup, input ẩn lang=en) nhận lỗi bằng tiếng Anh */
 export async function signup(prev: FormState, formData: FormData): Promise<FormState> {
   return authStateIn(formSiteLang(formData), await signupForm(prev, formData));
 }
@@ -108,5 +108,5 @@ export async function logout() {
 
 export async function adminLogout() {
   await deleteSession();
-  redirect("/admin/dang-nhap");
+  redirect("/admin/login");
 }

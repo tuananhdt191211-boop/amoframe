@@ -520,7 +520,7 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
               {saved ? tr("Đã lưu", "Saved") : tr("Lưu", "Save")}
             </button>
           ) : (
-            <Link href={`/dang-nhap?next=${encodeURIComponent(path)}`} className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25">
+            <Link href={`/login?next=${encodeURIComponent(path)}`} className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25">
               <Icon name="bookmark" /> {tr("Lưu", "Save")}
             </Link>
           )}
@@ -544,7 +544,7 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
           </dl>
         )}
 
-        <Comments key={`c-${item.id}`} mediaId={item.id} loginHref={`/dang-nhap?next=${encodeURIComponent(path)}`} />
+        <Comments key={`c-${item.id}`} mediaId={item.id} loginHref={`/login?next=${encodeURIComponent(path)}`} />
 
         <p className="mt-4 text-xs text-white/50">
           {index + 1} / {items.length}

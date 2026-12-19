@@ -23,48 +23,48 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     label: "Việc hôm nay",
     items: [
       { href: "/admin", label: "Tổng quan", icon: "chart" },
-      { href: "/admin/can-xu-ly", label: "Cần xử lý", icon: "inbox", queues: ["photos", "orders", "studioOrders", "payouts", "blog", "community", "vendors"] },
+      { href: "/admin/inbox", label: "Cần xử lý", icon: "inbox", queues: ["photos", "orders", "studioOrders", "payouts", "blog", "community", "vendors"] },
     ],
   },
   {
     label: "Kinh doanh",
     items: [
-      { href: "/admin/don-hang", label: "Đơn hàng", icon: "card", perm: "order:read", queues: ["orders", "studioOrders"] },
-      { href: "/admin/doanh-thu", label: "Doanh thu", icon: "trend", perm: "report:read" },
+      { href: "/admin/orders", label: "Đơn hàng", icon: "card", perm: "order:read", queues: ["orders", "studioOrders"] },
+      { href: "/admin/revenue", label: "Doanh thu", icon: "trend", perm: "report:read" },
     ],
   },
   {
     label: "Khách hàng",
     items: [
-      { href: "/admin/nguoi-dung", label: "Người dùng", icon: "users", perm: "user:read" },
-      { href: "/admin/thiep", label: "Thiệp cưới", icon: "invite", perm: "wedding:read" },
+      { href: "/admin/users", label: "Người dùng", icon: "users", perm: "user:read" },
+      { href: "/admin/invitations", label: "Thiệp cưới", icon: "invite", perm: "wedding:read" },
       { href: "/admin/studio", label: "Creator Studio", icon: "camera", perm: "studio:read" },
-      { href: "/admin/dich-vu", label: "Studio cưới", icon: "store", perm: "vendor:moderate", queues: ["vendors"] },
+      { href: "/admin/vendors", label: "Studio cưới", icon: "store", perm: "vendor:moderate", queues: ["vendors"] },
     ],
   },
   {
     label: "Kiểm duyệt",
     items: [
-      { href: "/admin/kiem-duyet", label: "Khoảnh khắc", icon: "shield", perm: "media:moderate", queues: ["photos"] },
-      { href: "/admin/cong-dong", label: "Cộng đồng", icon: "comment", perm: "community:moderate", queues: ["community"] },
+      { href: "/admin/moderation", label: "Khoảnh khắc", icon: "shield", perm: "media:moderate", queues: ["photos"] },
+      { href: "/admin/community", label: "Cộng đồng", icon: "comment", perm: "community:moderate", queues: ["community"] },
       { href: "/admin/blog", label: "Blog", icon: "edit", perm: "blog:moderate", queues: ["blog"] },
-      { href: "/admin/binh-luan", label: "Bình luận", icon: "quote", anyPerm: ["blog:moderate", "community:moderate", "studio:manage"] },
+      { href: "/admin/comments", label: "Bình luận", icon: "quote", anyPerm: ["blog:moderate", "community:moderate", "studio:manage"] },
     ],
   },
   {
     label: "Nội dung",
     items: [
-      { href: "/admin/nhac", label: "Kho nhạc", icon: "music", perm: "music:manage" },
-      { href: "/admin/do-trang-tri", label: "Đồ trang trí", icon: "palette", perm: "decor:manage" },
+      { href: "/admin/music", label: "Kho nhạc", icon: "music", perm: "music:manage" },
+      { href: "/admin/decor", label: "Đồ trang trí", icon: "palette", perm: "decor:manage" },
     ],
   },
   {
     label: "Hệ thống",
     items: [
-      { href: "/admin/cai-dat", label: "Cài đặt", icon: "settings", perm: "settings:manage" },
-      { href: "/admin/he-thong", label: "Sức khỏe hệ thống", icon: "checkCircle", perm: "settings:manage" },
-      { href: "/admin/nhan-vien", label: "Nhân viên", icon: "id", perm: "staff:manage" },
-      { href: "/admin/nhat-ky", label: "Nhật ký", icon: "clipboard", perm: "audit:read" },
+      { href: "/admin/settings", label: "Cài đặt", icon: "settings", perm: "settings:manage" },
+      { href: "/admin/system", label: "Sức khỏe hệ thống", icon: "checkCircle", perm: "settings:manage" },
+      { href: "/admin/staff", label: "Nhân viên", icon: "id", perm: "staff:manage" },
+      { href: "/admin/audit-log", label: "Nhật ký", icon: "clipboard", perm: "audit:read" },
     ],
   },
 ];

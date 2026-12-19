@@ -6,7 +6,7 @@ import { lightness } from "./palette";
  * (TemplateThumb) và trang xem thử, để thẻ trong bộ sưu tập và thiệp mở ra khớp nhau.
  * Mỗi mẫu cố định một ảnh (chọn theo id), các mẫu cạnh nhau ra ảnh khác nhau nên lưới không lặp một tấm.
  * Mẫu truyền thống luôn dùng ảnh áo dài đỏ; mẫu nền tối có ảnh nhẫn cưới, mẫu nền sáng có hoa cưới, thư tay.
- * Thêm ảnh: bỏ `{tên}-sm.webp` + `{tên}-lg.webp` vào public/mau, khai báo ở SAMPLE_PHOTOS (src/app/mau-thiep/TemplateFrame.tsx) rồi thêm vào nhóm dưới.
+ * Thêm ảnh: bỏ `{tên}-sm.webp` + `{tên}-lg.webp` vào public/mau, khai báo ở SAMPLE_PHOTOS (src/app/templates/TemplateFrame.tsx) rồi thêm vào nhóm dưới.
  */
 export type SamplePhotoId = "white" | "red" | "bouquet" | "letter" | "rings" | "roses" | "tea";
 

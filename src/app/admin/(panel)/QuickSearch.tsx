@@ -83,7 +83,7 @@ export function QuickSearch({ pages }: { pages: Page[] }) {
       .map((p) => ({ title: p.label, sub: p.group, href: p.href, section: "Trang" }));
     const dataRows = term.length >= 2 ? groups.flatMap((g) => g.hits.map((h) => ({ ...h, section: g.label }))) : [];
     const all = [...pageRows, ...dataRows];
-    if (term.length >= 2) all.push({ title: `Xem mọi kết quả cho “${term}”`, href: `/admin/tim?q=${encodeURIComponent(term)}`, section: "" });
+    if (term.length >= 2) all.push({ title: `Xem mọi kết quả cho “${term}”`, href: `/admin/search?q=${encodeURIComponent(term)}`, section: "" });
     return all;
   }, [pages, groups, term]);
 

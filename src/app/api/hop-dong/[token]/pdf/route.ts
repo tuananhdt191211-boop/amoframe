@@ -5,7 +5,7 @@ import { ROLE_LABEL } from "@/lib/studio-tags";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,40}$/;
 
-/** PDF của hợp đồng: ai có link (khóa riêng) đều tải được, giống trang /hop-dong/[token] */
+/** PDF của hợp đồng: ai có link (khóa riêng) đều tải được, giống trang /contract/[token] */
 export async function GET(req: Request, ctx: RouteContext<"/api/hop-dong/[token]/pdf">) {
   const { token } = await ctx.params;
   if (!TOKEN_RE.test(token)) return new Response("Không tìm thấy", { status: 404 });

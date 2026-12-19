@@ -8,7 +8,7 @@ import { T } from "@/components/T";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
 import { timeAgo } from "@/lib/time-ago";
 
-const loginHref = (slug: string) => `/dang-nhap?next=${encodeURIComponent(`/blog/${slug}`)}`;
+const loginHref = (slug: string) => `/login?next=${encodeURIComponent(`/blog/${slug}`)}`;
 
 function Heart({ filled }: { filled: boolean }) {
   return (

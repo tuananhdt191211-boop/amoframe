@@ -40,7 +40,7 @@ const Row = ({ k, v }: { k: string; v: string | null | undefined }) =>
     </p>
   ) : null;
 
-/** Văn bản hợp đồng dạng tờ giấy A4: dùng ở trang khách ký (/hop-dong/[token]) và trang chi tiết của thợ */
+/** Văn bản hợp đồng dạng tờ giấy A4: dùng ở trang khách ký (/contract/[token]) và trang chi tiết của thợ */
 export function ContractDocument({ c, party }: { c: ContractDoc; party: ContractParty }) {
   const items = readItems(c.items);
   const subtotal = subtotalOf(items);

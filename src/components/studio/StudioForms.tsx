@@ -482,7 +482,7 @@ export function AlbumSettingsForm({ album, paymentReady }: { album: AlbumSetting
         hint={
           paymentReady
             ? tr("Khách chuyển khoản VietQR, tiền về thì trình duyệt của khách tự được tải bản gốc. Chỉ áp dụng khi tắt “tải miễn phí”.", "Clients pay by VietQR transfer; once it arrives their browser can download the originals. Only when free downloads are off.")
-            : tr("Trang chưa cấu hình tài khoản nhận tiền nên khách chưa mua được (quản trị viên cài ở /admin/cai-dat).", "The site has no receiving account yet, so clients cannot buy (the admin sets it at /admin/cai-dat).")
+            : tr("Trang chưa cấu hình tài khoản nhận tiền nên khách chưa mua được (quản trị viên cài ở /admin/settings).", "The site has no receiving account yet, so clients cannot buy (the admin sets it at /admin/settings).")
         }
       />
       <FormMessage message={state.ok ? tr("Đã lưu cài đặt album.", "Album settings saved.") : state.error} ok={state.ok} />

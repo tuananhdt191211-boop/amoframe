@@ -12,6 +12,8 @@ function getKey() {
 }
 
 export type SessionPayload = { userId: string };
+/** `issuedAt`: lúc tạo phiên (ms), so với `User.sessionsValidAfter` */
+export type Session = SessionPayload & { issuedAt: number };
 
 export async function createSession(userId: string) {
   const token = await new SignJWT({ userId } satisfies SessionPayload)
@@ -29,12 +31,12 @@ export async function createSession(userId: string) {
   });
 }
 
-export async function getSession(): Promise<SessionPayload | null> {
+export async function getSession(): Promise<Session | null> {
   const token = (await cookies()).get(COOKIE_NAME)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, getKey(), { algorithms: ["HS256"] });
-    return typeof payload.userId === "string" ? { userId: payload.userId } : null;
+    return typeof payload.userId === "string" ? { userId: payload.userId, issuedAt: (payload.iat ?? 0) * 1000 } : null;
   } catch {
     return null;
   }

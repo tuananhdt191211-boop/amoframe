@@ -82,13 +82,13 @@ type Section = "mau-thiep" | "dich-vu-cuoi" | "khoanh-khac" | "kham-pha" | "cong
 /** Header các trang công khai: trong suốt ở đầu trang, mờ kính khi cuộn, có thanh tiến độ cuộn */
 export function SiteHeader({ active }: { active?: Section }) {
   const links: [string, keyof (typeof SITE_TEXT)["vi"], Section | null][] = [
-    ["/mau-thiep", "templates", "mau-thiep"],
-    ["/dich-vu-cuoi", "vendors", "dich-vu-cuoi"],
-    ["/khoanh-khac", "moments", "khoanh-khac"],
-    ["/kham-pha", "explore", "kham-pha"],
-    ["/cong-dong", "community", "cong-dong"],
+    ["/templates", "templates", "mau-thiep"],
+    ["/vendors", "vendors", "dich-vu-cuoi"],
+    ["/moments", "moments", "khoanh-khac"],
+    ["/explore", "explore", "kham-pha"],
+    ["/community", "community", "cong-dong"],
     ["/blog", "blog", "blog"],
-    ["/gioi-thieu#bang-gia", "pricing", null],
+    ["/about#bang-gia", "pricing", null],
   ];
   return (
     <header className="ui-header sticky top-0 z-40">
@@ -208,15 +208,15 @@ export function PageIntro({
 }
 
 const FOOTER_LINKS: [string, keyof (typeof SITE_TEXT)["vi"]][] = [
-  ["/mau-thiep", "templates"],
-  ["/dich-vu-cuoi", "vendors"],
-  ["/khoanh-khac", "moments"],
-  ["/kham-pha", "explore"],
-  ["/cong-dong", "community"],
+  ["/templates", "templates"],
+  ["/vendors", "vendors"],
+  ["/moments", "moments"],
+  ["/explore", "explore"],
+  ["/community", "community"],
   ["/blog", "blog"],
-  ["/gioi-thieu#bang-gia", "pricing"],
+  ["/about#bang-gia", "pricing"],
   [CREATE_HREF, "createFree"],
-  ["/chinh-sach-quyen-rieng-tu", "privacyShort"],
+  ["/privacy", "privacyShort"],
 ];
 
 /** Chân trang sáng: đường kẻ hồng mảnh, logo, liên kết, dòng ký tên */

@@ -3,13 +3,13 @@
 import { usePathname, useRouter } from "next/navigation";
 
 /** Màn gốc của 4 tab: không có nút quay lại */
-const ROOTS = new Set(["/", "/kham-pha", "/cong-dong", "/quan-ly/toi"]);
+const ROOTS = new Set(["/", "/explore", "/community", "/dashboard/me"]);
 
 /** Trang "cha" khi không có lịch sử để lùi (mở thẳng từ thông báo, link chia sẻ…) */
 function parentOf(path: string) {
-  if (/^\/quan-ly(\/(studio|blog|dich-vu|tai-khoan|tao-moi))?$/.test(path)) return "/quan-ly/toi";
-  if (/^\/studio\/[^/]+$/.test(path) || path === "/khoanh-khac") return "/kham-pha";
-  if (path === "/blog") return "/cong-dong";
+  if (/^\/dashboard(\/(studio|blog|vendors|account|new))?$/.test(path)) return "/dashboard/me";
+  if (/^\/studio\/[^/]+$/.test(path) || path === "/moments") return "/explore";
+  if (path === "/blog") return "/community";
   const up = path.replace(/\/[^/]+$/, "");
   return up || "/";
 }

@@ -155,7 +155,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
           <p className="mt-3 text-sm text-stone-500">
             <T vi="Chia sẻ kinh nghiệm cưới để giúp những cặp đôi đang chuẩn bị." en="Share your wedding experience to help couples who are planning theirs." />
           </p>
-          <Link href="/quan-ly/blog/viet" className="btn-primary mt-6">
+          <Link href="/dashboard/blog/new" className="btn-primary mt-6">
             <T vi="Viết bài" en="Write a post" />
           </Link>
         </div>

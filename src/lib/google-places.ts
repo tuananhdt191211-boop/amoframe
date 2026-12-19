@@ -3,7 +3,7 @@ import { cacheLife } from "next/cache";
 import { getSettings } from "./settings";
 
 /**
- * Google Places API (New), gọi từ server bằng khóa admin nhập ở /admin/cai-dat (GOOGLE_MAPS_API_KEY).
+ * Google Places API (New), gọi từ server bằng khóa admin nhập ở /admin/settings (GOOGLE_MAPS_API_KEY).
  * Chưa có khóa: mọi hàm trả về null / [] và giao diện ẩn phần Google.
  *
  * Chi phí: Places tính tiền theo lượt và theo nhóm trường (rating/userRatingCount thuộc nhóm "Enterprise"),

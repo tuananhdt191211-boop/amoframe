@@ -50,7 +50,7 @@ export function AccountMenu({ user }: { user: MenuUser }) {
 
   const all = groups(user);
   const isActive = (it: Item) => (it.match ? it.match(path) : path === it.href || path.startsWith(`${it.href}/`));
-  const inMenu = all.some((g) => g.items.some(isActive)) || path.startsWith("/quan-ly/tai-khoan");
+  const inMenu = all.some((g) => g.items.some(isActive)) || path.startsWith("/dashboard/account");
 
   return (
     <div ref={box} className="relative">
@@ -75,7 +75,7 @@ export function AccountMenu({ user }: { user: MenuUser }) {
         >
           <div className="max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain p-1.5">
             {/* Hồ sơ: bấm để vào trang tài khoản */}
-            <Link href="/quan-ly/tai-khoan" className="group/p flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-stone-50">
+            <Link href="/dashboard/account" className="group/p flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-stone-50">
               <UserAvatar url={user.avatarUrl} name={user.name} size={44} />
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block truncate text-[15px] font-semibold text-stone-900">{user.name}</span>

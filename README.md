@@ -14,7 +14,7 @@ npm run db:migrate -- --name init
 npm run dev                   # http://localhost:3000
 ```
 
-Tạo tài khoản admin (đăng nhập tại `/admin/dang-nhap`):
+Tạo tài khoản admin (đăng nhập tại `/admin/login`):
 
 ```bash
 npm run admin:create -- email@example.com "Tên admin"

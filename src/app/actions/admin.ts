@@ -12,6 +12,8 @@ import { logAdminAction, requirePermission } from "@/lib/dal";
 import { type AdminPermission, hasPermission, isAdminPermission } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { JamendoError, searchJamendoTracks } from "@/lib/jamendo";
+import { EmailError, emailLayout, isEmailFrom, sendEmail } from "@/lib/email";
+import { SITE_NAME } from "@/lib/site";
 import { MOMENTS_TAG } from "@/lib/moments";
 import { slugsUsingTrack } from "@/lib/music";
 import { recordPayment } from "@/lib/payments";
@@ -305,6 +307,36 @@ export async function updateJamendoSettings(_prev: FormState, formData: FormData
   }
 }
 
+/** Admin cấu hình gửi email (Resend) cho quên mật khẩu; lưu xong gửi thử một email tới chính admin */
+export async function updateEmailSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  const actor = await requireSettings();
+  const values = {
+    RESEND_API_KEY: String(formData.get("RESEND_API_KEY") ?? "").trim(),
+    EMAIL_FROM: String(formData.get("EMAIL_FROM") ?? "").trim(),
+  };
+  const errors: Record<string, string[]> = {};
+  if (values.RESEND_API_KEY && !/^re_[A-Za-z0-9_]{10,}$/.test(values.RESEND_API_KEY)) errors.RESEND_API_KEY = ["API key Resend bắt đầu bằng re_"];
+  if (values.EMAIL_FROM && !isEmailFrom(values.EMAIL_FROM)) errors.EMAIL_FROM = ["Dạng: Amoframe <no-reply@ten-mien-cua-ban.vn>"];
+  if (values.RESEND_API_KEY && !values.EMAIL_FROM) errors.EMAIL_FROM = ["Cần nhập địa chỉ gửi"];
+  if (Object.keys(errors).length) return invalid(errors, values);
+  await saveSettings(values);
+  await logSettings(actor.id, Object.keys(values));
+  refresh();
+  if (!values.RESEND_API_KEY) return { ok: true, message: "Đã lưu. Quên mật khẩu đang tắt.", values };
+  try {
+    await sendEmail({
+      to: actor.email,
+      subject: `Email thử từ ${SITE_NAME}`,
+      text: "Cấu hình gửi email hoạt động. Khách đã dùng được chức năng quên mật khẩu.",
+      html: emailLayout({ title: "Gửi email đã hoạt động", lines: ["Cấu hình gửi email hoạt động. Khách đã dùng được chức năng quên mật khẩu."], footer: "Email tự động gửi khi lưu cài đặt." }),
+    });
+    return { ok: true, message: `Đã lưu và gửi thử tới ${actor.email}. Mở hộp thư (cả mục Spam) để kiểm tra.`, values };
+  } catch (err) {
+    const why = err instanceof EmailError ? err.message : "không gọi được Resend";
+    return { ok: false, message: `Đã lưu, nhưng gửi thử thất bại: ${why}. Kiểm tra API key và tên miền gửi đã xác minh trên Resend.`, values };
+  }
+}
+
 /** Admin bật nhập ảnh Studio từ Google Drive: API key (dán link) + số dự án (Google Picker) */
 export async function updateDriveSettings(_prev: FormState, formData: FormData): Promise<FormState> {
   const actor = await requireSettings();
@@ -551,5 +583,5 @@ export async function addStaffByEmail(_prev: FormState, formData: FormData): Pro
   await db.user.update({ where: { id: user.id }, data: { role: "STAFF", permissions: perms } });
   await logAdminAction({ actorId: actor.id, action: "USER_PERMISSIONS", targetType: "USER", targetId: user.id, metadata: { from: "USER", role: "STAFF", permissions: perms } });
   refresh();
-  return { ok: true, message: `Đã thêm ${email} làm nhân viên. Họ đăng nhập ở /admin/dang-nhap.` };
+  return { ok: true, message: `Đã thêm ${email} làm nhân viên. Họ đăng nhập ở /admin/login.` };
 }

@@ -4,7 +4,7 @@ import { jamendoClientId } from "./settings";
 /*
  * Kho nhạc trực tuyến Jamendo (nhạc Creative Commons của nghệ sĩ độc lập), chỉ gọi từ máy chủ.
  * Bài thêm vào thiệp/kho chung được lưu thành Track có externalUrl: phát thẳng từ máy chủ Jamendo,
- * không tải về, không chiếm dung lượng. Khóa: JAMENDO_CLIENT_ID ở /admin/cai-dat (trống = tắt).
+ * không tải về, không chiếm dung lượng. Khóa: JAMENDO_CLIENT_ID ở /admin/settings (trống = tắt).
  */
 
 export type JamendoTrack = {

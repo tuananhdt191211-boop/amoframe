@@ -70,7 +70,7 @@ async function createWeddingIn(_prev: FormState, formData: FormData): Promise<Fo
       data: { weddingId: wedding.id },
     });
   }
-  redirect(`/quan-ly/${wedding.id}`);
+  redirect(`/dashboard/${wedding.id}`);
 }
 
 export async function updateWedding(weddingId: string, prev: FormState, formData: FormData): Promise<FormState> {
@@ -116,7 +116,7 @@ export async function deleteWedding(weddingId: string) {
   await deleteFolder(wedding.id);
   updateTag(weddingTag(wedding.slug));
   updateTag(MOMENTS_TAG);
-  redirect("/quan-ly");
+  redirect("/dashboard");
 }
 
 export async function submitRsvp(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {

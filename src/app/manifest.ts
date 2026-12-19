@@ -7,7 +7,7 @@ import { SITE_NAME } from "@/lib/site";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    id: "/quan-ly",
+    id: "/dashboard",
     name: `${SITE_NAME} – Thiệp cưới, Studio & cộng đồng cưới`,
     short_name: SITE_NAME,
     description: "Tạo thiệp cưới online, album ảnh, Studio cho nhiếp ảnh gia và cộng đồng cưới.",
@@ -27,10 +27,10 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     // Nhấn giữ biểu tượng app (Android) hiện các lối tắt này
     shortcuts: [
-      { name: "Tạo thiệp mới", short_name: "Tạo thiệp", url: "/quan-ly/tao-moi", icons: [{ src: "/app/shortcut-96.png", sizes: "96x96" }] },
-      { name: "Studio của tôi", short_name: "Studio", url: "/quan-ly/studio", icons: [{ src: "/app/shortcut-96.png", sizes: "96x96" }] },
-      { name: "Lịch làm việc", short_name: "Lịch", url: "/quan-ly/studio/lich", icons: [{ src: "/app/shortcut-96.png", sizes: "96x96" }] },
-      { name: "Cộng đồng", short_name: "Cộng đồng", url: "/cong-dong", icons: [{ src: "/app/shortcut-96.png", sizes: "96x96" }] },
+      { name: "Tạo thiệp mới", short_name: "Tạo thiệp", url: "/dashboard/new", icons: [{ src: "/app/shortcut-96.png", sizes: "96x96" }] },
+      { name: "Studio của tôi", short_name: "Studio", url: "/dashboard/studio", icons: [{ src: "/app/shortcut-96.png", sizes: "96x96" }] },
+      { name: "Lịch làm việc", short_name: "Lịch", url: "/dashboard/studio/calendar", icons: [{ src: "/app/shortcut-96.png", sizes: "96x96" }] },
+      { name: "Cộng đồng", short_name: "Cộng đồng", url: "/community", icons: [{ src: "/app/shortcut-96.png", sizes: "96x96" }] },
     ],
   };
 }

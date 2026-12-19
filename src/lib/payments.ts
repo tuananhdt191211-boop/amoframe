@@ -9,7 +9,7 @@ import { bankName, isBankBin } from "./vietqr";
  * Thanh toán nâng gói bằng chuyển khoản ngân hàng (VietQR).
  * Mỗi đơn có một mã (VD WDL7K3QPM) khách ghi trong nội dung chuyển khoản. Tiền về thì:
  *  - tự động: SePay đọc biến động số dư và gọi webhook /api/thanh-toan/sepay, tìm mã trong nội dung;
- *  - thủ công: admin xem sao kê rồi bấm xác nhận ở /admin/don-hang.
+ *  - thủ công: admin xem sao kê rồi bấm xác nhận ở /admin/orders.
  * Cả hai đều đi qua markOrderPaid.
  */
 
@@ -44,7 +44,7 @@ export function findOrderCode(text: string) {
 
 export type PaymentAccount = { bin: string; bank: string; account: string; holder: string };
 
-/** Tài khoản nhận tiền của chủ trang (admin nhập ở /admin/cai-dat). Chưa cấu hình thì trả null: tạm dừng nhận thanh toán. */
+/** Tài khoản nhận tiền của chủ trang (admin nhập ở /admin/settings). Chưa cấu hình thì trả null: tạm dừng nhận thanh toán. */
 export async function paymentAccount(): Promise<PaymentAccount | null> {
   const s = await getSettings();
   const bin = s.PAYMENT_BANK_BIN;

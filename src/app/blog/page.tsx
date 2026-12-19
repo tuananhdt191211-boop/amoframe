@@ -57,7 +57,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
           />
         </p>
         <div className="bl-rise mt-7 flex justify-center gap-3" style={{ "--d": "0.3s" } as CSSProperties}>
-          <Link href="/quan-ly/blog/viet" className="btn-primary">
+          <Link href="/dashboard/blog/new" className="btn-primary">
             <Icon name="pen" /> <T vi="Viết bài chia sẻ" en="Write a post" />
           </Link>
         </div>
@@ -122,7 +122,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
               <p className="mt-2 text-sm text-stone-500">
                 <T vi="Hãy là người đầu tiên chia sẻ kinh nghiệm cưới của bạn." en="Be the first to share your wedding experience." />
               </p>
-              <Link href="/quan-ly/blog/viet" className="btn-primary mt-6">
+              <Link href="/dashboard/blog/new" className="btn-primary mt-6">
                 <T vi="Viết bài đầu tiên" en="Write the first post" />
               </Link>
             </div>

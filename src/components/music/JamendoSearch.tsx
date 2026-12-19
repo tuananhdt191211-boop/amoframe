@@ -22,7 +22,7 @@ type Props = {
 
 /**
  * Tìm nhạc Jamendo (GET /api/nhac/jamendo), nghe thử tại chỗ bằng trình nghe thử dùng chung, thêm 1 chạm.
- * Dùng ở /admin/nhac (thêm vào kho chung) và MusicPicker (thêm vào thiệp).
+ * Dùng ở /admin/music (thêm vào kho chung) và MusicPicker (thêm vào thiệp).
  */
 export function JamendoSearch({ chips, addLabel, isAdded, onAdd, disabledReason, placeholder }: Props) {
   const [query, setQuery] = useState("");

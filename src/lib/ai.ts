@@ -3,7 +3,7 @@ import { getSettings } from "./settings";
 
 /*
  * Trợ lý AI dùng chung (tìm Studio cưới bằng câu hỏi, Trợ lý viết blog, AI kiểm tra trước khi admin duyệt).
- * Không gắn với nhà cung cấp nào: admin nhập ở /admin/cai-dat một endpoint "tương thích OpenAI"
+ * Không gắn với nhà cung cấp nào: admin nhập ở /admin/settings một endpoint "tương thích OpenAI"
  * (POST {AI_BASE_URL}/chat/completions, Authorization: Bearer {AI_API_KEY}, model {AI_MODEL}).
  * Google Gemini, Groq, OpenRouter, Ollama (chạy trên máy) đều nói chuẩn này. Thiếu AI_BASE_URL hoặc
  * AI_MODEL = tắt mọi tính năng AI (nút ẩn, tìm kiếm dùng bộ đọc từ khóa).

@@ -11,7 +11,7 @@ export async function getSiteLang(): Promise<SiteLang> {
 }
 
 /**
- * Hàm chọn chữ cho trang động (đã đọc dữ liệu theo người dùng, vd /quan-ly/**): `const t = await getTr(); t("Lưu", "Save")`.
+ * Hàm chọn chữ cho trang động (đã đọc dữ liệu theo người dùng, vd /dashboard/**): `const t = await getTr(); t("Lưu", "Save")`.
  * Nút VI / EN gọi router.refresh() sau khi đổi, nên phần này render lại bằng ngôn ngữ mới.
  */
 export async function getTr() {

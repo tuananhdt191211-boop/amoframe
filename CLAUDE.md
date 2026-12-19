@@ -32,7 +32,7 @@ This file holds the commands and the rules that apply everywhere. Each feature h
 
 - [docs/agents/i18n.md](docs/agents/i18n.md): the VI/EN site: `/en` twins, `<T>`, `useTr`, `getTr`, server messages. Read it before adding any UI text.
 - [docs/agents/ui-shell.md](docs/agents/ui-shell.md): page transitions, app mode (PWA / store wrappers), phone layout rules, the bright site theme.
-- [docs/agents/pages.md](docs/agents/pages.md): landing page, personal home (`/trang-chu`), `/mau-thiep`, privacy page, PWA install, Web Push.
+- [docs/agents/pages.md](docs/agents/pages.md): landing page, personal home (`/home`), `/templates`, privacy page, PWA install, Web Push.
 - [docs/agents/auth.md](docs/agents/auth.md): Google / Facebook login, account avatar and its sync with the Studio avatar.
 - [docs/agents/invitations.md](docs/agents/invitations.md): invitation sections, invitation language, guest list, multiple ceremonies, adding a wedding field, the wedding form (live preview, draft autosave).
 - [docs/agents/templates.md](docs/agents/templates.md): the 229 templates, layouts, bodies, openings (incl. 3D/WebGL), effects, decor, readability rules.
@@ -43,33 +43,33 @@ This file holds the commands and the rules that apply everywhere. Each feature h
 - [docs/agents/vendors.md](docs/agents/vendors.md): Studio cưới / Dịch vụ cưới directory, Google Places, pre-filled listings and claims.
 - [docs/agents/ai.md](docs/agents/ai.md): the OpenAI-compatible AI client with failover, AI search, blog assistant, AI review, the Dịch button.
 - [docs/agents/admin.md](docs/agents/admin.md): the admin panel: permissions and staff, menu groups, the Cần xử lý queues, orders/payouts, Creator Studio moderation, revenue, audit log.
-- [docs/agents/game.md](docs/agents/game.md): the `/nha-hang` mini game (PixiJS, `src/game/`).
+- [docs/agents/game.md](docs/agents/game.md): the `/restaurant` mini game (PixiJS, `src/game/`).
 - `DEPLOY.md` (Vietnamese): production setup; `APP-STORE.md`: store wrappers.
 
 ## Architecture
 
-- **Routes** (`src/app`):
-  - `/` is the static guest landing page (`src/app/Landing.tsx`); signed-in users are rewritten to `/trang-chu` (personal home) by `src/proxy.ts`; `/gioi-thieu` shows the landing to everyone. See `docs/agents/pages.md`.
+- **Routes** (`src/app`) are English since December 2026. The old Vietnamese paths (`/quan-ly`, `/thiep/[slug]`, `/mau-thiep`…) live in `src/lib/legacy-routes.ts` and `proxy.ts` answers them with a 308 to the new path (invitations already sent, shared links, Google). Never delete an entry there; renaming a route again means adding the old name to that table. `/api/**` keeps its Vietnamese names on purpose (SePay webhook, OAuth callbacks, `.ics` feeds and Caddy's check are configured outside the app). Query parameters and `#anchors` stay Vietnamese.
+  - `/` is the static guest landing page (`src/app/Landing.tsx`); signed-in users are rewritten to `/home` (personal home) by `src/proxy.ts`; `/about` shows the landing to everyone. See `docs/agents/pages.md`.
   - `/en/**` holds the English twins of translated pages (see `docs/agents/i18n.md`).
-  - `/mau-thiep` (+ `/mau-thiep/[id]`) is the template gallery and static template preview; `/xem-truoc` is the form's live preview.
-  - `(auth)/dang-ky` and `(auth)/dang-nhap` are signup and login.
-  - `/quan-ly/**` is the owner dashboard. Every page renders per request (`instant = false` on the layout only turns off dev validation). The layout itself awaits nothing: the account menu (`Account`) and the login gate + avatar sync (`SessionCheck`) stream inside `<Suspense>`, so a tap shows the header + `quan-ly/loading.tsx` at once; each page still gates itself through the DAL.
-  - `/thiep/[slug]` is the public invitation guests open.
-  - `/admin/dang-nhap` is the admin login (ADMIN and STAFF). `/admin/(panel)/**` is the admin panel, grouped menu in `src/app/admin/(panel)/nav.ts` (see `docs/agents/admin.md`).
-  - `/khoanh-khac` is the public photo wall.
-  - `/cong-dong` (+ `/cong-dong/[id]`) is the creators' community feed, `/admin/(panel)/cong-dong` where admins handle reports (see `docs/agents/community.md`).
-  - `/dich-vu-cuoi` (+ `/dich-vu-cuoi/[slug]`) is the wedding vendor directory, `/quan-ly/dich-vu` (+ `moi`, `[id]`) where vendors register, `/admin/(panel)/dich-vu` where admins approve (see `docs/agents/vendors.md`).
-  - `/blog` (+ `/blog/[slug]`) is the community blog, `/quan-ly/blog` (+ `viet`, `[id]`) where users write, `/admin/(panel)/blog` where admins moderate (see `docs/agents/community.md`).
-  - `/kham-pha`, `/studio/[username]`, `/studio/[username]/[slug]` (+ `/mo-khoa`) and `/quan-ly/studio/**` are Creator Studio.
-  - `/nha-hang` is an isolated mini game (see `docs/agents/game.md`).
-- **Bilingual UI (always):** pages with an `/en` twin render one component with `lang`; every other page uses `<T vi="…" en="…" />` (attributes via `useTr()`) and never reads the language cookie on the server for UI text, except per-user pages (`/quan-ly/**`, `/trang-chu`) through `getTr()`. Actions and route handlers keep writing Vietnamese and answer through `stateIn` / `msgIn`. Admin and invitations are not translated. Details in `docs/agents/i18n.md`.
+  - `/templates` (+ `/templates/[id]`) is the template gallery and static template preview; `/preview` is the form's live preview.
+  - `(auth)/signup` and `(auth)/login` are signup and login.
+  - `/dashboard/**` is the owner dashboard. Every page renders per request (`instant = false` on the layout only turns off dev validation). The layout itself awaits nothing: the account menu (`Account`) and the login gate + avatar sync (`SessionCheck`) stream inside `<Suspense>`, so a tap shows the header + `quan-ly/loading.tsx` at once; each page still gates itself through the DAL.
+  - `/invite/[slug]` is the public invitation guests open.
+  - `/admin/login` is the admin login (ADMIN and STAFF). `/admin/(panel)/**` is the admin panel, grouped menu in `src/app/admin/(panel)/nav.ts` (see `docs/agents/admin.md`).
+  - `/moments` is the public photo wall.
+  - `/community` (+ `/community/[id]`) is the creators' community feed, `/admin/(panel)/community` where admins handle reports (see `docs/agents/community.md`).
+  - `/vendors` (+ `/vendors/[slug]`) is the wedding vendor directory, `/dashboard/vendors` (+ `moi`, `[id]`) where vendors register, `/admin/(panel)/vendors` where admins approve (see `docs/agents/vendors.md`).
+  - `/blog` (+ `/blog/[slug]`) is the community blog, `/dashboard/blog` (+ `viet`, `[id]`) where users write, `/admin/(panel)/blog` where admins moderate (see `docs/agents/community.md`).
+  - `/explore`, `/studio/[username]`, `/studio/[username]/[slug]` (+ `/unlock`) and `/dashboard/studio/**` are Creator Studio.
+  - `/restaurant` is an isolated mini game (see `docs/agents/game.md`).
+- **Bilingual UI (always):** pages with an `/en` twin render one component with `lang`; every other page uses `<T vi="…" en="…" />` (attributes via `useTr()`) and never reads the language cookie on the server for UI text, except per-user pages (`/dashboard/**`, `/home`) through `getTr()`. Actions and route handlers keep writing Vietnamese and answer through `stateIn` / `msgIn`. Admin and invitations are not translated. Details in `docs/agents/i18n.md`.
 - **Page shell rules (always):** a page never renders two headers (view-transition names clash); a new top-level dynamic page needs a `loading.tsx`; layouts keep per-user reads inside `<Suspense>`; new footers get `site-footer`, sticky bars under the header `under-header`, bottom floating bars `above-tabbar`; every new animation goes into the matching reduced-motion list and none runs endlessly on touch screens; check phone layouts at 360/375/390px. Details in `docs/agents/ui-shell.md`.
 - **No emoji in the site UI** (the owner said they made it look like a tools site): icons are thin line SVGs from `src/components/MenuIcon.tsx`: `<Icon name="…" />` sits inline next to text (1em, `currentColor`), `MenuIcon` for fixed sizes; data that carries an icon (`VENDOR_CATEGORIES`/`FOCUS`, `ROLE_ICON`, `PUSH_TYPES`, admin nav, wedding form steps, app create sheet, menus) stores an `IconName`. Add a missing shape to `PATHS` rather than an emoji. Plain typographic marks stay (✓ ✕ ★ ♥ → ▶). Invitations (`src/templates`), push notification texts and calendar titles may still use emoji.
-- **Site theme:** bright rose/peach (the old "Dark Luxe" is gone). Pages built from the plain components wrap their root in `.br-theme` and use stone/white/rose utilities, never hard-coded dark hex; the landing and `/mau-thiep` use `lx-*` classes. Admin and invitations do not use `.br-theme`. Details in `docs/agents/ui-shell.md`.
-- **Data access:** reads that need a logged-in user go through `src/lib/dal.ts` (`requireUser`, `getMyWedding` …). These functions check ownership right next to the query. `src/proxy.ts` is only an optimistic cookie-presence redirect for `/quan-ly` and `/admin` (plus the Studio custom-domain rewrites). Server actions in `src/app/actions/` must re-check auth themselves (via the DAL).
+- **Site theme:** bright rose/peach (the old "Dark Luxe" is gone). Pages built from the plain components wrap their root in `.br-theme` and use stone/white/rose utilities, never hard-coded dark hex; the landing and `/templates` use `lx-*` classes. Admin and invitations do not use `.br-theme`. Details in `docs/agents/ui-shell.md`.
+- **Data access:** reads that need a logged-in user go through `src/lib/dal.ts` (`requireUser`, `getMyWedding` …). These functions check ownership right next to the query. `src/proxy.ts` is only an optimistic cookie-presence redirect for `/dashboard` and `/admin` (plus the Studio custom-domain rewrites). Server actions in `src/app/actions/` must re-check auth themselves (via the DAL).
 - **Sessions:** a jose HS256 JWT holding `{ userId }` in the httpOnly `session` cookie (`src/lib/session.ts`). Passwords are hashed with bcryptjs.
   - `getCurrentUser` treats a user with `blockedAt` set as logged out.
-  - Where users land after login comes from `src/lib/auth-redirect.ts`. `homeFor(role)` sends USER to `/` (the home page; "Thiệp của tôi" is in the Tôi tab / account menu) and ADMIN/STAFF to `/admin`. Every "Tạo thiệp" button links to `CREATE_HREF` (`/dang-ky?next=/quan-ly/tao-moi`), and `<RedirectIfSignedIn searchParams>` honors `?next=` for signed-in users, so a guest signs up straight into the editor and a signed-in user is forwarded there. `afterLogin` honors `?next=` only through `safeNext`, which accepts internal paths only and allows `/admin` only for admins.
+  - Where users land after login comes from `src/lib/auth-redirect.ts`. `homeFor(role)` sends USER to `/` (the home page; "Thiệp của tôi" is in the Tôi tab / account menu) and ADMIN/STAFF to `/admin`. Every "Tạo thiệp" button links to `CREATE_HREF` (`/signup?next=/dashboard/new`), and `<RedirectIfSignedIn searchParams>` honors `?next=` for signed-in users, so a guest signs up straight into the editor and a signed-in user is forwarded there. `afterLogin` honors `?next=` only through `safeNext`, which accepts internal paths only and allows `/admin` only for admins.
   - `proxy.ts` adds `?next=` when it redirects to login. The forms send it back as a hidden field (`useNextParam`).
   - `<RedirectIfSignedIn>` sits inside `<Suspense>` on the login and signup pages. It moves a logged-in user to their home and keeps those pages static.
   - Login failures are counted per email and per IP; successful logins are not counted. A missing email is compared against a dummy hash, so its response takes as long as a wrong password.

@@ -87,7 +87,7 @@ export default async function AdminDashboard() {
       <PageHeader title="Tổng quan" sub={`Xin chào ${user.name || user.email}.`} />
 
       {Object.keys(counts).length > 0 && (
-        <Link href="/admin/can-xu-ly" className={`block rounded-2xl p-4 shadow-sm transition hover:shadow-md ${queued ? "bg-rose-50" : "bg-white"}`}>
+        <Link href="/admin/inbox" className={`block rounded-2xl p-4 shadow-sm transition hover:shadow-md ${queued ? "bg-rose-50" : "bg-white"}`}>
           <p className={`font-semibold ${queued ? "text-rose-700" : "text-stone-700"}`}>{queued ? `${queued} việc cần xử lý →` : "✓ Không có việc nào đang chờ"}</p>
           {queued > 0 && (
             <p className="mt-1 text-sm text-stone-600">
@@ -101,13 +101,13 @@ export default async function AdminDashboard() {
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {users !== null && <Stat label="Người dùng" value={users.toLocaleString("vi-VN")} sub={`+${newUsers} trong 7 ngày`} href="/admin/nguoi-dung" />}
+        {users !== null && <Stat label="Người dùng" value={users.toLocaleString("vi-VN")} sub={`+${newUsers} trong 7 ngày`} href="/admin/users" />}
         {weddings !== null && (
           <Stat
             label="Thiệp cưới"
             value={weddings.toLocaleString("vi-VN")}
             sub={`${paidWeddings} trả phí (${weddings ? Math.round(((paidWeddings ?? 0) / weddings) * 100) : 0}%)`}
-            href="/admin/thiep"
+            href="/admin/invitations"
           />
         )}
         {monthWedding && monthStudio && (
@@ -115,7 +115,7 @@ export default async function AdminDashboard() {
             label="Doanh thu tháng này"
             value={formatVnd((monthWedding._sum.amount ?? 0) + (monthStudio._sum.amount ?? 0))}
             sub={`Thiệp ${formatVnd(monthWedding._sum.amount ?? 0)} · Ảnh Studio ${formatVnd(monthStudio._sum.amount ?? 0)}`}
-            href="/admin/doanh-thu"
+            href="/admin/revenue"
           />
         )}
         {studios && <Stat label="Creator Studio" value={studios[0].toLocaleString("vi-VN")} sub={`+${studios[1]} hồ sơ trong 7 ngày`} href="/admin/studio" />}
@@ -131,7 +131,7 @@ export default async function AdminDashboard() {
           <Card
             title={`Tiền về · ${DAYS} ngày`}
             action={
-              <Link href="/admin/doanh-thu" className="text-xs font-semibold text-brand hover:underline">
+              <Link href="/admin/revenue" className="text-xs font-semibold text-brand hover:underline">
                 Báo cáo →
               </Link>
             }
@@ -146,7 +146,7 @@ export default async function AdminDashboard() {
           <Card
             title="Thiệp mới nhất"
             action={
-              <Link href="/admin/thiep" className="text-xs font-semibold text-brand hover:underline">
+              <Link href="/admin/invitations" className="text-xs font-semibold text-brand hover:underline">
                 Tất cả →
               </Link>
             }
@@ -155,7 +155,7 @@ export default async function AdminDashboard() {
               {recent.map((w) => (
                 <li key={w.id} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
-                    <a href={`/thiep/${w.slug}`} target="_blank" rel="noopener" className="font-semibold hover:underline">
+                    <a href={`/invite/${w.slug}`} target="_blank" rel="noopener" className="font-semibold hover:underline">
                       {w.groomName} &amp; {w.brideName}
                     </a>
                     <p className="truncate text-xs text-stone-500">
@@ -173,7 +173,7 @@ export default async function AdminDashboard() {
           <Card
             title="Thanh toán gần đây"
             action={
-              <Link href="/admin/don-hang?loc=da-tra" className="text-xs font-semibold text-brand hover:underline">
+              <Link href="/admin/orders?loc=da-tra" className="text-xs font-semibold text-brand hover:underline">
                 Tất cả đơn →
               </Link>
             }

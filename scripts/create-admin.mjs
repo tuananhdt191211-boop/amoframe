@@ -52,7 +52,7 @@ try {
     // Thiệp của admin luôn là Premium (khớp với initialPlan trong src/lib/plans.ts)
     const w = await pool.query(`UPDATE "Wedding" SET plan = 'PREMIUM' WHERE "ownerId" = $1 AND plan <> 'PREMIUM'`, [r.rows[0].id]);
     if (w.rowCount) console.log(`Đã nâng ${w.rowCount} thiệp của admin lên Premium`);
-    console.log("Đăng nhập tại /admin/dang-nhap");
+    console.log("Đăng nhập tại /admin/login");
   }
 } finally {
   await pool.end();

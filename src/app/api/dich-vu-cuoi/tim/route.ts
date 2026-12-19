@@ -4,14 +4,14 @@ import { clientIp, hit } from "@/lib/rate-limit";
 import { inVietnam } from "@/lib/vendors";
 
 /**
- * Ô "Tìm bằng câu hỏi" ở /dich-vu-cuoi (form GET). Đọc câu hỏi thành bộ lọc rồi chuyển hướng về trang
+ * Ô "Tìm bằng câu hỏi" ở /vendors (form GET). Đọc câu hỏi thành bộ lọc rồi chuyển hướng về trang
  * danh sách với các tham số đó + ?hoi= để trang hiện lại câu hỏi. Bộ đọc từ khóa luôn chạy; AI (nếu admin bật)
  * bổ sung/ghi đè. Giới hạn 20 lượt AI / 10 phút mỗi IP, vượt thì chỉ dùng bộ đọc từ khóa.
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const raw = (url.searchParams.get("q") ?? "").slice(0, 200).trim();
-  const target = new URL("/dich-vu-cuoi", url);
+  const target = new URL("/vendors", url);
   if (!raw) return Response.redirect(target, 303);
 
   const q = normalizeQuery(raw);

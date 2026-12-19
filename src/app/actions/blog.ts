@@ -89,7 +89,7 @@ async function saveBlogPostIn(_prev: FormState, formData: FormData): Promise<For
     });
     if (status === "PUBLISHED") updateTag(BLOG_TAG);
   }
-  redirect(`/quan-ly/blog?da-gui=${isAdmin ? "dang" : "cho-duyet"}`);
+  redirect(`/dashboard/blog?da-gui=${isAdmin ? "dang" : "cho-duyet"}`);
 }
 
 async function removeImage(key: string) {

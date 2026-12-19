@@ -13,21 +13,21 @@ export const SITE_LANG_COOKIE = "site_lang";
 
 /**
  * Chạy trong <head> trước khi vẽ: đặt <html data-lang lang> theo trang /en hoặc cookie, để <T> chỉ hiện đúng một bản ngay từ đầu.
- * Thiệp cưới (/thiep, /xem-truoc) có ngôn ngữ riêng của thiệp nên không theo cookie.
+ * Thiệp cưới (/invite, /preview) có ngôn ngữ riêng của thiệp nên không theo cookie.
  */
 export const SITE_LANG_SCRIPT = `(function(){try{var p=location.pathname,d=document.documentElement;
-var en=/^\\/en(\\/|$)/.test(p)||(!/^\\/(thiep|xem-truoc)(\\/|$)/.test(p)&&/(^|; )${"site_lang"}=en(;|$)/.test(document.cookie));
+var en=/^\\/en(\\/|$)/.test(p)||(!/^\\/(invite|preview)(\\/|$)/.test(p)&&/(^|; )${"site_lang"}=en(;|$)/.test(document.cookie));
 d.setAttribute("data-lang",en?"en":"vi");if(en)d.lang="en";}catch(e){}})();`;
 
 /** Các trang đã có bản tiếng Anh (đường dẫn tiếng Việt). Thêm trang mới: tạo src/app/en/<đường dẫn> rồi thêm vào đây. */
-export const EN_PATHS = ["/", "/mau-thiep", "/dang-nhap", "/dang-ky"] as const;
+export const EN_PATHS = ["/", "/templates", "/login", "/signup", "/forgot-password", "/reset-password"] as const;
 const EN_SET = new Set<string>(EN_PATHS);
-/** Trang động đã dịch (mọi id): /mau-thiep/{id} */
-const EN_PATTERNS = [/^\/mau-thiep\/[a-z0-9-]+$/];
+/** Trang động đã dịch (mọi id): /templates/{id} */
+const EN_PATTERNS = [/^\/templates\/[a-z0-9-]+$/];
 const translated = (path: string) => EN_SET.has(path) || EN_PATTERNS.some((re) => re.test(path));
 
-/** "/gioi-thieu" là trang chủ giới thiệu (cho người đã đăng nhập) */
-const ALIAS: Record<string, string> = { "/gioi-thieu": "/" };
+/** "/about" là trang chủ giới thiệu (cho người đã đăng nhập) */
+const ALIAS: Record<string, string> = { "/about": "/" };
 
 /** Đường dẫn tiếng Việt có bản tiếng Anh không */
 export const hasEnglish = (path: string) => translated(ALIAS[path] ?? path);
@@ -42,13 +42,13 @@ export function hrefIn(lang: SiteLang, href: string): string {
 }
 
 /**
- * Nút "Tạo thiệp" theo ngôn ngữ: bản tiếng Anh đăng ký ở /en/dang-ky rồi vào form tạo thiệp với ngôn ngữ thiệp chọn sẵn là English.
+ * Nút "Tạo thiệp" theo ngôn ngữ: bản tiếng Anh đăng ký ở /en/signup rồi vào form tạo thiệp với ngôn ngữ thiệp chọn sẵn là English.
  * `template`: mẫu chọn sẵn (trang xem thử mẫu).
  */
 export function createHrefIn(lang: SiteLang, template?: string) {
-  if (lang === "vi") return template ? `/quan-ly/tao-moi?mau=${template}` : CREATE_HREF;
-  const next = `/quan-ly/tao-moi?lang=en${template ? `&mau=${template}` : ""}`;
-  return `/en/dang-ky?next=${encodeURIComponent(next)}`;
+  if (lang === "vi") return template ? `/dashboard/new?mau=${template}` : CREATE_HREF;
+  const next = `/dashboard/new?lang=en${template ? `&mau=${template}` : ""}`;
+  return `/en/signup?next=${encodeURIComponent(next)}`;
 }
 
 /** Đường dẫn tiếng Việt của một trang /en/... */

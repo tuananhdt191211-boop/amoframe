@@ -41,7 +41,7 @@ async function sendTestPushIn(lang: SiteLang) {
   await notify([user.id], type, {
     title: lang === "en" ? "🔔 Notifications are working" : "🔔 Thông báo đã hoạt động",
     body: lang === "en" ? "You will get alerts like this even when the app is closed." : "Bạn sẽ nhận tin như thế này kể cả khi đã đóng app.",
-    url: "/quan-ly/tai-khoan#thong-bao",
+    url: "/dashboard/account#thong-bao",
     tag: "test",
   });
   return { ok: true };

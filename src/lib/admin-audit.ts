@@ -1,6 +1,6 @@
 /**
  * Nhật ký thao tác quản trị (AdminAuditLog): loại đối tượng và nhãn tiếng Việt của từng hành động.
- * Ghi bằng logAdminAction (src/lib/dal.ts), xem ở /admin/nhat-ky.
+ * Ghi bằng logAdminAction (src/lib/dal.ts), xem ở /admin/audit-log.
  * Hành động mới: thêm nhãn vào ACTION_LABEL, khóa giữ nguyên vì đã lưu trong DB.
  */
 import type { AdminPermission } from "./permissions";
@@ -73,7 +73,7 @@ export function actionLabel(action: string) {
   return ACTION_LABEL[action] ?? action;
 }
 
-/** Ba nguồn bình luận quản lý ở /admin/binh-luan và quyền cần có cho mỗi nguồn */
+/** Ba nguồn bình luận quản lý ở /admin/comments và quyền cần có cho mỗi nguồn */
 export type CommentKind = "studio" | "blog" | "feed";
 
 export const COMMENT_PERM: Record<CommentKind, AdminPermission> = {

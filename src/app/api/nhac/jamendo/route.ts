@@ -13,7 +13,7 @@ import { jamendoClientId } from "@/lib/settings";
 import { UploadError, requireOwnedWedding } from "@/lib/uploads";
 
 /*
- * Kho nhạc Jamendo cho form chọn nhạc (chủ thiệp) và /admin/nhac.
+ * Kho nhạc Jamendo cho form chọn nhạc (chủ thiệp) và /admin/music.
  * GET  ?q=&tag=   tìm bài (không có q lẫn tag: chỉ báo đã bật hay chưa, không gọi Jamendo)
  * POST {jamendoId, scope: "library" | "wedding", weddingId?, category?}
  *      Thông tin bài (link phát, tên, nghệ sĩ, giấy phép) luôn lấy lại từ Jamendo theo jamendoId,

@@ -257,7 +257,7 @@ export function createPresignedUploadUrl(key: string, expiresInSec = 900) {
 }
 
 /**
- * Trạng thái kho file cho trang /admin/he-thong: nơi lưu đang dùng và một lượt thử thật
+ * Trạng thái kho file cho trang /admin/system: nơi lưu đang dùng và một lượt thử thật
  * (liệt kê 1 object trên S3, hoặc quyền ghi thư mục trên ổ đĩa). Không bao giờ ném lỗi.
  */
 export async function storageStatus(): Promise<{ mode: "s3" | "disk"; where: string; ok: boolean; message: string; ms: number }> {

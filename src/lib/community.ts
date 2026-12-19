@@ -1,8 +1,8 @@
 /**
- * Cộng đồng (/cong-dong): bảng tin cho nhiếp ảnh gia và họa sĩ, hai kiểu bài.
+ * Cộng đồng (/community): bảng tin cho nhiếp ảnh gia và họa sĩ, hai kiểu bài.
  *  - Tác phẩm (WORK): người có hồ sơ Creator Studio đăng 1–10 ảnh kèm lời giới thiệu.
  *  - Bàn luận (DISCUSSION): mọi thành viên đăng nhập đăng bài ngắn có tiêu đề, chủ đề, tùy chọn vài ảnh.
- * Bài hiện ngay; người xem báo cáo, admin ẩn ở /admin/cong-dong. Hằng số dùng chung cho server và trang.
+ * Bài hiện ngay; người xem báo cáo, admin ẩn ở /admin/community. Hằng số dùng chung cho server và trang.
  */
 
 export const COMMUNITY_TOPICS = [

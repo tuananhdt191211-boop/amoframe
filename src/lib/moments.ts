@@ -10,7 +10,7 @@ export const MOMENTS_PAGE_SIZE = 30;
 export type MomentSort = "moi" | "noi-bat";
 
 /**
- * Ảnh công khai đã duyệt cho trang /khoanh-khac. Chỉ lấy ảnh của thiệp chưa bị ẩn và
+ * Ảnh công khai đã duyệt cho trang /moments. Chỉ lấy ảnh của thiệp chưa bị ẩn và
  * chủ thiệp chưa bị khóa. Số tim trong cache có thể trễ vài phút; nút tim tự cập nhật số mới.
  */
 export async function getMoments(sort: MomentSort, page: number) {

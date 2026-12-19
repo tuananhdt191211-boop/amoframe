@@ -24,9 +24,9 @@ export async function myContractProfile() {
       contactZalo: true,
     },
   });
-  if (!p || !isCreatorRole(p.role)) redirect("/quan-ly/studio");
+  if (!p || !isCreatorRole(p.role)) redirect("/dashboard/studio");
   return p;
 }
 
 /** Link gửi khách xem và ký */
-export const contractLink = (token: string) => `${siteUrl()}/hop-dong/${token}`;
+export const contractLink = (token: string) => `${siteUrl()}/contract/${token}`;

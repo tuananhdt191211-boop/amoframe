@@ -13,7 +13,7 @@ import { siteUrl } from "./site";
  * 2. GET /api/auth/{provider}/callback -> so state với cookie (chống CSRF đăng nhập), đổi code lấy access token
  *    ở máy chủ (kèm client secret + code_verifier), đọc hồ sơ, rồi signInWithProfile() tìm/tạo User.
  *
- * Khóa ứng dụng do admin nhập ở /admin/cai-dat (bảng Setting, dự phòng bằng biến môi trường cùng tên).
+ * Khóa ứng dụng do admin nhập ở /admin/settings (bảng Setting, dự phòng bằng biến môi trường cùng tên).
  */
 
 export const PROVIDERS = ["google", "facebook"] as const;
@@ -152,7 +152,7 @@ export type SignInResult = { userId: string; role: "USER" | "STAFF" | "ADMIN" } 
  * - đã liên kết (provider + providerId) -> người đó;
  * - chưa liên kết nhưng email ĐÃ XÁC MINH trùng một tài khoản -> liên kết vào tài khoản đó (đăng ký bằng mật khẩu trước, giờ dùng Google);
  * - còn lại -> tạo User mới không mật khẩu.
- * Tài khoản admin không đăng nhập bằng OAuth (chỉ mật khẩu ở /admin/dang-nhap), tài khoản bị khóa bị từ chối.
+ * Tài khoản admin không đăng nhập bằng OAuth (chỉ mật khẩu ở /admin/login), tài khoản bị khóa bị từ chối.
  */
 export async function signInWithProfile(provider: Provider, p: Profile): Promise<SignInResult> {
   const linked = await db.oAuthAccount.findUnique({

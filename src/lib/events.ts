@@ -2,7 +2,7 @@ import { toVietnamInputValue } from "./dates";
 
 /**
  * Nhiều lễ cưới: lễ chính nằm ở các cột eventTitle/eventDate/venue... của Wedding, các lễ khác ở Wedding.extraEvents.
- * Mỗi lễ dành cho một bên khách: link /thiep/{slug}?ben=nha-trai chỉ hiện lễ của nhà trai (và lễ chung).
+ * Mỗi lễ dành cho một bên khách: link /invite/{slug}?ben=nha-trai chỉ hiện lễ của nhà trai (và lễ chung).
  * Dùng được ở cả server lẫn client.
  */
 

@@ -4,7 +4,7 @@ import { dayKey, dayStart } from "./booking";
 import { creatorWeekStats } from "./trending";
 
 /**
- * Dữ liệu trang chủ cá nhân (/trang-chu, proxy đổi "/" sang đây khi có cookie phiên):
+ * Dữ liệu trang chủ cá nhân (/home, proxy đổi "/" sang đây khi có cookie phiên):
  * thiệp cưới gần nhất kèm số liệu khách, và việc của Studio trong hai ngày tới. Đọc theo người dùng, không cache.
  */
 

@@ -26,7 +26,7 @@ import { getSiteLang } from "@/lib/site-lang-server";
 async function myProfile() {
   const user = await requireUser();
   const profile = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, role: true } });
-  if (!profile || !isCreatorRole(profile.role)) redirect("/quan-ly/studio");
+  if (!profile || !isCreatorRole(profile.role)) redirect("/dashboard/studio");
   return profile;
 }
 
@@ -264,7 +264,7 @@ async function saveContractIn(_prev: FormState, formData: FormData): Promise<For
     if (bookingId) {
       const b = await db.studioBooking.findFirst({ where: { id: bookingId, profileId: profile.id, isBlock: false }, select: { id: true, contract: { select: { id: true } } } });
       if (!b) return { message: "Không tìm thấy lịch hẹn này." };
-      if (b.contract) redirect(`/quan-ly/studio/hop-dong/${b.contract.id}`);
+      if (b.contract) redirect(`/dashboard/studio/contracts/${b.contract.id}`);
     }
     let created: { id: string } | null = null;
     for (let attempt = 0; attempt < 3 && !created; attempt++) {
@@ -287,7 +287,7 @@ async function saveContractIn(_prev: FormState, formData: FormData): Promise<For
     contractId = created!.id;
   }
   await syncBooking(contractId);
-  redirect(`/quan-ly/studio/hop-dong/${contractId}?da-luu=${resign ? "ky-lai" : "1"}`);
+  redirect(`/dashboard/studio/contracts/${contractId}?da-luu=${resign ? "ky-lai" : "1"}`);
 }
 
 async function ownContract(id: string) {
@@ -326,7 +326,7 @@ export async function setContractCancelled(id: string, cancelled: boolean) {
 export async function deleteContract(id: string) {
   const c = await ownContract(id);
   await db.studioContract.delete({ where: { id: c.id } });
-  redirect("/quan-ly/studio/hop-dong");
+  redirect("/dashboard/studio/contracts");
 }
 
 /* ───────── Khách ký online ───────── */

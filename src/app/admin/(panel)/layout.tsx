@@ -33,7 +33,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Link href="/" className="block hover:text-white">
             ↗ Xem trang chủ
           </Link>
-          <Link href="/quan-ly" className="block hover:text-white">
+          <Link href="/dashboard" className="block hover:text-white">
             <Icon name="invite" /> Thiệp của tôi
           </Link>
           <form action={adminLogout}>

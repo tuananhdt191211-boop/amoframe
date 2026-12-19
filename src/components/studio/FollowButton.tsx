@@ -23,7 +23,7 @@ export function FollowButton({ profileId, username, initialFollowing, initialCou
 
   if (isOwner) {
     return (
-      <Link href="/quan-ly/studio" className="btn-secondary px-5 py-2 text-sm">
+      <Link href="/dashboard/studio" className="btn-secondary px-5 py-2 text-sm">
         {tr("Quản lý Studio", "Manage Studio")}
       </Link>
     );
@@ -31,7 +31,7 @@ export function FollowButton({ profileId, username, initialFollowing, initialCou
 
   if (!loggedIn) {
     return (
-      <Link href={`/dang-nhap?next=${encodeURIComponent(`/studio/${username}`)}`} className="btn-primary px-5 py-2 text-sm">
+      <Link href={`/login?next=${encodeURIComponent(`/studio/${username}`)}`} className="btn-primary px-5 py-2 text-sm">
         + {tr("Theo dõi", "Follow")}
       </Link>
     );

@@ -23,7 +23,7 @@ import { getSiteLang } from "@/lib/site-lang-server";
 async function myCreatorProfile() {
   const user = await requireUser();
   const profile = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, role: true, username: true } });
-  if (!profile || !isCreatorRole(profile.role)) redirect("/quan-ly/studio");
+  if (!profile || !isCreatorRole(profile.role)) redirect("/dashboard/studio");
   return profile;
 }
 
@@ -150,7 +150,7 @@ async function saveBookingIn(_prev: FormState, formData: FormData): Promise<Form
   const savedId = existing?.id ?? (await db.studioBooking.create({ data: { ...data, profileId: profile.id, status }, select: { id: true } })).id;
   invalidate(profile);
   // `da-luu` = id lịch vừa lưu: trang Lịch hiện nút "Thêm vào lịch điện thoại" cho đúng lịch đó
-  redirect(`/quan-ly/studio/lich?thang=${dayKey(startAt).slice(0, 7)}&ngay=${dayKey(startAt)}&da-luu=${savedId}#chi-tiet`);
+  redirect(`/dashboard/studio/calendar?thang=${dayKey(startAt).slice(0, 7)}&ngay=${dayKey(startAt)}&da-luu=${savedId}#chi-tiet`);
 }
 
 /** Đổi trạng thái: xác nhận (kiểm tra trùng), xong, hủy (kèm lý do), mở lại */

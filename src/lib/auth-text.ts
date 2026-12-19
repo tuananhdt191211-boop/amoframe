@@ -1,6 +1,6 @@
 import type { SiteLang } from "./site-lang";
 
-/** Chữ của trang đăng nhập / đăng ký theo ngôn ngữ (bản tiếng Anh: /en/dang-nhap, /en/dang-ky) */
+/** Chữ của trang đăng nhập / đăng ký theo ngôn ngữ (bản tiếng Anh: /en/login, /en/signup) */
 export const AUTH_TEXT = {
   vi: {
     loginTitle: "Chào mừng trở lại",
@@ -25,6 +25,21 @@ export const AUTH_TEXT = {
     stats: ["mẫu thiệp", "để bắt đầu", "là xong"],
     free: "0đ",
     minutes: "5 phút",
+    // Quên / đặt lại mật khẩu
+    forgot: "Quên mật khẩu?",
+    forgotTitle: "Quên mật khẩu",
+    forgotLead: "Nhập email bạn đã đăng ký, chúng tôi sẽ gửi link để đặt mật khẩu mới.",
+    sendLink: "Gửi link đặt lại",
+    backToLogin: "Quay lại đăng nhập",
+    resetTitle: "Đặt mật khẩu mới",
+    resetLead: "Xong là bạn được đăng nhập luôn, các thiết bị khác sẽ phải đăng nhập lại.",
+    newPassword: "Mật khẩu mới",
+    newPasswordHint: "Tối thiểu 8 ký tự",
+    confirmPassword: "Nhập lại mật khẩu mới",
+    savePassword: "Lưu mật khẩu và đăng nhập",
+    invalidTitle: "Link đã hết hạn",
+    invalidLead: "Link đặt lại mật khẩu chỉ dùng được một lần và hết hạn sau 30 phút. Bạn yêu cầu link mới nhé.",
+    requestNew: "Gửi link mới",
   },
   en: {
     loginTitle: "Welcome back",
@@ -48,6 +63,20 @@ export const AUTH_TEXT = {
     stats: ["templates", "to start", "and you're done"],
     free: "Free",
     minutes: "5 min",
+    forgot: "Forgot password?",
+    forgotTitle: "Forgot your password",
+    forgotLead: "Enter the email you signed up with and we'll send you a link to choose a new password.",
+    sendLink: "Send reset link",
+    backToLogin: "Back to log in",
+    resetTitle: "Choose a new password",
+    resetLead: "You'll be logged in right after; other devices will need to log in again.",
+    newPassword: "New password",
+    newPasswordHint: "At least 8 characters",
+    confirmPassword: "Repeat the new password",
+    savePassword: "Save password and log in",
+    invalidTitle: "This link has expired",
+    invalidLead: "Reset links work once and expire after 30 minutes. Please request a new one.",
+    requestNew: "Send a new link",
   },
 } satisfies Record<SiteLang, Record<string, unknown>>;
 
@@ -85,6 +114,11 @@ const ERRORS_EN: Record<string, string> = {
   "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.": "Too many failed attempts. Please try again in 15 minutes.",
   "Email hoặc mật khẩu không đúng": "Incorrect email or password",
   "Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ.": "This account has been locked. Please contact support.",
+  "Hai mật khẩu không khớp": "The two passwords do not match",
+  "Chức năng quên mật khẩu chưa được bật. Vui lòng liên hệ hỗ trợ.": "Password reset is not available yet. Please contact support.",
+  "Nếu email này đã đăng ký, bạn sẽ nhận được link đặt lại mật khẩu trong vài phút. Nhớ xem cả mục Spam / Quảng cáo.":
+    "If this email is registered, a reset link is on its way and should arrive within a few minutes. Check your Spam folder too.",
+  "Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu link mới.": "This reset link is invalid or has expired. Please request a new one.",
 };
 
 export const authMessageIn = (lang: SiteLang, msg: string) => (lang === "en" ? (ERRORS_EN[msg] ?? msg) : msg);

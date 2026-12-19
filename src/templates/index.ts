@@ -159,7 +159,7 @@ export const OPENING_LABEL: Record<Opening, string> = {
   gatefold: "Phong bì hai cánh",
 };
 
-/** Tên kiểu mở thiệp bằng tiếng Anh (website song ngữ, /en/mau-thiep) */
+/** Tên kiểu mở thiệp bằng tiếng Anh (website song ngữ, /en/templates) */
 const OPENING_LABEL_EN: Record<Opening, string> = {
   envelope: "Envelope",
   curtain: "Curtain",
@@ -193,7 +193,7 @@ const OPENING_LABEL_EN: Record<Opening, string> = {
 };
 export const openingLabel = (o: Opening, lang: "vi" | "en" = "vi") => (lang === "en" ? OPENING_LABEL_EN[o] : OPENING_LABEL[o]);
 
-/** Phong cách: để lọc mẫu ở trang /mau-thiep và khi chọn mẫu */
+/** Phong cách: để lọc mẫu ở trang /templates và khi chọn mẫu */
 export type Category =
   | "hoa-tuoi"
   | "toi-gian"

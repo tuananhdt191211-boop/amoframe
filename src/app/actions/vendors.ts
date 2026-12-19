@@ -135,7 +135,7 @@ async function saveVendorIn(_prev: FormState, formData: FormData): Promise<FormS
 
   updateTag(VENDOR_TAG);
   updateTag(vendorTag(slug));
-  redirect(`/quan-ly/dich-vu?da-gui=${isAdmin ? "dang" : "cho-duyet"}`);
+  redirect(`/dashboard/vendors?da-gui=${isAdmin ? "dang" : "cho-duyet"}`);
 }
 
 async function removeFiles(keys: string[]) {

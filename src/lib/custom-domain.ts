@@ -5,21 +5,25 @@ import { isIP } from "node:net";
 import { db } from "./db";
 import { getSettings } from "./settings";
 import { siteUrl } from "./site";
+import { LEGACY_TOP } from "./legacy-routes";
 
 /**
  * Tên miền riêng cho Studio (vd album.maystudio.vn).
- * - Admin bật ở /admin/cai-dat: CUSTOM_DOMAIN_TARGET (máy chủ để khách trỏ CNAME, phải "DNS only", không qua proxy
+ * - Admin bật ở /admin/settings: CUSTOM_DOMAIN_TARGET (máy chủ để khách trỏ CNAME, phải "DNS only", không qua proxy
  *   Cloudflare) và CUSTOM_DOMAIN_IP (IPv4 cho tên miền gốc, bản ghi A; trống = lấy IP của TARGET).
  * - Chủ studio thêm CNAME (hoặc A) + TXT `_amoframe.{host}` = token, bấm Kiểm tra: tra DNS thật rồi đặt verifiedAt.
  * - src/proxy.ts đổi đường dẫn theo tên miền; Caddy hỏi /api/ten-mien/caddy trước khi xin chứng chỉ HTTPS.
  */
 
+
 export const TXT_PREFIX = "_amoframe";
 
 /** Đường dẫn cấp 1 của web chính: trên tên miền riêng chúng chuyển về web chính, không coi là tên album */
 export const SITE_PATHS = new Set([
-  "admin", "api", "blog", "gioi-thieu", "trang-chu", "chinh-sach-quyen-rieng-tu", "cong-dong", "dang-ky", "dang-nhap", "dich-vu-cuoi", "hop-dong",
-  "kham-pha", "khoanh-khac", "mau-thiep", "media", "nha-hang", "offline", "quan-ly", "studio", "thiep", "xem-truoc",
+  "admin", "api", "blog", "about", "home", "privacy", "community", "signup", "login", "forgot-password", "reset-password", "vendors", "contract",
+  "explore", "moments", "templates", "media", "restaurant", "offline", "dashboard", "studio", "invite", "preview", "en",
+  // Đường dẫn tiếng Việt cũ vẫn còn (chuyển hướng sang bản mới)
+  ...LEGACY_TOP,
 ]);
 
 /** Link album trên tên miền riêng: "/{slug}", trừ khi slug trùng một đường dẫn của web */

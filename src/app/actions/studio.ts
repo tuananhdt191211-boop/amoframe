@@ -272,7 +272,7 @@ async function createStudioAlbumIn(
   updateTag(studioProfileTag(profile.username));
   if (album.visibility === "PUBLIC") updateTag(STUDIO_FEED_TAG);
 
-  redirect(`/quan-ly/studio/${album.id}`);
+  redirect(`/dashboard/studio/${album.id}`);
 }
 
 export async function updateAlbumVisibility(
@@ -536,7 +536,7 @@ export async function deleteStudioAlbum(albumId: string) {
   updateTag(studioAlbumTag(album.id));
   updateTag(studioProfileTag(album.profile.username));
   if (album.visibility === "PUBLIC") updateTag(STUDIO_FEED_TAG);
-  redirect("/quan-ly/studio");
+  redirect("/dashboard/studio");
 }
 
 /* ───────────── Đợt 2: chọn ảnh (proofing), bình luận, lưu, mở khóa tải bản gốc ───────────── */
@@ -770,7 +770,7 @@ export async function hideStudioComment(commentId: string, hidden: boolean): Pro
   return { ok: true };
 }
 
-/** Lưu / bỏ lưu tác phẩm (cần đăng nhập). Danh sách ở /quan-ly/studio/da-luu. */
+/** Lưu / bỏ lưu tác phẩm (cần đăng nhập). Danh sách ở /dashboard/studio/da-luu. */
 export async function toggleStudioSave(mediaId: string): Promise<{ saved: boolean } | { needLogin: true } | null> {
   const user = await getCurrentUser();
   if (!user) return { needLogin: true };
@@ -796,7 +796,7 @@ export async function startStudioUnlock(albumId: string) {
     where: { id: albumId },
     select: { ...ACCESS_ALBUM_SELECT, slug: true, allowDownload: true, unlockPriceVnd: true, profile: { select: { ...ACCESS_ALBUM_SELECT.profile.select, username: true } } },
   });
-  if (!album) redirect("/kham-pha");
+  if (!album) redirect("/explore");
   const back = `/studio/${album.profile.username}/${album.slug}`;
   const user = await getCurrentUser();
   const { canView } = await albumAccess(album, user?.id ?? null);
@@ -819,7 +819,7 @@ export async function startStudioUnlock(albumId: string) {
     }
   }
   if (!code) throw new Error("Không tạo được mã đơn");
-  redirect(`${back}/mo-khoa?don=${code}`);
+  redirect(`${back}/unlock?don=${code}`);
 }
 
 /** Khách hủy đơn mở khóa đang chờ */
@@ -829,7 +829,7 @@ export async function cancelStudioUnlock(code: string) {
     where: { code },
     select: { visitorId: true, album: { select: { slug: true, profile: { select: { username: true } } } } },
   });
-  if (!order || !visitorId || order.visitorId !== visitorId) redirect("/kham-pha");
+  if (!order || !visitorId || order.visitorId !== visitorId) redirect("/explore");
   await db.studioOrder.updateMany({ where: { code, visitorId, status: "PENDING" }, data: { status: "CANCELLED" } });
   redirect(`/studio/${order.album.profile.username}/${order.album.slug}`);
 }

@@ -95,7 +95,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
               /studio/{p.username} ↗
             </a>{" "}
             · chủ{" "}
-            <Link href={`/admin/nguoi-dung/${p.user.id}`} className="text-brand hover:underline">
+            <Link href={`/admin/users/${p.user.id}`} className="text-brand hover:underline">
               {p.user.email}
             </Link>
           </p>
@@ -132,7 +132,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Album" value={String(p.albums.length)} sub={`${p.albums.reduce((s, a) => s + a._count.items, 0)} ảnh`} />
         <Stat label="Dung lượng" value={bytesLabel(p.storageBytes)} sub={`${pct}% của ${bytesLabel(limit)}`} alert={pct >= 90} />
-        <Stat label="Bán ảnh gốc" value={formatVnd(sold._sum.amount ?? 0)} sub={`${sold._count} đơn · còn nợ thợ ${formatVnd(owed._sum.amount ?? 0)}`} href="/admin/don-hang?ds=studio" />
+        <Stat label="Bán ảnh gốc" value={formatVnd(sold._sum.amount ?? 0)} sub={`${sold._count} đơn · còn nợ thợ ${formatVnd(owed._sum.amount ?? 0)}`} href="/admin/orders?ds=studio" />
         <Stat label="Người theo dõi" value={String(p._count.followers)} sub={`${p._count.bookings} lịch · ${p._count.contracts} hợp đồng · ${p._count.feedPosts} bài`} />
       </div>
 
@@ -214,7 +214,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
         <Card
           title="Lịch sử quản trị"
           action={
-            <Link href={`/admin/nhat-ky?dt=${p.id}`} className="text-xs font-semibold text-brand hover:underline">
+            <Link href={`/admin/audit-log?dt=${p.id}`} className="text-xs font-semibold text-brand hover:underline">
               Tất cả →
             </Link>
           }

@@ -9,7 +9,7 @@ import { findGameGemOrderCode, recordGameGemPayment } from "@/game/server/gem-to
 /*
  * Webhook của SePay (sepay.vn): mỗi khi tài khoản nhận tiền có biến động, SePay POST giao dịch tới đây.
  * Cấu hình trên SePay: URL https://<tên miền>/api/thanh-toan/sepay, kiểu chứng thực "API Key",
- * khóa trùng "Khóa API SePay" admin nhập ở /admin/cai-dat. SePay gửi header "Authorization: Apikey <khóa>".
+ * khóa trùng "Khóa API SePay" admin nhập ở /admin/settings. SePay gửi header "Authorization: Apikey <khóa>".
  * Trả {success: true} để SePay không gửi lại; trả lỗi (4xx/5xx) thì SePay thử lại sau.
  */
 
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     // Đơn mở khóa tải bản gốc của Creator Studio (mã WDS…)
     const studioCode = findStudioOrderCode(text);
     if (!studioCode) {
-      // Đơn nạp Kim Cương cho mini game /nha-hang (mã WDG…)
+      // Đơn nạp Kim Cương cho mini game /restaurant (mã WDG…)
       const gemCode = findGameGemOrderCode(text);
       if (!gemCode) return ok("bỏ qua: không có mã đơn");
       const r = await recordGameGemPayment(gemCode, {

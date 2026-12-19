@@ -3,7 +3,7 @@ import { cache } from "react";
 import { db } from "./db";
 
 /*
- * Cấu hình admin sửa trên giao diện (/admin/cai-dat), lưu ở bảng Setting dạng key → value.
+ * Cấu hình admin sửa trên giao diện (/admin/settings), lưu ở bảng Setting dạng key → value.
  * Mỗi khóa có thể đặt bằng biến môi trường cùng tên làm dự phòng; giá trị trong DB (khác rỗng) được ưu tiên.
  * Đọc mỗi request (trang dùng nó đều là trang động), không cache, để lưu xong là có hiệu lực ngay.
  */
@@ -19,9 +19,9 @@ export const SETTING_KEYS = [
   "GOOGLE_CLIENT_SECRET",
   "FACEBOOK_APP_ID",
   "FACEBOOK_APP_SECRET",
-  // Email nhận yêu cầu về dữ liệu cá nhân (trang /chinh-sach-quyen-rieng-tu)
+  // Email nhận yêu cầu về dữ liệu cá nhân (trang /privacy)
   "SUPPORT_EMAIL",
-  // Google Places API (New): sao đánh giá và gợi ý địa điểm ở /dich-vu-cuoi (src/lib/google-places.ts); trống = tắt phần Google
+  // Google Places API (New): sao đánh giá và gợi ý địa điểm ở /vendors (src/lib/google-places.ts); trống = tắt phần Google
   "GOOGLE_MAPS_API_KEY",
   // Trợ lý AI (src/lib/ai.ts): endpoint tương thích OpenAI (Gemini, Groq, OpenRouter, Ollama…); trống = tắt AI
   "AI_BASE_URL",
@@ -38,6 +38,9 @@ export const SETTING_KEYS = [
   // Tên miền riêng cho Studio (src/lib/custom-domain.ts): máy chủ để trỏ CNAME + IP cho bản ghi A; trống = tắt
   "CUSTOM_DOMAIN_TARGET",
   "CUSTOM_DOMAIN_IP",
+  // Gửi email (src/lib/email.ts, Resend): khóa API và địa chỉ gửi đã xác minh tên miền; trống = tắt quên mật khẩu
+  "RESEND_API_KEY",
+  "EMAIL_FROM",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];

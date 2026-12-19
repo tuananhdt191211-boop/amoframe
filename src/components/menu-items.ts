@@ -23,43 +23,43 @@ export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[
     {
       title: { vi: "Thiệp cưới", en: "Invitations" },
       items: [
-        { href: "/quan-ly", icon: "invite", label: { vi: "Thiệp của tôi", en: "My invitations" }, note: { vi: "Sửa thiệp, khách mời, lời chúc", en: "Edit, guests, wishes" }, match: (p) => p === "/quan-ly" || /^\/quan-ly\/(?!tao-moi|studio|blog|dich-vu|tai-khoan)[^/]+/.test(p) },
-        { href: "/quan-ly/tao-moi", icon: "plus", label: { vi: "Tạo thiệp mới", en: "New invitation" } },
+        { href: "/dashboard", icon: "invite", label: { vi: "Thiệp của tôi", en: "My invitations" }, note: { vi: "Sửa thiệp, khách mời, lời chúc", en: "Edit, guests, wishes" }, match: (p) => p === "/dashboard" || /^\/dashboard\/(?!new|studio|blog|vendors|account)[^/]+/.test(p) },
+        { href: "/dashboard/new", icon: "plus", label: { vi: "Tạo thiệp mới", en: "New invitation" } },
       ],
     },
     {
       title: { vi: "Studio & sáng tạo", en: "Studio & creative" },
       items: [
         {
-          href: "/quan-ly/studio",
+          href: "/dashboard/studio",
           icon: "camera",
           label: u.studio ? { vi: "Studio của tôi", en: "My Studio" } : { vi: "Tạo Studio", en: "Create a Studio" },
           note: u.studio
             ? { vi: "Album, hồ sơ, thống kê tuần", en: "Albums, profile, weekly stats" }
             : { vi: "Portfolio miễn phí cho thợ chụp, họa sĩ", en: "Free portfolio for photographers and artists" },
-          match: (p) => p === "/quan-ly/studio" || /^\/quan-ly\/studio\/(?!lich|da-luu|hop-dong|ten-mien)/.test(p),
+          match: (p) => p === "/dashboard/studio" || /^\/dashboard\/studio\/(?!calendar|saved|contracts|domain)/.test(p),
         },
         ...(creator
           ? ([
-              { href: "/quan-ly/studio/lich", icon: "calendar", label: { vi: "Lịch làm việc", en: "Bookings calendar" } },
-              { href: "/quan-ly/studio/hop-dong", icon: "contract", label: { vi: "Hợp đồng & thanh toán", en: "Contracts & payments" }, note: { vi: "Báo giá, khách ký online, PDF, thu tiền nhiều đợt", en: "Quotes, online signing, PDF, installments" } },
-              { href: "/quan-ly/studio/ten-mien", icon: "domain", label: { vi: "Tên miền riêng", en: "Custom domain" }, note: { vi: "album.tenstudio.vn mở thẳng Studio của bạn", en: "album.yourstudio.com opens your Studio" } },
+              { href: "/dashboard/studio/calendar", icon: "calendar", label: { vi: "Lịch làm việc", en: "Bookings calendar" } },
+              { href: "/dashboard/studio/contracts", icon: "contract", label: { vi: "Hợp đồng & thanh toán", en: "Contracts & payments" }, note: { vi: "Báo giá, khách ký online, PDF, thu tiền nhiều đợt", en: "Quotes, online signing, PDF, installments" } },
+              { href: "/dashboard/studio/domain", icon: "domain", label: { vi: "Tên miền riêng", en: "Custom domain" }, note: { vi: "album.tenstudio.vn mở thẳng Studio của bạn", en: "album.yourstudio.com opens your Studio" } },
             ] satisfies MenuItem[])
           : []),
-        { href: "/quan-ly/studio/da-luu", icon: "bookmark", label: { vi: "Tác phẩm đã lưu", en: "Saved works" } },
+        { href: "/dashboard/studio/saved", icon: "bookmark", label: { vi: "Tác phẩm đã lưu", en: "Saved works" } },
         ...(u.studio?.isPublic ? ([{ href: `/studio/${u.studio.username}`, icon: "external", label: { vi: "Trang Studio công khai", en: "Public Studio page" } }] satisfies MenuItem[]) : []),
       ],
     },
     {
       title: { vi: "Nội dung của tôi", en: "My content" },
       items: [
-        { href: "/quan-ly/blog", icon: "pen", label: { vi: "Bài blog của tôi", en: "My blog posts" } },
-        { href: "/quan-ly/dich-vu", icon: "store", label: { vi: "Trang dịch vụ cưới", en: "Wedding vendor pages" }, note: { vi: "Đăng ký, nhận quản lý trang", en: "Register or claim a page" } },
+        { href: "/dashboard/blog", icon: "pen", label: { vi: "Bài blog của tôi", en: "My blog posts" } },
+        { href: "/dashboard/vendors", icon: "store", label: { vi: "Trang dịch vụ cưới", en: "Wedding vendor pages" }, note: { vi: "Đăng ký, nhận quản lý trang", en: "Register or claim a page" } },
       ],
     },
     {
       title: { vi: "Cài đặt", en: "Settings" },
-      items: [{ href: "/quan-ly/tai-khoan#thong-bao", icon: "bell", label: { vi: "Thông báo trên điện thoại", en: "Phone notifications" }, note: { vi: "Lịch chụp, theo dõi, lượt thích, bình luận", en: "Bookings, follows, likes, comments" } }],
+      items: [{ href: "/dashboard/account#thong-bao", icon: "bell", label: { vi: "Thông báo trên điện thoại", en: "Phone notifications" }, note: { vi: "Lịch chụp, theo dõi, lượt thích, bình luận", en: "Bookings, follows, likes, comments" } }],
     },
   ];
 }

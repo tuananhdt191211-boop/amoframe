@@ -66,7 +66,7 @@ export async function toggleLike(photoId: string): Promise<{ liked: boolean; cou
   return { liked: !existing, count: Math.max(0, updated.likeCount) };
 }
 
-/** Khách báo cáo ảnh vi phạm; admin xử lý ở /admin/kiem-duyet. */
+/** Khách báo cáo ảnh vi phạm; admin xử lý ở /admin/moderation. */
 export async function reportPhoto(photoId: string, reason: string) {
   if (!(REPORT_REASONS as readonly string[]).includes(reason)) return { ok: false };
   if (!hit(`report:${await clientIp()}`, 10, 60 * 60_000)) return { ok: false };
