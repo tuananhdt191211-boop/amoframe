@@ -90,7 +90,12 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
     const s = list[i];
     return i === 0 || s.kind === "intro" ? "fade" : fxAt(s.fx, show.fx, i);
   };
-  const slideMs = (index === 0 ? INTRO_SECONDS : show.seconds) * 1000;
+  // Thời gian mỗi slide: màn tên cố định, slide có thời gian riêng (secs) thì theo đó, không thì "Mỗi ảnh"
+  const secsOf = (i: number) => {
+    const s = list[i];
+    return s.kind === "intro" ? INTRO_SECONDS : (s.secs ?? show.seconds);
+  };
+  const slideMs = secsOf(index) * 1000;
 
   const go = useCallback(
     (d: number) => {
@@ -110,8 +115,8 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
   // Tải trước ảnh của slide kế tiếp
   useEffect(() => {
     const next = list[(index + 1) % list.length];
-    const url = next.kind === "photo" ? next.src : next.kind === "text" ? next.bg : null;
-    if (url) new Image().src = url;
+    const urls = next.kind === "photo" ? [next.src] : next.kind === "group" ? next.photos.map((p) => p.src) : next.kind === "text" && next.bg ? [next.bg] : [];
+    for (const url of urls) new Image().src = url;
   }, [index, list]);
 
   // Lời chúc mới: hỏi máy chủ định kỳ, lời chúc mới chen lên đầu và hiện ngay
@@ -242,7 +247,7 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
         i === null || (layer === 0 && i === index) ? null : (
           // Cùng key theo số ảnh: ảnh đang rời đi giữ nguyên phần tử, chỉ đổi lớp, nên hiệu ứng trôi không giật
           // Lớp đang rời đi dùng hiệu ứng của slide đang vào để hai lớp khớp nhau
-          <SlideView key={`s-${i}`} slide={list[i]} i={i} fx={fxOf(index)} leaving={layer === 0} seconds={(i === 0 ? INTRO_SECONDS : show.seconds) + 2} paused={paused} />
+          <SlideView key={`s-${i}`} slide={list[i]} i={i} fx={fxOf(index)} leaving={layer === 0} seconds={secsOf(i) + 2} paused={paused} />
         ),
       )}
 

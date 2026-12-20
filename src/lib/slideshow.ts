@@ -6,12 +6,14 @@ import { photoUrl } from "./media";
 import { trackSrc } from "./music";
 import { PLANS } from "./plans";
 import { weddingTag } from "./public-data";
-import { isFxChoice, readSlides, type FxChoice, type SlideFx, type SlideItem, type SlideLook } from "./slideshow-slides";
+import { isFxChoice, readSlides, type FxChoice, type GroupLayout, type SlideFx, type SlideItem, type SlideLook } from "./slideshow-slides";
 
-/** Một slide sau màn tên mở đầu, đã đổi sang URL ảnh cho màn chiếu */
+export type ShowPhoto = { src: string; width: number; height: number };
+/** Một slide sau màn tên mở đầu, đã đổi sang URL ảnh cho màn chiếu. `secs`: thời gian riêng (bỏ trống = mặc định) */
 export type ShowSlide =
-  | { kind: "photo"; src: string; width: number; height: number; fx?: SlideFx; look: SlideLook; caption?: string }
-  | { kind: "text"; title: string; subtitle?: string; fx?: SlideFx; bg?: string };
+  | ({ kind: "photo"; fx?: SlideFx; look: SlideLook; caption?: string; secs?: number } & ShowPhoto)
+  | { kind: "group"; layout: GroupLayout; photos: ShowPhoto[]; fx?: SlideFx; caption?: string; secs?: number }
+  | { kind: "text"; title: string; subtitle?: string; fx?: SlideFx; bg?: string; secs?: number };
 
 /**
  * Slideshow tiệc cưới: trang chiếu toàn màn hình /slideshow/{token} cho máy chiếu ở tiệc (không cần đăng nhập).
@@ -74,10 +76,14 @@ export async function getSlideshow(token: string) {
   const slides: ShowSlide[] = items.map((it) => {
     if (it.kind === "text") {
       const bg = it.bgPhotoId ? byId.get(it.bgPhotoId) : undefined;
-      return { kind: "text", title: it.title, subtitle: it.subtitle, fx: it.fx, bg: bg ? src(bg.storageKey) : undefined };
+      return { kind: "text", title: it.title, subtitle: it.subtitle, fx: it.fx, bg: bg ? src(bg.storageKey) : undefined, secs: it.secs };
+    }
+    if (it.kind === "group") {
+      const photos = it.photoIds.map((id) => byId.get(id)!).map((p) => ({ src: src(p.storageKey), width: p.width, height: p.height }));
+      return { kind: "group", layout: it.layout, photos, fx: it.fx, caption: it.caption, secs: it.secs };
     }
     const p = byId.get(it.photoId)!;
-    return { kind: "photo", src: src(p.storageKey), width: p.width, height: p.height, fx: it.fx, look: it.look ?? "full", caption: it.caption };
+    return { kind: "photo", src: src(p.storageKey), width: p.width, height: p.height, fx: it.fx, look: it.look ?? "full", caption: it.caption, secs: it.secs };
   });
 
   return {

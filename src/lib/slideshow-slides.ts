@@ -36,6 +36,26 @@ export const SLIDE_LOOKS = {
 export type SlideLook = keyof typeof SLIDE_LOOKS;
 export const isLook = (v: unknown): v is SlideLook => typeof v === "string" && v in SLIDE_LOOKS;
 
+/**
+ * Bố cục nhiều ảnh trên một slide. `cells`: số ô; các ô đánh số 1, 2, 3… theo thứ tự trong `photoIds`
+ * (khung xem thử và hàng trong trình sắp xếp hiện cùng số để biết ảnh nào ở ô nào). Lớp CSS: `.ss-grid-<key>`.
+ */
+export const GROUP_LAYOUTS = {
+  duo: { vi: "2 ảnh cạnh nhau", en: "Two side by side", cells: 2 },
+  duoTilt: { vi: "2 polaroid chồng nhau", en: "Two overlapping polaroids", cells: 2 },
+  trio: { vi: "3 ảnh hàng ngang", en: "Three in a row", cells: 3 },
+  feature: { vi: "1 lớn + 2 nhỏ", en: "One large + two small", cells: 3 },
+  scatter: { vi: "3 polaroid rải trên bàn", en: "Three scattered polaroids", cells: 3 },
+  quad: { vi: "Lưới 4 ảnh", en: "Grid of four", cells: 4 },
+} as const;
+export type GroupLayout = keyof typeof GROUP_LAYOUTS;
+export const GROUP_LAYOUT_KEYS = Object.keys(GROUP_LAYOUTS) as GroupLayout[];
+export const isGroupLayout = (v: unknown): v is GroupLayout => typeof v === "string" && v in GROUP_LAYOUTS;
+
+/** Thời gian riêng của một slide (giây); bỏ trống = theo "Mỗi ảnh" của cả slideshow */
+export const SLIDE_SECS = [3, 4, 5, 7, 10, 12, 15, 20] as const;
+const isSecs = (v: unknown): v is number => typeof v === "number" && (SLIDE_SECS as readonly number[]).includes(v);
+
 export const CAPTION_MAX = 120;
 export const TEXT_TITLE_MAX = 80;
 export const TEXT_SUB_MAX = 160;
@@ -44,8 +64,9 @@ export const MAX_TEXT_SLIDES = 40;
 
 /** fx bỏ trống = theo hiệu ứng mặc định của cả slideshow */
 export type SlideItem =
-  | { kind: "photo"; photoId: string; fx?: SlideFx; look?: SlideLook; caption?: string }
-  | { kind: "text"; title: string; subtitle?: string; fx?: SlideFx; bgPhotoId?: string };
+  | { kind: "photo"; photoId: string; fx?: SlideFx; look?: SlideLook; caption?: string; secs?: number }
+  | { kind: "group"; layout: GroupLayout; photoIds: string[]; fx?: SlideFx; caption?: string; secs?: number }
+  | { kind: "text"; title: string; subtitle?: string; fx?: SlideFx; bgPhotoId?: string; secs?: number };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -61,18 +82,29 @@ export function readSlides(raw: unknown, photoIds: Set<string>, maxPhotos: numbe
   for (const r of raw) {
     if (!r || typeof r !== "object") continue;
     const fx = isFx(r.fx) ? r.fx : undefined;
+    const secs = isSecs(r.secs) ? r.secs : undefined;
+    const common = { ...(fx && { fx }), ...(secs && { secs }) };
     if (r.kind === "photo") {
       if (typeof r.photoId !== "string" || !photoIds.has(r.photoId) || photos >= maxPhotos) continue;
       photos++;
       const caption = str(r.caption, CAPTION_MAX);
-      out.push({ kind: "photo", photoId: r.photoId, ...(fx && { fx }), ...(isLook(r.look) && r.look !== "full" && { look: r.look }), ...(caption && { caption }) });
+      out.push({ kind: "photo", photoId: r.photoId, ...common, ...(isLook(r.look) && r.look !== "full" && { look: r.look }), ...(caption && { caption }) });
+    } else if (r.kind === "group") {
+      const layout: unknown = r.layout;
+      if (!isGroupLayout(layout) || !Array.isArray(r.photoIds)) continue;
+      // Giữ đúng số ô của bố cục; ảnh đã xóa thì bỏ (ô đó để trống), cả nhóm hỏng hết thì bỏ slide
+      const ids = (r.photoIds as unknown[]).slice(0, GROUP_LAYOUTS[layout].cells).filter((id): id is string => typeof id === "string" && photoIds.has(id));
+      if (ids.length === 0 || photos + ids.length > maxPhotos) continue;
+      photos += ids.length;
+      const caption = str(r.caption, CAPTION_MAX);
+      out.push({ kind: "group", layout, photoIds: ids, ...common, ...(caption && { caption }) });
     } else if (r.kind === "text") {
       const title = str(r.title, TEXT_TITLE_MAX);
       if (!title || texts >= MAX_TEXT_SLIDES) continue;
       texts++;
       const subtitle = str(r.subtitle, TEXT_SUB_MAX);
       const bg = typeof r.bgPhotoId === "string" && photoIds.has(r.bgPhotoId) ? r.bgPhotoId : undefined;
-      out.push({ kind: "text", title, ...(subtitle && { subtitle }), ...(fx && { fx }), ...(bg && { bgPhotoId: bg }) });
+      out.push({ kind: "text", title, ...(subtitle && { subtitle }), ...common, ...(bg && { bgPhotoId: bg }) });
     }
   }
   return out;

@@ -427,6 +427,78 @@
 .ss-card-frame ~ .ss-caption,
 .ss-card-wrap ~ .ss-caption { top: auto; bottom: 5vh; }
 
+/* ── Nhiều ảnh trên một slide (GROUP_LAYOUTS): ô đặt theo % của màn 16:9, ô n là ảnh thứ n ── */
+.ss-grid { position: absolute; inset: 0; }
+.ss-cell {
+  --ss-rot: 0deg;
+  position: absolute;
+  margin: 0;
+  transform: rotate(var(--ss-rot));
+  animation: ss-cell-in 1.3s var(--ss-delay, 0.3s) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes ss-cell-in {
+  from { opacity: 0; transform: translateY(5%) scale(0.94) rotate(calc(var(--ss-rot) * 2.5)); }
+  to { opacity: 1; transform: rotate(var(--ss-rot)); }
+}
+.ss-cell-photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0.5vw;
+  background: #1c1714;
+  box-shadow: 0 2.5vw 5vw rgb(0 0 0 / 0.5);
+}
+.ss-grid-duo .ss-cell-1 { left: 5%; top: 9%; width: 43%; height: 82%; }
+.ss-grid-duo .ss-cell-2 { left: 52%; top: 9%; width: 43%; height: 82%; }
+.ss-grid-trio .ss-cell-1 { left: 4%; top: 12%; width: 29.3%; height: 76%; }
+.ss-grid-trio .ss-cell-2 { left: 35.35%; top: 12%; width: 29.3%; height: 76%; }
+.ss-grid-trio .ss-cell-3 { left: 66.7%; top: 12%; width: 29.3%; height: 76%; }
+.ss-grid-feature .ss-cell-1 { left: 4%; top: 7%; width: 57%; height: 86%; }
+.ss-grid-feature .ss-cell-2 { left: 63%; top: 7%; width: 33%; height: 41.5%; }
+.ss-grid-feature .ss-cell-3 { left: 63%; top: 51.5%; width: 33%; height: 41.5%; }
+.ss-grid-quad .ss-cell-1 { left: 13%; top: 5%; width: 36.5%; height: 44%; }
+.ss-grid-quad .ss-cell-2 { left: 50.5%; top: 5%; width: 36.5%; height: 44%; }
+.ss-grid-quad .ss-cell-3 { left: 13%; top: 51%; width: 36.5%; height: 44%; }
+.ss-grid-quad .ss-cell-4 { left: 50.5%; top: 51%; width: 36.5%; height: 44%; }
+/* Polaroid: thẻ trắng nghiêng, ảnh chừa lề dưới rộng */
+.ss-grid-duoTilt .ss-cell,
+.ss-grid-scatter .ss-cell {
+  --ss-rot: var(--ss-tilt, 0deg);
+  background: #fbf7f2;
+  box-shadow: 0 2.5vw 6vw rgb(0 0 0 / 0.55);
+}
+.ss-grid-duoTilt .ss-cell-photo,
+.ss-grid-scatter .ss-cell-photo { inset: 4% 4% 15% 4%; border-radius: 0; box-shadow: none; }
+.ss-grid-duoTilt .ss-cell-1 { left: 13%; top: 11%; width: 37%; height: 78%; --ss-tilt: -4deg; }
+.ss-grid-duoTilt .ss-cell-2 { left: 48%; top: 9%; width: 37%; height: 78%; z-index: 1; --ss-tilt: 3deg; }
+.ss-grid-scatter .ss-cell-1 { left: 5%; top: 15%; width: 31%; height: 68%; --ss-tilt: -6deg; }
+.ss-grid-scatter .ss-cell-2 { left: 34.5%; top: 7%; width: 31%; height: 72%; --ss-tilt: 3deg; z-index: 1; }
+.ss-grid-scatter .ss-cell-3 { left: 64%; top: 17%; width: 31%; height: 66%; --ss-tilt: -3deg; }
+.ss-caption-low { top: auto; bottom: 4%; }
+
+/* Số ô (chỉ trong trình sắp xếp): khớp số ở hàng của slide, để biết ảnh nào nằm ô nào */
+.ss-cell-num {
+  position: absolute;
+  left: 3%;
+  top: 3%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 999px;
+  font: 700 clamp(11px, 1.6vw, 22px) / 1 system-ui, sans-serif;
+  color: #fff;
+  background: #e11d48;
+  box-shadow: 0 0 0 2px #fff, 0 4px 12px rgb(0 0 0 / 0.4);
+}
+.ss-slide > .ss-cell-num { left: 2%; top: 3%; }
+.ss-cell-edit { cursor: pointer; }
+.ss-cell-edit:hover,
+.ss-cell-edit:focus-visible { outline: 3px solid #fb7185; outline-offset: 2px; }
+.ss-slide.ss-cell-edit:hover,
+.ss-slide.ss-cell-edit:focus-visible { outline-offset: -3px; }
+
 /* ── Khung xem thử trong trình sắp xếp slide (/dashboard/[id]/slideshow): cùng lớp, chữ nhỏ theo khung ── */
 .ss-mini {
   position: relative;
@@ -449,6 +521,25 @@
 .ss-mini .ss-card-port .ss-card-photo { height: 38cqw; }
 .ss-mini .ss-card-polaroid { padding: 1.2cqw 1.2cqw 0.8cqw; }
 .ss-mini .ss-card-frame { padding: 1cqw; }
+.ss-mini .ss-cell-num { font-size: 2.1cqw; }
+
+/* Sơ đồ bố cục (hàng slide, hộp chọn bố cục / chọn ảnh): cùng .ss-grid-* nhưng đứng yên, số ô to theo khung nhỏ */
+.ss-diagram { background: #292524; }
+.ss-diagram .ss-cell { animation: none; }
+.ss-diagram .ss-cell-photo { background: #57534e; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); border-radius: 0.8cqw; }
+.ss-diagram .ss-cell-num { left: 50%; top: 50%; width: auto; height: auto; min-width: 1.8em; padding: 0.15em 0.35em; font-size: 9cqw; transform: translate(-50%, -50%); box-shadow: 0 0 0 1px #fff; }
+.ss-diagram .ss-cell-photo:has(img) + .ss-cell-num { left: 4%; top: 4%; font-size: 7cqw; transform: none; }
+.ss-diag-full { left: 0; top: 0; width: 100%; height: 100%; }
+.ss-diagram .ss-diag-full .ss-cell-photo { border-radius: 0; }
+.ss-diag-card { left: 28%; top: 7%; width: 44%; height: 86%; --ss-rot: -3deg; }
+.ss-diag-polaroid { background: #fbf7f2; }
+.ss-diagram .ss-diag-polaroid .ss-cell-photo { inset: 6% 6% 18% 6%; border-radius: 0; }
+.ss-diag-frame { background: #f4ece3; --ss-rot: 0deg; }
+.ss-diagram .ss-diag-frame .ss-cell-photo { inset: 5%; border-radius: 0; }
+.ss-diag-hl { z-index: 2; }
+.ss-diag-hl .ss-cell-photo { outline: 3px solid #e11d48; outline-offset: 1px; }
+.ss-diag-hl .ss-cell-num { background: #fff; color: #e11d48; box-shadow: 0 0 0 2px #e11d48; }
+.ss-mini .ss-cell-photo { border-radius: 0.5cqw; }
 
 @media (prefers-reduced-motion: reduce) {
   .ss-kb,
@@ -456,7 +547,8 @@
   .ss-caption,
   .ss-card,
   .ss-text-title,
-  .ss-text-sub {
+  .ss-text-sub,
+  .ss-cell {
     animation: none;
   }
   /* Mọi hiệu ứng chuyển cảnh thành mờ dần thật nhanh, không trượt / xoay / lật */

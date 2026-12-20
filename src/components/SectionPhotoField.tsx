@@ -31,9 +31,13 @@ type Props = {
   auto?: { photo: PickerPhotoItem | null; text: string };
   /** Đổi số này (VD bấm vào ảnh trong khung xem trước) để mở hộp chọn ảnh */
   openRequest?: number;
+  /** Vị trí trên thiệp đang xem trước: số ảnh (1, 2, 3… từ trên xuống, khớp số gắn trên ảnh ở khung xem trước) hoặc "absent" = mẫu này không hiện ô này */
+  placement?: number | "absent";
+  /** Chỉ ô này trên khung xem trước (rê chuột / bấm "Xem trên thiệp"; open = mở lớp xem trước trên điện thoại); null = thôi chỉ */
+  onLocate?: (open: boolean | null) => void;
 };
 
-export function SectionPhotoField({ weddingId, slotKey, label, photos, value, onChange, onCustomSave, hideFocal, hint, auto, openRequest }: Props) {
+export function SectionPhotoField({ weddingId, slotKey, label, photos, value, onChange, onCustomSave, hideFocal, hint, auto, openRequest, placement, onLocate }: Props) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -95,11 +99,39 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
   }
 
   return (
-    <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+    <div
+      className={`rounded-xl border p-3 transition ${placement === "absent" ? "border-dashed border-stone-300 bg-stone-50/40" : "border-stone-200 bg-stone-50/70 hover:border-rose-300"}`}
+      onMouseEnter={placement !== undefined && placement !== "absent" ? () => onLocate?.(false) : undefined}
+      onMouseLeave={onLocate ? () => onLocate(null) : undefined}
+    >
       <div className="flex items-start justify-between gap-2">
-        <span className="min-w-0">
-          <span className="block text-sm font-medium text-stone-800">{label}</span>
-          {hint && <span className="mt-0.5 block text-[11px] leading-snug text-stone-500">{hint}</span>}
+        <span className="flex min-w-0 items-start gap-2">
+          {placement !== undefined && (
+            <span
+              title={placement === "absent" ? tr("Mẫu đang chọn không hiện ảnh này", "Not shown by the current template") : tr(`Ảnh số ${placement} trên khung xem trước`, `Photo ${placement} in the preview`)}
+              className={`mt-px grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-1.5 text-[11px] font-bold ${placement === "absent" ? "bg-stone-200 text-stone-500" : "bg-rose-600 text-white"}`}
+            >
+              {placement === "absent" ? "–" : placement}
+            </span>
+          )}
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-stone-800">{label}</span>
+            {hint && <span className="mt-0.5 block text-[11px] leading-snug text-stone-500">{hint}</span>}
+            {placement === "absent" ? (
+              <span className="mt-0.5 block text-[11px] font-semibold leading-snug text-stone-500">
+                {auto && !auto.photo && !selectedPhoto
+                  ? tr("Chưa hiện trên thiệp vì chưa có ảnh.", "Not on the invitation yet: no photo.")
+                  : tr("Mẫu đang chọn không dùng chỗ ảnh này (hoặc mục đang ẩn); chọn sẵn ảnh vẫn được, đổi mẫu khác sẽ hiện.", "The current template does not use this spot (or the section is hidden); you can still pick a photo for other templates.")}
+              </span>
+            ) : (
+              placement !== undefined &&
+              onLocate && (
+                <button type="button" onClick={() => onLocate(true)} className="mt-0.5 text-[11px] font-semibold text-rose-600 hover:underline">
+                  {tr(`Xem ảnh số ${placement} trên thiệp`, `Show photo ${placement} on the invitation`)}
+                </button>
+              )
+            )}
+          </span>
         </span>
         <div className="flex shrink-0 items-center gap-2">
           {selectedPhoto && (

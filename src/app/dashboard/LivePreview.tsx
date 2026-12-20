@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
-import { PHOTO_SLOT_MESSAGE } from "@/app/preview/PhotoSlotPicker";
+import { HIGHLIGHT_SLOT_MESSAGE, PHOTO_SLOTS_MESSAGE, PHOTO_SLOT_MESSAGE } from "@/app/preview/PhotoSlotPicker";
+
+/** Form muốn chỉ một ô ảnh trên thiệp: `n` đổi mỗi lần để chỉ lại cùng ô; `open` = mở lớp xem trước trên điện thoại */
+export type SlotFocus = { slot: string | null; n: number; open?: boolean };
 
 /**
  * Khung điện thoại hiện thiệp thật (iframe /preview) cạnh form.
@@ -11,8 +14,21 @@ import { PHOTO_SLOT_MESSAGE } from "@/app/preview/PhotoSlotPicker";
  * - Đổi bước trong form thì cuộn tới mục tương ứng (`section` = id "inv-*", "top" = đầu thiệp).
  * Màn hình nhỏ: ẩn, mở bằng nút "Xem trước" thành lớp phủ toàn màn hình.
  * - Bấm vào ảnh trong thiệp (PhotoSlotPicker trong iframe gửi tin) thì gọi `onPickPhoto(slot)` để form mở đúng ô đổi ảnh.
+ * - Iframe báo thứ tự các ô ảnh đang hiện (`onSlots`, để form đánh cùng số); `focus` cuộn tới và làm nổi một ô trên thiệp.
  */
-export function LivePreview({ src, section, onPickPhoto }: { src: string | null; section: string; onPickPhoto?: (slot: string) => void }) {
+export function LivePreview({
+  src,
+  section,
+  onPickPhoto,
+  onSlots,
+  focus,
+}: {
+  src: string | null;
+  section: string;
+  onPickPhoto?: (slot: string) => void;
+  onSlots?: (slots: string[]) => void;
+  focus?: SlotFocus | null;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
   const tr = useTr();
   const scrollY = useRef(0);
@@ -33,16 +49,31 @@ export function LivePreview({ src, section, onPickPhoto }: { src: string | null;
   };
 
   useEffect(() => {
-    if (!onPickPhoto) return;
+    if (!onPickPhoto && !onSlots) return;
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
-      if (e.data?.type !== PHOTO_SLOT_MESSAGE || typeof e.data.slot !== "string") return;
-      setOpen(false);
-      onPickPhoto(e.data.slot);
+      if (e.data?.type === PHOTO_SLOT_MESSAGE && typeof e.data.slot === "string" && onPickPhoto) {
+        setOpen(false);
+        onPickPhoto(e.data.slot);
+      } else if (e.data?.type === PHOTO_SLOTS_MESSAGE && Array.isArray(e.data.slots)) {
+        onSlots?.(e.data.slots.filter((x: unknown): x is string => typeof x === "string"));
+      }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [onPickPhoto]);
+  }, [onPickPhoto, onSlots]);
+
+  // Điện thoại: form yêu cầu xem vị trí ảnh thì mở lớp xem trước (chỉnh state ngay khi render, không qua effect)
+  const [seenFocus, setSeenFocus] = useState(focus);
+  if (focus !== seenFocus) {
+    setSeenFocus(focus);
+    if (focus?.open && focus.slot) setOpen(true);
+  }
+  // Form chỉ một ô ảnh: báo iframe cuộn tới và làm nổi ảnh đó
+  useEffect(() => {
+    if (!focus) return;
+    frame.current?.contentWindow?.postMessage({ type: HIGHLIGHT_SLOT_MESSAGE, slot: focus.slot }, window.location.origin);
+  }, [focus]);
 
   // Đổi bước: cuộn tới mục đó (không cần nạp lại)
   useEffect(() => {

@@ -17,7 +17,7 @@ import { BANKS } from "@/lib/vietqr";
 import { WEDDING_FORM_FIELDS, type WeddingFormField, type WeddingFormValues } from "@/lib/wedding-form";
 import { EventsEditor } from "./EventsEditor";
 import { parseDraft, useFormDraft, type FormDraft } from "./form-draft";
-import { LivePreview } from "./LivePreview";
+import { LivePreview, type SlotFocus } from "./LivePreview";
 import { MusicPicker } from "./MusicPicker";
 import { TemplatePicker } from "./TemplatePicker";
 import { DesignEditor } from "./DesignEditor";
@@ -364,9 +364,26 @@ function WeddingFormInner({
     const which = i === 0 ? tr("ảnh bìa (ảnh đầu tiên trong thư viện)", "the cover (first photo in your library)") : tr(`ảnh thứ ${i + 1} trong thư viện`, `photo ${i + 1} of your library`);
     return { photo: photos[i], text: tr(`Thiệp đang tự dùng ${which}.`, `The invitation uses ${which} for now.`) };
   };
+  /** Thứ tự các ô ảnh đang hiện trên khung xem trước (iframe báo về); số trên ảnh ở khung xem trước = vị trí + 1 */
+  const [slotOrder, setSlotOrder] = useState<string[] | null>(null);
+  const [slotFocus, setSlotFocus] = useState<SlotFocus | null>(null);
+  /** Số của ô trên khung xem trước, "absent" nếu mẫu đang chọn không hiện ô này; chưa có khung xem trước thì không hiện số */
+  const placementOf = (slot: string): number | "absent" | undefined => {
+    if (!slotOrder) return undefined;
+    const i = slotOrder.indexOf(slot);
+    return i < 0 ? "absent" : i + 1;
+  };
+  const locate = (slot: string) => (open: boolean | null) => setSlotFocus((f) => ({ slot: open === null ? null : slot, n: (f?.n ?? 0) + 1, open: !!open }));
   const photoSlot = (key: FixedPhotoSlot) => {
     const label = tr(FIXED_PHOTO_SLOTS[key].vi, FIXED_PHOTO_SLOTS[key].en);
-    const common = { slotKey: key, label, hint: tr(FIXED_PHOTO_SLOTS[key].hint.vi, FIXED_PHOTO_SLOTS[key].hint.en), auto: autoFor(key) };
+    const common = {
+      slotKey: key,
+      label,
+      hint: tr(FIXED_PHOTO_SLOTS[key].hint.vi, FIXED_PHOTO_SLOTS[key].hint.en),
+      auto: autoFor(key),
+      placement: placementOf(key),
+      onLocate: locate(key),
+    };
     if (key === "groomPortrait" || key === "bridePortrait") {
       const side = key === "groomPortrait" ? "groom" : "bride";
       return { ...common, value: portraitSlot(key, side === "groom" ? groomPic : bridePic), onCustomSave: (next: SectionPhotoSlot | null) => savePortrait(side, next) };
@@ -886,12 +903,18 @@ function WeddingFormInner({
                     </div>
                     <p className="mt-1 text-sm text-stone-500">
                       {tr(
-                        "Mỗi ô là một chỗ có ảnh trên thiệp, xếp từ trên xuống dưới. Bấm vào ô để đổi, sửa hoặc chỉnh khung; cũng có thể bấm thẳng vào ảnh trong khung xem trước. Ô chưa chọn ghi rõ thiệp đang tự dùng ảnh nào.",
-                        "Each box is a spot with a photo on the invitation, top to bottom. Tap one to change, edit or reframe it, or tap the photo right in the preview. Empty boxes say which photo is used for now.",
+                        "Mỗi ô là một chỗ có ảnh trên thiệp. Số đỏ ở mỗi ô trùng với số gắn trên ảnh trong khung xem trước bên cạnh (đếm từ trên xuống); rê chuột lên ô là khung xem trước cuộn tới đúng ảnh đó. Bấm để đổi, sửa hoặc chỉnh khung; cũng có thể bấm thẳng vào ảnh trong khung xem trước. Ô gạch ngang là chỗ mẫu đang chọn không dùng.",
+                        "Each box is a spot with a photo on the invitation. The red number on each box matches the number on that photo in the preview (top to bottom); hover a box and the preview scrolls to it. Tap to change, edit or reframe, or tap the photo in the preview. A dash means the current template does not use that spot.",
                       )}
                     </p>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      {FIXED_SLOT_KEYS.map((k) => (
+                      {[...FIXED_SLOT_KEYS]
+                        .sort((a, b) => {
+                          const pa = placementOf(a);
+                          const pb = placementOf(b);
+                          return (typeof pa === "number" ? pa : 999) - (typeof pb === "number" ? pb : 999);
+                        })
+                        .map((k) => (
                         <SectionPhotoField key={k} weddingId={weddingId} photos={photos} {...photoSlot(k)} openRequest={pick?.slot === k ? pick.n : undefined} />
                       ))}
                     </div>
@@ -911,6 +934,8 @@ function WeddingFormInner({
                               value={eventSlot(ev.key)}
                               onChange={bumpPhotoPreview}
                               openRequest={pick?.slot === ev.key ? pick.n : undefined}
+                              placement={placementOf(ev.key)}
+                              onLocate={locate(ev.key)}
                             />
                           ))}
                         </div>
@@ -1135,7 +1160,13 @@ function WeddingFormInner({
         </div>
       </form>
 
-      <LivePreview src={previewSrc} section={STEPS[step].section} onPickPhoto={weddingId ? pickPhoto : undefined} />
+      <LivePreview
+        src={previewSrc}
+        section={STEPS[step].section}
+        onPickPhoto={weddingId ? pickPhoto : undefined}
+        onSlots={weddingId ? setSlotOrder : undefined}
+        focus={slotFocus}
+      />
     </div>
   );
 }
