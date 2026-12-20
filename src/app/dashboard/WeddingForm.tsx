@@ -104,7 +104,7 @@ const STEPS: Step[] = [
     icon: "users",
     hint: { vi: "Tên hai bạn và đôi lời giới thiệu. Thông tin gia đình không bắt buộc.", en: "Your names and a few words about you. Family details are optional." },
     section: "inv-couple",
-    fields: ["groomName", "brideName", "coupleStory", "coupleStoryEn", "groomFather", "groomMother", "groomFamilyAddress", "brideFather", "brideMother", "brideFamilyAddress"],
+    fields: ["groomName", "brideName", "coupleStory", "coupleStoryEn", "groomFather", "groomMother", "groomFamilyAddress", "groomFamilyMapUrl", "brideFather", "brideMother", "brideFamilyAddress", "brideFamilyMapUrl"],
     required: ["groomName", "brideName"],
   },
   {
@@ -144,7 +144,7 @@ const STEPS: Step[] = [
     icon: "dress",
     hint: { vi: "Gợi ý trang phục và khách sạn cho khách ở xa. Không bắt buộc.", en: "Dress suggestions and a hotel for guests from far away. Optional." },
     section: "inv-dress",
-    fields: ["dressCode", "dressColors", "hotelName", "hotelAddress", "hotelUrl"],
+    fields: ["dressCode", "dressColors", "hotelShown", "hotelName", "hotelAddress", "hotelUrl"],
   },
   {
     id: "gift",
@@ -157,7 +157,7 @@ const STEPS: Step[] = [
 ];
 
 /** Trường không tính khi xét "đã điền" (luôn có giá trị mặc định) */
-const ALWAYS_SET = new Set<WeddingFormField>(["songRequests", "musicShuffle", "eventTitle", "albumStyle", "albumSeconds", "lang"]);
+const ALWAYS_SET = new Set<WeddingFormField>(["songRequests", "musicShuffle", "eventTitle", "albumStyle", "albumSeconds", "lang", "hotelShown"]);
 
 function stepDone(step: Step, values: Partial<Record<WeddingFormField, string>>) {
   if (step.required) return step.required.every((f) => values[f]?.trim());
@@ -372,6 +372,7 @@ function WeddingFormInner({
   const pickedSlots = FIXED_SLOT_KEYS.filter((k) => photoSlot(k).value).length + eventTitles.filter((_, i) => eventSlot(i)?.photoId).length;
   const [date, setDate] = useState(v.eventDate);
   const [songRequests, setSongRequests] = useState(v.songRequests !== "0");
+  const [hotelOn, setHotelOn] = useState(v.hotelShown === "1");
   const [musicShuffle, setMusicShuffle] = useState(v.musicShuffle === "1");
   const last = STEPS.length - 1;
 
@@ -633,15 +634,23 @@ function WeddingFormInner({
                       <p className="text-sm font-semibold text-brand">{tr("Nhà trai", "Groom's family")}</p>
                       <Field label={tr("Bố (Ông)", "Father")} placeholder="Nguyễn Văn A" {...f("groomFather")} />
                       <Field label={tr("Mẹ (Bà)", "Mother")} placeholder="Trần Thị B" {...f("groomMother")} />
-                      <Field label={tr("Địa chỉ", "Address")} placeholder="Quận 3, TP. Hồ Chí Minh" {...f("groomFamilyAddress")} />
+                      <Field label={tr("Địa chỉ tư gia", "Home address")} placeholder={tr("Số nhà, đường, phường, TP", "Street, ward, city")} {...f("groomFamilyAddress")} />
+                      <Field label={tr("Link Google Maps (không bắt buộc)", "Google Maps link (optional)")} placeholder="https://maps.app.goo.gl/..." {...f("groomFamilyMapUrl")} />
                     </div>
                     <div className="space-y-3">
                       <p className="text-sm font-semibold text-brand">{tr("Nhà gái", "Bride's family")}</p>
                       <Field label={tr("Bố (Ông)", "Father")} {...f("brideFather")} />
                       <Field label={tr("Mẹ (Bà)", "Mother")} {...f("brideMother")} />
-                      <Field label={tr("Địa chỉ", "Address")} {...f("brideFamilyAddress")} />
+                      <Field label={tr("Địa chỉ tư gia", "Home address")} placeholder={tr("Số nhà, đường, phường, TP", "Street, ward, city")} {...f("brideFamilyAddress")} />
+                      <Field label={tr("Link Google Maps (không bắt buộc)", "Google Maps link (optional)")} placeholder="https://maps.app.goo.gl/..." {...f("brideFamilyMapUrl")} />
                     </div>
                   </div>
+                  <p className="mt-3 text-xs text-stone-500">
+                    {tr(
+                      "Có địa chỉ tư gia thì mục Địa điểm trên thiệp hiện thêm khối \"Tư gia hai họ\" kèm nút chỉ đường (link riêng cho nhà trai / nhà gái chỉ hiện nhà bên đó).",
+                      "With a home address, the Venue part of the invitation also shows \"Family homes\" with directions (a link for one side only shows that side's home).",
+                    )}
+                  </p>
                 </SubGroup>
               </div>
             )}
@@ -949,14 +958,36 @@ function WeddingFormInner({
                 </div>
                 <DressColors defaultValue={v.dressColors} onChange={refresh} />
                 <div className="space-y-3 border-t border-stone-200 pt-5">
-                  <p className="text-sm font-semibold text-brand">{tr("Khách sạn gợi ý (cho khách ở xa)", "Recommended hotel (for guests from far away)")}</p>
-                  <Field label={tr("Tên khách sạn", "Hotel name")} placeholder={tr("VD: Khách sạn Hoa Sen", "e.g. Hoa Sen Hotel")} {...f("hotelName")} />
-                  <Field
-                    label={tr("Địa chỉ / ghi chú", "Address / note")}
-                    placeholder={tr("VD: Cách nhà hàng 5 phút, báo tên cô dâu để được giá ưu đãi", "e.g. 5 minutes from the venue, mention the bride's name for a discount")}
-                    {...f("hotelAddress")}
-                  />
-                  <Field label={tr("Link đặt phòng hoặc bản đồ", "Booking or map link")} placeholder="https://..." {...f("hotelUrl")} />
+                  <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-4">
+                    <input type="hidden" name="hotelShown" value={hotelOn ? "1" : "0"} />
+                    <input
+                      type="checkbox"
+                      checked={hotelOn}
+                      onChange={(ev) => {
+                        setHotelOn(ev.target.checked);
+                        refresh();
+                      }}
+                      className="mt-1 h-4 w-4 accent-brand"
+                    />
+                    <span>
+                      <span className="block font-semibold">{tr("Gợi ý khách sạn / nhà nghỉ cho khách ở xa", "Recommend a hotel for guests from far away")}</span>
+                      <span className="block text-sm text-stone-500">
+                        {tr(
+                          "Chỉ bật khi có khách ở xa cần nghỉ lại. Tắt thì thiệp ẩn mục này, thông tin đã nhập vẫn được giữ.",
+                          "Turn on only if guests travel from far away. Off hides it from the invitation; what you typed is kept.",
+                        )}
+                      </span>
+                    </span>
+                  </label>
+                  <div hidden={!hotelOn} className="space-y-3">
+                    <Field label={tr("Tên khách sạn / nhà nghỉ", "Hotel name")} placeholder={tr("VD: Khách sạn Hoa Sen", "e.g. Hoa Sen Hotel")} {...f("hotelName")} />
+                    <Field
+                      label={tr("Địa chỉ / ghi chú", "Address / note")}
+                      placeholder={tr("VD: Cách nhà hàng 5 phút, báo tên cô dâu để được giá ưu đãi", "e.g. 5 minutes from the venue, mention the bride's name for a discount")}
+                      {...f("hotelAddress")}
+                    />
+                    <Field label={tr("Link đặt phòng hoặc bản đồ", "Booking or map link")} placeholder="https://..." {...f("hotelUrl")} />
+                  </div>
                 </div>
               </div>
             )}

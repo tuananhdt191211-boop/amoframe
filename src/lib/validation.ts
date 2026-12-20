@@ -130,6 +130,14 @@ export const weddingBase = z.object({
   brideFather: optional(80),
   brideMother: optional(80),
   brideFamilyAddress: optional(200),
+  groomFamilyMapUrl: optional(500).refine(
+    (v) => v === null || /^https?:\/\//.test(v),
+    "Link bản đồ nhà trai phải bắt đầu bằng http:// hoặc https://",
+  ),
+  brideFamilyMapUrl: optional(500).refine(
+    (v) => v === null || /^https?:\/\//.test(v),
+    "Link bản đồ nhà gái phải bắt đầu bằng http:// hoặc https://",
+  ),
 
   dressCode: optional(200),
   dressColors: z
@@ -148,6 +156,8 @@ export const weddingBase = z.object({
     (v) => v === null || /^https?:\/\//.test(v),
     "Link khách sạn phải bắt đầu bằng http:// hoặc https://",
   ),
+  /** Hiện mục khách sạn gợi ý ("1" | "0") */
+  hotelShown: toggle(false),
   eventTitle: z
     .string()
     .default("")

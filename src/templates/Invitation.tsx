@@ -57,12 +57,17 @@ export type InvitationData = {
   brideFather: string | null;
   brideMother: string | null;
   brideFamilyAddress: string | null;
+  /** Link Google Maps tới tư gia hai họ (khối "Tư gia hai họ" ở mục Địa điểm) */
+  groomFamilyMapUrl?: string | null;
+  brideFamilyMapUrl?: string | null;
   dressCode: string | null;
   dressColors: string[];
   /** Khách sạn gợi ý (không bắt buộc) */
   hotelName?: string | null;
   hotelAddress?: string | null;
   hotelUrl?: string | null;
+  /** false = cặp đôi tắt mục khách sạn (giữ thông tin nhưng không hiện) */
+  hotelShown?: boolean;
   timeline: unknown;
   groomBankBin: string | null;
   groomBankAccount: string | null;
@@ -206,6 +211,22 @@ export function Invitation({
     venueAddress: p.venueAddress,
     mapUrl: p.mapUrl,
   };
+  // Mục Địa điểm: các lễ tổ chức ở nơi khác nhau thì mỗi nơi một bản đồ (lễ chính đứng đầu)
+  const venues: { venueName: string; venueAddress: string; mapUrl: string | null; titles: string[] }[] = [];
+  for (const e of [p, ...events.list.filter((e) => e !== p)]) {
+    const key = (x: { venueName: string; venueAddress: string }) =>
+      `${x.venueName}|${x.venueAddress}`.toLowerCase().replace(/\s+/g, " ").trim();
+    const same = venues.find((v) => key(v) === key(e));
+    if (same) {
+      if (!same.titles.includes(e.title)) same.titles.push(e.title);
+      same.mapUrl ||= e.mapUrl;
+    } else venues.push({ venueName: e.venueName, venueAddress: e.venueAddress, mapUrl: e.mapUrl, titles: [e.title] });
+  }
+  // Tư gia hai họ: link riêng của một bên (?ben=) chỉ hiện nhà bên đó
+  const familyHomes = [
+    { show: side !== "bride", label: tx.groomHome, address: data.groomFamilyAddress, mapUrl: data.groomFamilyMapUrl },
+    { show: side !== "groom", label: tx.brideHome, address: data.brideFamilyAddress, mapUrl: data.brideFamilyMapUrl },
+  ].filter((h) => h.show && (h.address?.trim() || h.mapUrl));
   const { colors, headingFont: hf, nameFont: nf } = template;
   const deep = colors.deep ?? `color-mix(in oklab, ${colors.accent} 55%, black)`;
   const style = {
@@ -352,6 +373,8 @@ export function Invitation({
           events={events.list}
           primary={p}
           showSide={!side}
+          multiVenue={venues.length > 1}
+          familyHomes={familyHomes}
           gallery={gallery}
           album={album}
           albumSeconds={album?.seconds ?? ALBUM_SECONDS_DEFAULT}
@@ -468,26 +491,39 @@ export function Invitation({
         {/* Địa điểm + bản đồ + lịch trình */}
         <Section id="inv-venue" body={body}>
           <Heading label="Wedding venue" title={tx.venueTitle} hf={hf} />
-          <p className={`${hf} text-xl font-semibold`}>{data.venueName}</p>
-          <p className="mt-1 text-sm text-[var(--muted)]">{data.venueAddress}</p>
-          <div className="mt-6 overflow-hidden rounded-xl border border-[var(--accent)]/30">
-            <iframe
-              title={tx.mapTo(data.venueName)}
-              src={`https://www.google.com/maps?q=${encodeURIComponent(`${data.venueName}, ${data.venueAddress}`)}&output=embed`}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="block h-64 w-full border-0"
-            />
-          </div>
-          <OutlineLink
-            className="mt-5"
-            href={
-              data.mapUrl ||
-              `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${data.venueName}, ${data.venueAddress}`)}`
-            }
-          >
-            {tx.directions}
-          </OutlineLink>
+          {venues.length > 1 ? (
+            <div className="space-y-8">
+              {venues.map((v, i) => (
+                <div key={i}>
+                  <p className="text-[11px] uppercase tracking-[0.3em] text-[var(--accent)]">{v.titles.join(" · ")}</p>
+                  <VenueMap name={v.venueName} address={v.venueAddress} mapUrl={v.mapUrl} hf={hf} tx={tx} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <VenueMap name={data.venueName} address={data.venueAddress} mapUrl={data.mapUrl} hf={hf} tx={tx} />
+          )}
+
+          {familyHomes.length > 0 && (
+            <>
+              <Divider />
+              <p className={`${hf} mb-5 text-xl`}>{tx.familyHomes}</p>
+              <div className={`grid gap-4 text-left ${familyHomes.length > 1 ? "sm:grid-cols-2" : "mx-auto max-w-sm"}`}>
+                {familyHomes.map((h) => (
+                  <div key={h.label} className="flex flex-col rounded-xl border border-[var(--accent)]/25 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--accent)]">{h.label}</p>
+                    {h.address && <p className="mt-2 flex-1 text-sm text-[var(--muted)]">{h.address}</p>}
+                    <OutlineLink
+                      className="mt-3 self-start"
+                      href={h.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.address ?? "")}`}
+                    >
+                      {tx.directions}
+                    </OutlineLink>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
 
           {timeline.length > 0 && (
             <>
@@ -526,7 +562,7 @@ export function Invitation({
           </Section>
         )}
 
-        {data.hotelName && !hidden.has("hotel") && (
+        {data.hotelName && data.hotelShown !== false && !hidden.has("hotel") && (
           <Section id="inv-hotel" body={body}>
             <Heading label="Where to stay" title={tx.hotelTitle} hf={hf} />
             <p className={`${hf} text-xl font-semibold`}>{data.hotelName}</p>
@@ -668,6 +704,40 @@ function Divider() {
       <span className="h-px w-14 bg-gradient-to-r from-transparent to-current" />✿
       <span className="h-px w-14 bg-gradient-to-l from-transparent to-current" />
     </div>
+  );
+}
+
+function VenueMap({
+  name,
+  address,
+  mapUrl,
+  hf,
+  tx,
+}: {
+  name: string;
+  address: string;
+  mapUrl: string | null | undefined;
+  hf: string;
+  tx: InvText;
+}) {
+  const where = `${name}, ${address}`;
+  return (
+    <>
+      <p className={`${hf} text-xl font-semibold`}>{name}</p>
+      <p className="mt-1 text-sm text-[var(--muted)]">{address}</p>
+      <div className="mt-6 overflow-hidden rounded-xl border border-[var(--accent)]/30">
+        <iframe
+          title={tx.mapTo(name)}
+          src={`https://www.google.com/maps?q=${encodeURIComponent(where)}&output=embed`}
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          className="block h-64 w-full border-0"
+        />
+      </div>
+      <OutlineLink className="mt-5" href={mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`}>
+        {tx.directions}
+      </OutlineLink>
+    </>
   );
 }
 

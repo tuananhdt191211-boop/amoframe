@@ -21,11 +21,15 @@ export const WEDDING_FORM_FIELDS = [
   "brideFather",
   "brideMother",
   "brideFamilyAddress",
+  "groomFamilyMapUrl",
+  "brideFamilyMapUrl",
   "dressCode",
   "dressColors",
   "hotelName",
   "hotelAddress",
   "hotelUrl",
+  /** "1" | "0": hiện mục khách sạn gợi ý */
+  "hotelShown",
   "eventTitle",
   /** "both" | "groom" | "bride" */
   "eventSide",
@@ -72,6 +76,8 @@ export function emptyWeddingForm(): WeddingFormValues {
   values.eventSide = "both";
   values.songRequests = "1";
   values.musicShuffle = "0";
+  // Thiệp mới: ẩn khách sạn, chỉ bật khi có khách ở xa
+  values.hotelShown = "0";
   values.albumStyle = "auto";
   values.lang = "vi";
   values.albumSeconds = String(ALBUM_SECONDS_DEFAULT);
@@ -93,6 +99,8 @@ export function weddingToForm(w: Wedding, trackIds: string[] = []): WeddingFormV
   values.tracks = trackIds.join(",");
   values.songRequests = w.songRequests ? "1" : "0";
   values.musicShuffle = w.musicShuffle ? "1" : "0";
+  // Thiệp cũ chưa nhập khách sạn thì công tắc tắt (mục này vốn không hiện)
+  values.hotelShown = w.hotelShown && w.hotelName ? "1" : "0";
   values.albumSeconds = String(w.albumSeconds);
   values.design = w.design ? JSON.stringify(w.design) : "";
   return values;

@@ -110,6 +110,10 @@ type Props = {
   events: WeddingEvent[];
   primary: WeddingEvent;
   showSide: boolean;
+  /** Các lễ ở nơi khác nhau: mỗi lễ có nút chỉ đường riêng */
+  multiVenue: boolean;
+  /** Tư gia hai họ (đã lọc theo bên khách) */
+  familyHomes: { label: string; address: string | null; mapUrl?: string | null }[];
   gallery: GalleryPhoto[];
   album?: { style: AlbumStyle; seconds: number };
   albumSeconds: number;
@@ -292,6 +296,16 @@ export function BodyDeck(p: Props) {
               <p className="text-xs text-[var(--muted)]">
                 {e.venueName} · {e.venueAddress}
               </p>
+              {p.multiVenue && (
+                <a
+                  href={e.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${e.venueName}, ${e.venueAddress}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-block text-xs font-semibold text-[var(--accent)] underline underline-offset-4"
+                >
+                  {tx.directions} →
+                </a>
+              )}
             </div>
           ))}
         </Rise>
@@ -305,6 +319,25 @@ export function BodyDeck(p: Props) {
           className="block h-52 w-full border-0"
         />
       </Rise>
+      {p.familyHomes.length > 0 && (
+        <Rise d={1.4} className="mt-9 space-y-3 text-left">
+          <p className={`${hf} text-center text-xs font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>{tx.familyHomes}</p>
+          {p.familyHomes.map((h) => (
+            <div key={h.label} className="border-l-2 border-[var(--accent)]/30 py-1 pl-4">
+              <p className={`${hf} text-lg`}>{h.label}</p>
+              {h.address && <p className="text-xs text-[var(--muted)]">{h.address}</p>}
+              <a
+                href={h.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.address ?? "")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-block text-xs font-semibold text-[var(--accent)] underline underline-offset-4"
+              >
+                {tx.directions} →
+              </a>
+            </div>
+          ))}
+        </Rise>
+      )}
     </div>
   ));
 
@@ -323,7 +356,7 @@ export function BodyDeck(p: Props) {
   }
 
   const hasDress = !!data.dressCode || data.dressColors.length > 0;
-  const hasHotel = !!data.hotelName;
+  const hasHotel = !!data.hotelName && data.hotelShown !== false;
   if (hasDress || hasHotel || p.gift) {
     add(tx.deckMore, (n) => (
       <div>

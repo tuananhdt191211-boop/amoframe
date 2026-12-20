@@ -137,6 +137,9 @@ model Wedding {
   brideFather        String?
   brideMother        String?
   brideFamilyAddress String?
+  /// Link Google Maps tới tư gia nhà trai / nhà gái (khối "Tư gia hai họ" ở mục Địa điểm); trống thì chỉ đường theo địa chỉ
+  groomFamilyMapUrl  String?
+  brideFamilyMapUrl  String?
 
   dressCode    String?
   /// Bảng màu trang phục gợi ý, mã hex: ["#111111", "#a8c2a5"]
@@ -145,6 +148,8 @@ model Wedding {
   hotelName    String?
   hotelAddress String?
   hotelUrl     String?
+  /// Hiện mục khách sạn gợi ý trên thiệp; tắt thì giữ thông tin nhưng không hiện (không phải đám cưới nào cũng cần)
+  hotelShown   Boolean @default(true)
   /// Trạm phát nhạc: khách được gửi yêu cầu bài hát qua thiệp
   songRequests Boolean  @default(true)
   /// Trạm phát nhạc: xáo thứ tự danh sách phát mỗi lần khách mở thiệp
