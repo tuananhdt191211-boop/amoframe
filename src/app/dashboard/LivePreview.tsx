@@ -3,14 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
+import { PHOTO_SLOT_MESSAGE } from "@/app/preview/PhotoSlotPicker";
 
 /**
  * Khung điện thoại hiện thiệp thật (iframe /preview) cạnh form.
  * - Mỗi lần nội dung đổi, `src` mới được nạp; giữ nguyên vị trí cuộn của lần trước.
  * - Đổi bước trong form thì cuộn tới mục tương ứng (`section` = id "inv-*", "top" = đầu thiệp).
  * Màn hình nhỏ: ẩn, mở bằng nút "Xem trước" thành lớp phủ toàn màn hình.
+ * - Bấm vào ảnh trong thiệp (PhotoSlotPicker trong iframe gửi tin) thì gọi `onPickPhoto(slot)` để form mở đúng ô đổi ảnh.
  */
-export function LivePreview({ src, section }: { src: string | null; section: string }) {
+export function LivePreview({ src, section, onPickPhoto }: { src: string | null; section: string; onPickPhoto?: (slot: string) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const tr = useTr();
   const scrollY = useRef(0);
@@ -29,6 +31,18 @@ export function LivePreview({ src, section }: { src: string | null; section: str
     if (section === "top") return win.scrollTo({ top: 0, behavior });
     win.document.getElementById(section)?.scrollIntoView({ behavior, block: "start" });
   };
+
+  useEffect(() => {
+    if (!onPickPhoto) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
+      if (e.data?.type !== PHOTO_SLOT_MESSAGE || typeof e.data.slot !== "string") return;
+      setOpen(false);
+      onPickPhoto(e.data.slot);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [onPickPhoto]);
 
   // Đổi bước: cuộn tới mục đó (không cần nạp lại)
   useEffect(() => {
@@ -75,6 +89,11 @@ export function LivePreview({ src, section }: { src: string | null; section: str
             </button>
           </span>
         </div>
+        {onPickPhoto && (
+          <p className="mb-2 w-full max-w-[400px] text-xs text-white/80 lg:text-stone-500">
+            {tr("Bấm vào ảnh bất kỳ trên thiệp để đổi ảnh đó.", "Tap any photo on the invitation to change it.")}
+          </p>
+        )}
         <div className="w-full max-w-[400px] flex-1 overflow-hidden rounded-[2rem] border-[6px] border-stone-900 bg-white shadow-2xl">
           {src ? (
             <iframe ref={frame} src={src} onLoad={onLoad} title={tr("Xem trước thiệp", "Invitation preview")} className="h-full w-full border-0" />

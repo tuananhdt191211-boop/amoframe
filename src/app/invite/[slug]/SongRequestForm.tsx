@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { HoneyPot } from "./HoneyPot";
 import { submitSongRequest } from "@/app/actions/music";
 import { FieldErrors } from "@/components/ui";
 import type { FormState } from "@/lib/validation";
@@ -25,6 +26,7 @@ export function SongRequestForm({ slug, guestName }: { slug?: string; guestName?
   return (
     <form action={action} className="space-y-3" data-no-tap>
       <input type="hidden" name="lang" value={lang} />
+      <HoneyPot />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-sm">{tx.yourName}</span>

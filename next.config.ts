@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
   // Font tiếng Việt nhúng vào PDF hợp đồng (đọc bằng fs lúc chạy, trình gom file không tự thấy)
   outputFileTracingIncludes: {
     "/api/hop-dong/*/pdf": ["./src/assets/fonts/*.ttf"],
+    // Ảnh xem trước khi chia sẻ link thiệp
+    "/invite/*/opengraph-image": ["./src/assets/fonts/*.ttf"],
     // Biểu tượng dự phòng khi studio chưa có ảnh đại diện (album thành app)
     "/api/studio/album-app/*/icon": ["./public/app/icon-512.png"],
   },

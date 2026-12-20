@@ -25,9 +25,15 @@ type Props = {
   onChange?: (next: SectionPhotoSlot | null) => void;
   onCustomSave?: (next: SectionPhotoSlot | null) => Promise<void>;
   hideFocal?: boolean;
+  /** Ảnh này nằm ở đâu trên thiệp (dòng nhỏ dưới tên ô) */
+  hint?: string;
+  /** Chưa chọn ảnh: thiệp đang tự dùng ảnh nào (ảnh + lời giải thích), hoặc chỉ lời giải thích khi mục đang ẩn */
+  auto?: { photo: PickerPhotoItem | null; text: string };
+  /** Đổi số này (VD bấm vào ảnh trong khung xem trước) để mở hộp chọn ảnh */
+  openRequest?: number;
 };
 
-export function SectionPhotoField({ weddingId, slotKey, label, photos, value, onChange, onCustomSave, hideFocal }: Props) {
+export function SectionPhotoField({ weddingId, slotKey, label, photos, value, onChange, onCustomSave, hideFocal, hint, auto, openRequest }: Props) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -39,6 +45,12 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
   /** Ảnh đang mở trong trình sửa ảnh (xoay, màu, bộ lọc) */
   const [editing, setEditing] = useState(false);
   const tr = useTr();
+  // Có yêu cầu mở mới từ ngoài (bấm ảnh trong khung xem trước): mở hộp chọn ảnh, chỉnh state ngay khi render
+  const [seenRequest, setSeenRequest] = useState(openRequest);
+  if (openRequest !== seenRequest) {
+    setSeenRequest(openRequest);
+    if (openRequest) setOpen(true);
+  }
 
   const selectedPhoto = value?.photoId ? photos.find((p) => p.id === value.photoId) ?? null : null;
   const fit = fitOf(value);
@@ -84,9 +96,12 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
 
   return (
     <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-stone-800">{label}</span>
-        <div className="flex items-center gap-2">
+      <div className="flex items-start justify-between gap-2">
+        <span className="min-w-0">
+          <span className="block text-sm font-medium text-stone-800">{label}</span>
+          {hint && <span className="mt-0.5 block text-[11px] leading-snug text-stone-500">{hint}</span>}
+        </span>
+        <div className="flex shrink-0 items-center gap-2">
           {selectedPhoto && (
             <button
               type="button"
@@ -151,13 +166,30 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
             )}
           </div>
         </div>
+      ) : auto ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="mt-2.5 flex w-full items-center gap-3 rounded-lg border border-dashed border-stone-300 bg-white p-2 text-left hover:border-brand"
+        >
+          {auto.photo ? (
+            <img src={photoUrl(auto.photo.storageKey, "sm")} alt="" style={{ aspectRatio: String(aspect) }} className={`shrink-0 rounded-md object-cover opacity-70 ${aspect >= 1 ? "w-20" : "h-16"}`} />
+          ) : (
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-stone-100 text-lg text-stone-400">+</span>
+          )}
+          <span className="min-w-0 text-xs leading-snug">
+            <span className="block font-semibold text-amber-700">{tr("Chưa chọn ảnh riêng", "No photo picked yet")}</span>
+            <span className="block text-stone-500">{auto.text}</span>
+            <span className="mt-0.5 block font-semibold text-brand">{tr("Bấm để chọn ảnh", "Tap to pick a photo")}</span>
+          </span>
+        </button>
       ) : (
         <button
           type="button"
           onClick={() => setOpen(true)}
           className="mt-2 flex w-full items-center justify-center rounded-lg border border-dashed border-stone-300 bg-white py-4 text-xs text-stone-500 hover:border-brand hover:text-brand"
         >
-          + Chọn từ thư viện ảnh của thiệp hoặc tải ảnh lên
+          {tr("+ Chọn từ thư viện ảnh của thiệp hoặc tải ảnh lên", "+ Pick from the invitation's photos or upload one")}
         </button>
       )}
 

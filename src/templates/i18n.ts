@@ -558,8 +558,8 @@ export const GUEST_FIELD_EN: Record<string, string> = {
   song: "Please enter a song",
 };
 export const GUEST_MSG = {
-  vi: { notFound: "Thiệp không tồn tại", rsvpThanks: "Cảm ơn bạn đã phản hồi!", wishThanks: "Cảm ơn lời chúc của bạn!" },
-  en: { notFound: "This invitation does not exist", rsvpThanks: "Thank you for your reply!", wishThanks: "Thank you for your wishes!" },
+  vi: { notFound: "Thiệp không tồn tại", rsvpThanks: "Cảm ơn bạn đã phản hồi!", wishThanks: "Cảm ơn lời chúc của bạn!", tooMany: "Bạn gửi nhanh quá, thử lại sau ít phút nhé." },
+  en: { notFound: "This invitation does not exist", rsvpThanks: "Thank you for your reply!", wishThanks: "Thank you for your wishes!", tooMany: "You are sending too fast, please try again in a few minutes." },
 };
 
 /** Ngôn ngữ form khách gửi lên (ô ẩn `lang`) */

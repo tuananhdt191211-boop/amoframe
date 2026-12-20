@@ -8,7 +8,7 @@ import { SITE_NAME } from "@/lib/site";
 import { readTimeline } from "@/lib/timeline";
 import { eventsFor, type Side, type WeddingEvent } from "@/lib/events";
 import { mediaUrl, photoUrl, type InvitationPhoto } from "@/lib/media";
-import { parseSectionPhotos, resolveSectionPhoto, resolveSectionPhotoList, withFit } from "@/lib/section-photos";
+import { chosenSectionPhoto, parseSectionPhotos, resolveSectionPhoto, resolveSectionPhotoList, withFit, withSlot } from "@/lib/section-photos";
 import type { PlayerTrack } from "@/lib/tracks";
 import { bankName, vietQrPayload } from "@/lib/vietqr";
 import { Countdown } from "./Countdown";
@@ -265,12 +265,21 @@ export function Invitation({
 
   // Ảnh: [0] là ảnh bìa. Xem trước mẫu mà chưa có ảnh thì dùng ô minh họa (null).
   const usePlaceholders = !!placeholders && data.photos.length === 0;
+  // Khung xem trước của form: mỗi ảnh mang tên ô của nó để bấm vào là đổi đúng ô (withSlot); thiệp thật thì không
+  const tag = (url: string | null | undefined, slot: string) => (preview ? withSlot(url, slot) : (url ?? null));
   const baseHero = data.photos.slice(0, 3).map((p) => photoUrl(p.storageKey, "lg"));
   if (heroSlot) {
     const heroUrl = withFit(photoUrl(heroSlot.photo.storageKey, "lg"), heroSlot);
     baseHero[0] = heroUrl;
   }
-  const heroImages: (string | null)[] = usePlaceholders ? [null, null, null] : baseHero;
+  // Ảnh phụ đầu thiệp 2, 3 (mẫu polaroid, đôi ảnh, màn mở bằng ảnh): ảnh chọn riêng, không thì ảnh thứ 2, 3 của thư viện
+  for (const [i, key] of [[1, "hero2"], [2, "hero3"]] as const) {
+    const chosen = chosenSectionPhoto(data.sectionPhotos, key, data.photos);
+    if (chosen) baseHero[i] = withFit(photoUrl(chosen.photo.storageKey, "lg"), chosen);
+  }
+  const heroImages: (string | null)[] = usePlaceholders
+    ? [null, null, null]
+    : baseHero.map((u, i) => tag(u, (["hero", "hero2", "hero3"] as const)[i]));
   const albumList = resolveSectionPhotoList(data.sectionPhotos, "album", data.photos);
   const gallery: GalleryPhoto[] = usePlaceholders
     ? Array(7).fill(null)
@@ -281,16 +290,25 @@ export function Invitation({
         height: p.height,
       }));
   // Ảnh chuyển cảnh giữa các mục (ưu tiên ảnh đã chọn riêng cho từng mục nếu có)
-  const baseInterludes = data.photos.slice(1, 3).map((p) => photoUrl(p.storageKey, "lg"));
-  if (invitationSlot) baseInterludes[0] = withFit(photoUrl(invitationSlot.photo.storageKey, "lg"), invitationSlot);
-  const interludes: (string | null)[] = usePlaceholders ? [null, null] : baseInterludes;
+  // [0] "invitation" (sau mục Cô dâu & Chú rể), [1] "interlude2" (câu "Hẹn gặp bạn" + ngày cưới, sau album):
+  // ảnh chọn riêng, không thì [0] là ảnh bìa và [1] là ảnh thứ 3 của thư viện (thiếu thì không hiện)
+  const interlude2 = chosenSectionPhoto(data.sectionPhotos, "interlude2", data.photos);
+  const baseInterludes = [
+    invitationSlot ? withFit(photoUrl(invitationSlot.photo.storageKey, "lg"), invitationSlot) : null,
+    interlude2 ? withFit(photoUrl(interlude2.photo.storageKey, "lg"), interlude2) : data.photos[2] ? photoUrl(data.photos[2].storageKey, "lg") : null,
+  ];
+  const interludes: (string | null)[] = usePlaceholders
+    ? [null, null]
+    : baseInterludes[0]
+      ? [tag(baseInterludes[0], "invitation"), ...(baseInterludes[1] ? [tag(baseInterludes[1], "interlude2")] : [])]
+      : [];
   // Khung chân dung chỉnh trong form lưu ở sectionPhotos.groomPortrait / bridePortrait (chỉ dùng khi còn đúng ảnh đó)
   const portrait = (id: string | null, key: string) => {
     const p = id ? data.photos.find((x) => x.id === id) : undefined;
     if (!p) return null;
     const slot = parseSectionPhotos(data.sectionPhotos)[key];
     const fit = slot && !Array.isArray(slot) && slot.photoId === p.id ? slot : null;
-    return withFit(photoUrl(p.storageKey, "lg"), fit);
+    return tag(withFit(photoUrl(p.storageKey, "lg"), fit), key);
   };
   const portraits = {
     groom: portrait(data.groomPhotoId, "groomPortrait"),
@@ -410,7 +428,7 @@ export function Invitation({
           />
         </div>
 
-        <CoupleSection data={data} hf={hf} nf={nf} portraits={portraits} ornament={ornament} body={body} tx={tx} />
+        <CoupleSection data={data} hf={hf} nf={nf} portraits={portraits} ornament={ornament} body={body} tx={tx} tagSlots={preview} />
 
         {interludes.length > 0 && !hidden.has("interlude") && (
           <Interlude
@@ -436,6 +454,7 @@ export function Invitation({
             lang={lang}
             photos={data.photos}
             sectionPhotos={data.sectionPhotos}
+            tagSlots={preview}
           />
         )}
 
@@ -446,7 +465,7 @@ export function Invitation({
           {countdownSlot && (
             <div className="mx-auto mb-6 max-w-sm overflow-hidden rounded-2xl border border-[var(--accent)]/30 shadow-md">
               <Photo
-                src={withFit(photoUrl(countdownSlot.photo.storageKey, "lg"), countdownSlot)}
+                src={tag(withFit(photoUrl(countdownSlot.photo.storageKey, "lg"), countdownSlot), "countdown")}
                 className="aspect-[16/10] w-full"
               />
             </div>
@@ -469,6 +488,14 @@ export function Invitation({
         {gallery.length > 1 && !hidden.has("album") && (
           <section id="inv-album" className={`reveal mt-14 ${body === "cards" ? "" : `inv-sec inv-sec-plain`}`}>
             <Heading label="Our moments" title={tx.albumTitle} hf={hf} />
+            {preview && (
+              // Chỉ trong khung xem trước của form (PhotoSlotPicker bắt cú bấm): album nhiều ảnh nên đổi qua nút, không chặn vuốt / phóng ảnh
+              <div className="mb-3 flex justify-center">
+                <button type="button" data-photo-slot-button="album" className="rounded-full bg-rose-600 px-3 py-1 font-sans text-xs font-semibold text-white shadow">
+                  Chọn ảnh cho album
+                </button>
+              </div>
+            )}
             <Gallery
               photos={gallery}
               kind={album?.style ?? "auto"}
@@ -590,7 +617,7 @@ export function Invitation({
           </Section>
         )}
 
-        {showGiftBox && !hidden.has("gift") && <GiftSection data={data} hf={hf} body={body} tx={tx} />}
+        {showGiftBox && !hidden.has("gift") && <GiftSection data={data} hf={hf} body={body} tx={tx} tagSlots={preview} />}
 
         {/* Trạm phát nhạc: danh sách phát + yêu cầu bài hát */}
         {(data.tracks.length > 0 || songRequestForm) && !hidden.has("music") && (
@@ -884,6 +911,7 @@ function CoupleSection({
   ornament,
   body,
   tx,
+  tagSlots,
 }: {
   data: InvitationData;
   hf: string;
@@ -892,6 +920,8 @@ function CoupleSection({
   ornament: ReactNode;
   body: Body;
   tx: InvText;
+  /** Khung xem trước của form: gắn tên ô vào ảnh (withSlot) */
+  tagSlots?: boolean;
 }) {
   const hasFamilies = data.groomFather || data.groomMother || data.brideFather || data.brideMother;
   // Khung ảnh chân dung theo kiểu thân: vòm (thẻ), bầu dục in viền (bộ thiệp giấy), chữ nhật (tạp chí), tròn (câu chuyện)
@@ -940,7 +970,7 @@ function CoupleSection({
       {coupleSlot && (
         <div className="mx-auto mb-6 max-w-sm overflow-hidden rounded-2xl border-2 border-[var(--accent)]/35 shadow-md">
           <Photo
-            src={withFit(photoUrl(coupleSlot.photo.storageKey, "lg"), coupleSlot)}
+            src={(tagSlots ? withSlot : (u: string) => u)(withFit(photoUrl(coupleSlot.photo.storageKey, "lg"), coupleSlot), "couple")}
             className="aspect-[4/3] w-full"
           />
         </div>
@@ -1006,6 +1036,7 @@ function EventsSection({
   lang,
   photos,
   sectionPhotos,
+  tagSlots,
 }: {
   events: WeddingEvent[];
   primary: WeddingEvent;
@@ -1017,6 +1048,7 @@ function EventsSection({
   lang: InvLang;
   photos: InvitationPhoto[];
   sectionPhotos?: unknown;
+  tagSlots?: boolean;
 }) {
   const sideLabel = { both: tx.bothFamilies, groom: tx.groomFamily, bride: tx.brideFamily };
   return (
@@ -1026,7 +1058,8 @@ function EventsSection({
         {events.map((e, i) => {
           const where = `${e.venueName}, ${e.venueAddress}`;
           const weekday = longDateIn(e.date, lang);
-          const eventSlot = resolveSectionPhoto(sectionPhotos, `event:${i}`, photos, null);
+          const slotKey = e.photoSlot ?? `event:${i}`;
+          const eventSlot = resolveSectionPhoto(sectionPhotos, slotKey, photos, null);
           return (
             <li
               key={i}
@@ -1035,7 +1068,7 @@ function EventsSection({
               {eventSlot && (
                 <div className="mb-4 overflow-hidden rounded-lg border border-[var(--accent)]/20">
                   <Photo
-                    src={withFit(photoUrl(eventSlot.photo.storageKey, "lg"), eventSlot)}
+                    src={(tagSlots ? withSlot : (u: string) => u)(withFit(photoUrl(eventSlot.photo.storageKey, "lg"), eventSlot), slotKey)}
                     className="aspect-[16/9] w-full"
                   />
                 </div>
@@ -1372,7 +1405,7 @@ function HeartCalendar({ date, hf, lang }: { date: Date; hf: string; lang: InvLa
 
 /* ---------------- Hộp quà ---------------- */
 
-async function GiftSection({ data, hf, body, tx }: { data: InvitationData; hf: string; body: Body; tx: InvText }) {
+async function GiftSection({ data, hf, body, tx, tagSlots }: { data: InvitationData; hf: string; body: Body; tx: InvText; tagSlots?: boolean }) {
   const box = await GiftContent({ data, hf });
   if (!box) return null;
   const giftSlot = resolveSectionPhoto(data.sectionPhotos, "gift", data.photos, null);
@@ -1382,7 +1415,7 @@ async function GiftSection({ data, hf, body, tx }: { data: InvitationData; hf: s
       {giftSlot && (
         <div className="mx-auto mb-6 max-w-xs overflow-hidden rounded-2xl border border-[var(--accent)]/30 shadow-sm">
           <Photo
-            src={withFit(photoUrl(giftSlot.photo.storageKey, "lg"), giftSlot)}
+            src={(tagSlots ? withSlot : (u: string) => u)(withFit(photoUrl(giftSlot.photo.storageKey, "lg"), giftSlot), "gift")}
             className="aspect-[4/3] w-full"
           />
         </div>

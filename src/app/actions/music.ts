@@ -1,6 +1,7 @@
 "use server";
 
 import { getSiteLang } from "@/lib/site-lang-server";
+import { guestGuard } from "@/lib/guest-guard";
 import { stateIn } from "@/lib/site-messages";
 import { z } from "zod";
 import { refresh, updateTag } from "next/cache";
@@ -20,6 +21,9 @@ export async function submitSongRequest(slug: string, _prev: FormState, formData
   const raw = formToObject(formData);
   const lang = formLang(formData);
   const en = lang === "en";
+  const guard = await guestGuard("song", slug, formData);
+  if (guard === "bot") return { ok: true, message: en ? "Song request sent!" : "Đã gửi yêu cầu bài hát!" };
+  if (guard === "limited") return { message: GUEST_MSG[lang].tooMany, values: raw };
   const parsed = songRequestSchema.safeParse(raw);
   if (!parsed.success) return invalid(guestErrors(z.flattenError(parsed.error).fieldErrors, lang), raw);
 

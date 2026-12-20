@@ -35,6 +35,8 @@ export type WeddingEvent = {
   venueAddress: string;
   mapUrl: string | null;
   side: Side;
+  /** Ô ảnh riêng của lễ trong Wedding.sectionPhotos: "event:main" cho lễ chính, "event:<i>" theo thứ tự lễ thêm trong form */
+  photoSlot?: string;
 };
 
 /** Lễ phụ trong form: date là chuỗi datetime-local (giờ Việt Nam) */
@@ -45,7 +47,7 @@ export const MAX_EXTRA_EVENTS = 4;
 /** Đọc an toàn Wedding.extraEvents (Json, date là chuỗi ISO) */
 export function readExtraEvents(value: unknown): WeddingEvent[] {
   if (!Array.isArray(value)) return [];
-  return value.flatMap((e) => {
+  return value.flatMap((e, i) => {
     const date = new Date(typeof e?.date === "string" ? e.date : NaN);
     if (typeof e?.title !== "string" || Number.isNaN(date.getTime())) return [];
     return [
@@ -56,6 +58,7 @@ export function readExtraEvents(value: unknown): WeddingEvent[] {
         venueAddress: typeof e.venueAddress === "string" ? e.venueAddress : "",
         mapUrl: typeof e.mapUrl === "string" && e.mapUrl ? e.mapUrl : null,
         side: isSide(e.side) ? e.side : "both",
+        photoSlot: `event:${i}`,
       },
     ];
   });
@@ -96,6 +99,7 @@ export function eventsFor(data: EventSource, side?: Exclude<Side, "both">) {
     venueAddress: data.venueAddress,
     mapUrl: data.mapUrl,
     side: isSide(data.eventSide) ? data.eventSide : "both",
+    photoSlot: "event:main",
   };
   const all = [main, ...readExtraEvents(data.extraEvents)];
   const visible = side ? all.filter((e) => e.side === "both" || e.side === side) : all;

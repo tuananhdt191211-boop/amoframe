@@ -1,4 +1,5 @@
 import "server-only";
+import { latestRsvps } from "@/lib/rsvp";
 import { cache } from "react";
 import { redirect, notFound } from "next/navigation";
 import { db } from "./db";
@@ -129,12 +130,15 @@ export async function getMyWedding(id: string) {
   return wedding;
 }
 
+/** Câu trả lời mới nhất của mỗi khách (gộp các lần gửi lại, src/lib/rsvp.ts) */
 export async function getMyWeddingRsvps(id: string) {
   const wedding = await getMyWedding(id);
-  return db.rsvp.findMany({
-    where: { weddingId: wedding.id },
-    orderBy: { createdAt: "desc" },
-  });
+  return latestRsvps(
+    await db.rsvp.findMany({
+      where: { weddingId: wedding.id },
+      orderBy: { createdAt: "desc" },
+    }),
+  );
 }
 
 export async function getMyWeddingWishes(id: string) {

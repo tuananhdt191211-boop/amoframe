@@ -9,6 +9,7 @@ import { getTemplate } from "@/templates";
 import { applyDesign } from "@/templates/design";
 import { Invitation } from "@/templates/Invitation";
 import { SongRequestForm } from "../invite/[slug]/SongRequestForm";
+import { PhotoSlotPicker } from "./PhotoSlotPicker";
 
 /*
  * Khung xem trước trực tiếp của form tạo/sửa thiệp (nhúng bằng iframe trong WeddingForm).
@@ -47,6 +48,8 @@ export default async function LivePreviewPage({ searchParams }: PageProps<"/prev
   const note = (text: string) => <p className="text-center text-sm italic text-[var(--muted)]">{text}</p>;
 
   return (
+    <>
+    <PhotoSlotPicker />
     <Invitation
       template={applyDesign(getTemplate(draft.templateId), draft.design)}
       data={{
@@ -69,5 +72,6 @@ export default async function LivePreviewPage({ searchParams }: PageProps<"/prev
       songRequestForm={draft.songRequests ? <SongRequestForm /> : undefined}
       album={draft.album}
     />
+    </>
   );
 }

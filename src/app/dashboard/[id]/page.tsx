@@ -300,7 +300,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
             {rsvps.map((r) => (
               <li key={r.id} className="py-2.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="min-w-0 break-words font-medium">{r.name}</p>
+                  <p className="min-w-0 break-words font-medium">{r.name}{r.times > 1 && <span className="ml-1.5 text-xs font-normal text-stone-400">{t(`đã sửa ${r.times - 1} lần`, `edited ${r.times - 1}×`)}</span>}</p>
                   <span className="shrink-0 text-xs font-semibold text-stone-600">
                     {ATTENDANCE_LABEL[L][r.attendance]} · {r.guestCount} {t("người", r.guestCount === 1 ? "person" : "people")}
                   </span>
@@ -324,7 +324,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
               <tbody>
                 {rsvps.map((r) => (
                   <tr key={r.id} className="border-t border-stone-100">
-                    <td className="py-2 pr-4 font-medium">{r.name}</td>
+                    <td className="py-2 pr-4 font-medium">{r.name}{r.times > 1 && <span className="ml-1.5 text-xs font-normal text-stone-400">{t(`đã sửa ${r.times - 1} lần`, `edited ${r.times - 1}×`)}</span>}</td>
                     <td className="py-2 pr-4">{ATTENDANCE_LABEL[L][r.attendance]}</td>
                     <td className="py-2 pr-4">{r.guestCount}</td>
                     <td className="py-2 pr-4">{r.phone ?? "–"}</td>

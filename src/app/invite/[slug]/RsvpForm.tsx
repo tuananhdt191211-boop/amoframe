@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { HoneyPot } from "./HoneyPot";
 import { submitRsvp } from "@/app/actions/wedding";
 import { FieldErrors } from "@/components/ui";
 import { useInvLang, useInvText } from "@/templates/InvLang";
@@ -26,6 +27,7 @@ export function RsvpForm({ slug, guestName, guestToken }: { slug: string; guestN
     <form action={action} className="space-y-4">
       {guestToken && <input type="hidden" name="k" value={guestToken} />}
       <input type="hidden" name="lang" value={lang} />
+      <HoneyPot />
       <label className="block">
         <span className="mb-1 block text-sm">{tx.fullName}</span>
         <input name="name" required maxLength={80} defaultValue={v.name ?? guestName} className={input} />

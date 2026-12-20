@@ -119,24 +119,25 @@ export function Photo({
     );
   }
   // Chủ thiệp đã chỉnh khung ảnh (`#fit=` do withFit gắn vào URL): cắt đúng điểm và độ phóng đã chọn
-  const { url, fit } = parseFit(src);
-  if (fit) return <FittedPhoto src={url} className={className} fit={fit} />;
+  // `slot` (chỉ có trong khung xem trước của form) thành data-photo-slot: bấm vào ảnh là mở đúng ô đổi ảnh
+  const { url, fit, slot } = parseFit(src);
+  if (fit) return <FittedPhoto src={url} className={className} fit={fit} slot={slot} />;
   if (objectPosition && objectPosition !== "50% 50%") {
     const [x, y] = objectPosition.split(" ").map((v) => parseFloat(v));
-    return <FittedPhoto src={url} className={className} fit={{ focalX: x, focalY: y, zoom: 1 }} />;
+    return <FittedPhoto src={url} className={className} fit={{ focalX: x, focalY: y, zoom: 1 }} slot={slot} />;
   }
-  return <SmartPhoto src={url} className={className} maxCrop={maxCrop} />;
+  return <SmartPhoto src={url} className={className} maxCrop={maxCrop} slot={slot} />;
 }
 
 /**
  * Ảnh lấp khung theo thông số chủ thiệp chỉnh: điểm (x%, y%) của ảnh nằm ở (x%, y%) của khung (object-position),
  * phóng to quanh chính điểm đó. Trình chỉnh ảnh trong form (PhotoAdjuster) vẽ bằng đúng công thức này.
  */
-function FittedPhoto({ src, className, fit }: { src: string; className: string; fit: PhotoFit }) {
+function FittedPhoto({ src, className, fit, slot }: { src: string; className: string; fit: PhotoFit; slot?: string | null }) {
   const pos = `${fit.focalX}% ${fit.focalY}%`;
   const positioned = /(^|\s)(absolute|fixed|relative|sticky)(\s|$)/.test(className);
   return (
-    <div className={`${positioned ? "" : "relative"} overflow-hidden ${className}`} data-photo-fit="fill">
+    <div className={`${positioned ? "" : "relative"} overflow-hidden ${className}`} data-photo-fit="fill" data-photo-slot={slot ?? undefined}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}

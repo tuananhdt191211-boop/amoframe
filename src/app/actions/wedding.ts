@@ -1,6 +1,8 @@
 "use server";
 
 import { z } from "zod";
+import { guestGuard } from "@/lib/guest-guard";
+import { rsvpKey } from "@/lib/rsvp";
 import { Prisma } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
@@ -125,6 +127,9 @@ export async function deleteWedding(weddingId: string) {
 export async function submitRsvp(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const raw = formToObject(formData);
   const lang = formLang(formData);
+  const guard = await guestGuard("rsvp", slug, formData);
+  if (guard === "bot") return { ok: true, message: GUEST_MSG[lang].rsvpThanks };
+  if (guard === "limited") return { message: GUEST_MSG[lang].tooMany, values: raw };
   const parsed = rsvpSchema.safeParse(raw);
   if (!parsed.success) return invalid(guestErrors(z.flattenError(parsed.error).fieldErrors, lang), raw);
 
@@ -138,26 +143,43 @@ export async function submitRsvp(slug: string, _prev: FormState, formData: FormD
     typeof token === "string" && GUEST_TOKEN_RE.test(token)
       ? await db.guest.findFirst({ where: { token, weddingId: wedding.id }, select: { id: true } })
       : null;
-  await db.rsvp.create({
-    data: {
-      ...data,
-      weddingId: wedding.id,
-      guestId: guest?.id ?? null,
-      guestCount: data.attendance === "DECLINED" ? 0 : data.guestCount,
-    },
+  const row = {
+    ...data,
+    guestId: guest?.id ?? null,
+    guestCount: data.attendance === "DECLINED" ? 0 : data.guestCount,
+  };
+  // Cùng một khách gửi lại (đổi ý, bấm hai lần): sửa câu trả lời cũ, không thêm dòng (src/lib/rsvp.ts)
+  const key = rsvpKey(row);
+  const earlier = await db.rsvp.findMany({
+    where: { weddingId: wedding.id, ...(row.guestId ? { guestId: row.guestId } : { guestId: null }) },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, guestId: true, phone: true, name: true },
+    take: 3000,
   });
+  const same = earlier.find((r) => rsvpKey(r) === key);
+  if (same) await db.rsvp.update({ where: { id: same.id }, data: { ...row, createdAt: new Date() } });
+  else await db.rsvp.create({ data: { ...row, weddingId: wedding.id } });
   return { ok: true, message: GUEST_MSG[lang].rsvpThanks };
 }
 
 export async function submitWish(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const raw = formToObject(formData);
   const lang = formLang(formData);
+  const guard = await guestGuard("wish", slug, formData);
+  if (guard === "bot") return { ok: true, message: GUEST_MSG[lang].wishThanks };
+  if (guard === "limited") return { message: GUEST_MSG[lang].tooMany, values: raw };
   const parsed = wishSchema.safeParse(raw);
   if (!parsed.success) return invalid(guestErrors(z.flattenError(parsed.error).fieldErrors, lang), raw);
 
   const wedding = await db.wedding.findFirst({ where: { slug, hiddenAt: null }, select: { id: true } });
   if (!wedding) return { message: GUEST_MSG[lang].notFound };
 
+  // Bấm gửi hai lần cùng một lời chúc: chỉ lưu một
+  const dup = await db.wish.findFirst({
+    where: { weddingId: wedding.id, name: parsed.data.name, message: parsed.data.message, createdAt: { gte: new Date(Date.now() - 10 * 60_000) } },
+    select: { id: true },
+  });
+  if (dup) return { ok: true, message: GUEST_MSG[lang].wishThanks };
   await db.wish.create({ data: { ...parsed.data, weddingId: wedding.id } });
   updateTag(weddingTag(slug));
   return { ok: true, message: GUEST_MSG[lang].wishThanks };

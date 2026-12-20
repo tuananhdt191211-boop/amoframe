@@ -32,28 +32,67 @@ export function withFit(url: string, fit: Partial<PhotoFit> | null | undefined) 
   return `${url}#fit=${Math.round(f.focalX)},${Math.round(f.focalY)},${Math.round(f.zoom * 100) / 100}`;
 }
 
-/** Tách URL ảnh và thông số căn ảnh (nếu có) */
-export function parseFit(src: string): { url: string; fit: PhotoFit | null } {
-  const m = /#fit=([\d.]+),([\d.]+),([\d.]+)$/.exec(src);
-  if (!m) return { url: src, fit: null };
-  return { url: src.slice(0, m.index), fit: fitOf({ focalX: +m[1], focalY: +m[2], zoom: +m[3] }) };
+/** Tách URL ảnh, thông số căn ảnh và tên ô (nếu có) */
+export function parseFit(src: string): { url: string; fit: PhotoFit | null; slot: string | null } {
+  const hash = src.indexOf("#");
+  if (hash < 0) return { url: src, fit: null, slot: null };
+  const url = src.slice(0, hash);
+  const params = new URLSearchParams(src.slice(hash + 1));
+  const m = /^([\d.]+),([\d.]+),([\d.]+)$/.exec(params.get("fit") ?? "");
+  const fit = m ? fitOf({ focalX: +m[1], focalY: +m[2], zoom: +m[3] }) : null;
+  const slot = params.get("slot");
+  return { url, fit, slot: slot && /^[a-zA-Z0-9:]+$/.test(slot) ? slot : null };
 }
 
 export type SectionPhotosMap = Record<string, SectionPhotoSlot | SectionPhotoSlot[] | null | undefined>;
 
 /**
- * Các chỗ ảnh cố định của một thiệp (ngoài ảnh riêng từng lễ `event:<i>` và album), theo thứ tự xuất hiện.
- * `step` là bước của form nơi ô ảnh này nằm; bảng "Tất cả ảnh trên thiệp" ở bước Album gom đủ 7 ô.
+ * Các chỗ ảnh cố định của một thiệp (ngoài ảnh riêng từng lễ `event:<i>` và album), theo thứ tự xuất hiện trên thiệp.
+ * `hint` nói ảnh nằm ở đâu để chủ thiệp dễ nhận ra; bảng "Tất cả ảnh trên thiệp" ở bước Album gom đủ các ô.
+ * Ô chưa chọn ảnh thì thiệp tự lấy ảnh theo thứ tự thư viện (xem `autoPhotoIndex`).
  */
 export const FIXED_PHOTO_SLOTS = {
-  hero: { vi: "Ảnh bìa đầu trang (Hero)", en: "Hero cover photo", step: "template" },
-  invitation: { vi: "Ảnh khung Thiệp mời", en: "Invitation card photo", step: "template" },
-  groomPortrait: { vi: "Ảnh chân dung Chú rể", en: "Groom portrait", step: "couple" },
-  bridePortrait: { vi: "Ảnh chân dung Cô dâu", en: "Bride portrait", step: "couple" },
-  couple: { vi: "Ảnh chung Cô dâu & Chú rể", en: "Couple feature photo", step: "couple" },
-  countdown: { vi: "Ảnh nền Đếm ngược / Lễ cưới", en: "Countdown / Ceremony photo", step: "ceremony" },
-  gift: { vi: "Ảnh mục Hộp quà mừng", en: "Gift box section photo", step: "gift" },
+  hero: { vi: "Ảnh bìa đầu thiệp", en: "Cover photo", hint: { vi: "Ảnh lớn đầu tiên khách thấy, cạnh tên hai bạn", en: "The first big photo guests see, next to your names" } },
+  hero2: { vi: "Ảnh phụ đầu thiệp 2", en: "Opening photo 2", hint: { vi: "Mẫu xếp nhiều ảnh ở đầu thiệp (polaroid, đôi ảnh, màn mở bằng ảnh) dùng thêm ảnh này", en: "Used by templates with several opening photos (polaroids, diptych, photo openings)" } },
+  hero3: { vi: "Ảnh phụ đầu thiệp 3", en: "Opening photo 3", hint: { vi: "Tấm thứ ba của các mẫu xếp nhiều ảnh ở đầu thiệp", en: "The third photo of templates with several opening photos" } },
+  groomPortrait: { vi: "Ảnh chân dung Chú rể", en: "Groom portrait", hint: { vi: "Mục giới thiệu Cô dâu & Chú rể", en: "The bride & groom section" } },
+  bridePortrait: { vi: "Ảnh chân dung Cô dâu", en: "Bride portrait", hint: { vi: "Mục giới thiệu Cô dâu & Chú rể", en: "The bride & groom section" } },
+  couple: { vi: "Ảnh chung Cô dâu & Chú rể", en: "Couple feature photo", hint: { vi: "Ảnh lớn trong mục giới thiệu hai bạn", en: "The big photo in the couple section" } },
+  invitation: { vi: "Ảnh chuyển cảnh giữa thiệp", en: "Mid-invitation photo", hint: { vi: "Ảnh nền có câu trích dẫn và tên hai bạn, ngay sau mục Cô dâu & Chú rể", en: "Full photo with a quote and your names, right after the couple section" } },
+  countdown: { vi: "Ảnh nền Đếm ngược / Lễ cưới", en: "Countdown / Ceremony photo", hint: { vi: "Ảnh trong mục ngày cưới và đồng hồ đếm ngược", en: "The wedding date and countdown section" } },
+  interlude2: { vi: "Ảnh \"Hẹn gặp bạn\" cuối thiệp", en: "\"See you\" photo near the end", hint: { vi: "Ảnh có câu \"Hẹn gặp bạn trong ngày vui\" và ngày cưới (có mẫu đặt trong khung polaroid), sau album", en: "The photo with \"See you on our big day\" and the date (a polaroid in some templates), after the album" } },
+  gift: { vi: "Ảnh mục Hộp quà mừng", en: "Gift box section photo", hint: { vi: "Mục mừng cưới cuối thiệp", en: "The gift section at the end" } },
 } as const;
+
+/**
+ * Ô chưa chọn ảnh thì thiệp tự lấy ảnh thứ mấy trong thư viện (0 = ảnh bìa); null = không tự lấy (mục ẩn khi chưa chọn).
+ * Phải khớp với cách Invitation.tsx dựng ảnh. `[i, fallback]`: lấy ảnh i, thiếu thì ảnh fallback.
+ */
+export function autoPhotoIndex(slotKey: string, count: number): number | null {
+  if (count === 0) return null;
+  if (slotKey === "groomPortrait" || slotKey === "bridePortrait") return null;
+  if (slotKey === "hero2") return count > 1 ? 1 : 0;
+  if (slotKey === "hero3") return count > 2 ? 2 : 0;
+  if (slotKey === "interlude2") return count > 2 ? 2 : null;
+  return 0;
+}
+
+/** Ảnh chủ thiệp đã chọn riêng cho ô này (không tự lấy ảnh khác) */
+export function chosenSectionPhoto<T extends MinimalPhoto>(sectionPhotos: unknown, slotKey: string, photos: T[]) {
+  const entry = parseSectionPhotos(sectionPhotos)[slotKey];
+  const slot = Array.isArray(entry) ? entry[0] : entry;
+  const photo = slot?.photoId ? photos.find((p) => p.id === slot.photoId) : undefined;
+  return photo ? { photo, ...fitOf(slot) } : null;
+}
+
+/**
+ * Trong khung xem trước của form, mỗi ảnh mang tên ô của nó (`slot=` sau dấu #, cạnh `fit=`), để bấm vào ảnh
+ * là mở đúng ô đổi ảnh (`Photo` gắn `data-photo-slot`, src/app/preview/PhotoSlotPicker.tsx bắt cú bấm).
+ */
+export function withSlot(url: string | null | undefined, slot: string): string | null {
+  if (!url) return url ?? null;
+  return url.includes("#") ? `${url}&slot=${slot}` : `${url}#slot=${slot}`;
+}
 
 export type FixedPhotoSlot = keyof typeof FIXED_PHOTO_SLOTS;
 

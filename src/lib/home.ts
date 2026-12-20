@@ -1,4 +1,5 @@
 import "server-only";
+import { latestRsvps } from "@/lib/rsvp";
 import { db } from "./db";
 import { dayKey, dayStart } from "./booking";
 import { creatorWeekStats } from "./trending";
@@ -26,12 +27,11 @@ export async function getWeddingHome(userId: string) {
   // Thiệp chính: lễ sắp tới gần nhất, hết thì thiệp vừa cưới gần nhất
   const focus = weddings.find((w) => w.eventDate >= today) ?? weddings.at(-1)!;
   const weekAgo = new Date(Date.now() - 7 * DAY);
-  const [guests, sent, opened, attending, declined, newRsvps, wishes, newWishes, photos, tracks, cover] = await Promise.all([
+  const [guests, sent, opened, allRsvps, newRsvps, wishes, newWishes, photos, tracks, cover] = await Promise.all([
     db.guest.count({ where: { weddingId: focus.id } }),
     db.guest.count({ where: { weddingId: focus.id, sentAt: { not: null } } }),
     db.guest.count({ where: { weddingId: focus.id, openedAt: { not: null } } }),
-    db.rsvp.aggregate({ where: { weddingId: focus.id, attendance: "ATTENDING" }, _count: { _all: true }, _sum: { guestCount: true } }),
-    db.rsvp.count({ where: { weddingId: focus.id, attendance: "DECLINED" } }),
+    db.rsvp.findMany({ where: { weddingId: focus.id }, select: { guestId: true, phone: true, name: true, createdAt: true, attendance: true, guestCount: true } }),
     db.rsvp.count({ where: { weddingId: focus.id, createdAt: { gte: weekAgo } } }),
     db.wish.findMany({ where: { weddingId: focus.id, hidden: false }, orderBy: { createdAt: "desc" }, take: 2, select: { id: true, name: true, message: true, createdAt: true } }),
     db.wish.count({ where: { weddingId: focus.id, hidden: false, createdAt: { gte: weekAgo } } }),
@@ -40,6 +40,8 @@ export async function getWeddingHome(userId: string) {
     // Ảnh đầu album làm nền thẻ thiệp ở trang chủ cá nhân
     db.photo.findFirst({ where: { weddingId: focus.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { storageKey: true } }),
   ]);
+  // Mỗi khách một câu trả lời (gộp các lần gửi lại)
+  const answers = latestRsvps(allRsvps);
   return {
     focus,
     others: weddings.filter((w) => w.id !== focus.id),
@@ -49,9 +51,9 @@ export async function getWeddingHome(userId: string) {
       guests,
       sent,
       opened,
-      attending: attending._count._all,
-      people: attending._sum.guestCount ?? 0,
-      declined,
+      attending: answers.filter((r) => r.attendance === "ATTENDING").length,
+      people: answers.reduce((n, r) => n + (r.attendance === "ATTENDING" ? r.guestCount : 0), 0),
+      declined: answers.filter((r) => r.attendance === "DECLINED").length,
       newRsvps,
       newWishes,
       photos,

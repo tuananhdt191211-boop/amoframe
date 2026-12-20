@@ -26,7 +26,7 @@ import { SectionGalleryField } from "@/components/SectionGalleryField";
 import { QrCropUploader } from "@/components/QrCropUploader";
 import { SectionPhotoField, type PickerPhotoItem } from "@/components/SectionPhotoField";
 import { MAX_EXTRA_EVENTS } from "@/lib/events";
-import { FIXED_PHOTO_SLOTS, parseSectionPhotos, type FixedPhotoSlot, type SectionPhotoSlot } from "@/lib/section-photos";
+import { FIXED_PHOTO_SLOTS, autoPhotoIndex, parseSectionPhotos, type FixedPhotoSlot, type SectionPhotoSlot } from "@/lib/section-photos";
 import { photoUrl } from "@/lib/media";
 import { Icon, type IconName } from "@/components/MenuIcon";
 import { WEDDING_LANGS, isWeddingLang, type WeddingLang } from "@/templates/i18n";
@@ -350,13 +350,28 @@ function WeddingFormInner({
     bumpPhotoPreview();
   };
   /** Props của từng chỗ ảnh cố định, dùng chung cho ô ở từng bước và bảng "Tất cả ảnh trên thiệp" ở bước Album */
+  /** Ô chưa chọn ảnh: nói rõ thiệp đang tự dùng ảnh nào (khớp autoPhotoIndex / Invitation.tsx), không để khách đoán */
+  const autoFor = (key: string) => {
+    const i = autoPhotoIndex(key, photos?.length ?? 0);
+    if (i === null || !photos) {
+      return {
+        photo: null,
+        text: key.endsWith("Portrait")
+          ? tr("Chưa có ảnh nên khung chân dung này chưa hiện.", "No photo yet, so this portrait is hidden.")
+          : tr("Chưa có ảnh nên phần này đang ẩn trên thiệp.", "No photo yet, so this part is hidden."),
+      };
+    }
+    const which = i === 0 ? tr("ảnh bìa (ảnh đầu tiên trong thư viện)", "the cover (first photo in your library)") : tr(`ảnh thứ ${i + 1} trong thư viện`, `photo ${i + 1} of your library`);
+    return { photo: photos[i], text: tr(`Thiệp đang tự dùng ${which}.`, `The invitation uses ${which} for now.`) };
+  };
   const photoSlot = (key: FixedPhotoSlot) => {
     const label = tr(FIXED_PHOTO_SLOTS[key].vi, FIXED_PHOTO_SLOTS[key].en);
+    const common = { slotKey: key, label, hint: tr(FIXED_PHOTO_SLOTS[key].hint.vi, FIXED_PHOTO_SLOTS[key].hint.en), auto: autoFor(key) };
     if (key === "groomPortrait" || key === "bridePortrait") {
       const side = key === "groomPortrait" ? "groom" : "bride";
-      return { slotKey: key, label, value: portraitSlot(key, side === "groom" ? groomPic : bridePic), onCustomSave: (next: SectionPhotoSlot | null) => savePortrait(side, next) };
+      return { ...common, value: portraitSlot(key, side === "groom" ? groomPic : bridePic), onCustomSave: (next: SectionPhotoSlot | null) => savePortrait(side, next) };
     }
-    return { slotKey: key, label, value: (secPhotos[key] as SectionPhotoSlot | null) ?? null, onChange: bumpPhotoPreview };
+    return { ...common, value: (secPhotos[key] as SectionPhotoSlot | null) ?? null, onChange: bumpPhotoPreview };
   };
   /** Tên các lễ thêm đang có trong form (EventsEditor báo khi thêm / sửa / xóa), mỗi lễ một ô ảnh `event:<i>` */
   const [eventTitles, setEventTitles] = useState<string[]>(() => {
@@ -367,9 +382,31 @@ function WeddingFormInner({
       return [];
     }
   });
-  const eventSlot = (i: number) => (secPhotos[`event:${i}`] as SectionPhotoSlot | null) ?? null;
-  const slotCount = FIXED_SLOT_KEYS.length + eventTitles.length;
-  const pickedSlots = FIXED_SLOT_KEYS.filter((k) => photoSlot(k).value).length + eventTitles.filter((_, i) => eventSlot(i)?.photoId).length;
+  /** Thẻ từng lễ trên thiệp (chỉ hiện khi có lễ thêm): lễ chính "event:main", lễ thêm "event:<i>" (src/lib/events.ts) */
+  const eventSlots = eventTitles.length
+    ? [
+        { key: "event:main", title: v.eventTitle?.trim() || tr("Lễ chính", "Main ceremony") },
+        ...eventTitles.map((t, i) => ({ key: `event:${i}`, title: t.trim() || tr(`Lễ thêm ${i + 1}`, `Extra ceremony ${i + 1}`) })),
+      ]
+    : [];
+  const eventSlot = (key: string) => (secPhotos[key] as SectionPhotoSlot | null) ?? null;
+  const slotCount = FIXED_SLOT_KEYS.length + eventSlots.length;
+  const pickedSlots = FIXED_SLOT_KEYS.filter((k) => photoSlot(k).value).length + eventSlots.filter((e) => eventSlot(e.key)?.photoId).length;
+  /** Bấm vào ảnh trong khung xem trước: mở bước Album và hộp chọn ảnh của đúng ô đó */
+  const [pick, setPick] = useState<{ slot: string; n: number } | null>(null);
+  const albumStep = STEPS.findIndex((s) => s.id === "album");
+  const pickPhoto = useCallback(
+    (slot: string) => {
+      if (!weddingId) return;
+      setStep(albumStep);
+      if (slot === "album") {
+        setTimeout(() => document.getElementById("album-photos")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+        return;
+      }
+      setPick((p) => ({ slot, n: (p?.n ?? 0) + 1 }));
+    },
+    [weddingId, albumStep],
+  );
   const [date, setDate] = useState(v.eventDate);
   const [songRequests, setSongRequests] = useState(v.songRequests !== "0");
   const [hotelOn, setHotelOn] = useState(v.hotelShown === "1");
@@ -849,28 +886,31 @@ function WeddingFormInner({
                     </div>
                     <p className="mt-1 text-sm text-stone-500">
                       {tr(
-                        "Đổi, sửa hoặc chỉnh khung từng ảnh ngay tại đây. Chỗ nào chưa chọn sẽ tự dùng ảnh bìa. Lễ thêm ở bước Lễ cưới tự có ô ảnh ở đây; album ở ngay bên dưới.",
-                        "Change, edit or reframe each photo right here. Empty spots use the cover photo. Ceremonies added in the Ceremony step get a spot here; the album is just below.",
+                        "Mỗi ô là một chỗ có ảnh trên thiệp, xếp từ trên xuống dưới. Bấm vào ô để đổi, sửa hoặc chỉnh khung; cũng có thể bấm thẳng vào ảnh trong khung xem trước. Ô chưa chọn ghi rõ thiệp đang tự dùng ảnh nào.",
+                        "Each box is a spot with a photo on the invitation, top to bottom. Tap one to change, edit or reframe it, or tap the photo right in the preview. Empty boxes say which photo is used for now.",
                       )}
                     </p>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       {FIXED_SLOT_KEYS.map((k) => (
-                        <SectionPhotoField key={k} weddingId={weddingId} photos={photos} {...photoSlot(k)} />
+                        <SectionPhotoField key={k} weddingId={weddingId} photos={photos} {...photoSlot(k)} openRequest={pick?.slot === k ? pick.n : undefined} />
                       ))}
                     </div>
-                    {eventTitles.length > 0 && (
+                    {eventSlots.length > 0 && (
                       <>
                         <h4 className="mt-5 text-xs font-semibold uppercase tracking-wide text-stone-500">{tr("Ảnh từng lễ", "Ceremony photos")}</h4>
                         <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                          {eventTitles.map((title, i) => (
+                          {eventSlots.map((ev) => (
                             <SectionPhotoField
-                              key={`event:${i}`}
+                              key={ev.key}
                               weddingId={weddingId}
                               photos={photos}
-                              slotKey={`event:${i}`}
-                              label={tr(`Ảnh lễ: ${title.trim() || `Lễ thêm ${i + 1}`}`, `Ceremony: ${title.trim() || `Extra ceremony ${i + 1}`}`)}
-                              value={eventSlot(i)}
+                              slotKey={ev.key}
+                              label={tr(`Ảnh lễ: ${ev.title}`, `Ceremony: ${ev.title}`)}
+                              hint={tr("Ảnh trên thẻ của lễ này trong mục Các lễ cưới", "The photo on this ceremony's card under Ceremonies")}
+                              auto={autoFor(ev.key)}
+                              value={eventSlot(ev.key)}
                               onChange={bumpPhotoPreview}
+                              openRequest={pick?.slot === ev.key ? pick.n : undefined}
                             />
                           ))}
                         </div>
@@ -879,6 +919,7 @@ function WeddingFormInner({
                   </section>
                 )}
                 {weddingId && photos ? (
+                  <div id="album-photos" className="scroll-mt-4">
                   <SectionGalleryField
                     weddingId={weddingId}
                     slotKey="album"
@@ -886,6 +927,7 @@ function WeddingFormInner({
                     initialSlots={Array.isArray(secPhotos.album) ? (secPhotos.album as SectionPhotoSlot[]) : null}
                     onChange={bumpPhotoPreview}
                   />
+                  </div>
                 ) : (
                   <p className="rounded-xl bg-stone-50 p-4 text-sm text-stone-600">
                     {tr("Ảnh trong album lấy từ phần", "Album photos come from")} <b>{tr("Ảnh cưới", "Wedding photos")}</b>{" "}
@@ -1093,7 +1135,7 @@ function WeddingFormInner({
         </div>
       </form>
 
-      <LivePreview src={previewSrc} section={STEPS[step].section} />
+      <LivePreview src={previewSrc} section={STEPS[step].section} onPickPhoto={weddingId ? pickPhoto : undefined} />
     </div>
   );
 }

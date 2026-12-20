@@ -25,7 +25,7 @@ function cropOf(w: number, h: number, iw: number, ih: number) {
 }
 
 /** maxCrop: mức cắt chấp nhận được trước khi chuyển sang hiện trọn ảnh (khung có mặt nạ như trái tim cho cắt nhiều hơn) */
-export function SmartPhoto({ src, className = "", maxCrop = MAX_CROP }: { src: string; className?: string; maxCrop?: number }) {
+export function SmartPhoto({ src, className = "", maxCrop = MAX_CROP, slot }: { src: string; className?: string; maxCrop?: number; slot?: string | null }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const [whole, setWhole] = useState(false);
@@ -50,7 +50,7 @@ export function SmartPhoto({ src, className = "", maxCrop = MAX_CROP }: { src: s
   const positioned = /(^|\s)(absolute|fixed|relative|sticky)(\s|$)/.test(className);
 
   return (
-    <div ref={boxRef} className={`${positioned ? "" : "relative"} overflow-hidden ${className}`} data-photo-fit={whole ? "whole" : "fill"}>
+    <div ref={boxRef} className={`${positioned ? "" : "relative"} overflow-hidden ${className}`} data-photo-fit={whole ? "whole" : "fill"} data-photo-slot={slot ?? undefined}>
       {whole && (
         <img src={src} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-90" />
       )}

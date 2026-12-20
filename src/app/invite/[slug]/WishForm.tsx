@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef } from "react";
+import { HoneyPot } from "./HoneyPot";
 import { submitWish } from "@/app/actions/wedding";
 import { FieldErrors } from "@/components/ui";
 import { useInvLang, useInvText } from "@/templates/InvLang";
@@ -21,6 +22,7 @@ export function WishForm({ slug, guestName }: { slug: string; guestName?: string
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="lang" value={lang} />
+      <HoneyPot />
       <input
         name="name"
         required
