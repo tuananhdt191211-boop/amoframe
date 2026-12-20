@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh thiệp đã đổi cỡ sẵn */
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { saveSlideshowSlides } from "@/app/actions/slideshow";
 import { DesignElView, SlideBackdrop, SlideView, resolveBg, type AnySlide, type IntroSlide } from "@/app/slideshow/SlideView";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
@@ -893,8 +894,10 @@ function LayoutChooser({ photos, onPick, onClose }: { photos: number; onPick: (l
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+  // Gắn vào body: khung trang có transform (chuyển trang) làm `fixed` bám theo trang thay vì màn hình
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -920,7 +923,8 @@ function LayoutChooser({ photos, onPick, onClose }: { photos: number; onPick: (l
           })}
         </ul>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -975,8 +979,10 @@ function PhotoPicker({
       <LayoutDiagram layout={layoutOf(row)!} srcs={(row.kind === "group" ? row.photoIds : [row.photoId]).map(sm)} highlight={picker.cell} />
     ) : null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+  // Gắn vào body: khung trang có transform (chuyển trang) làm `fixed` bám theo trang thay vì màn hình
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 px-5 py-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -1050,7 +1056,8 @@ function PhotoPicker({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -1084,8 +1091,10 @@ function TemplateGallery({ ctx, photos, onPick, onClose }: { ctx: TemplateCtx; p
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+  // Gắn vào body: khung trang có transform (chuyển trang) làm `fixed` bám theo trang thay vì màn hình
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -1120,7 +1129,8 @@ function TemplateGallery({ ctx, photos, onPick, onClose }: { ctx: TemplateCtx; p
           })}
         </ul>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
