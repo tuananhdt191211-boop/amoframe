@@ -1,3 +1,4 @@
+import { eventsFor } from "./events";
 import { nameKey } from "./guests";
 
 /**
@@ -28,3 +29,16 @@ export function latestRsvps<T extends { guestId: string | null; phone: string | 
   }
   return [...by.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
+
+/**
+ * Hết nhận xác nhận tham dự: cuối ngày (giờ Việt Nam) của lễ muộn nhất, kể cả các lễ thêm.
+ * Khách vẫn trả lời được trong chính ngày cưới.
+ */
+export function rsvpClosesAt(data: Parameters<typeof eventsFor>[0]) {
+  const last = Math.max(...eventsFor(data).list.map((e) => e.date.getTime()));
+  const vn = new Date(last + 7 * 3600_000);
+  vn.setUTCHours(23, 59, 59, 999);
+  return new Date(vn.getTime() - 7 * 3600_000);
+}
+
+export const rsvpClosed = (data: Parameters<typeof eventsFor>[0], now = Date.now()) => now > rsvpClosesAt(data).getTime();

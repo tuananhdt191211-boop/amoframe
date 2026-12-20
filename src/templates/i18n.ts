@@ -239,6 +239,7 @@ const VI = {
   rsvpOptions: { ATTENDING: "Sẽ tham dự", MAYBE: "Chưa chắc", DECLINED: "Rất tiếc, không thể" },
   fullName: "Họ tên *",
   willYouCome: "Bạn sẽ đến chứ? *",
+  rsvpClosed: "Lễ cưới đã diễn ra nên phần xác nhận tham dự đã đóng. Cảm ơn bạn đã quan tâm!",
   partySize: "Số người đi cùng (kể cả bạn)",
   phone: "Số điện thoại",
   noteForCouple: "Ghi chú riêng cho cô dâu chú rể",
@@ -466,6 +467,7 @@ const EN: InvText = {
   rsvpOptions: { ATTENDING: "Joyfully accepts", MAYBE: "Not sure yet", DECLINED: "Regretfully declines" },
   fullName: "Full name *",
   willYouCome: "Will you attend? *",
+  rsvpClosed: "The wedding has taken place, so replies are now closed. Thank you for thinking of us!",
   partySize: "Number of guests (including you)",
   phone: "Phone number",
   noteForCouple: "A private note for the couple",
@@ -558,8 +560,8 @@ export const GUEST_FIELD_EN: Record<string, string> = {
   song: "Please enter a song",
 };
 export const GUEST_MSG = {
-  vi: { notFound: "Thiệp không tồn tại", rsvpThanks: "Cảm ơn bạn đã phản hồi!", wishThanks: "Cảm ơn lời chúc của bạn!", tooMany: "Bạn gửi nhanh quá, thử lại sau ít phút nhé." },
-  en: { notFound: "This invitation does not exist", rsvpThanks: "Thank you for your reply!", wishThanks: "Thank you for your wishes!", tooMany: "You are sending too fast, please try again in a few minutes." },
+  vi: { notFound: "Thiệp không tồn tại", rsvpThanks: "Cảm ơn bạn đã phản hồi!", wishThanks: "Cảm ơn lời chúc của bạn!", tooMany: "Bạn gửi nhanh quá, thử lại sau ít phút nhé.", rsvpClosed: VI.rsvpClosed },
+  en: { notFound: "This invitation does not exist", rsvpThanks: "Thank you for your reply!", wishThanks: "Thank you for your wishes!", tooMany: "You are sending too fast, please try again in a few minutes.", rsvpClosed: EN.rsvpClosed },
 };
 
 /** Ngôn ngữ form khách gửi lên (ô ẩn `lang`) */

@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { guestGuard } from "@/lib/guest-guard";
-import { rsvpKey } from "@/lib/rsvp";
+import { rsvpClosed, rsvpKey } from "@/lib/rsvp";
 import { Prisma } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
@@ -133,8 +133,13 @@ export async function submitRsvp(slug: string, _prev: FormState, formData: FormD
   const parsed = rsvpSchema.safeParse(raw);
   if (!parsed.success) return invalid(guestErrors(z.flattenError(parsed.error).fieldErrors, lang), raw);
 
-  const wedding = await db.wedding.findFirst({ where: { slug, hiddenAt: null }, select: { id: true } });
+  const wedding = await db.wedding.findFirst({
+    where: { slug, hiddenAt: null },
+    select: { id: true, eventTitle: true, eventDate: true, venueName: true, venueAddress: true, mapUrl: true, extraEvents: true },
+  });
   if (!wedding) return { message: GUEST_MSG[lang].notFound };
+  // Lễ cưới đã qua (form trên thiệp cũng đã đóng, chặn cả trang mở từ trước)
+  if (rsvpClosed(wedding)) return { message: GUEST_MSG[lang].rsvpClosed, values: raw };
 
   const data = parsed.data;
   // Khách mở từ link riêng trong danh sách khách mời: gắn câu trả lời về đúng khách

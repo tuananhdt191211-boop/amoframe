@@ -9,12 +9,16 @@ import { useInvLang, useInvText } from "@/templates/InvLang";
 const OPTIONS = ["ATTENDING", "MAYBE", "DECLINED"] as const;
 
 /** Form RSVP dùng màu của mẫu thiệp qua các biến CSS --accent, --text... */
-export function RsvpForm({ slug, guestName, guestToken }: { slug: string; guestName?: string; guestToken?: string }) {
+export function RsvpForm({ slug, guestName, guestToken, closed }: { slug: string; guestName?: string; guestToken?: string; closed?: boolean }) {
   const [state, action, pending] = useActionState(submitRsvp.bind(null, slug), {});
   const tx = useInvText();
   const lang = useInvLang();
   const e = state.errors ?? {};
   const v = state.values ?? {};
+
+  if (closed) {
+    return <p className="py-6 text-center text-[var(--muted)]">{tx.rsvpClosed}</p>;
+  }
 
   if (state.ok) {
     return <p className="py-6 text-center text-lg text-[var(--accent)]">{state.message}</p>;

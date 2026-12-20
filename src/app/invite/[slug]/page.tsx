@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { io } from "next/cache";
 import { isAlbumStyle } from "@/lib/album";
 import { getPublicWedding } from "@/lib/public-data";
 import { PLANS } from "@/lib/plans";
@@ -8,6 +9,7 @@ import { formatWeddingDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { eventsFor, isSide, sideFromParam } from "@/lib/events";
 import { GUEST_TOKEN_PARAM, GUEST_TOKEN_RE } from "@/lib/guests";
+import { rsvpClosed } from "@/lib/rsvp";
 import { getTemplate } from "@/templates";
 import { applyDesign, parseDesign } from "@/templates/design";
 import { Invitation } from "@/templates/Invitation";
@@ -60,6 +62,9 @@ export default async function PublicInvitationPage({ params, searchParams }: Pag
   const plan = PLANS[wedding.plan];
   // Ngôn ngữ: theo cài đặt của thiệp; thiệp song ngữ cho khách chọn (?lang=en, nút VI / EN)
   const lang = pickLang(wedding.lang, first(query.lang));
+  // Sau ngày cưới thì đóng form xác nhận tham dự (đọc giờ hiện tại: trang vốn đã chạy theo từng lượt xem)
+  await io();
+  const closed = rsvpClosed(wedding);
 
   return (
     <>
@@ -78,7 +83,7 @@ export default async function PublicInvitationPage({ params, searchParams }: Pag
             ? { src: mediaUrl(wedding.openingVideoKey), poster: wedding.openingVideoPosterKey ? mediaUrl(wedding.openingVideoPosterKey) : undefined }
             : undefined
         }
-        rsvp={<RsvpForm slug={wedding.slug} guestName={guestName} guestToken={listed?.token} />}
+        rsvp={<RsvpForm slug={wedding.slug} guestName={guestName} guestToken={listed?.token} closed={closed} />}
         wishForm={<WishForm slug={wedding.slug} guestName={guestName} />}
         songRequestForm={wedding.songRequests ? <SongRequestForm slug={wedding.slug} guestName={guestName} /> : undefined}
         shuffleMusic={wedding.musicShuffle}
