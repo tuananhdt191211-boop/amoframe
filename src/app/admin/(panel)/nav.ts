@@ -38,6 +38,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     items: [
       { href: "/admin/users", label: "Người dùng", icon: "users", perm: "user:read" },
       { href: "/admin/invitations", label: "Thiệp cưới", icon: "invite", perm: "wedding:read" },
+      { href: "/admin/templates", label: "Mẫu thiệp", icon: "image", perm: "wedding:read" },
       { href: "/admin/studio", label: "Creator Studio", icon: "camera", perm: "studio:read" },
       { href: "/admin/vendors", label: "Studio cưới", icon: "store", perm: "vendor:moderate", queues: ["vendors"] },
     ],

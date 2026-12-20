@@ -7,7 +7,7 @@ import { GrantFreeButton, RevokeFreeButton } from "./GrantFreeButton";
 import { db } from "@/lib/db";
 import { upgradesFrom } from "@/lib/plans";
 import { TIME_ZONE } from "@/lib/site";
-import { getTemplate } from "@/templates";
+import { getTemplate, isTemplateId } from "@/templates";
 import { ActionButton } from "../ActionButton";
 import { Pagination, PlanBadge, Pill, SearchBox, pageParam, strParam } from "../ui";
 import { UpgradeButton } from "./UpgradeButton";
@@ -22,6 +22,8 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
   const sp = await searchParams;
   const q = strParam(sp.q);
   const filter = strParam(sp.loc); // "" | "premium" | "free" | "an"
+  // Lọc theo mẫu (từ trang Mẫu thiệp); id không có trong danh sách mẫu thì bỏ qua
+  const mau = isTemplateId(strParam(sp.mau)) ? strParam(sp.mau) : "";
   const page = pageParam(sp.trang);
 
   const where: Prisma.WeddingWhereInput = {
@@ -38,6 +40,7 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
     ...(filter === "vip" && { plan: "VIP" }),
     ...(filter === "free" && { plan: "FREE" }),
     ...(filter === "an" && { hiddenAt: { not: null } }),
+    ...(mau && { templateId: mau }),
   };
   const [rows, total] = await Promise.all([
     db.wedding.findMany({
@@ -64,7 +67,7 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
     db.wedding.count({ where }),
   ]);
   const weddings = rows.slice(0, PAGE);
-  const href = (p: number) => `/admin/invitations?${new URLSearchParams({ q, loc: filter, trang: String(p) })}`;
+  const href = (p: number) => `/admin/invitations?${new URLSearchParams({ q, loc: filter, mau, trang: String(p) })}`;
 
   return (
     <div className="space-y-5">
@@ -73,7 +76,7 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
         <span className="text-sm text-stone-500">{total.toLocaleString("vi-VN")} thiệp</span>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <SearchBox placeholder="Tên cô dâu/chú rể, slug, email chủ thiệp…" q={q} hidden={filter ? { loc: filter } : {}} />
+        <SearchBox placeholder="Tên cô dâu/chú rể, slug, email chủ thiệp…" q={q} hidden={{ ...(filter && { loc: filter }), ...(mau && { mau }) }} />
         <div className="flex flex-wrap gap-1 whitespace-nowrap text-sm">
           {[
             ["", "Tất cả"],
@@ -84,13 +87,22 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
           ].map(([v, label]) => (
             <Link
               key={v}
-              href={`/admin/invitations?${new URLSearchParams({ q, loc: v })}`}
+              href={`/admin/invitations?${new URLSearchParams({ q, loc: v, mau })}`}
               className={`rounded-full px-3 py-1 ${filter === v ? "bg-stone-900 text-white" : "bg-white text-stone-600"}`}
             >
               {label}
             </Link>
           ))}
         </div>
+        {mau && (
+          <Link
+            href={`/admin/invitations?${new URLSearchParams({ q, loc: filter })}`}
+            className="rounded-full bg-stone-900 px-3 py-1 text-sm text-white"
+            title="Bỏ lọc theo mẫu"
+          >
+            Mẫu: {getTemplate(mau).name} ✕
+          </Link>
+        )}
       </div>
 
       <ul className="space-y-3">
@@ -106,7 +118,11 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
                 {w.hiddenAt && <Pill tone="red">Đã ẩn</Pill>}
               </div>
               <p className="mt-0.5 text-xs text-stone-500">
-                /{w.slug} · {getTemplate(w.templateId).name} · cưới {date.format(w.eventDate)} · {w._count.photos} ảnh · {w._count.rsvps}{" "}
+                /{w.slug} ·{" "}
+                <Link href={`/admin/invitations?mau=${w.templateId}`} className="hover:underline" title="Các thiệp dùng mẫu này">
+                  {getTemplate(w.templateId).name}
+                </Link>{" "}
+                · cưới {date.format(w.eventDate)} · {w._count.photos} ảnh · {w._count.rsvps}{" "}
                 RSVP · tạo {date.format(w.createdAt)}
               </p>
               <Link href={`/admin/users/${w.owner.id}`} className="text-xs text-brand hover:underline">
