@@ -148,7 +148,7 @@ export function PhotoOpening({
           {guestName || tx.dearGuest}
         </p>
         <p className="po-in po-hint mt-6 text-[11px] font-semibold uppercase tracking-[0.3em]" style={{ animationDelay: "2s" }}>
-          {tx.tapWaxSeal}
+          {spec.hint === "letter" ? tx.tapWaxLetter : tx.tapWaxSeal}
         </p>
       </div>
     </div>

@@ -201,6 +201,7 @@ const ROWS: Row[] = [
     c: ["#f8f3ec", "#fffdf9", "#4a3a2e", "#8a7866", "#b08a62", "#6e5440", "#8d6d50"],
     f: [CR, GA],
     fl: ["rose-cream", "rose-white", "leaf-dark"],
+    po: "thu-gap-be",
   },
   {
     id: "hong-dao",
@@ -298,6 +299,7 @@ const ROWS: Row[] = [
     f: [AB, CO],
     fl: ["rose-white", "anemone-white", "fern"],
     ds: "arch",
+    po: "thu-gap-sage",
   },
   {
     id: "hong-vintage",
@@ -312,6 +314,7 @@ const ROWS: Row[] = [
     f: [DA, LO],
     fl: ["rose-pink-3", "rose-cream", "leaf-dark"],
     cat: "hoa-tuoi",
+    po: "thu-gap-do",
   },
   {
     id: "hong-den",
@@ -340,6 +343,7 @@ const ROWS: Row[] = [
     fl: ["rose-pink-stem", "rose-pink", "leaf-dark"],
     ds: "cascade",
     cat: "hoa-tuoi",
+    po: "thu-gap-hong",
   },
 
   // ================= Mẫu đơn =================
@@ -420,6 +424,7 @@ const ROWS: Row[] = [
     fl: ["peony-stem", "peony-pearl", "leaf-dark"],
     ds: "cascade",
     cat: "hoa-tuoi",
+    po: "thu-gap-hong",
   },
 
   // ================= Sen & truyền thống =================
@@ -580,6 +585,7 @@ const ROWS: Row[] = [
     c: ["#f2f5f9", "#ffffff", "#1d3047", "#5f7186", "#2f5f94", "#152a45", "#24497a"],
     f: [CR, PR],
     orn: "clouds",
+    po: "thu-gap-navy",
   },
   {
     id: "trang-thu",
@@ -684,6 +690,7 @@ const ROWS: Row[] = [
     f: [AL, FR],
     fl: ["ranunculus-orange", "ranunculus-buds", "ranunculus-row"],
     ds: "arch",
+    po: "thu-gap-dat-nung",
   },
   {
     id: "mao-luong-hong",
@@ -712,6 +719,7 @@ const ROWS: Row[] = [
     fl: ["anemone-white", "anemones-white", "anemone-leaf"],
     ds: "corners",
     cat: "hoa-tuoi",
+    po: "thu-gap-than",
   },
   {
     id: "hai-quy-tim",
@@ -798,6 +806,7 @@ const ROWS: Row[] = [
     f: [CR, CO],
     fl: ["lily-white", "tuberose", "fern"],
     ds: "cascade",
+    po: "thu-gap-sage",
   },
   {
     id: "hoa-hue",
@@ -864,6 +873,7 @@ const ROWS: Row[] = [
     f: [BH, PR],
     fl: ["narcissus", "crocus", "fern"],
     ds: "corners",
+    po: "thu-gap-mu-tat",
   },
   {
     id: "lan-trang",
@@ -982,6 +992,7 @@ const ROWS: Row[] = [
     c: ["#ffffff", "#f7f7f6", "#111111", "#737373", "#111111"],
     f: [GA, JO],
     orn: "none",
+    po: "thu-gap-than",
   },
   {
     id: "den-tuyen",
@@ -1010,6 +1021,7 @@ const ROWS: Row[] = [
     f: [GA, QU],
     fl: ["fern", "leaf-dark", "anemone-leaf"],
     ds: "cascade",
+    po: "thu-gap-sage",
   },
   {
     id: "be-sua",
@@ -1213,6 +1225,7 @@ const ROWS: Row[] = [
     fl: ["poppy-pink", "fern", "leaf-dark"],
     ds: "sides",
     cat: "lang-man",
+    po: "thu-gap-dat-nung",
   },
   {
     id: "du-muc",
@@ -1251,6 +1264,7 @@ const ROWS: Row[] = [
     r: "blur",
     c: ["#eee5d5", "#f8f1e4", "#46352a", "#85725e", "#a3302a", "#5e1a16", "#7d2620"],
     f: [DA, LO],
+    po: "thu-gap-do",
   },
   {
     id: "thu-vang",
@@ -1276,6 +1290,7 @@ const ROWS: Row[] = [
     c: ["#f6ece2", "#fdf8f2", "#4a2a1a", "#8f6e5a", "#c4532a", "#6a2410", "#93391c"],
     f: [GV, FR],
     orn: "leaves",
+    po: "thu-gap-dat-nung",
   },
 
   // ================= Biển & thiên nhiên =================
@@ -1517,6 +1532,7 @@ const ROWS: Row[] = [
     f: [AB, PF],
     orn: "flowers",
     cat: "lang-man",
+    po: "thu-gap-hong",
   },
   {
     id: "anh-trang",
@@ -1569,6 +1585,7 @@ const ROWS: Row[] = [
     c: ["#f7f3fb", "#ffffff", "#433a55", "#857c98", "#9a7cc8", "#4a3a72", "#6a55a0"],
     f: [GV, CO],
     orn: "flowers",
+    po: "thu-gap-tim",
   },
   {
     id: "bong-bay",
@@ -1788,6 +1805,7 @@ const ROWS: Row[] = [
     f: [CR, PR],
     orn: "line",
     cat: "toi-gian",
+    po: "thu-gap-than",
   },
   {
     id: "sach-co",
@@ -2930,6 +2948,7 @@ const ROWS: Row[] = [
     tx: "drop",
     c: ["#ece0cc", "#fbf5ea", "#3a2b1f", "#7d6650", "#b4532a"],
     f: [BH, LO],
+    po: "thu-gap-be",
   },
   {
     id: "tem-thu-xanh",

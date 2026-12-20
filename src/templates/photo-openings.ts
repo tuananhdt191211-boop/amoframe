@@ -8,8 +8,8 @@
  *    phóng máy vào con dấu rồi lóe sáng sang thiệp.
  * Toạ độ tính theo phần trăm ảnh: đo trên ảnh gốc.
  * Ảnh phải có giấy phép thương mại (tự tạo hoặc mua), không lấy ảnh trên mạng.
- * Hai ảnh gốc (thu-hong-sap-do, bo-cau-sap-vang) do chủ dự án tạo bằng AI; các bộ còn lại là bản
- * đổi màu vải / sáp của hai ảnh đó (đổi sắc độ theo vùng, giữ nguyên thân phong bì giấy kem),
+ * Ba ảnh gốc (thu-hong-sap-do, bo-cau-sap-vang, thu-gap-do) do chủ dự án tạo bằng AI; các bộ còn lại là bản
+ * đổi màu vải / sáp của các ảnh đó (đổi sắc độ theo vùng, giữ nguyên thân phong bì giấy kem),
  * nên dùng chung toạ độ phong bì và con dấu với ảnh gốc.
  */
 export type PhotoOpeningSpec = {
@@ -23,6 +23,8 @@ export type PhotoOpeningSpec = {
   backdrop: string;
   /** Màu chữ nhấn ("&", đường kẻ): thường là màu nhũ của con dấu */
   accent: string;
+  /** Lời nhắc chạm: phong bì (mặc định) hay lá thư */
+  hint?: "letter";
 };
 
 const DIR = "/mo-thiep";
@@ -46,6 +48,17 @@ const dove = (id: string, backdrop: string, extra?: Partial<PhotoOpeningSpec>): 
   ...extra,
 });
 
+/** Lá thư giấy dó gấp, buộc ruy băng lụa, dấu sáp hoa hồng, cánh hồng khô trên vải lanh (chủ dự án tạo bằng AI) */
+const letter = (id: string, backdrop: string, accent = "#ecd3a8"): PhotoOpeningSpec => ({
+  still: `${DIR}/${id}/still.webp`,
+  // bottom tính cả ba cánh hoa khô bên phải để chữ không đè lên
+  envelope: { top: 28.7, bottom: 76 },
+  seal: { x: 41.7, y: 48.5, size: 12.5 },
+  backdrop,
+  accent,
+  hint: "letter",
+});
+
 export const PHOTO_OPENINGS = {
   "thu-hong-sap-do": rose("thu-hong-sap-do", "#4a1015", "#e8c9a0"),
   "thu-hong-navy": rose("thu-hong-navy", "#1a2338"),
@@ -61,6 +74,15 @@ export const PHOTO_OPENINGS = {
   "bo-cau-hong": dove("bo-cau-hong", "#9c7a7e", { accent: "#f3dca6" }),
   "bo-cau-xanh-khoi": dove("bo-cau-xanh-khoi", "#5c6b7a"),
   "bo-cau-xanh-reu": dove("bo-cau-xanh-reu", "#66755a"),
+  "thu-gap-do": letter("thu-gap-do", "#3e1416", "#e8c9a0"),
+  "thu-gap-hong": letter("thu-gap-hong", "#6a4a4c"),
+  "thu-gap-navy": letter("thu-gap-navy", "#1c2434"),
+  "thu-gap-sage": letter("thu-gap-sage", "#4f5a44"),
+  "thu-gap-dat-nung": letter("thu-gap-dat-nung", "#5a3626"),
+  "thu-gap-be": letter("thu-gap-be", "#5e5246"),
+  "thu-gap-mu-tat": letter("thu-gap-mu-tat", "#5e4f2e"),
+  "thu-gap-tim": letter("thu-gap-tim", "#4a3e52"),
+  "thu-gap-than": letter("thu-gap-than", "#36332f"),
 } satisfies Record<string, PhotoOpeningSpec>;
 
 export type PhotoOpeningId = keyof typeof PHOTO_OPENINGS;
