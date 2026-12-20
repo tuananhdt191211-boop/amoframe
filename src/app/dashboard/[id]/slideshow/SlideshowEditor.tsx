@@ -3,24 +3,34 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { saveSlideshowSlides } from "@/app/actions/slideshow";
-import { SlideView, type AnySlide, type IntroSlide } from "@/app/slideshow/SlideView";
+import { DesignElView, SlideBackdrop, SlideView, resolveBg, type AnySlide, type IntroSlide } from "@/app/slideshow/SlideView";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
 import { photoUrl } from "@/lib/media";
 import { msgIn } from "@/lib/site-messages";
+import { toShowSlide, type ShowPhoto } from "@/lib/slideshow-show";
+import { SLIDE_TEMPLATES, type TemplateCtx } from "@/lib/slideshow-templates";
+import { BgPicker, DesignStudio, type DesignSlide } from "./DesignStudio";
 import {
   CAPTION_MAX,
   GROUP_LAYOUTS,
   GROUP_LAYOUT_KEYS,
   MAX_TEXT_SLIDES,
+  SLIDE_BGS,
   SLIDE_FX,
   SLIDE_FX_KEYS,
   SLIDE_LOOKS,
+  SLIDE_MOTIONS,
+  SLIDE_PARTICLES,
   SLIDE_SECS,
   TEXT_SUB_MAX,
   TEXT_TITLE_MAX,
+  bgOf,
   fxAt,
   isFx,
   isGroupLayout,
+  isMotion,
+  isParticles,
+  toDesign,
   type FxChoice,
   type GroupLayout,
   type SlideItem,
@@ -44,7 +54,8 @@ const newKey = () => keySeq++;
 /** Mỗi slide trong khung xem thử khi bấm "Chạy thử" */
 const DEMO_MS = 3200;
 
-const photoIdsOf = (r: SlideItem): string[] => (r.kind === "photo" ? [r.photoId] : r.kind === "group" ? r.photoIds : []);
+const photoIdsOf = (r: SlideItem): string[] =>
+  r.kind === "photo" ? [r.photoId] : r.kind === "group" ? r.photoIds : r.kind === "design" ? r.els.flatMap((e) => (e.t === "photo" && e.photoId ? [e.photoId] : [])) : [];
 const layoutOf = (r: SlideItem): Layout | null => (r.kind === "photo" ? (r.look ?? "full") : r.kind === "group" ? r.layout : null);
 
 /**
@@ -58,6 +69,7 @@ export function SlideshowEditor({
   initialSlides,
   initialFx,
   defaultSeconds,
+  showEn,
   intro,
 }: {
   weddingId: string;
@@ -67,6 +79,8 @@ export function SlideshowEditor({
   initialFx: FxChoice;
   /** "Mỗi ảnh" của cả slideshow (giây) */
   defaultSeconds: number;
+  /** Thiệp tiếng Anh: chữ của slide mẫu bằng tiếng Anh */
+  showEn: boolean;
   intro: Omit<IntroSlide, "kind" | "cover">;
 }) {
   const tr = useTr();
@@ -85,6 +99,11 @@ export function SlideshowEditor({
   const [picker, setPicker] = useState<Picker | null>(null);
   const [chooser, setChooser] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
+  const [studio, setStudio] = useState<number | null>(null);
+  /** Slide trước khi chuyển sang thiết kế tự do: bấm Hủy trong trình thiết kế thì trả lại */
+  const [beforeStudio, setBeforeStudio] = useState<Row | null>(null);
+  const [gallery, setGallery] = useState(false);
+  const [decoOpen, setDecoOpen] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
 
   // Khung xem thử: phát chuyển cảnh từ slide `from` sang slide `at` (chỉ số trong danh sách, -1 = màn tên)
@@ -110,9 +129,11 @@ export function SlideshowEditor({
   const insertAfterSelected = (items: SlideItem[]) => {
     const at = view.at >= 0 ? view.at + 1 : rows.length;
     const copy = [...rows];
-    copy.splice(at, 0, ...withKeys(items));
+    const added = withKeys(items);
+    copy.splice(at, 0, ...added);
     change(copy);
     setView((v) => ({ from: at - 1, at, n: v.n + 1 }));
+    return added[0]?.key;
   };
   const replay = (i: number) => setView((v) => ({ from: i - 1, at: i, n: v.n + 1 }));
 
@@ -128,27 +149,36 @@ export function SlideshowEditor({
   };
   const setLayout = (r: Row, l: Layout) => {
     const ids = photoIdsOf(r);
-    if (isGroupLayout(l)) replace(r.key, { kind: "group", layout: l, photoIds: fillIds(ids, GROUP_LAYOUTS[l].cells), fx: r.fx, secs: r.secs, caption: r.kind === "text" ? undefined : r.caption });
-    else replace(r.key, { kind: "photo", photoId: ids[0], look: l === "full" ? undefined : l, fx: r.fx, secs: r.secs, caption: r.kind === "text" ? undefined : r.caption });
+    const keep = { fx: r.fx, secs: r.secs, bg: r.bg, bgPhotoId: r.bgPhotoId, particles: r.particles, motion: r.motion, caption: r.kind === "photo" || r.kind === "group" ? r.caption : undefined };
+    if (isGroupLayout(l)) replace(r.key, { kind: "group", layout: l, photoIds: fillIds(ids, GROUP_LAYOUTS[l].cells), ...keep });
+    else replace(r.key, { kind: "photo", photoId: ids[0] ?? fillIds([], 1)[0], look: l === "full" ? undefined : l, ...keep });
   };
 
   const cover = photos[0] ? photoUrl(photos[0].storageKey, "lg") : null;
-  const lg = (id: string) => {
+  const lg = (id: string): ShowPhoto | null => {
     const p = byId.get(id);
     return p ? { src: photoUrl(p.storageKey, "lg"), width: p.width, height: p.height } : null;
   };
   const toShow = (i: number): AnySlide => {
     if (i < 0) return { kind: "intro", ...intro, cover };
     const r = rows[i];
-    if (r.kind === "text") {
-      const bg = r.bgPhotoId ? lg(r.bgPhotoId) : null;
-      return { kind: "text", title: r.title || tr("Tiêu đề", "Title"), subtitle: r.subtitle, fx: r.fx, bg: bg?.src };
-    }
-    if (r.kind === "group") {
-      return { kind: "group", layout: r.layout, photos: r.photoIds.map(lg).filter((p) => p !== null), fx: r.fx, caption: r.caption };
-    }
-    const p = lg(r.photoId);
-    return p ? { kind: "photo", ...p, fx: r.fx, look: r.look ?? "full", caption: r.caption } : { kind: "text", title: tr("Ảnh đã bị xóa", "Photo deleted") };
+    const s = toShowSlide(r.kind === "text" && !r.title.trim() ? { ...r, title: tr("Tiêu đề", "Title") } : r, lg);
+    return s ?? { kind: "text", title: tr("Ảnh đã bị xóa", "Photo deleted") };
+  };
+  /** Chữ và ảnh điền vào slide mẫu: tên, ngày cưới, ảnh chưa dùng trong trình chiếu trước */
+  const templateCtx = (): TemplateCtx => ({
+    groom: intro.names[0],
+    bride: intro.names[1],
+    date: intro.date,
+    photos: fillIds([], Math.min(4, photos.length)),
+    en: showEn,
+  });
+  const openStudio = (r: Row) => {
+    if (r.kind !== "design") {
+      setBeforeStudio(r);
+      replace(r.key, toDesign(r));
+    } else setBeforeStudio(null);
+    setStudio(r.key);
   };
   const fxOfRow = (i: number) => (i < 0 ? "fade" : fxAt(rows[i]?.fx, fx, i + 1));
   const show = (at: number) => setView((v) => ({ from: v.at === at ? (at > -1 ? at - 1 : null) : v.at, at, n: v.n + 1 }));
@@ -177,11 +207,11 @@ export function SlideshowEditor({
       }
     });
 
-  const textCount = rows.filter((r) => r.kind === "text").length;
+  const textCount = rows.filter((r) => r.kind === "text" || r.kind === "design").length;
   const hasOwnFx = rows.some((r) => r.fx);
   const cur = view.at >= 0 ? rows[view.at] : null;
   const curFx = view.at >= 0 ? fxOfRow(view.at) : "fade";
-  const editable = !demo && cur && cur.kind !== "text";
+  const editable = !demo && cur && (cur.kind === "photo" || cur.kind === "group");
   const layoutLabel = (l: Layout) => (isGroupLayout(l) ? tr(GROUP_LAYOUTS[l].vi, GROUP_LAYOUTS[l].en) : tr(SLIDE_LOOKS[l].vi, SLIDE_LOOKS[l].en));
   const sm = (id: string | undefined) => {
     const p = id ? byId.get(id) : undefined;
@@ -247,6 +277,13 @@ export function SlideshowEditor({
                 </button>
               </span>
             </div>
+            {!demo && cur && (
+              <button type="button" onClick={() => openStudio(cur)} className="mt-2 w-full rounded-lg bg-stone-900 px-3 py-2 text-xs font-semibold text-white hover:bg-stone-800">
+                {cur.kind === "design"
+                  ? tr("Mở trình thiết kế: kéo thả chữ và ảnh trên slide này", "Open the designer: drag text and photos on this slide")
+                  : tr("Thiết kế tự do slide này (kéo thả chữ, ảnh, đổi nền)", "Design this slide freely (drag text, photos, background)")}
+              </button>
+            )}
             {editable && (
               <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                 {tr("Số đỏ trên ảnh là số ô, khớp với hàng đang chọn bên trái. Bấm vào ảnh trong khung để đổi ảnh ô đó.", "The red numbers are the box numbers, matching the selected row. Tap a photo in the frame to change that box.")}
@@ -302,6 +339,31 @@ export function SlideshowEditor({
               className="rounded-full px-4 py-2 text-sm font-semibold text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50 disabled:opacity-50"
             >
               + {tr("Trang chữ", "Text page")}
+            </button>
+            <button
+              type="button"
+              disabled={textCount >= MAX_TEXT_SLIDES}
+              onClick={() => setGallery(true)}
+              className="rounded-full bg-gradient-to-r from-rose-500 to-amber-500 px-4 py-2 text-sm font-semibold text-white shadow hover:brightness-105 disabled:opacity-50"
+            >
+              + {tr("Slide mẫu", "Slide templates")}
+            </button>
+            <button
+              type="button"
+              disabled={textCount >= MAX_TEXT_SLIDES}
+              onClick={() => {
+                const key = insertAfterSelected([
+                  {
+                    kind: "design",
+                    bg: "gold",
+                    els: [{ t: "text", text: tr("Nhấn để sửa chữ", "Tap to edit"), x: 15, y: 40, w: 70, size: 10, font: "playfair", color: "#fbf3ea", italic: true, anim: "rise" }],
+                  },
+                ]);
+                if (key !== undefined) setStudio(key);
+              }}
+              className="rounded-full px-4 py-2 text-sm font-semibold text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50 disabled:opacity-50"
+            >
+              + {tr("Slide trống tự thiết kế", "Blank slide to design")}
             </button>
           </div>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
@@ -396,7 +458,11 @@ export function SlideshowEditor({
                         <p className="mb-1 text-[11px] font-semibold text-stone-500">
                           {tr("Slide", "Slide")} {i + 1}
                         </p>
-                        {r.kind === "text" ? (
+                        {r.kind === "design" ? (
+                          <button type="button" onClick={() => openStudio(r)} className="block w-full overflow-hidden rounded-md" title={tr("Mở trình thiết kế", "Open the designer")}>
+                            <DesignThumb slide={r} photos={byId} />
+                          </button>
+                        ) : r.kind === "text" ? (
                           <span className="relative block aspect-video overflow-hidden rounded-md bg-stone-800">
                             {sm(r.bgPhotoId) && <img src={sm(r.bgPhotoId)!} alt="" className="h-full w-full object-cover opacity-40" />}
                             <span className="absolute inset-0 grid place-items-center font-serif text-lg italic text-amber-100">Aa</span>
@@ -414,7 +480,23 @@ export function SlideshowEditor({
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-1.5">
-                        {r.kind === "text" ? (
+                        {r.kind === "design" ? (
+                          <div className="space-y-1">
+                            <p className="text-sm font-medium">
+                              {tr("Slide tự thiết kế", "Designed slide")}
+                              <span className="ml-1.5 text-xs font-normal text-stone-500">
+                                {tr(
+                                  `${r.els.filter((e) => e.t === "text").length} chữ · ${r.els.filter((e) => e.t === "photo").length} ảnh`,
+                                  `${r.els.filter((e) => e.t === "text").length} texts · ${r.els.filter((e) => e.t === "photo").length} photos`,
+                                )}
+                              </span>
+                            </p>
+                            <p className="truncate text-xs text-stone-500">{r.els.find((e) => e.t === "text")?.text.split("\n")[0] ?? ""}</p>
+                            <button type="button" onClick={() => openStudio(r)} className="rounded-md bg-stone-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-stone-800">
+                              {tr("Mở trình thiết kế", "Open the designer")}
+                            </button>
+                          </div>
+                        ) : r.kind === "text" ? (
                           <>
                             <input
                               value={r.title}
@@ -514,7 +596,75 @@ export function SlideshowEditor({
                               )}
                             </>
                           )}
+                          {r.kind !== "design" && (
+                            <>
+                              <button
+                                type="button"
+                                aria-expanded={decoOpen === r.key}
+                                onClick={() => setDecoOpen((k) => (k === r.key ? null : r.key))}
+                                className={`rounded-md border px-2 py-1 ${decoOpen === r.key ? "border-rose-400 bg-rose-50 text-rose-700" : "border-stone-200 bg-white hover:border-stone-400"}`}
+                              >
+                                {tr("Nền & hiệu ứng", "Background & effects")}
+                              </button>
+                              <button type="button" onClick={() => openStudio(r)} className="rounded-md border border-stone-200 bg-white px-2 py-1 hover:border-stone-400">
+                                {tr("Thiết kế tự do", "Design freely")}
+                              </button>
+                            </>
+                          )}
                         </div>
+                        {decoOpen === r.key && r.kind !== "design" && (
+                          <div className="space-y-2 rounded-lg border border-stone-200 bg-stone-50 p-2.5">
+                            <p className="text-[11px] font-semibold text-stone-600">{tr("Nền slide", "Slide background")}</p>
+                            <BgPicker
+                              compact
+                              value={r.bg ?? bgOf(r)}
+                              onChange={(k) => {
+                                patch(r.key, { bg: k });
+                                if (!active) show(i);
+                                else replay(i);
+                              }}
+                            />
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                              <select
+                                value={r.particles ?? "none"}
+                                onChange={(e) => {
+                                  patch(r.key, { particles: isParticles(e.target.value) && e.target.value !== "none" ? e.target.value : undefined });
+                                  replay(i);
+                                }}
+                                aria-label={tr("Hạt bay", "Particles")}
+                                className="rounded-md border border-stone-200 bg-white px-1.5 py-1"
+                              >
+                                {Object.entries(SLIDE_PARTICLES).map(([k, v]) => (
+                                  <option key={k} value={k}>
+                                    {tr("Hạt bay: ", "Particles: ")}
+                                    {tr(v.vi, v.en)}
+                                  </option>
+                                ))}
+                              </select>
+                              <select
+                                value={r.motion ?? "auto"}
+                                onChange={(e) => {
+                                  patch(r.key, { motion: isMotion(e.target.value) && e.target.value !== "auto" ? e.target.value : undefined });
+                                  replay(i);
+                                }}
+                                aria-label={tr("Chuyển động ảnh", "Photo motion")}
+                                className="rounded-md border border-stone-200 bg-white px-1.5 py-1"
+                              >
+                                {Object.entries(SLIDE_MOTIONS).map(([k, v]) => (
+                                  <option key={k} value={k}>
+                                    {tr("Ảnh: ", "Photo: ")}
+                                    {tr(v.vi, v.en)}
+                                  </option>
+                                ))}
+                              </select>
+                              {r.kind !== "text" && (
+                                <button type="button" onClick={() => setPicker({ mode: "bg", key: r.key })} className="rounded-md border border-stone-200 bg-white px-2 py-1 hover:border-stone-400">
+                                  {r.bgPhotoId ? tr("Đổi ảnh nền", "Change background photo") : tr("Ảnh nền khác", "Other background photo")}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex shrink-0 flex-col gap-1">
@@ -576,6 +726,43 @@ export function SlideshowEditor({
         </button>
       </div>
 
+      {studio !== null && rows.find((r) => r.key === studio)?.kind === "design" && (
+        <DesignStudio
+          initial={rows.find((r) => r.key === studio) as Row & DesignSlide}
+          photos={photos}
+          names={intro.names}
+          onClose={() => {
+            if (beforeStudio) {
+              const { key, ...rest } = beforeStudio;
+              replace(key, rest as SlideItem);
+            }
+            setBeforeStudio(null);
+            setStudio(null);
+          }}
+          onDone={(slide) => {
+            const { key: _k, ...rest } = slide as DesignSlide & { key?: number };
+            void _k;
+            replace(studio, rest);
+            const at = rows.findIndex((r) => r.key === studio);
+            if (at >= 0) setView((v) => ({ from: null, at, n: v.n + 1 }));
+            setBeforeStudio(null);
+            setStudio(null);
+          }}
+        />
+      )}
+
+      {gallery && (
+        <TemplateGallery
+          ctx={templateCtx()}
+          photos={byId}
+          onClose={() => setGallery(false)}
+          onPick={(slide) => {
+            insertAfterSelected([slide]);
+            setGallery(false);
+          }}
+        />
+      )}
+
       {chooser && (
         <LayoutChooser
           photos={photos.length}
@@ -595,7 +782,12 @@ export function SlideshowEditor({
           inList={inList}
           onClose={() => setPicker(null)}
           onPick={(ids) => {
-            if (picker.mode === "bg") patch(picker.key, { bgPhotoId: ids[0] });
+            if (picker.mode === "bg") {
+              const r = rows.find((x) => x.key === picker.key);
+              // Nền đang là màu: chọn ảnh nền thì chuyển sang nền ảnh làm mờ (trang chữ cũ giữ cách cũ: ảnh rõ)
+              const keepBg = !r?.bg || SLIDE_BGS[r.bg].css === null;
+              patch(picker.key, { bgPhotoId: ids[0], ...(!keepBg && { bg: "blur" as const }) });
+            }
             else if (picker.mode === "add") insertAfterSelected(ids.map((id) => ({ kind: "photo", photoId: id })));
             else if (picker.mode === "group") insertAfterSelected([{ kind: "group", layout: picker.layout, photoIds: ids }]);
             else {
@@ -720,7 +912,7 @@ function PhotoPicker({
     return p ? photoUrl(p.storageKey, "sm") : null;
   };
   // Ô đang đổi: ảnh hiện tại của ô đó
-  const current = picker.mode === "cell" && row ? (row.kind === "group" ? row.photoIds[picker.cell] : row.kind === "photo" ? row.photoId : undefined) : picker.mode === "bg" && row?.kind === "text" ? row.bgPhotoId : undefined;
+  const current = picker.mode === "cell" && row ? (row.kind === "group" ? row.photoIds[picker.cell] : row.kind === "photo" ? row.photoId : undefined) : picker.mode === "bg" ? row?.bgPhotoId : undefined;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -739,7 +931,7 @@ function PhotoPicker({
   const diagram =
     picker.mode === "group" ? (
       <LayoutDiagram layout={picker.layout} srcs={chosen.map(sm)} highlight={chosen.length < (need ?? 0) ? chosen.length : undefined} />
-    ) : picker.mode === "cell" && row && row.kind !== "text" ? (
+    ) : picker.mode === "cell" && row && (row.kind === "photo" || row.kind === "group") ? (
       <LayoutDiagram layout={layoutOf(row)!} srcs={(row.kind === "group" ? row.photoIds : [row.photoId]).map(sm)} highlight={picker.cell} />
     ) : null;
 
@@ -817,6 +1009,76 @@ function PhotoPicker({
             </button>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Ảnh thu nhỏ của slide tự thiết kế: nền + chữ + ảnh đứng yên (không hạt bay, không hiệu ứng) */
+function DesignThumb({ slide, photos }: { slide: DesignSlide; photos: Map<string, Photo> }) {
+  const sm = (id: string): ShowPhoto | null => {
+    const p = photos.get(id);
+    return p ? { src: photoUrl(p.storageKey, "sm"), width: p.width, height: p.height } : null;
+  };
+  const show = toShowSlide(slide, sm);
+  if (!show || show.kind !== "design") return null;
+  return (
+    <div className="ss-mini pointer-events-none">
+      <div className="ss-slide">
+        <SlideBackdrop bg={resolveBg(slide.bg, show.bgSrc, "gold")} src={show.bgSrc} motion="none" />
+        <div className="ss-design">
+          {show.els.map((el, n) => (
+            <DesignElView key={n} el={el} n={n} seconds={1} still placeholder=" " />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Thư viện slide mẫu: xem trước từng mẫu với ảnh và tên thật của thiệp, bấm để chèn (rồi sửa tự do) */
+function TemplateGallery({ ctx, photos, onPick, onClose }: { ctx: TemplateCtx; photos: Map<string, Photo>; onPick: (s: DesignSlide) => void; onClose: () => void }) {
+  const tr = useTr();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="font-semibold">{tr("Slide mẫu", "Slide templates")}</h3>
+            <p className="text-xs text-stone-500">
+              {tr(
+                "Mẫu đã điền sẵn tên, ngày cưới và ảnh chưa dùng của bạn. Chèn xong vẫn sửa được hết: kéo thả, đổi chữ, font, màu, ảnh, nền.",
+                "Templates are filled with your names, date and unused photos. Everything stays editable: drag, text, fonts, colors, photos, background.",
+              )}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg border border-stone-200 px-2.5 py-1 text-xs text-stone-600 hover:bg-stone-100">
+            {tr("Đóng", "Close")}
+          </button>
+        </div>
+        <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {SLIDE_TEMPLATES.map((t) => {
+            const slide = t.build(ctx);
+            return (
+              <li key={t.key}>
+                <button type="button" onClick={() => onPick(slide)} className="group w-full rounded-xl border border-stone-200 p-2 text-left hover:border-rose-400 hover:shadow-md">
+                  <div className="overflow-hidden rounded-lg">
+                    <DesignThumb slide={slide} photos={photos} />
+                  </div>
+                  <span className="mt-1.5 flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium">{tr(t.vi, t.en)}</span>
+                    <span className="text-[11px] text-stone-500">{t.photos ? tr(`${t.photos} ảnh`, `${t.photos} photos`) : tr("Chỉ chữ", "Text only")}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
   );

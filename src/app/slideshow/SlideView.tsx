@@ -1,12 +1,139 @@
 /* eslint-disable @next/next/no-img-element -- ảnh thiệp đã đổi cỡ sẵn (-lg.webp), chiếu toàn màn hình */
 import type React from "react";
-import type { CSSProperties } from "react";
-import type { ShowSlide } from "@/lib/slideshow";
-import type { SlideFx } from "@/lib/slideshow-slides";
+import type { CSSProperties, ReactNode } from "react";
+import type { ShowEl, ShowSlide } from "@/lib/slideshow-show";
+import { SLIDE_BGS, type SlideBg, type SlideFx, type SlideMotion, type SlideParticles } from "@/lib/slideshow-slides";
+import { SLIDE_FONT_FAMILY } from "./fonts";
 
 /** Màn tên cô dâu chú rể (slide 0) */
 export type IntroSlide = { kind: "intro"; kicker: string; names: [string, string]; date: string; cover: string | null; note?: string };
 export type AnySlide = ShowSlide | IntroSlide;
+
+const DRIFTS = ["a", "b", "c", "d"] as const;
+
+/** Lớp chuyển động chậm của ảnh: "auto" (hoặc bỏ trống) = mỗi ảnh trôi một hướng theo số thứ tự, "none" = đứng yên */
+export function motionClass(motion: SlideMotion | undefined, n: number): string {
+  if (motion === "none") return "";
+  if (!motion || motion === "auto") return `ss-kb ss-kb-${DRIFTS[n % 4]}`;
+  return `ss-kb ss-mo-${motion}`;
+}
+
+/** Nền thật của slide: nền ảnh mà không có ảnh thì về nền tối ấm */
+export function resolveBg(bg: SlideBg | undefined, src: string | undefined, fallback: SlideBg): SlideBg {
+  const key = bg ?? fallback;
+  return SLIDE_BGS[key].css === null && !src ? "gold" : key;
+}
+
+/** Lớp nền của slide: ảnh làm mờ, ảnh rõ (tối nhẹ, trôi chậm), màu trơn, chuyển màu hoặc họa tiết */
+export function SlideBackdrop({ bg, src, style, motion }: { bg: SlideBg; src?: string; style?: CSSProperties; motion?: SlideMotion }) {
+  if (bg === "blur" && src) return <img src={src} alt="" className="ss-backdrop" />;
+  if (bg === "photo" && src) return <img src={src} alt="" className={`ss-bgphoto ${motionClass(motion ?? "zoomIn", 0)}`} style={style} />;
+  return <div className="ss-bgfill" style={{ background: SLIDE_BGS[bg].css ?? SLIDE_BGS.gold.css }} />;
+}
+
+/** Số hạt mỗi kiểu; vị trí, cỡ, tốc độ tính từ số thứ tự (không ngẫu nhiên, để hai lần vẽ giống nhau) */
+const PARTICLE_COUNT: Record<Exclude<SlideParticles, "none">, number> = { hearts: 14, petals: 16, sparkles: 22, snow: 34, bokeh: 12, confetti: 30 };
+const CONFETTI = ["#f9a8d4", "#fcd34d", "#a5f3fc", "#c4b5fd", "#fda4af", "#bbf7d0"];
+
+/** Hạt bay trên slide (tim, cánh hoa, lấp lánh…): chỉ trang trí, tắt khi giảm chuyển động và trên màn cảm ứng */
+export function SlideParticlesLayer({ kind }: { kind?: SlideParticles }) {
+  if (!kind || kind === "none") return null;
+  const n = PARTICLE_COUNT[kind];
+  return (
+    <div className={`ss-pt ss-pt-${kind}`} aria-hidden>
+      {Array.from({ length: n }, (_, i) => {
+        const r = (k: number) => {
+          const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
+          return v - Math.floor(v);
+        };
+        const style = {
+          "--x": `${(i / n) * 100 + r(1) * (100 / n)}%`,
+          "--y": `${r(2) * 100}%`,
+          "--s": (0.6 + r(3) * 0.9).toFixed(2),
+          "--d": `${(kind === "sparkles" ? 2.2 : kind === "bokeh" ? 9 : 7) + r(4) * 6}s`,
+          "--w": `${-r(5) * 12}s`,
+          "--c": CONFETTI[i % CONFETTI.length],
+          "--sway": `${(r(6) - 0.5) * 16}%`,
+        } as CSSProperties;
+        return (
+          <i key={i} style={style}>
+            {kind === "hearts" ? "♥" : kind === "sparkles" ? "✦" : null}
+          </i>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Một phần tử của slide thiết kế (ảnh hoặc chữ), đặt theo % của slide. Lớp ngoài giữ vị trí + độ xoay (thuộc tính `rotate`,
+ * không đụng `transform`), lớp trong chạy hiệu ứng hiện ra. `still`: không chạy hiệu ứng (khung sửa kéo thả).
+ * `edit`: trình sửa gắn thêm lớp, sự kiện chuột và tay nắm.
+ */
+export function DesignElView({
+  el,
+  n,
+  seconds,
+  paused,
+  still,
+  edit,
+  placeholder,
+}: {
+  el: ShowEl;
+  n: number;
+  seconds: number;
+  paused?: boolean;
+  still?: boolean;
+  edit?: { className?: string; onPointerDown?: (e: React.PointerEvent) => void; onDoubleClick?: () => void; children?: ReactNode };
+  /** Ảnh chưa chọn: chữ hiện trong ô trống (chỉ trình sửa) */
+  placeholder?: string;
+}) {
+  const pos: CSSProperties = {
+    left: `${el.x}%`,
+    top: `${el.y}%`,
+    width: `${el.w}%`,
+    ...(el.t === "photo" && { height: `${el.h}%` }),
+    ...(el.rot && { rotate: `${el.rot}deg` }),
+    zIndex: n + 1,
+  };
+  const anim = still ? "" : `ss-an ss-an-${el.anim ?? "fade"}`;
+  const inner = { "--ss-delay": `${el.delay ?? 0.2 + n * 0.15}s`, animationPlayState: paused ? "paused" : undefined } as CSSProperties;
+
+  if (el.t === "photo") {
+    if (!el.src && !placeholder) return null;
+    const kb = { "--ss-dur": `${seconds}s`, animationPlayState: paused ? "paused" : undefined } as CSSProperties;
+    return (
+      <div className={`ss-el ss-el-photo ${edit?.className ?? ""}`} style={pos} onPointerDown={edit?.onPointerDown} onDoubleClick={edit?.onDoubleClick}>
+        <div className={`ss-el-in ${anim}`} style={inner}>
+          <div className={`ss-ph ss-fr-${el.frame ?? "none"}`}>
+            <div className="ss-ph-img">{el.src ? <img src={el.src} alt="" draggable={false} className={`ss-cover ${still ? "" : motionClass(el.motion, n)}`} style={kb} /> : <span className="ss-ph-empty">{placeholder}</span>}</div>
+          </div>
+        </div>
+        {edit?.children}
+      </div>
+    );
+  }
+
+  const text: CSSProperties = {
+    fontFamily: SLIDE_FONT_FAMILY[el.font],
+    fontSize: `${el.size}cqh`,
+    color: el.color,
+    textAlign: el.align ?? "center",
+    fontWeight: el.bold ? 700 : undefined,
+    fontStyle: el.italic ? "italic" : undefined,
+    textTransform: el.upper ? "uppercase" : undefined,
+    letterSpacing: el.spacing ? `${el.spacing / 100}em` : undefined,
+    textShadow: el.shadow ? "0 0.04em 0.3em rgb(0 0 0 / 0.55)" : undefined,
+  };
+  return (
+    <div className={`ss-el ss-el-text ${edit?.className ?? ""}`} style={pos} onPointerDown={edit?.onPointerDown} onDoubleClick={edit?.onDoubleClick}>
+      <div className={`ss-el-in ${anim}`} style={{ ...inner, ...text }}>
+        {el.text}
+      </div>
+      {edit?.children}
+    </div>
+  );
+}
 
 /**
  * Vẽ một slide của màn chiếu. Dùng chung cho SlideshowPlayer và khung xem thử trong trình sắp xếp slide
@@ -36,12 +163,12 @@ export function SlideView({
   /** Trình sắp xếp: bấm vào một ô ảnh để đổi ảnh ô đó */
   onCell?: (cell: number) => void;
 }) {
-  const cls = `ss-slide ${leaving ? "ss-out" : "ss-in"} fx-${fx}`;
+  const base = `ss-slide ${leaving ? "ss-out" : "ss-in"} fx-${fx}`;
   const style = { "--ss-dur": `${seconds}s`, animationPlayState: paused ? "paused" : undefined } as CSSProperties;
 
   if (slide.kind === "intro") {
     return (
-      <div className={cls}>
+      <div className={base}>
         {slide.cover && <img src={slide.cover} alt="" className="ss-backdrop" />}
         <div className="ss-intro">
           <p className="ss-kicker">{slide.kicker}</p>
@@ -57,16 +184,41 @@ export function SlideView({
     );
   }
 
+  // Nền + hạt bay chung cho mọi loại slide
+  const ownSrc = slide.kind === "photo" ? slide.src : slide.kind === "group" ? slide.photos[0]?.src : undefined;
+  const bgSrc = slide.bgSrc ?? ownSrc;
+  // Trang chữ cũ có ảnh nền mà chưa chọn kiểu nền: giữ cách cũ (ảnh rõ, trôi chậm)
+  const bg = resolveBg(slide.bg, bgSrc, slide.kind === "photo" || slide.kind === "group" ? "blur" : slide.kind === "text" && slide.bgSrc ? "photo" : "gold");
+  const light = !SLIDE_BGS[bg].dark;
+  const cls = `${base} ${light ? "ss-light" : ""}`;
+  const backdrop = <SlideBackdrop bg={bg} src={bgSrc} style={style} motion={slide.kind === "text" || slide.kind === "design" ? slide.motion : undefined} />;
+  const particles = <SlideParticlesLayer kind={slide.particles} />;
+
+  if (slide.kind === "design") {
+    return (
+      <div className={cls}>
+        {backdrop}
+        <div className="ss-design">
+          {slide.els.map((el, n) => (
+            <DesignElView key={n} el={el} n={n} seconds={seconds} paused={paused} />
+          ))}
+        </div>
+        {particles}
+      </div>
+    );
+  }
+
   if (slide.kind === "text") {
     return (
       <div className={cls}>
-        {slide.bg ? <img src={slide.bg} alt="" className="ss-backdrop ss-kb ss-kb-soft-bg" style={style} /> : <div className="ss-text-bg" />}
+        {backdrop}
         <div className="ss-intro ss-textcard">
           <span className="ss-rule" aria-hidden />
           <p className="ss-text-title ss-serif">{slide.title}</p>
           {slide.subtitle && <p className="ss-text-sub">{slide.subtitle}</p>}
           <span className="ss-rule" aria-hidden />
         </div>
+        {particles}
       </div>
     );
   }
@@ -81,63 +233,65 @@ export function SlideView({
     onCell ? { role: "button" as const, tabIndex: 0, onClick: () => onCell(n), onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && onCell(n), "data-cell": n } : {};
 
   if (slide.kind === "group") {
-    // Nhiều ảnh trên một slide: nền là ảnh đầu làm mờ, các ô theo bố cục (.ss-grid-<layout>, độ nghiêng polaroid cũng ở CSS)
+    // Nhiều ảnh trên một slide: các ô theo bố cục (.ss-grid-<layout>, độ nghiêng polaroid cũng ở CSS)
     return (
       <div className={cls}>
-        {slide.photos[0] && <img src={slide.photos[0].src} alt="" className="ss-backdrop" />}
+        {backdrop}
         <div className={`ss-grid ss-grid-${slide.layout}`}>
           {slide.photos.map((p, n) => (
             <figure key={n} className={`ss-cell ss-cell-${n + 1} ${onCell ? "ss-cell-edit" : ""}`} style={{ "--ss-delay": `${0.25 + n * 0.22}s` } as CSSProperties} {...cellProps(n)}>
               <div className="ss-cell-photo">
-                <img src={p.src} alt="" className={`ss-cover ss-kb ss-kb-${"abcd"[(i + n) % 4]}`} style={style} />
+                <img src={p.src} alt="" className={`ss-cover ${motionClass(slide.motion, i + n)}`} style={style} />
               </div>
               {badge(n + 1)}
             </figure>
           ))}
         </div>
         {slide.caption && <p className="ss-caption ss-caption-low ss-serif">{slide.caption}</p>}
+        {particles}
       </div>
     );
   }
 
-  // Hướng trôi khác nhau giữa các ảnh để đỡ đơn điệu
-  const drift = ["ss-kb-a", "ss-kb-b", "ss-kb-c", "ss-kb-d"][i % 4];
+  const drift = motionClass(slide.motion, i);
   const caption = slide.caption ? <p className={`ss-caption ss-serif ${slide.look === "polaroid" ? "ss-caption-card" : ""}`}>{slide.caption}</p> : null;
 
   if (slide.look === "polaroid" || slide.look === "frame") {
-    // Ảnh nằm trong thẻ giữa màn, nền là chính ảnh đó làm mờ; polaroid nghiêng nhẹ, chú thích viết trên thẻ
+    // Ảnh nằm trong thẻ giữa màn; polaroid nghiêng nhẹ, chú thích viết trên thẻ
     const tilt = slide.look === "polaroid" ? ["-2.5deg", "2deg", "-1.5deg", "3deg"][i % 4] : "0deg";
     const landscape = slide.width / slide.height >= 1.2;
     return (
       <div className={cls}>
-        <img src={slide.src} alt="" className="ss-backdrop" />
+        {backdrop}
         <div className="ss-card-wrap">
           <figure className={`ss-card ss-card-${slide.look} ${landscape ? "ss-card-land" : "ss-card-port"} ${onCell ? "ss-cell-edit" : ""}`} style={{ "--ss-tilt": tilt } as CSSProperties} {...cellProps(0)}>
             <div className="ss-card-photo">
-              <img src={slide.src} alt="" className={`ss-cover ss-kb ${drift}`} style={style} />
+              <img src={slide.src} alt="" className={`ss-cover ${drift}`} style={style} />
             </div>
             {badge(1)}
             {slide.look === "polaroid" && caption}
           </figure>
         </div>
         {slide.look === "frame" && caption}
+        {particles}
       </div>
     );
   }
 
-  // Ảnh dọc (hoặc gần vuông) trên màn ngang: đặt giữa, nền là chính ảnh đó làm mờ, không cắt mất mặt
+  // Ảnh dọc (hoặc gần vuông) trên màn ngang: đặt giữa trên nền, không cắt mất mặt
   const portrait = slide.width / slide.height < 1.2;
   return (
     <div className={`${cls} ${onCell ? "ss-cell-edit" : ""}`} {...cellProps(0)}>
       {portrait ? (
         <>
-          <img src={slide.src} alt="" className="ss-backdrop" />
-          <img src={slide.src} alt="" className={`ss-contain ss-kb ${drift}`} style={style} />
+          {backdrop}
+          <img src={slide.src} alt="" className={`ss-contain ${drift}`} style={style} />
         </>
       ) : (
-        <img src={slide.src} alt="" className={`ss-cover ss-kb ${drift}`} style={style} />
+        <img src={slide.src} alt="" className={`ss-cover ${drift}`} style={style} />
       )}
       {caption}
+      {particles}
       {badge(1)}
     </div>
   );

@@ -129,6 +129,7 @@ export default async function SlideshowAdminPage({ params }: PageProps<"/dashboa
             initialSlides={slides}
             initialFx={isFxChoice(wedding.slideshowFx) ? wedding.slideshowFx : "auto"}
             defaultSeconds={wedding.slideshowSeconds}
+            showEn={wedding.lang === "en"}
             intro={{
               kicker: (wedding.lang === "en" && wedding.eventTitleEn) || wedding.eventTitle,
               names: [wedding.groomName, wedding.brideName],

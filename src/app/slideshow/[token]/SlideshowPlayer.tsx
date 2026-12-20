@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatWeddingDate } from "@/lib/dates";
 import type { Slideshow } from "@/lib/slideshow";
+import { showSlideUrls } from "@/lib/slideshow-show";
 import { fxAt } from "@/lib/slideshow-slides";
 import { SlideView, type AnySlide } from "../SlideView";
 
@@ -115,7 +116,7 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
   // Tải trước ảnh của slide kế tiếp
   useEffect(() => {
     const next = list[(index + 1) % list.length];
-    const urls = next.kind === "photo" ? [next.src] : next.kind === "group" ? next.photos.map((p) => p.src) : next.kind === "text" && next.bg ? [next.bg] : [];
+    const urls = next.kind === "intro" ? [] : showSlideUrls(next);
     for (const url of urls) new Image().src = url;
   }, [index, list]);
 

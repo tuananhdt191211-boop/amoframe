@@ -6,14 +6,10 @@ import { photoUrl } from "./media";
 import { trackSrc } from "./music";
 import { PLANS } from "./plans";
 import { weddingTag } from "./public-data";
-import { isFxChoice, readSlides, type FxChoice, type GroupLayout, type SlideFx, type SlideItem, type SlideLook } from "./slideshow-slides";
+import { isFxChoice, readSlides, type FxChoice, type SlideItem } from "./slideshow-slides";
+import { toShowSlide, type ShowPhoto, type ShowSlide } from "./slideshow-show";
 
-export type ShowPhoto = { src: string; width: number; height: number };
-/** Một slide sau màn tên mở đầu, đã đổi sang URL ảnh cho màn chiếu. `secs`: thời gian riêng (bỏ trống = mặc định) */
-export type ShowSlide =
-  | ({ kind: "photo"; fx?: SlideFx; look: SlideLook; caption?: string; secs?: number } & ShowPhoto)
-  | { kind: "group"; layout: GroupLayout; photos: ShowPhoto[]; fx?: SlideFx; caption?: string; secs?: number }
-  | { kind: "text"; title: string; subtitle?: string; fx?: SlideFx; bg?: string; secs?: number };
+export type { ShowPhoto, ShowSlide } from "./slideshow-show";
 
 /**
  * Slideshow tiệc cưới: trang chiếu toàn màn hình /slideshow/{token} cho máy chiếu ở tiệc (không cần đăng nhập).
@@ -73,18 +69,11 @@ export async function getSlideshow(token: string) {
   const src = (key: string) => photoUrl(key, "lg");
   const script = readSlides(w.slideshowSlides, new Set(byId.keys()), PLANS[w.plan].maxPhotos);
   const items: SlideItem[] = script ?? w.photos.map((p) => ({ kind: "photo", photoId: p.id }));
-  const slides: ShowSlide[] = items.map((it) => {
-    if (it.kind === "text") {
-      const bg = it.bgPhotoId ? byId.get(it.bgPhotoId) : undefined;
-      return { kind: "text", title: it.title, subtitle: it.subtitle, fx: it.fx, bg: bg ? src(bg.storageKey) : undefined, secs: it.secs };
-    }
-    if (it.kind === "group") {
-      const photos = it.photoIds.map((id) => byId.get(id)!).map((p) => ({ src: src(p.storageKey), width: p.width, height: p.height }));
-      return { kind: "group", layout: it.layout, photos, fx: it.fx, caption: it.caption, secs: it.secs };
-    }
-    const p = byId.get(it.photoId)!;
-    return { kind: "photo", src: src(p.storageKey), width: p.width, height: p.height, fx: it.fx, look: it.look ?? "full", caption: it.caption, secs: it.secs };
-  });
+  const photo = (id: string): ShowPhoto | null => {
+    const p = byId.get(id);
+    return p ? { src: src(p.storageKey), width: p.width, height: p.height } : null;
+  };
+  const slides = items.map((it) => toShowSlide(it, photo)).filter((s): s is ShowSlide => s !== null);
 
   return {
     locked: false as const,
