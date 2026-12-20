@@ -4,6 +4,8 @@
  * Nông sản có `kitchen` gửi được vào kho nguyên liệu của quán (id trong ingredients.ts).
  */
 
+import { fishOfItem } from "./pond";
+
 export type CropShape = "leafy" | "round" | "root" | "grain" | "bush" | "vine" | "mushroom" | "flower" | "tall";
 
 export interface CropDef {
@@ -109,6 +111,8 @@ export const PRODUCTS: Record<string, ProductDef> = {
 export function barnItem(id: string): { id: string; name: string; price: number; kitchen?: string } | null {
   const c = CROPS[id];
   if (c) return { id, name: c.name, price: c.price, kitchen: c.kitchen };
+  const f = fishOfItem(id);
+  if (f) return { id, name: f.name, price: f.price, kitchen: f.kitchen };
   return PRODUCTS[id] ?? null;
 }
 

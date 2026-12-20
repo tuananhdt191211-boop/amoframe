@@ -2,6 +2,13 @@
 
 import { farmArt } from "@/game/art/farm-svg";
 import { FARM_SPRITE_ASSETS } from "@/game/data/farm";
+import { POND_SPRITE_ASSETS } from "@/game/data/pond";
+
+/** Tab Nông trại: ảnh của /farm và /pond (cá, cảnh ao) */
+const FARM_TAB_ASSETS: readonly { id: string; name: string; group: string; description: string }[] = [
+  ...FARM_SPRITE_ASSETS,
+  ...POND_SPRITE_ASSETS.map((a) => ({ ...a, group: a.group === "fish" ? "fish" : "pond" })),
+];
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { EXTERIOR_LIST, EXTERIOR_SLOT_LABEL, EXTERIOR_SLOTS, FLOOR_TILE_LIST, isBaseExteriorId, isBaseFloorTileId } from "@/game/data/exterior";
@@ -384,7 +391,7 @@ export function FurnitureSpritesClient({
             ["furniture", `🪑 Đồ nội thất (${allFurniture.length})`],
             ["exterior", `🏠 Mặt ngoài & Gạch sàn (${allExterior.length + allTiles.length})`],
             ["character", `👕 Quần áo & Nhân vật (${catalog.outfits.length} bộ mới + ${BUILT_IN_CHAR_ASSETS.length} gốc)`],
-            ["farm", `Nông trại (${FARM_SPRITE_ASSETS.length})`],
+            ["farm", `Nông trại & ao (${FARM_TAB_ASSETS.length})`],
           ] as const
         ).map(([k, label]) => (
           <button
@@ -1048,7 +1055,7 @@ export function FurnitureSpritesClient({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="max-w-2xl text-xs text-stone-600">
-              Ảnh của /farm: cây theo giai đoạn (cây non, ra hoa, chín), biểu tượng nông sản trong kho, vật nuôi và phần cảnh. Ảnh nên nền trong suốt, nhìn chéo từ trên, gốc cây
+              Ảnh của /farm và /pond: cây theo giai đoạn (cây non, ra hoa, chín), biểu tượng nông sản trong kho, vật nuôi, phần cảnh; cá nhìn ngang đầu quay sang phải, nền ao ngang 16:10. Ảnh nên nền trong suốt, nhìn chéo từ trên, gốc cây
               / chân con vật ở giữa đáy ảnh. Chưa tải thì game dùng hình SVG gốc (đang hiện trong thẻ).
             </p>
             <select value={farmFilter} onChange={(e) => setFarmFilter(e.target.value)} className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold">
@@ -1056,10 +1063,12 @@ export function FurnitureSpritesClient({
               <option value="crop">Cây trồng & nông sản</option>
               <option value="animal">Vật nuôi & sản phẩm</option>
               <option value="scene">Cảnh, sự cố</option>
+              <option value="fish">Cá (ao)</option>
+              <option value="pond">Cảnh ao, sự cố</option>
             </select>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {FARM_SPRITE_ASSETS.filter((a) => farmFilter === "all" || a.group === farmFilter).map((asset) => {
+            {FARM_TAB_ASSETS.filter((a) => farmFilter === "all" || a.group === farmFilter).map((asset) => {
               const ov = overrides[asset.id];
               const info = ov?.front ? { url: `/media/${ov.front}`, source: "admin" as const } : { url: farmArt(asset.id) || null, source: "static" as const };
               return (

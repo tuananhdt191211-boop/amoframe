@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { EXTERIOR_ITEMS, FLOOR_TILES } from "@/game/data/exterior";
 import { FARM_SPRITE_IDS } from "@/game/data/farm";
+import { POND_SPRITE_IDS } from "@/game/data/pond";
 import { FURNITURE } from "@/game/data/furniture";
 import { getCurrentUser } from "@/lib/dal";
 import { hasPermission } from "@/lib/permissions";
@@ -41,7 +42,8 @@ function isAllowedItem(itemId: string): boolean {
       FLOOR_TILES[itemId] ||
       CHAR_SPRITE_ID_RE.test(itemId) ||
       CUSTOM_OUTFIT_PART_RE.test(itemId) ||
-      FARM_SPRITE_IDS.has(itemId),
+      FARM_SPRITE_IDS.has(itemId) ||
+      POND_SPRITE_IDS.has(itemId),
   );
 }
 

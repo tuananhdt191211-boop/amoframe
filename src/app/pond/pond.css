@@ -1,0 +1,30 @@
+/* Ao cá (/pond): keyframes riêng (dùng chung fm-* của farm.css), danh sách giảm chuyển động ở cuối file */
+
+.pd-swim { --fish: clamp(72px, 14vmin, 150px); }
+
+/* Làn bơi: cả làn rộng bằng vùng ao, dịch theo % của chính nó (transform, không đổi left) */
+@keyframes pd-lane {
+  0%, 100% { transform: translateX(var(--a)); }
+  50% { transform: translateX(var(--b)); }
+}
+.pd-lane { animation: pd-lane 20s ease-in-out infinite; }
+
+/* Quay đầu ở hai đầu làn */
+@keyframes pd-face {
+  0%, 49.9% { transform: scaleX(1); }
+  50%, 100% { transform: scaleX(-1); }
+}
+.pd-face { animation: pd-face 20s linear infinite; }
+
+@keyframes pd-sink {
+  0% { opacity: 0; transform: translateY(-30px) scale(.6); }
+  20% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(26px) scale(.8); }
+}
+.pd-sink { animation: pd-sink 1.4s ease-in both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-lane { animation: none; transform: translateX(var(--a)); }
+  .pd-face { animation: none; }
+  .pd-sink { animation-duration: .01s; }
+}

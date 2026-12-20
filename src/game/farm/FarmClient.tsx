@@ -10,7 +10,7 @@ import { cropSpriteId, farmArt } from "../art/farm-svg";
 import { duration, errText, fmt } from "../ui/api";
 import { btnBuy, btnCoral, btnGo, btnPlain, darkPill } from "../ui/cozy";
 import { Toast } from "../ui/Hud";
-import { BarnIcon, BugIcon, CanIcon, FriendsIcon, HandIcon, HoeIcon, LockIcon, LogIcon, PotIcon, SackIcon, SeedIcon, ShopIcon, WeedIcon } from "./farm-icons";
+import { BarnIcon, BugIcon, CanIcon, FriendsIcon, HandIcon, HoeIcon, LockIcon, LogIcon, PotIcon, SackIcon, SeedIcon, ShopIcon, WeedIcon, FishIcon } from "./farm-icons";
 import { BarnSheet, FriendsSheet, LogSheet, PlotSheet, ShopSheet, farmApi, type ShopTab } from "./farm-panels";
 
 /* ───────── Hình học cảnh (px logic) ───────── */
@@ -833,9 +833,14 @@ function TopBar({ view, coins, visiting, onHome, helpsLeft, t }: { view: FarmDTO
             Về vườn nhà
           </button>
         ) : (
-          <Link href="/restaurant" className={btnPlain} title="Sang quán (dùng chung vàng, cấp và kho bếp)">
-            <PotIcon className="size-4" /> Về quán
-          </Link>
+          <>
+            <Link href="/pond" className={btnPlain} title="Sang ao cá (thức ăn là lúa, ngô trong kho)">
+              <FishIcon className="size-4" /> Ao cá
+            </Link>
+            <Link href="/restaurant" className={btnPlain} title="Sang quán (dùng chung vàng, cấp và kho bếp)">
+              <PotIcon className="size-4" /> Quán
+            </Link>
+          </>
         )}
       </div>
       {visiting && (

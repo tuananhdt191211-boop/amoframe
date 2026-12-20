@@ -1,0 +1,8 @@
+-- AlterTable
+ALTER TABLE "GameFarm" ADD COLUMN     "fishSeen" TEXT[] DEFAULT ARRAY[]::TEXT[],
+ADD COLUMN     "pondCap" INTEGER NOT NULL DEFAULT 6,
+ADD COLUMN     "pondEv" JSONB NOT NULL DEFAULT '[]',
+ADD COLUMN     "pondFedUntil" TIMESTAMP(3),
+ADD COLUMN     "pondFish" JSONB NOT NULL DEFAULT '[]',
+ADD COLUMN     "pondNetDay" TEXT;
+

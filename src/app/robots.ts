@@ -22,6 +22,7 @@ export default function robots(): MetadataRoute.Robots {
         "/slideshow/",
         "/restaurant",
         "/farm",
+        "/pond",
         "/offline",
         "/forgot-password",
         "/reset-password",

@@ -3,7 +3,9 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { FARM, maxAnimals, plotUnlock } from "../data/farm";
 import { levelProgress } from "../data/levels";
-import type { FarmDTO, FarmLogEntry, FarmStats } from "../data/farm-types";
+import type { FarmDTO, FarmLogEntry, FarmStats, PondDTO } from "../data/farm-types";
+import { pondUnlock } from "../data/pond";
+import { parseFish, parsePondEvents, type Fish, type PondEvent } from "../engine/pond-rules";
 import { parseAnimals, parseBarn, parsePlots, type Animal, type Barn, type Plot } from "../engine/farm-rules";
 import { vnDayKey } from "../engine/rules";
 import { GameError, json, shortName, withRestaurant, withTwoRestaurants } from "./restaurant";
@@ -24,6 +26,8 @@ export interface Farm {
   animals: Animal[];
   log: FarmLogEntry[];
   stats: FarmStats;
+  fish: Fish[];
+  pondEv: PondEvent[];
 }
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : 0);
@@ -37,6 +41,8 @@ export function parseFarm(row: FarmRow): Farm {
     animals: parseAnimals(row.animals),
     log: Array.isArray(row.log) ? (row.log as unknown as FarmLogEntry[]).filter((l) => l && typeof l.t === "number").slice(0, FARM.logKeep) : [],
     stats: { harvested: num(s.harvested), stolen: num(s.stolen), helped: num(s.helped), caught: num(s.caught) },
+    fish: parseFish(row.pondFish),
+    pondEv: parsePondEvents(row.pondEv),
   };
 }
 
@@ -72,6 +78,8 @@ export async function saveFarm(tx: Tx, f: Farm, extra: Prisma.GameFarmUpdateInpu
     where: { id: f.row.id },
     data: {
       plots: json(f.plots.filter((p) => p.crop || p.dead)),
+      pondFish: json(f.fish),
+      pondEv: json(f.pondEv.filter((e) => !e.done)),
       barn: json(f.barn),
       animals: json(f.animals),
       log: json(f.log.slice(0, FARM.logKeep)),
@@ -121,3 +129,25 @@ export async function helpsToday(tx: Tx, visitorId: string, hostId: string, now:
 export function assertLevel(have: number, need: number, what: string) {
   if (have < need) throw new GameError(`${what} mở ở cấp ${need}`);
 }
+
+/** Ao cá gửi client: chủ thấy kho thức ăn (lúa, ngô) và lưới hôm nay; khách chỉ thấy cá và sự cố */
+export function pondView(r: RestaurantRow, ownerName: string | null, f: Farm, viewerId: string, now = Date.now()): PondDTO {
+  const own = viewerId === r.userId;
+  const p = levelProgress(r.exp);
+  return {
+    now,
+    owner: { userId: r.userId, name: shortName(ownerName), restaurantName: r.name, level: r.level, exp: r.exp, coins: own ? r.coins : 0, expInto: p.into, expNeed: p.need },
+    cap: f.row.pondCap,
+    nextCap: pondUnlock(f.row.pondCap),
+    fish: f.fish.map(({ by, ...rest }) => ({ ...rest, ...(by?.includes(viewerId) && { mine: true }) })),
+    fedUntil: f.row.pondFedUntil?.getTime() ?? 0,
+    ev: f.pondEv.filter((e) => !e.done),
+    seen: f.row.fishSeen,
+    netReady: own && f.row.pondNetDay !== vnDayKey(new Date(now)),
+    feed: own ? { lua: f.barn.lua ?? 0, ngo: f.barn.ngo ?? 0 } : { lua: 0, ngo: 0 },
+    hasDog: f.row.hasDog,
+    dogFedUntil: f.row.dogFedUntil?.getTime() ?? 0,
+    log: own ? f.log : [],
+  };
+}
+

@@ -84,3 +84,28 @@ export const LockIcon = (p: P) => (
     <path d="M8 11V8a4 4 0 0 1 8 0v3" />
   </S>
 );
+export const FishIcon = (p: P) => (
+  <S {...p}>
+    <path d="M3 12c2-3.5 5-5 8-5s5.5 1.5 7 5c-1.5 3.5-4 5-7 5s-6-1.5-8-5zM18 12l3.5-3.5v7zM7.5 11h.01" />
+  </S>
+);
+export const NetIcon = (p: P) => (
+  <S {...p}>
+    <path d="M14 10 21 3M5 9a6 6 0 1 0 10 6M5 9l10 6M7 15l4-8M10 17l3-8" />
+  </S>
+);
+export const BookIcon = (p: P) => (
+  <S {...p}>
+    <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7M8 11h5" />
+  </S>
+);
+export const BroomIcon = (p: P) => (
+  <S {...p}>
+    <path d="M19 3 12 10M9 9l6 6-2 6c-3 0-7-2-9-5l5-7zM7 14l3 3" />
+  </S>
+);
+export const ExpandIcon = (p: P) => (
+  <S {...p}>
+    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+  </S>
+);

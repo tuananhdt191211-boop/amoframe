@@ -1,4 +1,5 @@
 import { ANIMALS, CROPS, type CropDef } from "../data/farm";
+import { pondArtSvg } from "./pond-svg";
 
 /**
  * Hình vẽ của nông trại (SVG tự vẽ, cùng nét "Warm Cozy" với quán: viền nâu #3f2e21, mảng sáng tối rõ).
@@ -264,6 +265,7 @@ const url = (s: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponen
 
 /** SVG gốc theo id ảnh (cùng id với FARM_SPRITE_ASSETS); null nếu không có */
 export function farmArtSvg(id: string): string | null {
+  if (id.startsWith("pond_")) return pondArtSvg(id);
   if (id === "farm_seed") return SEED_SVG;
   if (id === "farm_sprout") return SPROUT_SVG;
   if (id === "farm_dead") return DEAD_SVG;
@@ -299,5 +301,8 @@ export function farmArt(id: string): string {
 
 /** Id ảnh của cây theo giai đoạn */
 export const cropSpriteId = (crop: string, stage: number) => (stage === 0 ? "farm_seed" : stage === 1 ? "farm_sprout" : stage === 4 ? `farm_crop_${crop}` : `farm_crop_${crop}_s${stage}`);
+
+/** Id ảnh của một món trong kho (cá dùng ảnh con cá) */
+export const itemSpriteId = (item: string) => (item.startsWith("f_") ? `pond_fish_${item.slice(2)}` : `farm_item_${item}`);
 
 export const isKnownAnimal = (k: string) => !!ANIMALS[k];

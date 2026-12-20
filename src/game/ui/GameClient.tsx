@@ -1087,9 +1087,10 @@ export default function GameClient() {
             />
           )}
           {mode === "play" && (
+            <div className="absolute left-2 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-2 sm:left-4">
             <Link
               href="/farm"
-              className="absolute left-2 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-2xl border-b-[3px] border-emerald-800 bg-gradient-to-b from-lime-400 to-emerald-600 px-2 py-1.5 text-[10px] font-black text-white shadow-md ring-2 ring-white/80 transition-all active:translate-y-[2px] active:border-b-0 sm:left-4"
+              className="flex flex-col items-center gap-0.5 rounded-2xl border-b-[3px] border-emerald-800 bg-gradient-to-b from-lime-400 to-emerald-600 px-2 py-1.5 text-[10px] font-black text-white shadow-md ring-2 ring-white/80 transition-all active:translate-y-[2px] active:border-b-0"
               title="Sang nông trại: trồng rau, nuôi gà, gửi nông sản vào bếp"
             >
               <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1097,6 +1098,17 @@ export default function GameClient() {
               </svg>
               Nông trại
             </Link>
+            <Link
+              href="/pond"
+              className="flex flex-col items-center gap-0.5 rounded-2xl border-b-[3px] border-cyan-800 bg-gradient-to-b from-sky-400 to-cyan-600 px-2 py-1.5 text-[10px] font-black text-white shadow-md ring-2 ring-white/80 transition-all active:translate-y-[2px] active:border-b-0"
+              title="Sang ao cá: thả cá giống, cho ăn, vớt cá gửi vào bếp"
+            >
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M3 12c2-3.5 5-5 8-5s5.5 1.5 7 5c-1.5 3.5-4 5-7 5s-6-1.5-8-5zM18 12l3.5-3.5v7zM7.5 11h.01" />
+              </svg>
+              Ao cá
+            </Link>
+            </div>
           )}
           <MapControlsRail
             onIn={() => rendererRef.current?.zoomBy(1.2)}

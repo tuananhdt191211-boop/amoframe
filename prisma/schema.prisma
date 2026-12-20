@@ -1452,6 +1452,18 @@ model GameFarm {
   log          Json           @default("[]")
   /// Số liệu trọn đời: { harvested, stolen, helped, caught }
   stats        Json           @default("{}")
+  /// Ao cá: [{ uid, kind, grown, lastAt, at, stolen, by: userId[] }] (grown = ms đã lớn khi còn no)
+  pondFish     Json           @default("[]")
+  /// Sức chứa ao (src/game/data/pond.ts: POND.startCap → POND.maxCap)
+  pondCap      Int            @default(6)
+  /// Cá trong ao còn no tới lúc này (cho cả ao ăn một lần)
+  pondFedUntil DateTime?
+  /// Sự cố của ao: [{ k: algae | trash | murky, t, done }]
+  pondEv       Json           @default("[]")
+  /// Loài cá đã từng vớt (sổ sưu tập)
+  fishSeen     String[]       @default([])
+  /// Ngày (giờ Việt Nam) đã thả lưới nhận cá giống miễn phí
+  pondNetDay   String?
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 }

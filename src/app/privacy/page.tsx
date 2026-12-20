@@ -230,7 +230,7 @@ export default function PrivacyPage() {
               vi={
                 <>
                   <b>Mini game Quán Nhỏ Phố Mình:</b> tên quán, vàng, cấp, EXP tuần, cách bày quán, nhân viên, kho nguyên liệu, danh sách bạn
-                  bè trong game, lời rao đổi nguyên liệu, lượt bạn ghé giúp quán người khác, và nông trại (ô đất, cây đang trồng, vật nuôi, kho nông sản, nhật ký bạn bè ghé hái / giúp). Bạn bè trong game xem được nông trại của bạn. Người chơi khác thấy tên quán, cấp, độ nổi tiếng, EXP
+                  bè trong game, lời rao đổi nguyên liệu, lượt bạn ghé giúp quán người khác, nông trại (ô đất, cây đang trồng, vật nuôi, kho nông sản, nhật ký bạn bè ghé hái / giúp) và ao cá (cá đang nuôi, sổ sưu tập cá). Bạn bè trong game xem được nông trại và ao cá của bạn. Người chơi khác thấy tên quán, cấp, độ nổi tiếng, EXP
                   tuần (bảng xếp hạng), lời rao ở chợ và tên gọi ngắn của bạn (chữ cuối trong tên tài khoản); không thấy email hay thông tin khác.
                   Xóa tài khoản thì quán và mọi dữ liệu game bị xóa theo.
                 </>
@@ -238,7 +238,7 @@ export default function PrivacyPage() {
               en={
                 <>
                   <b>Quán Nhỏ Phố Mình mini game:</b> your restaurant name, coins, level, weekly EXP, layout, staff, ingredient pantry, in-game
-                  friends, ingredient trade offers, the visits where you helped other players, and your farm (plots, crops, animals, barn, and the log of friends who picked or helped). In-game friends can see your farm. Other players see your restaurant name, level,
+                  friends, ingredient trade offers, the visits where you helped other players, your farm (plots, crops, animals, barn, and the log of friends who picked or helped) and your fish pond (fish you raise, your fish collection). In-game friends can see your farm and pond. Other players see your restaurant name, level,
                   popularity, weekly EXP (leaderboard), your market offers and your short name (the last word of your account name), never your
                   email or anything else. Deleting your account deletes the restaurant and all game data too.
                 </>

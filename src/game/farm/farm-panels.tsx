@@ -8,7 +8,7 @@ import { activeEvents, EVENT_LABEL, grossYield, stageOf } from "../engine/farm-r
 import { ApiError, duration, errText, fmt } from "../ui/api";
 import { btnBuy, btnCoral, btnGo, btnPlain, card, chip, sectionTitle } from "../ui/cozy";
 import { Sheet } from "../ui/Hud";
-import { cropSpriteId } from "../art/farm-svg";
+import { cropSpriteId, itemSpriteId } from "../art/farm-svg";
 
 /** Gọi /api/nong-trai/{path}: GET khi không có body, POST JSON khi có */
 export async function farmApi<T>(path: string, body?: unknown): Promise<T> {
@@ -266,13 +266,13 @@ export function BarnSheet({ farm, busy, sprite, onClose, act }: { farm: FarmDTO;
       }
     >
       {!items.length ? (
-        <p className="py-6 text-center text-sm font-semibold text-stone-500">Kho trống. Thu hoạch cây và nhặt trứng sữa để có hàng.</p>
+        <p className="py-6 text-center text-sm font-semibold text-stone-500">Kho trống. Thu hoạch cây, nhặt trứng sữa và vớt cá để có hàng.</p>
       ) : (
         <div className="space-y-1.5">
-          <p className="mb-1 text-xs font-semibold text-stone-500">Nông sản có nhãn &quot;bếp&quot; gửi được vào kho nguyên liệu của quán. Ngô dùng để cho vật nuôi ăn.</p>
+          <p className="mb-1 text-xs font-semibold text-stone-500">Nông sản có nhãn &quot;bếp&quot; gửi được vào kho nguyên liệu của quán. Ngô dùng để cho vật nuôi ăn; lúa và ngô là thức ăn của cá.</p>
           {items.map((x) => (
             <div key={x.id} className={`${card} flex items-center gap-2.5 p-2`}>
-              <img src={sprite(`farm_item_${x.id}`)} alt="" className="size-10 shrink-0 object-contain" />
+              <img src={sprite(itemSpriteId(x.id))} alt="" className="size-10 shrink-0 object-contain" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-black text-stone-800">
                   {x.name} <span className="tabular-nums text-stone-500">×{fmt(x.qty)}</span>
@@ -297,7 +297,7 @@ export function BarnSheet({ farm, busy, sprite, onClose, act }: { farm: FarmDTO;
   );
 }
 
-export function FriendsSheet({ onClose, onVisit }: { onClose: () => void; onVisit: (userId: string) => void }) {
+export function FriendsSheet({ onClose, onVisit, pond = false }: { onClose: () => void; onVisit: (userId: string) => void; pond?: boolean }) {
   const [list, setList] = useState<FarmFriend[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -306,12 +306,12 @@ export function FriendsSheet({ onClose, onVisit }: { onClose: () => void; onVisi
       .catch((e) => setErr(errText(e)));
   }, []);
   return (
-    <Sheet title="Vườn bạn bè" onClose={onClose}>
+    <Sheet title={pond ? "Ao cá bạn bè" : "Vườn bạn bè"} onClose={onClose}>
       {err && <p className="text-sm font-semibold text-rose-600">{err}</p>}
       {!list && !err && <p className="py-6 text-center text-sm font-semibold text-stone-500">Đang tải…</p>}
       {list && !list.length && (
         <div className="py-6 text-center text-sm font-semibold text-stone-500">
-          Chưa có bạn trong game. Kết bạn ở Quán, mục &quot;Ra phố&quot;, rồi quay lại đây ghé vườn của nhau.
+          Chưa có bạn trong game. Kết bạn ở Quán, mục &quot;Ra phố&quot;, rồi quay lại đây ghé {pond ? "ao" : "vườn"} của nhau.
         </div>
       )}
       <div className="space-y-1.5">
@@ -323,8 +323,17 @@ export function FriendsSheet({ onClose, onVisit }: { onClose: () => void; onVisi
               <span className="block truncate text-[11px] font-semibold text-stone-500">{f.restaurantName}</span>
             </span>
             <span className="flex shrink-0 flex-col items-end gap-0.5 text-[11px] font-black">
-              {f.steal > 0 && <span className="rounded-full bg-amber-300 px-2 text-amber-950">{f.steal} ô hái được</span>}
-              {f.help > 0 && <span className="rounded-full bg-emerald-500 px-2 text-white">{f.help} ô cần giúp</span>}
+              {pond ? (
+                <>
+                  {f.fishSteal > 0 && <span className="rounded-full bg-amber-300 px-2 text-amber-950">{f.fishSteal} con câu được</span>}
+                  {f.fishHelp > 0 && <span className="rounded-full bg-sky-500 px-2 text-white">{f.fishHelp} chỗ cần dọn</span>}
+                </>
+              ) : (
+                <>
+                  {f.steal > 0 && <span className="rounded-full bg-amber-300 px-2 text-amber-950">{f.steal} ô hái được</span>}
+                  {f.help > 0 && <span className="rounded-full bg-emerald-500 px-2 text-white">{f.help} ô cần giúp</span>}
+                </>
+              )}
               {f.dog && <span className="text-rose-600">có chó canh</span>}
             </span>
           </button>
@@ -334,13 +343,31 @@ export function FriendsSheet({ onClose, onVisit }: { onClose: () => void; onVisi
   );
 }
 
+export function logText(l: FarmDTO["log"][number]) {
+  const item = barnItem(l.item ?? "")?.name ?? "";
+  switch (l.action) {
+    case "steal":
+      return `hái ${l.qty} ${item}`;
+    case "help":
+      return `giúp chăm ${l.qty} việc`;
+    case "fish":
+      return `câu trộm 1 ${item}`;
+    case "fishhelp":
+      return `giúp dọn ao ${l.qty} chỗ`;
+    case "fishcaught":
+      return `bị chó bắt khi câu trộm, nộp ${l.qty} vàng`;
+    default:
+      return `bị chó bắt khi hái trộm, nộp ${l.qty} vàng`;
+  }
+}
+
 export function LogSheet({ farm, t: now, onClose }: { farm: FarmDTO; t: number; onClose: () => void }) {
   const ago = (t: number) => {
     const s = Math.max(1, (now - t) / 1000);
     return `${duration(s)} trước`;
   };
   return (
-    <Sheet title="Nhật ký vườn" onClose={onClose}>
+    <Sheet title="Nhật ký vườn và ao" onClose={onClose}>
       <div className="mb-3 grid grid-cols-4 gap-1.5 text-center">
         {(
           [
@@ -357,14 +384,14 @@ export function LogSheet({ farm, t: now, onClose }: { farm: FarmDTO; t: number; 
         ))}
       </div>
       {!farm.log.length ? (
-        <p className="py-4 text-center text-sm font-semibold text-stone-500">Chưa ai ghé vườn.</p>
+        <p className="py-4 text-center text-sm font-semibold text-stone-500">Chưa ai ghé vườn hay ao.</p>
       ) : (
         <ul className="space-y-1.5">
           {farm.log.map((l, k) => (
             <li key={k} className={`${card} px-3 py-2 text-sm`}>
               <span className="font-black text-stone-800">{l.name}</span>{" "}
               <span className="font-semibold text-stone-600">
-                {l.action === "steal" ? `hái ${l.qty} ${barnItem(l.item ?? "")?.name ?? ""}` : l.action === "help" ? `giúp chăm ${l.qty} việc` : `bị chó bắt khi hái trộm, nộp ${l.qty} vàng`}
+                {logText(l)}
               </span>
               <span className="block text-[11px] font-semibold text-stone-400">{ago(l.t)}</span>
             </li>
