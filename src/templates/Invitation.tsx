@@ -1281,7 +1281,7 @@ function HeartCalendar({ date, hf, lang }: { date: Date; hf: string; lang: InvLa
                 <svg viewBox="0 0 24 24" className="heartbeat absolute inset-0 h-full w-full scale-125 text-[var(--accent)]" aria-hidden>
                   <path
                     fill="currentColor"
-                    d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"
+                    d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
                   />
                 </svg>
                 <span className="relative text-xs font-bold text-white">{n}</span>
