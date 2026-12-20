@@ -8,6 +8,7 @@ import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryLabel, categoryOf, openingLabel, type Category, type Opening, type Template } from "@/templates";
 import { LuxeDevice as Device } from "@/components/site/LuxeDevice";
 import { TemplateFilters } from "./TemplateFilters";
+import { TemplateHeart } from "./TemplateHeart";
 import { TiltGrid } from "./TiltGrid";
 import { searchKey } from "./search";
 import "../luxe.css";
@@ -182,8 +183,10 @@ export function TemplatesGallery({ lang }: { lang: SiteLang }) {
                   : `${t.name} ${t.description} ${CATEGORY_LABEL[categoryOf(t)]} ${OPENING_LABEL[t.opening]}`,
               )}
               // Thẻ ngoài màn hình không vẽ: font và ảnh của các mẫu chỉ tải khi khách cuộn tới
-              className="[contain-intrinsic-size:auto_30rem] [content-visibility:auto]"
+              className="relative [contain-intrinsic-size:auto_30rem] [content-visibility:auto]"
             >
+              {/* Nút tim nằm ngoài thẻ <a> (không lồng nút trong link) */}
+              <TemplateHeart id={t.id} lang={lang} />
               {/* Không prefetch: mỗi trang xem trước kéo theo ảnh lớn và font của mẫu đó */}
               <Link href={hrefIn(lang, `/templates/${t.id}`)} prefetch={false} className="lx-card lx-reveal outline-none">
                 <div className="relative">

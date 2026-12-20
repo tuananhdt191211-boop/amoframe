@@ -1483,3 +1483,16 @@ model GameFarmVisit {
   @@unique([visitorId, hostId, dayKey])
   @@index([visitorId, dayKey])
 }
+
+/// Lượt thả tim (bình chọn) cho một mẫu thiệp ở thư viện mẫu. Không cần đăng nhập:
+/// một trình duyệt (cookie `vid` dùng chung cả site, src/lib/studio-access.ts) được một tim cho mỗi mẫu.
+/// `templateId` là id mẫu trong code (src/templates), không có bảng mẫu nên không có khóa ngoại.
+model TemplateLike {
+  templateId String
+  visitorId  String
+  createdAt  DateTime @default(now())
+
+  @@id([templateId, visitorId])
+  @@index([templateId])
+  @@index([createdAt])
+}

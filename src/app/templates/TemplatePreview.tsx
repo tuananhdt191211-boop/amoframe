@@ -9,6 +9,7 @@ import { LuxeDevice } from "@/components/site/LuxeDevice";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 import { TEMPLATES, categoryLabel, categoryOf, getTemplate, isTemplateId, openingLabel, type Effect, type Template } from "@/templates";
 import { Icon } from "@/components/MenuIcon";
+import { TemplateHeart } from "./TemplateHeart";
 import "../luxe.css";
 import "./preview.css";
 
@@ -222,6 +223,7 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
               <Link href={`${base}/${next.id}`} className="lx-btn lx-btn-ghost">
                 {t.next} <span aria-hidden>›</span>
               </Link>
+              <TemplateHeart id={template.id} lang={lang} variant="pill" />
             </div>
           </section>
         </div>

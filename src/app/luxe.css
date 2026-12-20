@@ -709,6 +709,109 @@
   }
 }
 
+/* Nút tim bình chọn mẫu (TemplateHeart.tsx): nổi ở góc trên trái khung điện thoại của thẻ, ngoài thẻ <a> */
+.tpl-heart {
+  position: absolute;
+  z-index: 6;
+  top: 1.25rem;
+  left: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--lx-ink);
+  background: rgb(255 255 255 / 0.82);
+  box-shadow: 0 4px 14px -6px rgb(28 25 23 / 0.35);
+  backdrop-filter: blur(8px);
+  transition:
+    color 0.2s,
+    background 0.2s,
+    transform 0.2s;
+}
+.tpl-heart:hover {
+  transform: scale(1.06);
+}
+.tpl-heart:focus-visible,
+.tpl-heart-pill:focus-visible {
+  outline: 2px solid var(--lx-gold);
+  outline-offset: 2px;
+}
+.tpl-heart.is-on {
+  color: #e11d48;
+  background: white;
+}
+.tpl-heart.is-err {
+  animation: tpl-heart-shake 0.4s ease-in-out;
+}
+.tpl-heart-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--lx-line);
+  background: white;
+  padding: 0.7rem 1.15rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--lx-ink);
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+.tpl-heart-pill:hover {
+  border-color: color-mix(in oklab, #e11d48 45%, transparent);
+}
+.tpl-heart-pill.is-on {
+  color: #be123c;
+  border-color: color-mix(in oklab, #e11d48 40%, transparent);
+  background: #fff1f2;
+}
+.tpl-heart-pill.is-on svg,
+.tpl-heart.is-on svg {
+  color: #e11d48;
+}
+/* Nảy một lần khi vừa thả tim */
+.tpl-heart-pop {
+  display: inline-flex;
+  animation: tpl-heart-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes tpl-heart-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes tpl-heart-shake {
+  25% {
+    translate: -3px 0;
+  }
+  75% {
+    translate: 3px 0;
+  }
+}
+@media (max-width: 639px) {
+  .tpl-heart {
+    top: 0.7rem;
+    left: 0.55rem;
+    min-width: 1.9rem;
+    height: 1.9rem;
+    padding: 0 0.45rem;
+    font-size: 0.7rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lx-gold-text,
   .lx-rise,
@@ -716,8 +819,13 @@
   .lx-halo,
   .lx-orbit,
   .lx-reveal,
-  .lx-dust {
+  .lx-dust,
+  .tpl-heart-pop,
+  .tpl-heart.is-err {
     animation: none !important;
+  }
+  .tpl-heart:hover {
+    transform: none;
   }
   .lx-fan-item {
     transform: var(--to);

@@ -386,8 +386,8 @@ export default function PrivacyPage() {
               <li>
                 <code>vid</code>:{" "}
                 <T
-                  vi="mã ngẫu nhiên của trình duyệt để ghi nhận lượt thích, lượt xem album/ảnh (mỗi trình duyệt tính một lần mỗi ngày, lưu tối đa 60 ngày), báo cáo ảnh, ảnh khách chọn và quyền tải ảnh gốc đã mua, không cần đăng nhập."
-                  en="a random browser ID that records likes, album/photo views (counted once per browser per day, kept at most 60 days), photo reports, client photo picks and purchased original downloads, without logging in."
+                  vi="mã ngẫu nhiên của trình duyệt để ghi nhận lượt thích (cả tim bạn thả cho mẫu thiệp), lượt xem album/ảnh (mỗi trình duyệt tính một lần mỗi ngày, lưu tối đa 60 ngày), báo cáo ảnh, ảnh khách chọn và quyền tải ảnh gốc đã mua, không cần đăng nhập."
+                  en="a random browser ID that records likes (including the hearts you give templates), album/photo views (counted once per browser per day, kept at most 60 days), photo reports, client photo picks and purchased original downloads, without logging in."
                 />
               </li>
               <li>
