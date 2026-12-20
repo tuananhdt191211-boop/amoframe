@@ -818,6 +818,130 @@
   transform: translateY(-10px) rotate(-14deg);
 }
 
+/* Hộp thoại quà mừng (GiftBox.tsx, gắn vào <body>): điện thoại là tấm trượt từ đáy lên, màn rộng là hộp giữa màn hình */
+.gift-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(15 12 10 / 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: gift-fade 0.25s ease-out both;
+}
+.gift-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 88dvh;
+  overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background: var(--surface, #fffaf2);
+  color: var(--text, #3b3027);
+  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.25);
+  animation: gift-sheet-up 0.36s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.gift-grab {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 10px auto 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--muted, #84725f) 45%, transparent);
+}
+.gift-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--muted, #84725f) 35%, transparent);
+  color: var(--text, #3b3027);
+  transition: background-color 0.2s;
+}
+.gift-close:focus-visible,
+.gift-tabs button:focus-visible {
+  outline: 2px solid var(--accent, #b08d57);
+  outline-offset: 2px;
+}
+.gift-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 24px 16px;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--muted, #84725f) 16%, transparent);
+}
+.gift-tabs button {
+  flex: 1;
+  min-height: 36px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted, #84725f);
+  transition: background-color 0.2s, color 0.2s;
+}
+.gift-tabs button.is-active {
+  background: var(--accent, #b08d57);
+  color: #fff;
+  font-weight: 600;
+}
+.gift-close:hover {
+  background: color-mix(in oklab, var(--muted, #84725f) 14%, transparent);
+}
+.gift-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 24px calc(24px + env(safe-area-inset-bottom));
+}
+.gift-card {
+  border-radius: 20px;
+  background: #fff;
+  color: #292524;
+  padding: 20px 16px;
+  text-align: center;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 20px rgb(0 0 0 / 0.06);
+}
+@media (min-width: 640px) {
+  .gift-modal {
+    align-items: center;
+    padding: 24px;
+  }
+  .gift-sheet {
+    max-height: min(90dvh, 820px);
+    border-radius: 28px;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.3);
+    animation-name: gift-pop;
+  }
+  .gift-grab,
+  .gift-tabs {
+    display: none;
+  }
+  .gift-scroll {
+    padding: 4px 32px 32px;
+  }
+}
+@keyframes gift-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes gift-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes gift-pop {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
 /* Animation phần mở đầu chỉ chạy sau khi khách mở phong bì */
 html:not([data-inv-open]) .await-open,
 html:not([data-inv-open]) .await-open * {
@@ -1443,6 +1567,8 @@ html:not([data-inv-open]) .await-open * {
 
 /* ============ Giảm chuyển động ============ */
 @media (prefers-reduced-motion: reduce) {
+  .gift-modal,
+  .gift-sheet,
   .vinyl,
   .eq span,
   .letter,

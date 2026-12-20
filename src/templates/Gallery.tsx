@@ -4,7 +4,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { AlbumStyle } from "@/lib/album";
 import type { Template } from "./index";
+import { createPortal } from "react-dom";
 import { useInvText } from "./InvLang";
+import { lockScroll } from "./scroll-lock";
 
 /** Ảnh đã chuẩn bị URL ở server; null = ô trống minh họa (khi xem trước mẫu) */
 export type GalleryPhoto = { sm: string; lg: string; width: number; height: number } | null;
@@ -523,7 +525,11 @@ function Lightbox({
     return () => window.removeEventListener("keydown", onKey);
   }, [go, onClose]);
 
-  return (
+  // Khóa cuộn trang nền khi xem ảnh
+  useEffect(() => lockScroll(), []);
+
+  // Gắn vào <body>: mục album có transform (hiệu ứng hiện khi cuộn) sẽ giữ `fixed` trong khung của nó
+  return createPortal(
     <div
       role="dialog"
       aria-modal
@@ -576,6 +582,7 @@ function Lightbox({
           </button>
         </>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
