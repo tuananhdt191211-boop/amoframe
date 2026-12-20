@@ -2,7 +2,7 @@
 import type React from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { ShowEl, ShowSlide } from "@/lib/slideshow-show";
-import { SLIDE_BGS, type SlideBg, type SlideFx, type SlideMotion, type SlideParticles } from "@/lib/slideshow-slides";
+import { SLIDE_BGS, adjustFilter, type PhotoAdjust, type SlideBg, type SlideFx, type SlideMotion, type SlideParticles } from "@/lib/slideshow-slides";
 import { SLIDE_FONT_FAMILY } from "./fonts";
 
 /** Màn tên cô dâu chú rể (slide 0) */
@@ -17,6 +17,27 @@ export function motionClass(motion: SlideMotion | undefined, n: number): string 
   if (!motion || motion === "auto") return `ss-kb ss-kb-${DRIFTS[n % 4]}`;
   return `ss-kb ss-mo-${motion}`;
 }
+
+/**
+ * Kiểu CSS của ảnh đã chỉnh (PhotoAdjust): điểm lấy nét bằng object-position, phóng to / lật bằng thuộc tính `scale`
+ * (tách khỏi `transform` nên không đè chuyển động Ken Burns), màu bằng filter. `extraFilter`: filter sẵn có của lớp ảnh.
+ */
+export function adjustStyle(a: PhotoAdjust | undefined, base?: CSSProperties, extraFilter?: string): CSSProperties {
+  if (!a) return base ?? {};
+  const zoom = a.zoom ?? 1;
+  const pos = `${a.px ?? 50}% ${a.py ?? 50}%`;
+  const filter = [adjustFilter(a), extraFilter].filter(Boolean).join(" ");
+  return {
+    ...base,
+    objectPosition: pos,
+    transformOrigin: pos,
+    ...((zoom !== 1 || a.flip) && { scale: a.flip ? `${-zoom} ${zoom}` : `${zoom}` }),
+    ...(filter && { filter }),
+  };
+}
+
+/** Viền tối quanh ảnh (chỉnh ảnh "Viền tối") */
+export const Vignette = ({ on }: { on?: boolean }) => (on ? <span className="ss-vig" aria-hidden /> : null);
 
 /** Nền thật của slide: nền ảnh mà không có ảnh thì về nền tối ấm */
 export function resolveBg(bg: SlideBg | undefined, src: string | undefined, fallback: SlideBg): SlideBg {
@@ -106,7 +127,10 @@ export function DesignElView({
       <div className={`ss-el ss-el-photo ${edit?.className ?? ""}`} style={pos} onPointerDown={edit?.onPointerDown} onDoubleClick={edit?.onDoubleClick}>
         <div className={`ss-el-in ${anim}`} style={inner}>
           <div className={`ss-ph ss-fr-${el.frame ?? "none"}`}>
-            <div className="ss-ph-img">{el.src ? <img src={el.src} alt="" draggable={false} className={`ss-cover ${still ? "" : motionClass(el.motion, n)}`} style={kb} /> : <span className="ss-ph-empty">{placeholder}</span>}</div>
+            <div className="ss-ph-img">
+              {el.src ? <img src={el.src} alt="" draggable={false} className={`ss-cover ${still ? "" : motionClass(el.motion, n)}`} style={adjustStyle(el.adj, kb)} /> : <span className="ss-ph-empty">{placeholder}</span>}
+              <Vignette on={el.adj?.vignette} />
+            </div>
           </div>
         </div>
         {edit?.children}
@@ -241,7 +265,8 @@ export function SlideView({
           {slide.photos.map((p, n) => (
             <figure key={n} className={`ss-cell ss-cell-${n + 1} ${onCell ? "ss-cell-edit" : ""}`} style={{ "--ss-delay": `${0.25 + n * 0.22}s` } as CSSProperties} {...cellProps(n)}>
               <div className="ss-cell-photo">
-                <img src={p.src} alt="" className={`ss-cover ${motionClass(slide.motion, i + n)}`} style={style} />
+                <img src={p.src} alt="" className={`ss-cover ${motionClass(slide.motion, i + n)}`} style={adjustStyle(p.adj, style)} />
+                <Vignette on={p.adj?.vignette} />
               </div>
               {badge(n + 1)}
             </figure>
@@ -266,7 +291,8 @@ export function SlideView({
         <div className="ss-card-wrap">
           <figure className={`ss-card ss-card-${slide.look} ${landscape ? "ss-card-land" : "ss-card-port"} ${onCell ? "ss-cell-edit" : ""}`} style={{ "--ss-tilt": tilt } as CSSProperties} {...cellProps(0)}>
             <div className="ss-card-photo">
-              <img src={slide.src} alt="" className={`ss-cover ${drift}`} style={style} />
+              <img src={slide.src} alt="" className={`ss-cover ${drift}`} style={adjustStyle(slide.adj, style)} />
+              <Vignette on={slide.adj?.vignette} />
             </div>
             {badge(1)}
             {slide.look === "polaroid" && caption}
@@ -285,11 +311,12 @@ export function SlideView({
       {portrait ? (
         <>
           {backdrop}
-          <img src={slide.src} alt="" className={`ss-contain ${drift}`} style={style} />
+          <img src={slide.src} alt="" className={`ss-contain ${drift}`} style={adjustStyle(slide.adj, style, slide.adj ? "drop-shadow(0 30px 60px rgb(0 0 0 / 0.55))" : undefined)} />
         </>
       ) : (
-        <img src={slide.src} alt="" className={`ss-cover ${drift}`} style={style} />
+        <img src={slide.src} alt="" className={`ss-cover ${drift}`} style={adjustStyle(slide.adj, style)} />
       )}
+      <Vignette on={slide.adj?.vignette} />
       {caption}
       {particles}
       {badge(1)}

@@ -1,4 +1,4 @@
-import type { DesignPhotoEl, DesignTextEl, GroupLayout, SlideBg, SlideFx, SlideItem, SlideLook, SlideMotion, SlideParticles } from "./slideshow-slides";
+import type { DesignPhotoEl, DesignTextEl, GroupLayout, PhotoAdjust, SlideBg, SlideFx, SlideItem, SlideLook, SlideMotion, SlideParticles } from "./slideshow-slides";
 
 export type ShowPhoto = { src: string; width: number; height: number };
 /** Nền, hạt bay, chuyển động ảnh của một slide; `bgSrc`: ảnh nền (nền "ảnh làm mờ" / "ảnh rõ") */
@@ -7,8 +7,8 @@ export type ShowEl = DesignTextEl | (DesignPhotoEl & { src?: string });
 
 /** Một slide sau màn tên mở đầu, đã đổi sang URL ảnh cho màn chiếu. `secs`: thời gian riêng (bỏ trống = mặc định) */
 export type ShowSlide =
-  | ({ kind: "photo"; fx?: SlideFx; look: SlideLook; caption?: string; secs?: number } & ShowPhoto & ShowDeco)
-  | ({ kind: "group"; layout: GroupLayout; photos: ShowPhoto[]; fx?: SlideFx; caption?: string; secs?: number } & ShowDeco)
+  | ({ kind: "photo"; fx?: SlideFx; look: SlideLook; caption?: string; secs?: number; adj?: PhotoAdjust } & ShowPhoto & ShowDeco)
+  | ({ kind: "group"; layout: GroupLayout; photos: (ShowPhoto & { adj?: PhotoAdjust })[]; fx?: SlideFx; caption?: string; secs?: number } & ShowDeco)
   | ({ kind: "text"; title: string; subtitle?: string; fx?: SlideFx; secs?: number } & ShowDeco)
   | ({ kind: "design"; els: ShowEl[]; fx?: SlideFx; secs?: number } & ShowDeco);
 
@@ -26,7 +26,13 @@ export function toShowSlide(it: SlideItem, photo: (id: string) => ShowPhoto | nu
   if (bgSrc) deco.bgSrc = bgSrc;
   if (it.kind === "text") return { kind: "text", title: it.title, subtitle: it.subtitle, fx: it.fx, secs: it.secs, ...deco };
   if (it.kind === "group") {
-    const photos = it.photoIds.map(photo).filter((p): p is ShowPhoto => p !== null);
+    const photos = it.photoIds
+      .map((id, n) => {
+        const p = photo(id);
+        const adj = it.adjs?.[n];
+        return p ? { ...p, ...(adj && { adj }) } : null;
+      })
+      .filter((p) => p !== null);
     return photos.length ? { kind: "group", layout: it.layout, photos, fx: it.fx, caption: it.caption, secs: it.secs, ...deco } : null;
   }
   if (it.kind === "design") {
@@ -39,7 +45,7 @@ export function toShowSlide(it: SlideItem, photo: (id: string) => ShowPhoto | nu
     return { kind: "design", els, fx: it.fx, secs: it.secs, ...deco };
   }
   const p = photo(it.photoId);
-  return p ? { kind: "photo", ...p, fx: it.fx, look: it.look ?? "full", caption: it.caption, secs: it.secs, ...deco } : null;
+  return p ? { kind: "photo", ...p, fx: it.fx, look: it.look ?? "full", caption: it.caption, secs: it.secs, ...(it.adj && { adj: it.adj }), ...deco } : null;
 }
 
 /** URL ảnh của một slide (tải trước slide kế tiếp) */

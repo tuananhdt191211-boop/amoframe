@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type React from "react";
 import { DesignElView, SlideBackdrop, SlideParticlesLayer, SlideView, resolveBg } from "@/app/slideshow/SlideView";
 import { useTr } from "@/components/useSiteLang";
+import { PhotoAdjustDialog } from "./PhotoAdjustDialog";
 import { photoUrl } from "@/lib/media";
 import { toShowSlide, type ShowEl, type ShowPhoto } from "@/lib/slideshow-show";
 import {
@@ -67,6 +68,7 @@ export function DesignStudio({
   const [sel, setSel] = useState<number | null>(null);
   const [guides, setGuides] = useState<{ v: boolean; h: boolean }>({ v: false, h: false });
   const [pick, setPick] = useState<{ el: number } | { bg: true } | null>(null);
+  const [adjusting, setAdjusting] = useState<number | null>(null);
   const [play, setPlay] = useState<number | null>(null);
   const canvas = useRef<HTMLDivElement | null>(null);
   const textBox = useRef<HTMLTextAreaElement | null>(null);
@@ -269,7 +271,7 @@ export function DesignStudio({
                       edit={{
                         className: `ss-el-edit ${sel === n ? "ss-el-sel" : ""}`,
                         onPointerDown: (e) => begin(e, n, "move"),
-                        onDoubleClick: () => (el.t === "photo" ? setPick({ el: n }) : textBox.current?.focus()),
+                        onDoubleClick: () => (el.t === "photo" ? (el.src ? setAdjusting(n) : setPick({ el: n })) : textBox.current?.focus()),
                         children:
                           sel === n ? (
                             <>
@@ -290,8 +292,8 @@ export function DesignStudio({
           </div>
           <p className="max-w-3xl text-center text-[11px] text-stone-500">
             {tr(
-              "Kéo để di chuyển · kéo góc dưới phải để đổi cỡ · kéo nút tròn phía trên để xoay · mũi tên để nhích (Shift: nhích xa) · Delete để xóa · bấm đúp ảnh để đổi ảnh · bấm chỗ trống để chỉnh nền.",
-              "Drag to move · drag the bottom-right corner to resize · drag the round handle to rotate · arrows nudge (Shift: further) · Delete removes · double-click a photo to change it · tap empty space for the background.",
+              "Kéo để di chuyển · kéo góc dưới phải để đổi cỡ · kéo nút tròn phía trên để xoay · mũi tên để nhích (Shift: nhích xa) · Delete để xóa · bấm đúp ảnh để chỉnh ảnh (cắt, lọc màu, sáng tối) · bấm chỗ trống để chỉnh nền.",
+              "Drag to move · drag the bottom-right corner to resize · drag the round handle to rotate · arrows nudge (Shift: further) · Delete removes · double-click a photo to edit it (crop, filter, light) · tap empty space for the background.",
             )}
           </p>
         </div>
@@ -311,7 +313,13 @@ export function DesignStudio({
                 <TextPanel el={cur} onChange={(p) => patchEl(sel, p)} textRef={textBox} label={label} select={select} />
               ) : (
                 <div className="space-y-3">
-                  <div className="flex gap-2">
+                  {cur.photoId && (
+                    <button type="button" onClick={() => setAdjusting(sel)} className="w-full rounded-lg bg-stone-900 px-3 py-2 text-xs font-semibold text-white hover:bg-stone-800">
+                      {tr("Chỉnh ảnh: cắt khung, phóng to, lọc màu, sáng tối", "Edit photo: crop, zoom, filter, light")}
+                      {cur.adj && <span className="ml-1.5 rounded bg-rose-500 px-1.5 py-0.5 text-[10px]">{tr("đã chỉnh", "edited")}</span>}
+                    </button>
+                  )}
+                  <div className="flex flex-wrap gap-2">
                     <button type="button" onClick={() => setPick({ el: sel })} className={btn}>
                       {cur.photoId ? tr("Đổi ảnh", "Change photo") : tr("Chọn ảnh", "Pick a photo")}
                     </button>
@@ -424,12 +432,29 @@ export function DesignStudio({
           title={"el" in pick ? tr("Chọn ảnh cho ô này", "Pick a photo for this box") : tr("Chọn ảnh nền", "Pick a background photo")}
           onClose={() => setPick(null)}
           onPick={(id) => {
-            if ("el" in pick) patchEl(pick.el, { photoId: id });
+            // Ảnh mới: bỏ phần cắt / lọc của ảnh cũ
+            if ("el" in pick) patchEl(pick.el, { photoId: id, adj: undefined });
             else patchSlide({ bgPhotoId: id, ...(SLIDE_BGS[slide.bg ?? "gold"].css !== null && { bg: "blur" as SlideBg }) });
             setPick(null);
           }}
         />
       )}
+
+      {adjusting !== null && (() => {
+        const el = slide.els[adjusting];
+        const src = els[adjusting];
+        if (!el || el.t !== "photo" || !src || src.t !== "photo" || !src.src) return null;
+        return (
+          <PhotoAdjustDialog
+            cells={[{ src: src.src, aspect: (el.w * 16) / (el.h * 9), adj: el.adj }]}
+            onClose={() => setAdjusting(null)}
+            onDone={([adj]) => {
+              patchEl(adjusting, { adj });
+              setAdjusting(null);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }

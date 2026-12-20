@@ -10,6 +10,7 @@ import { msgIn } from "@/lib/site-messages";
 import { toShowSlide, type ShowPhoto } from "@/lib/slideshow-show";
 import { SLIDE_TEMPLATES, type TemplateCtx } from "@/lib/slideshow-templates";
 import { BgPicker, DesignStudio, type DesignSlide } from "./DesignStudio";
+import { PhotoAdjustDialog, type AdjustCell } from "./PhotoAdjustDialog";
 import {
   CAPTION_MAX,
   GROUP_LAYOUTS,
@@ -104,6 +105,7 @@ export function SlideshowEditor({
   const [beforeStudio, setBeforeStudio] = useState<Row | null>(null);
   const [gallery, setGallery] = useState(false);
   const [decoOpen, setDecoOpen] = useState<number | null>(null);
+  const [adjusting, setAdjusting] = useState<{ key: number; cell: number } | null>(null);
   const [over, setOver] = useState<number | null>(null);
 
   // Khung xem thử: phát chuyển cảnh từ slide `from` sang slide `at` (chỉ số trong danh sách, -1 = màn tên)
@@ -150,8 +152,10 @@ export function SlideshowEditor({
   const setLayout = (r: Row, l: Layout) => {
     const ids = photoIdsOf(r);
     const keep = { fx: r.fx, secs: r.secs, bg: r.bg, bgPhotoId: r.bgPhotoId, particles: r.particles, motion: r.motion, caption: r.kind === "photo" || r.kind === "group" ? r.caption : undefined };
-    if (isGroupLayout(l)) replace(r.key, { kind: "group", layout: l, photoIds: fillIds(ids, GROUP_LAYOUTS[l].cells), ...keep });
-    else replace(r.key, { kind: "photo", photoId: ids[0] ?? fillIds([], 1)[0], look: l === "full" ? undefined : l, ...keep });
+    // Phần chỉnh ảnh đi theo ảnh: ô 1 của bố cục mới giữ chỉnh của ảnh đầu
+    const adjs = r.kind === "group" ? r.adjs : r.kind === "photo" && r.adj ? [r.adj] : undefined;
+    if (isGroupLayout(l)) replace(r.key, { kind: "group", layout: l, photoIds: fillIds(ids, GROUP_LAYOUTS[l].cells), ...keep, ...(adjs && { adjs }) });
+    else replace(r.key, { kind: "photo", photoId: ids[0] ?? fillIds([], 1)[0], look: l === "full" ? undefined : l, ...keep, ...(adjs?.[0] && { adj: adjs[0] }) });
   };
 
   const cover = photos[0] ? photoUrl(photos[0].storageKey, "lg") : null;
@@ -596,6 +600,18 @@ export function SlideshowEditor({
                               )}
                             </>
                           )}
+                          {(r.kind === "photo" || r.kind === "group") && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!active) show(i);
+                                setAdjusting({ key: r.key, cell: 0 });
+                              }}
+                              className={`rounded-md border px-2 py-1 font-semibold ${(r.kind === "photo" ? r.adj : r.adjs?.some(Boolean)) ? "border-rose-400 bg-rose-50 text-rose-700" : "border-stone-200 bg-white text-stone-800 hover:border-stone-400"}`}
+                            >
+                              {tr("Chỉnh ảnh", "Edit photo")}
+                            </button>
+                          )}
                           {r.kind !== "design" && (
                             <>
                               <button
@@ -751,6 +767,28 @@ export function SlideshowEditor({
         />
       )}
 
+      {adjusting !== null &&
+        (() => {
+          const r = rows.find((x) => x.key === adjusting.key);
+          if (!r || (r.kind !== "photo" && r.kind !== "group")) return null;
+          const cells = adjustCells(r, byId);
+          if (cells.length === 0) return null;
+          return (
+            <PhotoAdjustDialog
+              cells={cells}
+              start={adjusting.cell}
+              onClose={() => setAdjusting(null)}
+              onDone={(list) => {
+                if (r.kind === "photo") patch(r.key, { adj: list[0] });
+                else patch(r.key, { adjs: list.some(Boolean) ? list.map((a) => a ?? null) : undefined });
+                const at = rows.findIndex((x) => x.key === r.key);
+                if (at >= 0) replay(at);
+                setAdjusting(null);
+              }}
+            />
+          );
+        })()}
+
       {gallery && (
         <TemplateGallery
           ctx={templateCtx()}
@@ -792,11 +830,13 @@ export function SlideshowEditor({
             else if (picker.mode === "group") insertAfterSelected([{ kind: "group", layout: picker.layout, photoIds: ids }]);
             else {
               const r = rows.find((x) => x.key === picker.key);
-              if (r?.kind === "photo") patch(r.key, { photoId: ids[0] });
+              // Ảnh mới: bỏ phần cắt / lọc của ảnh cũ ở ô đó
+              if (r?.kind === "photo") patch(r.key, { photoId: ids[0], adj: undefined });
               else if (r?.kind === "group") {
                 const next = [...r.photoIds];
                 next[picker.cell] = ids[0];
-                patch(r.key, { photoIds: next });
+                const adjs = r.adjs ? r.adjs.map((a, n) => (n === picker.cell ? null : a)) : undefined;
+                patch(r.key, { photoIds: next, adjs });
               }
               const at = rows.findIndex((x) => x.key === picker.key);
               if (at >= 0) setView((v) => ({ from: null, at, n: v.n + 1 }));
@@ -1082,4 +1122,28 @@ function TemplateGallery({ ctx, photos, onPick, onClose }: { ctx: TemplateCtx; p
       </div>
     </div>
   );
+}
+
+/**
+ * Ảnh của slide 1 ảnh / nhiều ảnh cho hộp Chỉnh ảnh, mỗi ảnh kèm tỉ lệ khung thật trên slide (toàn màn hình 16:9,
+ * thẻ polaroid / khung viền 3:2 hoặc 4:5, ô của bố cục nhiều ảnh theo GROUP_LAYOUTS.boxes; polaroid chừa lề dưới).
+ */
+function adjustCells(r: Extract<SlideItem, { kind: "photo" | "group" }>, photos: Map<string, Photo>): AdjustCell[] {
+  const src = (p: Photo) => photoUrl(p.storageKey, "lg");
+  if (r.kind === "photo") {
+    const p = photos.get(r.photoId);
+    if (!p) return [];
+    const ratio = p.width / p.height;
+    const aspect = r.look === "polaroid" || r.look === "frame" ? (ratio >= 1.2 ? 3 / 2 : 4 / 5) : ratio >= 1.2 ? 16 / 9 : ratio;
+    return [{ src: src(p), aspect, adj: r.adj }];
+  }
+  const L = GROUP_LAYOUTS[r.layout];
+  return r.photoIds.flatMap((id, n) => {
+    const p = photos.get(id);
+    if (!p) return [];
+    const [, , w, h] = L.boxes[n];
+    // Polaroid: ảnh chiếm 92% rộng, 81% cao của thẻ (.ss-cell-photo inset 4% 4% 15% 4%)
+    const aspect = ((w * 16) / (h * 9)) * (L.polaroid ? 0.92 / 0.81 : 1);
+    return [{ src: src(p), aspect, adj: r.adjs?.[n] ?? undefined }];
+  });
 }

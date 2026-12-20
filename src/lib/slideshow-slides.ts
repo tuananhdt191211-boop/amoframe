@@ -58,6 +58,32 @@ export type GroupLayout = keyof typeof GROUP_LAYOUTS;
 export const GROUP_LAYOUT_KEYS = Object.keys(GROUP_LAYOUTS) as GroupLayout[];
 export const isGroupLayout = (v: unknown): v is GroupLayout => has(GROUP_LAYOUTS, v);
 
+/** Khung viền mảnh vẽ bằng 4 dải gradient (không ảnh): `inset` % chiều ngang, chiều dọc tự quy đổi cho màn 16:9 để lề đều */
+function frameLines(color: string, inset: number, px = 1.5): string {
+  const iy = Math.round(((inset * 16) / 9) * 10) / 10;
+  const g = `linear-gradient(${color}, ${color})`;
+  return [
+    `${g} center top ${iy}% / ${100 - 2 * inset}% ${px}px no-repeat`,
+    `${g} center bottom ${iy}% / ${100 - 2 * inset}% ${px}px no-repeat`,
+    `${g} left ${inset}% center / ${px}px ${100 - 2 * iy}% no-repeat`,
+    `${g} right ${inset}% center / ${px}px ${100 - 2 * iy}% no-repeat`,
+  ].join(", ");
+}
+/** Khung đôi: một đường đậm, một đường mờ bên trong */
+const doubleFrame = (color: string, faint: string) => `${frameLines(color, 3, 2)}, ${frameLines(faint, 4.4, 1)}`;
+/** Bầu trời sao: chấm sáng cố định (không ngẫu nhiên, hai lần vẽ giống nhau) */
+const STARS = Array.from({ length: 36 }, (_, i) => {
+  const x = (i * 37.3 + 11) % 100;
+  const y = (i * 61.7 + 7) % 100;
+  const r = i % 5 === 0 ? 2.2 : i % 2 ? 1.2 : 1.6;
+  return `radial-gradient(${r}px ${r}px at ${x.toFixed(1)}% ${y.toFixed(1)}%, rgb(255 248 230 / ${i % 3 ? 0.75 : 1}), transparent)`;
+}).join(", ");
+const GOLD_BOKEH = [
+  [12, 22, 9], [28, 70, 6], [46, 30, 5], [63, 78, 8], [78, 18, 7], [88, 58, 10], [36, 50, 4], [70, 45, 4],
+]
+  .map(([x, y, r]) => `radial-gradient(circle at ${x}% ${y}%, rgb(236 198 120 / 0.42), rgb(236 198 120 / 0.12) ${r - 2}%, transparent ${r}%)`)
+  .join(", ");
+
 /**
  * Nền slide. `css`: giá trị background; null = ảnh (ảnh làm mờ / ảnh rõ). `dark`: nền tối (chữ mặc định sáng màu).
  * Họa tiết vẽ bằng gradient CSS, không tải ảnh.
@@ -85,6 +111,23 @@ export const SLIDE_BGS = {
   grid: { vi: "Ô lưới giấy", en: "Paper grid", css: "linear-gradient(rgb(160 130 110 / 0.18) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgb(160 130 110 / 0.18) 1px, transparent 1px) 0 0 / 28px 28px, #fbf7f1", dark: false, group: "pattern" },
   marble: { vi: "Cẩm thạch", en: "Marble", css: "radial-gradient(ellipse at 20% 30%, rgb(255 255 255 / 0.9), transparent 60%), radial-gradient(ellipse at 80% 70%, rgb(220 210 200 / 0.8), transparent 55%), linear-gradient(120deg, #efe9e2, #d9d0c6)", dark: false, group: "pattern" },
   velvet: { vi: "Nhung đỏ", en: "Red velvet", css: "radial-gradient(ellipse at 50% 40%, #7a1f2b, #2b080d 75%)", dark: true, group: "pattern" },
+  // Sang trọng: ánh kim, đá, lụa, nhung, khung viền vàng
+  goldFoil: { vi: "Lá vàng kim", en: "Gold foil", css: "linear-gradient(120deg, #8a6a2f, #e9cf8a 22%, #a8823c 42%, #f6e5ae 62%, #9c7535 82%, #e3c47e)", dark: false, group: "luxury" },
+  blackGold: { vi: "Đen viền vàng", en: "Black & gold", css: `${doubleFrame("#c9a45c", "rgb(201 164 92 / 0.5)")}, radial-gradient(ellipse at 50% 40%, #2a2418, #0b0907 72%)`, dark: true, group: "luxury" },
+  emerald: { vi: "Lục bảo viền vàng", en: "Emerald & gold", css: `${doubleFrame("#d4b06a", "rgb(212 176 106 / 0.45)")}, radial-gradient(ellipse at 50% 35%, #145a43, #062017 75%)`, dark: true, group: "luxury" },
+  royal: { vi: "Xanh hoàng gia", en: "Royal navy", css: `${doubleFrame("#d8b874", "rgb(216 184 116 / 0.45)")}, radial-gradient(ellipse at 50% 35%, #1e3560, #0a1428 75%)`, dark: true, group: "luxury" },
+  bordeaux: { vi: "Đỏ Bordeaux viền vàng", en: "Bordeaux & gold", css: `${doubleFrame("#d6ad6a", "rgb(214 173 106 / 0.45)")}, radial-gradient(ellipse at 50% 38%, #6e1a2c, #22060d 75%)`, dark: true, group: "luxury" },
+  ivoryGold: { vi: "Ngà viền vàng", en: "Ivory & gold", css: `${doubleFrame("#b8925a", "rgb(184 146 90 / 0.45)")}, radial-gradient(ellipse at 50% 40%, #fffaf1, #f1e6d3 80%)`, dark: false, group: "luxury" },
+  blushGold: { vi: "Hồng phấn viền vàng", en: "Blush & gold", css: `${doubleFrame("#c39a63", "rgb(195 154 99 / 0.45)")}, radial-gradient(ellipse at 50% 40%, #fdf1ee, #f0d3cc 80%)`, dark: false, group: "luxury" },
+  pearl: { vi: "Ngọc trai", en: "Pearl", css: "linear-gradient(120deg, rgb(255 222 232 / 0.35), rgb(214 232 255 / 0.3) 45%, rgb(255 242 214 / 0.35)), radial-gradient(ellipse at 30% 20%, #ffffff, #f2ede7 40%, #e2d9cf 75%, #d3c6b8)", dark: false, group: "luxury" },
+  silk: { vi: "Lụa sâm panh", en: "Champagne silk", css: "linear-gradient(115deg, #e9d9ba 0%, #faf2e2 18%, #e0c99f 36%, #f7ecd6 54%, #d9bf93 72%, #f4e7cd 90%, #e6d3ae)", dark: false, group: "luxury" },
+  roseMarble: { vi: "Cẩm thạch hồng", en: "Rose marble", css: "linear-gradient(118deg, transparent 38%, rgb(196 140 138 / 0.28) 39.5%, transparent 41.5%), linear-gradient(32deg, transparent 58%, rgb(196 140 138 / 0.2) 59.2%, transparent 60.8%), linear-gradient(160deg, transparent 70%, rgb(201 164 92 / 0.35) 70.6%, transparent 71.4%), radial-gradient(ellipse at 25% 30%, #fffaf8, transparent 60%), linear-gradient(135deg, #f6e8e4, #ead2cc)", dark: false, group: "luxury" },
+  blackMarble: { vi: "Cẩm thạch đen vân vàng", en: "Black marble", css: "linear-gradient(118deg, transparent 36%, rgb(214 176 106 / 0.55) 36.6%, transparent 37.6%), linear-gradient(28deg, transparent 62%, rgb(214 176 106 / 0.35) 62.5%, transparent 63.3%), linear-gradient(150deg, transparent 20%, rgb(255 255 255 / 0.08) 21%, transparent 24%), radial-gradient(ellipse at 70% 30%, #2b2826, #0d0c0b 75%)", dark: true, group: "luxury" },
+  artDeco: { vi: "Art Deco vàng đen", en: "Art Deco", css: "radial-gradient(circle at 50% 100%, transparent 30%, rgb(201 164 92 / 0.55) 31% 33%, transparent 34% 50%, rgb(201 164 92 / 0.4) 51% 53%, transparent 54% 70%, rgb(201 164 92 / 0.28) 71% 73%, transparent 74%) 0 0 / 64px 32px, #121010", dark: true, group: "luxury" },
+  damask: { vi: "Lưới kim cương đỏ", en: "Diamond lattice", css: "repeating-linear-gradient(45deg, rgb(214 173 106 / 0.2) 0 1px, transparent 1px 26px), repeating-linear-gradient(-45deg, rgb(214 173 106 / 0.2) 0 1px, transparent 1px 26px), radial-gradient(ellipse at 50% 40%, #5c1424, #22060d 78%)", dark: true, group: "luxury" },
+  starry: { vi: "Trời sao", en: "Starry night", css: `${STARS}, radial-gradient(ellipse at 50% 110%, #2c3d6e, #0d1330 55%, #05070f)`, dark: true, group: "luxury" },
+  goldBokeh: { vi: "Đốm vàng lung linh", en: "Golden bokeh", css: `${GOLD_BOKEH}, radial-gradient(ellipse at 50% 50%, #2a2115, #0c0906 80%)`, dark: true, group: "luxury" },
+  champagneGlow: { vi: "Ánh sâm panh", en: "Champagne glow", css: "radial-gradient(ellipse at 50% 35%, #fff9ee, #f2e0c0 45%, #d8b98a 90%)", dark: false, group: "luxury" },
 } as const satisfies Record<string, Label & { css: string | null; dark: boolean; group: string }>;
 export type SlideBg = keyof typeof SLIDE_BGS;
 export const SLIDE_BG_KEYS = Object.keys(SLIDE_BGS) as SlideBg[];
@@ -94,7 +137,75 @@ export const BG_GROUPS: { key: string; vi: string; en: string }[] = [
   { key: "solid", vi: "Màu trơn", en: "Solid" },
   { key: "gradient", vi: "Chuyển màu", en: "Gradient" },
   { key: "pattern", vi: "Họa tiết", en: "Pattern" },
+  { key: "luxury", vi: "Sang trọng", en: "Luxury" },
 ];
+
+/**
+ * Chỉnh ảnh ngay trên slideshow, không đụng ảnh gốc: chọn phần ảnh hiện trong khung (px, py = điểm lấy nét, %), phóng to,
+ * bộ lọc màu, sáng / tương phản / độ rực, lật ngang, viền tối. Vẽ bằng CSS (object-position, `scale`, filter) trong SlideView.
+ */
+export const PHOTO_FILTERS = {
+  none: { vi: "Gốc", en: "Original", css: "" },
+  warm: { vi: "Ấm áp", en: "Warm", css: "sepia(0.22) saturate(1.15) hue-rotate(-6deg)" },
+  cool: { vi: "Mát lạnh", en: "Cool", css: "saturate(0.95) hue-rotate(12deg) brightness(1.03)" },
+  golden: { vi: "Nắng vàng", en: "Golden hour", css: "sepia(0.35) saturate(1.3) brightness(1.04) contrast(1.05)" },
+  rose: { vi: "Hồng nhẹ", en: "Rosy", css: "sepia(0.15) saturate(1.2) hue-rotate(-14deg) brightness(1.04)" },
+  vivid: { vi: "Rực rỡ", en: "Vivid", css: "saturate(1.45) contrast(1.08)" },
+  soft: { vi: "Mềm mại", en: "Soft", css: "brightness(1.08) contrast(0.9) saturate(0.9)" },
+  fade: { vi: "Phai màu", en: "Faded", css: "contrast(0.82) brightness(1.1) saturate(0.75)" },
+  film: { vi: "Phim cũ", en: "Film", css: "sepia(0.25) contrast(1.1) saturate(0.85) brightness(0.98)" },
+  vintage: { vi: "Hoài cổ", en: "Vintage", css: "sepia(0.55) contrast(0.95) brightness(1.02) saturate(0.8)" },
+  bw: { vi: "Đen trắng", en: "Black & white", css: "grayscale(1) contrast(1.08)" },
+  noir: { vi: "Đen trắng đậm", en: "Noir", css: "grayscale(1) contrast(1.4) brightness(0.92)" },
+} as const;
+export type PhotoFilter = keyof typeof PHOTO_FILTERS;
+export const isPhotoFilter = (v: unknown): v is PhotoFilter => has(PHOTO_FILTERS, v);
+
+/** Chỉnh ảnh: mọi trường bỏ trống = như ảnh gốc */
+export type PhotoAdjust = {
+  /** Phóng to 1–3 */
+  zoom?: number;
+  /** Điểm lấy nét (0–100 %): phần ảnh giữ lại khi khung cắt bớt */
+  px?: number;
+  py?: number;
+  filter?: PhotoFilter;
+  /** -50…50 (%) */
+  bright?: number;
+  contrast?: number;
+  sat?: number;
+  flip?: boolean;
+  vignette?: boolean;
+};
+
+/** Làm sạch chỉnh ảnh; undefined nếu không chỉnh gì */
+export function readAdjust(raw: unknown): PhotoAdjust | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const a = raw as Record<string, unknown>;
+  const n = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(hi, Math.max(lo, v)) * 100) / 100 : d);
+  const out: PhotoAdjust = {
+    ...(n(a.zoom, 1, 3, 1) !== 1 && { zoom: n(a.zoom, 1, 3, 1) }),
+    ...(n(a.px, 0, 100, 50) !== 50 && { px: n(a.px, 0, 100, 50) }),
+    ...(n(a.py, 0, 100, 50) !== 50 && { py: n(a.py, 0, 100, 50) }),
+    ...(isPhotoFilter(a.filter) && a.filter !== "none" && { filter: a.filter }),
+    ...(n(a.bright, -50, 50, 0) !== 0 && { bright: n(a.bright, -50, 50, 0) }),
+    ...(n(a.contrast, -50, 50, 0) !== 0 && { contrast: n(a.contrast, -50, 50, 0) }),
+    ...(n(a.sat, -50, 50, 0) !== 0 && { sat: n(a.sat, -50, 50, 0) }),
+    ...(a.flip === true && { flip: true }),
+    ...(a.vignette === true && { vignette: true }),
+  };
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Chuỗi CSS filter của một lần chỉnh ảnh ("" = không lọc) */
+export function adjustFilter(a: PhotoAdjust | undefined): string {
+  if (!a) return "";
+  const parts: string[] = [];
+  if (a.filter) parts.push(PHOTO_FILTERS[a.filter].css);
+  if (a.bright) parts.push(`brightness(${1 + a.bright / 100})`);
+  if (a.contrast) parts.push(`contrast(${1 + a.contrast / 100})`);
+  if (a.sat) parts.push(`saturate(${1 + a.sat / 100})`);
+  return parts.join(" ");
+}
 
 /** Hạt bay trên slide (lớp `.ss-pt-<key>`); tắt khi giảm chuyển động và trên màn cảm ứng */
 export const SLIDE_PARTICLES = {
@@ -208,6 +319,7 @@ export type DesignPhotoEl = {
   motion?: SlideMotion;
   anim?: ElAnim;
   delay?: number;
+  adj?: PhotoAdjust;
 };
 export type DesignTextEl = {
   t: "text";
@@ -233,8 +345,8 @@ export type DesignEl = DesignPhotoEl | DesignTextEl;
 
 /** fx bỏ trống = theo hiệu ứng mặc định của cả slideshow */
 export type SlideItem =
-  | ({ kind: "photo"; photoId: string; fx?: SlideFx; look?: SlideLook; caption?: string; secs?: number } & SlideLookExtras)
-  | ({ kind: "group"; layout: GroupLayout; photoIds: string[]; fx?: SlideFx; caption?: string; secs?: number } & SlideLookExtras)
+  | ({ kind: "photo"; photoId: string; fx?: SlideFx; look?: SlideLook; caption?: string; secs?: number; adj?: PhotoAdjust } & SlideLookExtras)
+  | ({ kind: "group"; layout: GroupLayout; photoIds: string[]; fx?: SlideFx; caption?: string; secs?: number; adjs?: (PhotoAdjust | null)[] } & SlideLookExtras)
   | ({ kind: "text"; title: string; subtitle?: string; fx?: SlideFx; secs?: number } & SlideLookExtras)
   | ({ kind: "design"; els: DesignEl[]; fx?: SlideFx; secs?: number } & SlideLookExtras);
 
@@ -262,6 +374,7 @@ function readEl(r: unknown, photoIds: Set<string>): DesignEl | null {
       h: num(e.h, 3, 140, 40),
       ...(isFrame(e.frame) && e.frame !== "none" && { frame: e.frame }),
       ...(isMotion(e.motion) && e.motion !== "auto" && { motion: e.motion }),
+      ...(photoId && readAdjust(e.adj) && { adj: readAdjust(e.adj) }),
     };
   }
   if (e.t === "text") {
@@ -312,16 +425,24 @@ export function readSlides(raw: unknown, photoIds: Set<string>, maxPhotos: numbe
       if (typeof r.photoId !== "string" || !photoIds.has(r.photoId) || photos >= maxPhotos) continue;
       photos++;
       const caption = str(r.caption, CAPTION_MAX);
-      out.push({ kind: "photo", photoId: r.photoId, ...common, ...(isLook(r.look) && r.look !== "full" && { look: r.look }), ...(caption && { caption }) });
+      const adj = readAdjust(r.adj);
+      out.push({ kind: "photo", photoId: r.photoId, ...common, ...(isLook(r.look) && r.look !== "full" && { look: r.look }), ...(caption && { caption }), ...(adj && { adj }) });
     } else if (r.kind === "group") {
       const layout: unknown = r.layout;
       if (!isGroupLayout(layout) || !Array.isArray(r.photoIds)) continue;
       // Giữ đúng số ô của bố cục; ảnh đã xóa thì bỏ (ô đó để trống), cả nhóm hỏng hết thì bỏ slide
-      const ids = (r.photoIds as unknown[]).slice(0, GROUP_LAYOUTS[layout].cells).filter((id): id is string => typeof id === "string" && photoIds.has(id));
+      // Chỉnh ảnh từng ô đi theo ảnh của ô đó (lọc ảnh đã xóa cùng lúc để không lệch ô)
+      const rawAdjs: unknown[] = Array.isArray(r.adjs) ? r.adjs : [];
+      const cells = (r.photoIds as unknown[])
+        .slice(0, GROUP_LAYOUTS[layout].cells)
+        .map((id, n) => ({ id, adj: readAdjust(rawAdjs[n]) }))
+        .filter((c): c is { id: string; adj: PhotoAdjust | undefined } => typeof c.id === "string" && photoIds.has(c.id));
+      const ids = cells.map((c) => c.id);
       if (ids.length === 0 || photos + ids.length > maxPhotos) continue;
       photos += ids.length;
       const caption = str(r.caption, CAPTION_MAX);
-      out.push({ kind: "group", layout, photoIds: ids, ...common, ...(caption && { caption }) });
+      const adjs = cells.some((c) => c.adj) ? cells.map((c) => c.adj ?? null) : undefined;
+      out.push({ kind: "group", layout, photoIds: ids, ...common, ...(caption && { caption }), ...(adjs && { adjs }) });
     } else if (r.kind === "text") {
       const title = str(r.title, TEXT_TITLE_MAX);
       if (!title || pages >= MAX_TEXT_SLIDES) continue;
@@ -377,7 +498,8 @@ export function toDesign(item: SlideItem): Extract<SlideItem, { kind: "design" }
       els: [
         ...item.photoIds.map((photoId, n) => {
           const [x, y, w, h, rot] = L.boxes[n];
-          return { t: "photo", photoId, x, y, w, h, ...(rot && { rot }), frame: L.polaroid ? "polaroid" : "rounded", ...(motion && { motion }), anim: "zoom", delay: 0.25 + n * 0.22 } as DesignEl;
+          const adj = item.adjs?.[n];
+          return { t: "photo", photoId, x, y, w, h, ...(rot && { rot }), frame: L.polaroid ? "polaroid" : "rounded", ...(motion && { motion }), anim: "zoom", delay: 0.25 + n * 0.22, ...(adj && { adj }) } as DesignEl;
         }),
         ...caption(item.caption, 86),
       ],
@@ -389,7 +511,7 @@ export function toDesign(item: SlideItem): Extract<SlideItem, { kind: "design" }
     bg: bg ?? "blur",
     bgPhotoId: bgPhotoId ?? item.photoId,
     els: [
-      { t: "photo", photoId: item.photoId, x: box[0], y: box[1], w: box[2], h: box[3], ...(item.look === "polaroid" ? { frame: "polaroid", rot: -2 } : item.look === "frame" ? { frame: "border" } : {}), ...(motion && { motion }), anim: item.look ? "zoom" : "none" },
+      { t: "photo", photoId: item.photoId, x: box[0], y: box[1], w: box[2], h: box[3], ...(item.look === "polaroid" ? { frame: "polaroid", rot: -2 } : item.look === "frame" ? { frame: "border" } : {}), ...(motion && { motion }), anim: item.look ? "zoom" : "none", ...(item.adj && { adj: item.adj }) },
       ...caption(item.caption, item.look ? 88 : 80),
     ],
   };

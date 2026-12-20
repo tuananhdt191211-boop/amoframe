@@ -556,6 +556,9 @@
 .ss-fr-film::before { top: 3.5%; }
 .ss-fr-film::after { bottom: 3.5%; }
 
+/* Viền tối (chỉnh ảnh) */
+.ss-vig { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at center, transparent 50%, rgb(0 0 0 / 0.55) 100%); }
+
 /* Hiệu ứng hiện ra của phần tử (EL_ANIMS) */
 .ss-an { animation: var(--ss-an) 1.2s var(--ss-delay, 0.2s) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .ss-an-fade { --ss-an: ss-an-fade; }
