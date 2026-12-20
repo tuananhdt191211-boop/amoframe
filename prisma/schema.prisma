@@ -203,6 +203,11 @@ model Wedding {
   slideshowWishes  Boolean @default(true)
   /// Hiện mã QR mở thiệp để khách gửi lời chúc
   slideshowQr      Boolean @default(true)
+  /// Kịch bản trình chiếu do chủ thiệp sắp xếp: [{kind:"photo",photoId,fx?,look?,caption?} | {kind:"text",title,subtitle?,fx?,bgPhotoId?}]
+  /// (src/lib/slideshow-slides.ts). null = chiếu mọi ảnh theo thứ tự thư viện
+  slideshowSlides  Json?
+  /// Hiệu ứng chuyển cảnh mặc định (SLIDE_FX hoặc "auto" = mỗi slide một kiểu)
+  slideshowFx      String  @default("auto")
   /// Video mở thiệp của cặp đôi (gói có PLANS.videoOpening): MP4 H.264 đã nén trên trình duyệt, "{weddingId}/opening-{id}.mp4"
   openingVideoKey       String?
   /// Khung hình đầu của video làm ảnh chờ / dự phòng: "{weddingId}/opening-{id}-poster.webp"

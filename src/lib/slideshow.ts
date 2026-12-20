@@ -6,6 +6,12 @@ import { photoUrl } from "./media";
 import { trackSrc } from "./music";
 import { PLANS } from "./plans";
 import { weddingTag } from "./public-data";
+import { isFxChoice, readSlides, type FxChoice, type SlideFx, type SlideItem, type SlideLook } from "./slideshow-slides";
+
+/** Một slide sau màn tên mở đầu, đã đổi sang URL ảnh cho màn chiếu */
+export type ShowSlide =
+  | { kind: "photo"; src: string; width: number; height: number; fx?: SlideFx; look: SlideLook; caption?: string }
+  | { kind: "text"; title: string; subtitle?: string; fx?: SlideFx; bg?: string };
 
 /**
  * Slideshow tiệc cưới: trang chiếu toàn màn hình /slideshow/{token} cho máy chiếu ở tiệc (không cần đăng nhập).
@@ -50,6 +56,8 @@ export async function getSlideshow(token: string) {
       slideshowSeconds: true,
       slideshowWishes: true,
       slideshowQr: true,
+      slideshowSlides: true,
+      slideshowFx: true,
       photos: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, storageKey: true, width: true, height: true } },
       playlist: { orderBy: { sortOrder: "asc" }, select: { track: { select: { id: true, title: true, artist: true, storageKey: true, externalUrl: true } } } },
     },
@@ -58,6 +66,19 @@ export async function getSlideshow(token: string) {
   // Ảnh, nhạc, lời chúc đổi thì thiệp gọi updateTag(weddingTag): màn chiếu cũng làm mới theo
   cacheTag(weddingTag(w.slug));
   if (!PLANS[w.plan].slideshow) return { locked: true as const, slug: w.slug };
+
+  const byId = new Map(w.photos.map((p) => [p.id, p]));
+  const src = (key: string) => photoUrl(key, "lg");
+  const script = readSlides(w.slideshowSlides, new Set(byId.keys()), PLANS[w.plan].maxPhotos);
+  const items: SlideItem[] = script ?? w.photos.map((p) => ({ kind: "photo", photoId: p.id }));
+  const slides: ShowSlide[] = items.map((it) => {
+    if (it.kind === "text") {
+      const bg = it.bgPhotoId ? byId.get(it.bgPhotoId) : undefined;
+      return { kind: "text", title: it.title, subtitle: it.subtitle, fx: it.fx, bg: bg ? src(bg.storageKey) : undefined };
+    }
+    const p = byId.get(it.photoId)!;
+    return { kind: "photo", src: src(p.storageKey), width: p.width, height: p.height, fx: it.fx, look: it.look ?? "full", caption: it.caption };
+  });
 
   return {
     locked: false as const,
@@ -71,7 +92,10 @@ export async function getSlideshow(token: string) {
     seconds: w.slideshowSeconds,
     showWishes: w.slideshowWishes,
     showQr: w.slideshowQr,
-    photos: w.photos.map((p) => ({ id: p.id, src: photoUrl(p.storageKey, "lg"), width: p.width, height: p.height })),
+    /** Ảnh nền màn tên mở đầu: ảnh bìa */
+    cover: w.photos[0] ? src(w.photos[0].storageKey) : null,
+    slides,
+    fx: (isFxChoice(w.slideshowFx) ? w.slideshowFx : "auto") as FxChoice,
     tracks: w.playlist.map(({ track: t }) => ({ id: t.id, title: t.title, artist: t.artist, src: trackSrc(t) })),
     wishes: w.slideshowWishes ? await slideshowWishes(w.id) : [],
   };

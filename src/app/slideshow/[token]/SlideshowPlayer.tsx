@@ -1,9 +1,11 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- ảnh thiệp đã đổi cỡ sẵn (-lg.webp), chiếu toàn màn hình */
+/* eslint-disable @next/next/no-img-element -- mã QR dạng data URL */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatWeddingDate } from "@/lib/dates";
 import type { Slideshow } from "@/lib/slideshow";
+import { fxAt } from "@/lib/slideshow-slides";
+import { SlideView, type AnySlide } from "../SlideView";
 
 type Show = Omit<Slideshow, "weddingId">;
 type Wish = { id: string; name: string; message: string };
@@ -67,8 +69,27 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
   const knownWishes = useRef(new Set(show.wishes.map((w) => w.id)));
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
 
-  // Slide 0 = màn tên cặp đôi, sau đó là từng ảnh
-  const slides = show.photos.length + 1;
+  const date = useMemo(() => formatWeddingDate(new Date(show.eventDate), show.lang), [show.eventDate, show.lang]);
+  // Slide 0 = màn tên cặp đôi, sau đó là kịch bản chủ thiệp sắp xếp (ảnh, trang chữ)
+  const list = useMemo<AnySlide[]>(
+    () => [
+      {
+        kind: "intro",
+        kicker: show.eventTitle,
+        names: [show.groomName, show.brideName],
+        date,
+        cover: show.cover,
+        note: show.slides.length === 0 ? t.noPhotos : undefined,
+      },
+      ...show.slides,
+    ],
+    [show, date, t.noPhotos],
+  );
+  const slides = list.length;
+  const fxOf = (i: number) => {
+    const s = list[i];
+    return i === 0 || s.kind === "intro" ? "fade" : fxAt(s.fx, show.fx, i);
+  };
   const slideMs = (index === 0 ? INTRO_SECONDS : show.seconds) * 1000;
 
   const go = useCallback(
@@ -86,11 +107,12 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
     return () => clearTimeout(id);
   }, [started, paused, index, slideMs, slides, go]);
 
-  // Tải trước ảnh kế tiếp
+  // Tải trước ảnh của slide kế tiếp
   useEffect(() => {
-    const next = show.photos[index % show.photos.length];
-    if (next) new Image().src = next.src;
-  }, [index, show.photos]);
+    const next = list[(index + 1) % list.length];
+    const url = next.kind === "photo" ? next.src : next.kind === "text" ? next.bg : null;
+    if (url) new Image().src = url;
+  }, [index, list]);
 
   // Lời chúc mới: hỏi máy chủ định kỳ, lời chúc mới chen lên đầu và hiện ngay
   useEffect(() => {
@@ -203,9 +225,7 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
     return () => window.removeEventListener("keydown", onKey);
   }, [started, go]);
 
-  const date = useMemo(() => formatWeddingDate(new Date(show.eventDate), show.lang), [show.eventDate, show.lang]);
   const wish = show.showWishes && wishes.length ? wishes[wishAt % wishes.length] : null;
-  const cover = show.photos[0]?.src;
 
   return (
     <div className={`ss-root ${started && !controls ? "cursor-none" : ""}`}>
@@ -221,7 +241,8 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
       {[prevIndex, index].map((i, layer) =>
         i === null || (layer === 0 && i === index) ? null : (
           // Cùng key theo số ảnh: ảnh đang rời đi giữ nguyên phần tử, chỉ đổi lớp, nên hiệu ứng trôi không giật
-          <Slide key={`s-${i}`} i={i} show={show} date={date} cover={cover} leaving={layer === 0} seconds={(i === 0 ? INTRO_SECONDS : show.seconds) + 2} paused={paused} noPhotos={t.noPhotos} />
+          // Lớp đang rời đi dùng hiệu ứng của slide đang vào để hai lớp khớp nhau
+          <SlideView key={`s-${i}`} slide={list[i]} i={i} fx={fxOf(index)} leaving={layer === 0} seconds={(i === 0 ? INTRO_SECONDS : show.seconds) + 2} paused={paused} />
         ),
       )}
 
@@ -259,7 +280,7 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
             ›
           </button>
           <span className="ss-count">
-            {index === 0 ? "♥" : index}/{show.photos.length}
+            {index === 0 ? "♥" : index}/{slides - 1}
           </span>
           {show.tracks.length > 0 && (
             <button type="button" onClick={() => setMuted((m) => !m)} aria-label={t.music} className={muted ? "opacity-40" : ""}>
@@ -289,58 +310,3 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
   );
 }
 
-function Slide({
-  i,
-  show,
-  date,
-  cover,
-  leaving,
-  seconds,
-  paused,
-  noPhotos,
-}: {
-  i: number;
-  show: Show;
-  date: string;
-  cover?: string;
-  leaving: boolean;
-  seconds: number;
-  paused: boolean;
-  noPhotos: string;
-}) {
-  const style = { "--ss-dur": `${seconds}s`, animationPlayState: paused ? "paused" : undefined } as React.CSSProperties;
-  if (i === 0) {
-    return (
-      <div className={`ss-slide ${leaving ? "ss-out" : "ss-in"}`}>
-        {cover && <img src={cover} alt="" className="ss-backdrop" />}
-        <div className="ss-intro">
-          <p className="ss-kicker">{show.eventTitle}</p>
-          <p className="ss-names ss-serif">
-            {show.groomName}
-            <span>&amp;</span>
-            {show.brideName}
-          </p>
-          <p className="ss-date">{date}</p>
-          {show.photos.length === 0 && <p className="ss-hint">{noPhotos}</p>}
-        </div>
-      </div>
-    );
-  }
-  const p = show.photos[i - 1];
-  // Ảnh dọc (hoặc gần vuông) trên màn ngang: đặt giữa, nền là chính ảnh đó làm mờ, không cắt mất mặt
-  const portrait = p.width / p.height < 1.2;
-  // Hướng trôi khác nhau giữa các ảnh để đỡ đơn điệu
-  const drift = ["ss-kb-a", "ss-kb-b", "ss-kb-c", "ss-kb-d"][i % 4];
-  return (
-    <div className={`ss-slide ${leaving ? "ss-out" : "ss-in"}`}>
-      {portrait ? (
-        <>
-          <img src={p.src} alt="" className="ss-backdrop" />
-          <img src={p.src} alt="" className={`ss-contain ss-kb ${drift}`} style={style} />
-        </>
-      ) : (
-        <img src={p.src} alt="" className={`ss-cover ss-kb ${drift}`} style={style} />
-      )}
-    </div>
-  );
-}

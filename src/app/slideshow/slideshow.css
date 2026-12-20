@@ -280,13 +280,192 @@
   pointer-events: none;
 }
 
+/* ── Hiệu ứng chuyển cảnh (SLIDE_FX trong src/lib/slideshow-slides.ts): lớp vào nằm trên lớp ra ──
+   Mặc định (.ss-in / .ss-out ở trên) là mờ dần; mỗi fx-* đổi tên animation của lớp vào và lớp ra. */
+.ss-slide { transform-origin: 50% 50%; backface-visibility: hidden; }
+.ss-in.fx-zoom { animation: ss-zoom-in 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.ss-out.fx-zoom { animation: ss-zoom-out-leave 1.6s ease forwards; }
+@keyframes ss-zoom-in { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: scale(1); } }
+@keyframes ss-zoom-out-leave { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.92); } }
+
+.ss-in.fx-zoomout { animation: ss-zoomout-in 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.ss-out.fx-zoomout { animation: ss-zoomout-leave 1.8s ease forwards; }
+@keyframes ss-zoomout-in { from { opacity: 0; transform: scale(0.82); } to { opacity: 1; transform: scale(1); } }
+@keyframes ss-zoomout-leave { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.18); } }
+
+.ss-in.fx-slide { animation: ss-slide-in 1.4s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ss-out.fx-slide { animation: ss-slide-out 1.4s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+@keyframes ss-slide-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes ss-slide-out { from { transform: translateX(0); opacity: 1; } to { transform: translateX(-35%); opacity: 0.2; } }
+
+.ss-in.fx-rise { animation: ss-rise-in 1.5s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ss-out.fx-rise { animation: ss-rise-out 1.5s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+@keyframes ss-rise-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes ss-rise-out { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-25%); opacity: 0.2; } }
+
+.ss-in.fx-blur { animation: ss-blur-in 1.8s ease forwards; }
+.ss-out.fx-blur { animation: ss-blur-out 1.8s ease forwards; }
+@keyframes ss-blur-in { from { opacity: 0; filter: blur(30px); transform: scale(1.06); } to { opacity: 1; filter: blur(0); transform: scale(1); } }
+@keyframes ss-blur-out { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(24px); } }
+
+.ss-in.fx-iris { animation: ss-iris-in 1.7s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+.ss-in.fx-wipe { animation: ss-wipe-in 1.5s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ss-out.fx-iris,
+.ss-out.fx-wipe { animation: ss-hold 1.7s linear forwards; }
+@keyframes ss-iris-in { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
+@keyframes ss-wipe-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes ss-hold { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+
+.ss-in.fx-flip { animation: ss-flip-in 1.6s cubic-bezier(0.3, 0.7, 0.3, 1) forwards; }
+.ss-out.fx-flip { animation: ss-flip-out 1.6s ease-in forwards; }
+@keyframes ss-flip-in {
+  0% { opacity: 0; transform: perspective(1600px) rotateY(-80deg) scale(0.85); }
+  40% { opacity: 0; transform: perspective(1600px) rotateY(-80deg) scale(0.85); }
+  100% { opacity: 1; transform: perspective(1600px) rotateY(0) scale(1); }
+}
+@keyframes ss-flip-out {
+  0% { opacity: 1; transform: perspective(1600px) rotateY(0) scale(1); }
+  45% { opacity: 1; transform: perspective(1600px) rotateY(80deg) scale(0.85); }
+  46%, 100% { opacity: 0; transform: perspective(1600px) rotateY(80deg) scale(0.85); }
+}
+
+.ss-in.fx-spin { animation: ss-spin-in 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.ss-out.fx-spin { animation: ss-fade-out 1.8s ease forwards; }
+@keyframes ss-spin-in { from { opacity: 0; transform: rotate(-9deg) scale(1.35); } to { opacity: 1; transform: rotate(0) scale(1); } }
+
+.ss-in.fx-flash { animation: ss-flash-in 1.6s ease forwards; }
+.ss-out.fx-flash { animation: ss-flash-out 1.6s ease forwards; }
+@keyframes ss-flash-in { 0% { opacity: 0; filter: brightness(3) saturate(0.4); } 35% { opacity: 1; filter: brightness(2.4) saturate(0.6); } 100% { opacity: 1; filter: brightness(1) saturate(1); } }
+@keyframes ss-flash-out { 0% { opacity: 1; filter: brightness(1); } 35% { opacity: 1; filter: brightness(2.6); } 100% { opacity: 0; filter: brightness(2.6); } }
+
+/* ── Trang chữ (chủ thiệp tự thêm: "Ngày đầu gặp nhau"...) ── */
+.ss-text-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, #3a2a22, #0c0a09 72%);
+}
+.ss-kb-soft-bg { --ss-kb: ss-kb-a; }
+.ss-textcard { gap: 3vh; }
+.ss-text-title {
+  max-width: 80vw;
+  font-size: clamp(34px, 6vw, 120px);
+  font-style: italic;
+  line-height: 1.1;
+  color: #fbf3ea;
+  text-shadow: 0 10px 40px rgb(0 0 0 / 0.5);
+  animation: ss-rise 1.4s 0.5s ease both;
+}
+.ss-text-sub {
+  max-width: 60vw;
+  font-size: clamp(15px, 1.8vw, 34px);
+  line-height: 1.5;
+  color: #f7efe7d9;
+  animation: ss-rise 1.4s 0.9s ease both;
+}
+.ss-rule {
+  display: block;
+  width: clamp(40px, 8vw, 140px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e3bc9c, transparent);
+}
+
+/* ── Chú thích ảnh ── */
+.ss-caption {
+  position: absolute;
+  left: 50%;
+  top: 7vh;
+  z-index: 2;
+  max-width: 70vw;
+  padding: 0.4em 1.1em;
+  border-radius: 999px;
+  font-size: clamp(18px, 2.3vw, 44px);
+  font-style: italic;
+  text-align: center;
+  color: #fbf3ea;
+  background: rgb(12 10 9 / 0.35);
+  backdrop-filter: blur(8px);
+  text-shadow: 0 4px 20px rgb(0 0 0 / 0.6);
+  transform: translateX(-50%);
+  animation: ss-rise 1.2s 0.8s ease both;
+}
+.ss-caption-card {
+  position: static;
+  max-width: none;
+  margin: 0;
+  padding: 1.2vh 0 0.4vh;
+  border-radius: 0;
+  font-size: clamp(16px, 1.9vw, 36px);
+  color: #3b2f2a;
+  background: none;
+  backdrop-filter: none;
+  text-shadow: none;
+  transform: none;
+}
+
+/* ── Ảnh trong thẻ: polaroid nghiêng nhẹ / khung viền ── */
+.ss-card-wrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 6vh 6vw;
+}
+.ss-card {
+  margin: 0;
+  background: #fbf7f2;
+  box-shadow: 0 40px 90px rgb(0 0 0 / 0.55);
+  transform: rotate(var(--ss-tilt, 0deg));
+  animation: ss-card-in 1.6s 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes ss-card-in { from { opacity: 0; transform: rotate(calc(var(--ss-tilt, 0deg) * 3)) translateY(4vh) scale(0.94); } to { opacity: 1; transform: rotate(var(--ss-tilt, 0deg)); } }
+.ss-card-polaroid { padding: 1.6vh 1.6vh 1vh; text-align: center; }
+.ss-card-frame { padding: 1.2vh; background: #f4ece3; outline: 1px solid rgb(227 188 156 / 0.7); outline-offset: -0.7vh; }
+.ss-card-photo { position: relative; overflow: hidden; background: #1c1714; }
+.ss-card-land .ss-card-photo { width: min(70vw, 116vh); aspect-ratio: 3 / 2; }
+.ss-card-port .ss-card-photo { height: min(70vh, 80vw); aspect-ratio: 4 / 5; }
+.ss-card-polaroid.ss-card-port .ss-card-photo { height: min(64vh, 80vw); }
+.ss-card-frame ~ .ss-caption,
+.ss-card-wrap ~ .ss-caption { top: auto; bottom: 5vh; }
+
+/* ── Khung xem thử trong trình sắp xếp slide (/dashboard/[id]/slideshow): cùng lớp, chữ nhỏ theo khung ── */
+.ss-mini {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: #0c0a09;
+  color: #f7efe7;
+  container-type: inline-size;
+}
+.ss-mini .ss-kicker { font-size: 2.2cqw; }
+.ss-mini .ss-names { font-size: 7cqw; }
+.ss-mini .ss-date { font-size: 2cqw; }
+.ss-mini .ss-hint { font-size: 1.8cqw; }
+.ss-mini .ss-text-title { font-size: 6cqw; max-width: 80cqw; }
+.ss-mini .ss-text-sub { font-size: 2.4cqw; max-width: 64cqw; }
+.ss-mini .ss-caption { font-size: 2.8cqw; top: 6%; max-width: 70cqw; }
+.ss-mini .ss-caption-card { font-size: 2.6cqw; }
+.ss-mini .ss-card-wrap { padding: 5% 6%; }
+.ss-mini .ss-card-land .ss-card-photo { width: 62cqw; }
+.ss-mini .ss-card-port .ss-card-photo { height: 38cqw; }
+.ss-mini .ss-card-polaroid { padding: 1.2cqw 1.2cqw 0.8cqw; }
+.ss-mini .ss-card-frame { padding: 1cqw; }
+
 @media (prefers-reduced-motion: reduce) {
   .ss-kb,
-  .ss-wish {
+  .ss-wish,
+  .ss-caption,
+  .ss-card,
+  .ss-text-title,
+  .ss-text-sub {
     animation: none;
   }
+  /* Mọi hiệu ứng chuyển cảnh thành mờ dần thật nhanh, không trượt / xoay / lật */
   .ss-in,
-  .ss-out {
-    animation-duration: 0.01s;
+  .ss-in[class*="fx-"] {
+    animation: ss-fade-in 0.01s forwards;
+  }
+  .ss-out,
+  .ss-out[class*="fx-"] {
+    animation: ss-fade-out 0.01s forwards;
   }
 }

@@ -11,6 +11,10 @@ import { getTr } from "@/lib/site-lang-server";
 import { CopyButton } from "@/templates/CopyButton";
 import { Icon } from "@/components/MenuIcon";
 import { SlideshowControls } from "./SlideshowControls";
+import { SlideshowEditor } from "./SlideshowEditor";
+import { formatWeddingDate } from "@/lib/dates";
+import { isFxChoice, readSlides } from "@/lib/slideshow-slides";
+import "@/app/slideshow/slideshow.css";
 
 export const metadata = { title: "Slideshow tiệc cưới · Reception slideshow" };
 
@@ -18,11 +22,18 @@ export default async function SlideshowAdminPage({ params }: PageProps<"/dashboa
   const { id } = await params;
   const [wedding, t] = await Promise.all([getMyWedding(id), getTr()]);
   const plan = PLANS[wedding.plan];
-  const [photos, tracks, wishes] = await Promise.all([
-    db.photo.count({ where: { weddingId: wedding.id } }),
+  const [photoList, tracks, wishes] = await Promise.all([
+    db.photo.findMany({
+      where: { weddingId: wedding.id },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      select: { id: true, storageKey: true, width: true, height: true },
+    }),
     db.weddingTrack.count({ where: { weddingId: wedding.id } }),
     db.wish.count({ where: { weddingId: wedding.id, hidden: false } }),
   ]);
+  const photos = photoList.length;
+  const slides = readSlides(wedding.slideshowSlides, new Set(photoList.map((p) => p.id)), plan.maxPhotos);
+  const slideCount = slides ? slides.length : photos;
   const link = wedding.slideshowToken ? `${siteUrl()}/slideshow/${wedding.slideshowToken}` : null;
   const qr = link ? await QRCode.toDataURL(link, { margin: 2, width: 480, errorCorrectionLevel: "M" }) : null;
   const upgrade = upgradesFrom(wedding.plan).find((p) => PLANS[p].slideshow) ?? null;
@@ -100,14 +111,29 @@ export default async function SlideshowAdminPage({ params }: PageProps<"/dashboa
           <section className="card space-y-3">
             <h2 className="text-lg font-semibold">{t("Nội dung sẽ chiếu", "What will be shown")}</h2>
             <ul className="grid gap-3 sm:grid-cols-3">
-              <Stat n={photos} label={t("ảnh trong album", "album photos")} warn={photos === 0 ? t("Chưa có ảnh: tải ảnh ở trang sửa thiệp", "No photos yet: upload them on the edit page") : null} />
+              <Stat n={slideCount} label={t("slide (ảnh và trang chữ)", "slides (photos and text pages)")} warn={photos === 0 ? t("Chưa có ảnh: tải ảnh ở trang sửa thiệp", "No photos yet: upload them on the edit page") : null} />
               <Stat n={tracks} label={t("bài nhạc nền", "background tracks")} warn={tracks === 0 ? t("Chưa có nhạc: slideshow chạy không tiếng", "No music: the slideshow will be silent") : null} />
               <Stat n={wishes} label={t("lời chúc (thêm trực tiếp trong tiệc)", "wishes (more arrive live)")} />
             </ul>
             <p className="text-xs text-stone-500">
-              {t("Thứ tự ảnh theo album trên thiệp. Lời chúc bạn ẩn trong Sổ lưu bút cũng biến mất khỏi màn chiếu.", "Photos follow your album order. Wishes you hide in the guestbook disappear from the screen too.")}
+              {t(
+                "Thứ tự và hiệu ứng theo phần Sắp xếp trình chiếu bên dưới. Lời chúc bạn ẩn trong Sổ lưu bút cũng biến mất khỏi màn chiếu.",
+                "Order and effects follow Arrange the slideshow below. Wishes you hide in the guestbook disappear from the screen too.",
+              )}
             </p>
           </section>
+
+          <SlideshowEditor
+            weddingId={wedding.id}
+            photos={photoList}
+            initialSlides={slides}
+            initialFx={isFxChoice(wedding.slideshowFx) ? wedding.slideshowFx : "auto"}
+            intro={{
+              kicker: (wedding.lang === "en" && wedding.eventTitleEn) || wedding.eventTitle,
+              names: [wedding.groomName, wedding.brideName],
+              date: formatWeddingDate(wedding.eventDate, wedding.lang === "en" ? "en" : "vi"),
+            }}
+          />
 
           <section className="card space-y-2 text-sm text-stone-700">
             <h2 className="text-lg font-semibold">{t("Mẹo cho ngày cưới", "Tips for the big day")}</h2>
