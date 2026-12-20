@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { EXTERIOR_ITEMS, FLOOR_TILES, registerCustomExterior } from "@/game/data/exterior";
+import { FARM_SPRITE_IDS } from "@/game/data/farm";
 import { FURNITURE, registerCustomFurniture } from "@/game/data/furniture";
 import type { ExteriorItemDef, FloorTileDef, FurnitureDef } from "@/game/data/types";
 import { db } from "./db";
@@ -31,7 +32,7 @@ let cachedCatalog: CustomGameCatalog = EMPTY_CUSTOM_CATALOG;
 function isValidSpriteTargetId(id: string): boolean {
   if (FURNITURE[id] || EXTERIOR_ITEMS[id] || FLOOR_TILES[id]) return true;
   if (CHAR_SPRITE_ID_RE.test(id) || CUSTOM_OUTFIT_PART_RE.test(id)) return true;
-  return false;
+  return FARM_SPRITE_IDS.has(id);
 }
 
 function sanitizeCatalog(raw: unknown): CustomGameCatalog {

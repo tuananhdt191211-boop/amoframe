@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Application } from "pixi.js";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { FURNITURE } from "../data/furniture";
@@ -1084,6 +1085,18 @@ export default function GameClient() {
                 if (window.confirm("Bỏ qua phần hướng dẫn tân thủ?")) void claimQuest({ action: "tutorial_skip" });
               }}
             />
+          )}
+          {mode === "play" && (
+            <Link
+              href="/farm"
+              className="absolute left-2 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-2xl border-b-[3px] border-emerald-800 bg-gradient-to-b from-lime-400 to-emerald-600 px-2 py-1.5 text-[10px] font-black text-white shadow-md ring-2 ring-white/80 transition-all active:translate-y-[2px] active:border-b-0 sm:left-4"
+              title="Sang nông trại: trồng rau, nuôi gà, gửi nông sản vào bếp"
+            >
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M12 21V11M12 14c-2-1-4-3-4-6 2 0 4 2 4 6zM12 12c2-1 4-3 4-6-2 0-4 2-4 6zM3 21h18" />
+              </svg>
+              Nông trại
+            </Link>
           )}
           <MapControlsRail
             onIn={() => rendererRef.current?.zoomBy(1.2)}

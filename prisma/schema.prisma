@@ -1305,6 +1305,7 @@ model GameRestaurant {
   staff          GameStaff[]
   guestbook      GameGuestbook[] @relation("GuestbookHost")
   guestbookOut   GameGuestbook[] @relation("GuestbookAuthor")
+  farm           GameFarm?
 
   @@index([level])
   @@index([weekKey, weekExp])
@@ -1430,4 +1431,40 @@ model AdminAuditLog {
 
   @@index([actorId, createdAt])
   @@index([targetType, targetId])
+}
+
+/// Nông trại của làng game: dùng chung xu, EXP, cấp và bạn bè với GameRestaurant (khoá hàng quán khi ghi).
+model GameFarm {
+  id           String         @id @default(cuid())
+  restaurantId String         @unique
+  restaurant   GameRestaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  /// Số ô đất đã mở (src/game/data/farm.ts: FARM.startPlots → FARM.maxPlots)
+  plotCount    Int            @default(6)
+  /// [{ i, crop, at, ripe, season, ev: [{ k, t, done }], fert, stolen, by: userId[], dead }]
+  plots        Json           @default("[]")
+  /// { [cropId | productId]: số lượng } trong kho nông sản
+  barn         Json           @default("{}")
+  /// [{ uid, kind, fedUntil, lastAt, stock }]
+  animals      Json           @default("[]")
+  hasDog       Boolean        @default(false)
+  dogFedUntil  DateTime?
+  /// 30 dòng gần nhất: [{ t, who, name, action, item, qty }] (bạn bè hái trộm, giúp đỡ, chó bắt)
+  log          Json           @default("[]")
+  /// Số liệu trọn đời: { harvested, stolen, helped, caught }
+  stats        Json           @default("{}")
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+/// Một người ghé nông trại của một người trong một ngày (giờ Việt Nam): giới hạn giúp đỡ mỗi ngày
+model GameFarmVisit {
+  id          String @id @default(cuid())
+  visitorId   String
+  hostId      String
+  dayKey      String
+  helps       Int    @default(0)
+  steals      Int    @default(0)
+
+  @@unique([visitorId, hostId, dayKey])
+  @@index([visitorId, dayKey])
 }

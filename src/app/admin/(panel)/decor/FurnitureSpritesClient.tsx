@@ -1,5 +1,7 @@
 "use client";
 
+import { farmArt } from "@/game/art/farm-svg";
+import { FARM_SPRITE_ASSETS } from "@/game/data/farm";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { EXTERIOR_LIST, EXTERIOR_SLOT_LABEL, EXTERIOR_SLOTS, FLOOR_TILE_LIST, isBaseExteriorId, isBaseFloorTileId } from "@/game/data/exterior";
@@ -31,7 +33,7 @@ const BASE_EXTERIOR = EXTERIOR_LIST.filter((e) => isBaseExteriorId(e.id));
 const BASE_TILES = FLOOR_TILE_LIST.filter((t) => isBaseFloorTileId(t.id));
 const PAGE_SIZE = 24;
 
-type MainTab = "furniture" | "exterior" | "character";
+type MainTab = "furniture" | "exterior" | "character" | "farm";
 
 function slugifyId(text: string, prefix: string): string {
   const s = text
@@ -139,6 +141,7 @@ export function FurnitureSpritesClient({
   const [statusFilter, setStatusFilter] = useState("all");
   const [extFilter, setExtFilter] = useState<string>("all");
   const [charFilter, setCharFilter] = useState<string>("all");
+  const [farmFilter, setFarmFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
 
   const [removeBg, setRemoveBg] = useState(true);
@@ -381,6 +384,7 @@ export function FurnitureSpritesClient({
             ["furniture", `🪑 Đồ nội thất (${allFurniture.length})`],
             ["exterior", `🏠 Mặt ngoài & Gạch sàn (${allExterior.length + allTiles.length})`],
             ["character", `👕 Quần áo & Nhân vật (${catalog.outfits.length} bộ mới + ${BUILT_IN_CHAR_ASSETS.length} gốc)`],
+            ["farm", `Nông trại (${FARM_SPRITE_ASSETS.length})`],
           ] as const
         ).map(([k, label]) => (
           <button
@@ -1035,6 +1039,55 @@ export function FurnitureSpritesClient({
                 );
               })}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════════ TAB 4: NÔNG TRẠI ═══════════════ */}
+      {tab === "farm" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="max-w-2xl text-xs text-stone-600">
+              Ảnh của /farm: cây theo giai đoạn (cây non, ra hoa, chín), biểu tượng nông sản trong kho, vật nuôi và phần cảnh. Ảnh nên nền trong suốt, nhìn chéo từ trên, gốc cây
+              / chân con vật ở giữa đáy ảnh. Chưa tải thì game dùng hình SVG gốc (đang hiện trong thẻ).
+            </p>
+            <select value={farmFilter} onChange={(e) => setFarmFilter(e.target.value)} className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold">
+              <option value="all">Tất cả</option>
+              <option value="crop">Cây trồng & nông sản</option>
+              <option value="animal">Vật nuôi & sản phẩm</option>
+              <option value="scene">Cảnh, sự cố</option>
+            </select>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {FARM_SPRITE_ASSETS.filter((a) => farmFilter === "all" || a.group === farmFilter).map((asset) => {
+              const ov = overrides[asset.id];
+              const info = ov?.front ? { url: `/media/${ov.front}`, source: "admin" as const } : { url: farmArt(asset.id) || null, source: "static" as const };
+              return (
+                <div key={asset.id} className="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-3 shadow-xs">
+                  <div>
+                    <div className="font-bold text-stone-900">{asset.name}</div>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
+                      <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-stone-700">{asset.id}</code>
+                      <span className="truncate text-stone-500">{asset.description}</span>
+                    </div>
+                  </div>
+                  <SpriteSlotBox
+                    label="Ảnh"
+                    info={info}
+                    disabled={Boolean(busyKey)}
+                    onUpload={(file) => uploadFile(asset.id, "front", file)}
+                    onFlip={() => patchAction(`${asset.id}:flip`, { action: "flip", itemId: asset.id, side: "front" }, `Đã lật ${asset.name}`)}
+                    onHide={() => revertItem(asset.id, "front")}
+                    onRevert={() => revertItem(asset.id, "front")}
+                  />
+                  {Boolean(ov) && (
+                    <button type="button" onClick={() => revertItem(asset.id, "front")} className="self-end text-xs font-semibold text-rose-600 hover:underline">
+                      Khôi phục hình gốc
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
