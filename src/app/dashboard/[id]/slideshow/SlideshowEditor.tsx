@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh thiệp đã đổi cỡ sẵn */
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { saveSlideshowSlides } from "@/app/actions/slideshow";
 import { DesignElView, SlideBackdrop, SlideView, resolveBg, type AnySlide, type IntroSlide } from "@/app/slideshow/SlideView";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
@@ -453,7 +454,7 @@ export function SlideshowEditor({
                     }}
                     className={`rounded-xl border p-2.5 transition ${active ? "border-rose-400 bg-rose-50/60" : "border-stone-200 bg-white"} ${drag === i ? "opacity-40" : ""} ${over === i && drag !== null && drag !== i ? "ring-2 ring-rose-300" : ""}`}
                   >
-                    <div className="flex items-start gap-2.5">
+                    <div className="flex flex-wrap items-start gap-2.5 sm:flex-nowrap">
                       <span className="hidden cursor-grab select-none pt-4 text-stone-400 sm:block" title={tr("Kéo để đổi chỗ", "Drag to reorder")} aria-hidden>
                         ⋮⋮
                       </span>
@@ -483,7 +484,7 @@ export function SlideshowEditor({
                         )}
                       </div>
 
-                      <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="order-last min-w-0 basis-full space-y-1.5 sm:order-none sm:flex-1 sm:basis-0">
                         {r.kind === "design" ? (
                           <div className="space-y-1">
                             <p className="text-sm font-medium">
@@ -541,7 +542,7 @@ export function SlideshowEditor({
                                 else replay(i);
                               }}
                               aria-label={tr("Bố cục", "Layout")}
-                              className="rounded-md border border-stone-200 bg-white px-1.5 py-1"
+                              className="max-w-full rounded-md border border-stone-200 bg-white px-1.5 py-1"
                             >
                               <optgroup label={tr("1 ảnh", "One photo")}>
                                 {(Object.keys(SLIDE_LOOKS) as SlideLook[]).map((k) => (
@@ -566,7 +567,7 @@ export function SlideshowEditor({
                               replay(i);
                             }}
                             aria-label={tr("Hiệu ứng chuyển cảnh", "Transition")}
-                            className="rounded-md border border-stone-200 bg-white px-1.5 py-1"
+                            className="max-w-full rounded-md border border-stone-200 bg-white px-1.5 py-1"
                           >
                             <option value="">{tr("Hiệu ứng: mặc định", "Effect: default")}</option>
                             {SLIDE_FX_KEYS.map((k) => (
@@ -579,7 +580,7 @@ export function SlideshowEditor({
                             value={r.secs ?? ""}
                             onChange={(e) => patch(r.key, { secs: e.target.value ? Number(e.target.value) : undefined })}
                             aria-label={tr("Thời gian hiện", "Duration")}
-                            className="rounded-md border border-stone-200 bg-white px-1.5 py-1"
+                            className="max-w-full rounded-md border border-stone-200 bg-white px-1.5 py-1"
                           >
                             <option value="">{tr(`Thời gian: mặc định (${defaultSeconds} giây)`, `Duration: default (${defaultSeconds}s)`)}</option>
                             {SLIDE_SECS.map((s) => (
@@ -648,7 +649,7 @@ export function SlideshowEditor({
                                   replay(i);
                                 }}
                                 aria-label={tr("Hạt bay", "Particles")}
-                                className="rounded-md border border-stone-200 bg-white px-1.5 py-1"
+                                className="max-w-full rounded-md border border-stone-200 bg-white px-1.5 py-1"
                               >
                                 {Object.entries(SLIDE_PARTICLES).map(([k, v]) => (
                                   <option key={k} value={k}>
@@ -664,7 +665,7 @@ export function SlideshowEditor({
                                   replay(i);
                                 }}
                                 aria-label={tr("Chuyển động ảnh", "Photo motion")}
-                                className="rounded-md border border-stone-200 bg-white px-1.5 py-1"
+                                className="max-w-full rounded-md border border-stone-200 bg-white px-1.5 py-1"
                               >
                                 {Object.entries(SLIDE_MOTIONS).map(([k, v]) => (
                                   <option key={k} value={k}>
@@ -683,11 +684,11 @@ export function SlideshowEditor({
                         )}
                       </div>
 
-                      <div className="flex shrink-0 flex-col gap-1">
-                        <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={tr("Lên", "Up")} className="h-7 w-7 rounded-md border border-stone-200 text-xs hover:bg-stone-50 disabled:opacity-30">
+                      <div className="ml-auto flex shrink-0 gap-1 pt-5 sm:ml-0 sm:flex-col sm:pt-0">
+                        <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={tr("Lên", "Up")} className="size-8 sm:size-7 rounded-md border border-stone-200 text-xs hover:bg-stone-50 disabled:opacity-30">
                           ↑
                         </button>
-                        <button type="button" onClick={() => move(i, i + 1)} disabled={i === rows.length - 1} aria-label={tr("Xuống", "Down")} className="h-7 w-7 rounded-md border border-stone-200 text-xs hover:bg-stone-50 disabled:opacity-30">
+                        <button type="button" onClick={() => move(i, i + 1)} disabled={i === rows.length - 1} aria-label={tr("Xuống", "Down")} className="size-8 sm:size-7 rounded-md border border-stone-200 text-xs hover:bg-stone-50 disabled:opacity-30">
                           ↓
                         </button>
                         <button
@@ -699,7 +700,7 @@ export function SlideshowEditor({
                           }}
                           aria-label={tr("Nhân đôi slide", "Duplicate")}
                           title={tr("Nhân đôi slide", "Duplicate")}
-                          className="h-7 w-7 rounded-md border border-stone-200 text-xs hover:bg-stone-50"
+                          className="size-8 sm:size-7 rounded-md border border-stone-200 text-xs hover:bg-stone-50"
                         >
                           ⧉
                         </button>
@@ -710,7 +711,7 @@ export function SlideshowEditor({
                             setView((v) => ({ from: null, at: Math.min(v.at, rows.length - 2), n: v.n + 1 }));
                           }}
                           aria-label={tr("Bỏ khỏi trình chiếu", "Remove")}
-                          className="h-7 w-7 rounded-md text-xs text-stone-400 hover:bg-red-50 hover:text-red-600"
+                          className="size-8 sm:size-7 rounded-md text-xs text-stone-400 hover:bg-red-50 hover:text-red-600"
                         >
                           ✕
                         </button>
@@ -893,8 +894,10 @@ function LayoutChooser({ photos, onPick, onClose }: { photos: number; onPick: (l
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+  // Gắn vào body: khung trang có transform (chuyển trang) làm `fixed` bám theo trang thay vì màn hình
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -920,7 +923,8 @@ function LayoutChooser({ photos, onPick, onClose }: { photos: number; onPick: (l
           })}
         </ul>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -975,8 +979,10 @@ function PhotoPicker({
       <LayoutDiagram layout={layoutOf(row)!} srcs={(row.kind === "group" ? row.photoIds : [row.photoId]).map(sm)} highlight={picker.cell} />
     ) : null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+  // Gắn vào body: khung trang có transform (chuyển trang) làm `fixed` bám theo trang thay vì màn hình
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 px-5 py-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -1050,7 +1056,8 @@ function PhotoPicker({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -1084,8 +1091,10 @@ function TemplateGallery({ ctx, photos, onPick, onClose }: { ctx: TemplateCtx; p
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+  // Gắn vào body: khung trang có transform (chuyển trang) làm `fixed` bám theo trang thay vì màn hình
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -1120,7 +1129,8 @@ function TemplateGallery({ ctx, photos, onPick, onClose }: { ctx: TemplateCtx; p
           })}
         </ul>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

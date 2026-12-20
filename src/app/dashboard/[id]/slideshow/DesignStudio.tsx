@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh thiệp đã đổi cỡ sẵn */
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type React from "react";
 import { DesignElView, SlideBackdrop, SlideParticlesLayer, SlideView, resolveBg } from "@/app/slideshow/SlideView";
 import { useTr } from "@/components/useSiteLang";
@@ -208,8 +209,10 @@ export function DesignStudio({
   const select = "mt-1 w-full rounded-md border border-stone-200 bg-white px-2 py-1.5 text-sm";
   const full = slide.els.length >= MAX_ELEMENTS;
 
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-stone-100" role="dialog" aria-modal="true" aria-label={tr("Thiết kế slide", "Design the slide")}>
+  // Gắn vào body: khung trang có transform (chuyển trang) làm `fixed` bám theo trang thay vì màn hình
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex flex-col bg-stone-100" role="dialog" aria-modal="true" aria-label={tr("Thiết kế slide", "Design the slide")}>
       {/* Thanh công cụ */}
       <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 bg-white px-3 py-2">
         <span className="mr-1 text-sm font-semibold">{tr("Thiết kế slide", "Design the slide")}</span>
@@ -455,7 +458,8 @@ export function DesignStudio({
           />
         );
       })()}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -717,8 +721,10 @@ function PickPhoto({ photos, current, title, onPick, onClose }: { photos: Photo[
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+  // Gắn vào body: khung trang có transform (chuyển trang) làm `fixed` bám theo trang thay vì màn hình
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-stone-100 px-5 py-3">
           <h3 className="font-semibold">{title}</h3>
@@ -741,6 +747,7 @@ function PickPhoto({ photos, current, title, onPick, onClose }: { photos: Photo[
           ))}
         </ul>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

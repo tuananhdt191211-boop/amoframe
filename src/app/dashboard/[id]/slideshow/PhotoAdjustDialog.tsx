@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh thiệp đã đổi cỡ sẵn */
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type React from "react";
 import { Vignette, adjustStyle } from "@/app/slideshow/SlideView";
 import { useTr } from "@/components/useSiteLang";
@@ -89,8 +90,10 @@ export function PhotoAdjustDialog({
     </button>
   );
 
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 sm:p-4" onClick={onClose}>
+  // Gắn vào body: khung trang có transform (chuyển trang) làm `fixed` bám theo trang thay vì màn hình
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/60 p-3 sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 px-5 py-3">
           <div>
@@ -201,6 +204,7 @@ export function PhotoAdjustDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
