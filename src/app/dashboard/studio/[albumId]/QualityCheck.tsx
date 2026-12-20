@@ -251,7 +251,7 @@ export function QualityCheck({ albumId, items }: { albumId: string; items: QcIte
   return (
     <section id="loc-anh" className="card mt-6 scroll-mt-24 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
           <h2 className="text-lg font-bold">
             <Icon name="search" /> {tr("Lọc ảnh lỗi & ảnh giống nhau", "Cull bad & similar photos")}
           </h2>

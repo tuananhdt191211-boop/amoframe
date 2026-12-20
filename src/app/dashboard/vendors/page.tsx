@@ -60,12 +60,12 @@ export default async function MyVendorsPage({ searchParams }: PageProps<"/dashbo
             )}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link href="/vendors" className="btn-secondary px-5 py-2 text-sm">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/vendors" className="btn-secondary whitespace-nowrap px-5 py-2 text-sm">
             {t("Xem danh bạ", "View directory")}
           </Link>
           {canAdd && (
-            <Link href="/dashboard/vendors/new" className="btn-primary px-5 py-2 text-sm">
+            <Link href="/dashboard/vendors/new" className="btn-primary whitespace-nowrap px-5 py-2 text-sm">
               ＋ {t("Đăng ký dịch vụ", "Add a listing")}
             </Link>
           )}

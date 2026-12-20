@@ -48,7 +48,7 @@ export function BarChart({
       </div>
       <div className="mt-1 flex gap-[2px] text-[10px] text-stone-400" aria-hidden>
         {series.map((s, i) => (
-          <span key={s.key} className="flex-1 truncate text-center">
+          <span key={s.key} className="flex min-w-0 flex-1 justify-center overflow-visible whitespace-nowrap">
             {i % labelEvery === 0 ? s.label : ""}
           </span>
         ))}

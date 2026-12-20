@@ -20,16 +20,6 @@ const VIS_BADGE = {
   PRIVATE: ["Riêng tư", "Private", "bg-stone-100 text-stone-600"],
 } as const;
 
-function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="card">
-      <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-stone-500">{hint}</p>}
-    </div>
-  );
-}
-
 type Profile = NonNullable<Awaited<ReturnType<typeof getMyStudioProfile>>>;
 
 /** Tương tác 7 ngày qua so với 7 ngày trước đó (chỉ chủ Studio xem, không cache) */
@@ -50,17 +40,17 @@ async function WeekStats({ profileId, t }: { profileId: string; t: Tr }) {
   };
   return (
     <section className="mt-6">
-      <h2 className="mb-2 flex items-baseline gap-2 font-bold">
-        {t("Tuần này", "This week")}{" "}
-        <span className="text-xs font-normal text-stone-500">
+      <h2 className="mb-2 font-bold">
+        {t("Tuần này", "This week")}
+        <span className="mt-0.5 block text-xs font-normal text-stone-500 sm:ml-2 sm:mt-0 sm:inline">
           {t("7 ngày gần nhất · ảnh hay được thích, lưu, xem sẽ lên mục Nổi bật tuần ở Khám phá", "Last 7 days · photos that get liked, saved and viewed rise to Trending on Explore")}
         </span>
       </h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="card grid grid-cols-3 gap-y-4 !p-0 !py-4 sm:grid-cols-5 sm:divide-x sm:divide-stone-100">
         {rows.map(([label, a, b]) => {
           const d = delta(a, b);
           return (
-            <div key={label} className="card !p-4">
+            <div key={label} className="px-4 sm:px-5">
               <p className="text-xs font-semibold text-stone-500">{label}</p>
               <p className="mt-1 text-2xl font-bold tabular-nums">{a.toLocaleString(t("vi-VN", "en-US"))}</p>
               <p className={`mt-0.5 text-[11px] font-semibold ${d.cls}`}>{d.text}</p>
@@ -169,11 +159,19 @@ function AlbumTab({ profile, t }: { profile: Profile; t: Tr }) {
   const usedPct = Math.min(100, (Number(profile.storageBytes) / Number(STUDIO_LIMITS.MAX_STORAGE_BYTES)) * 100);
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label={t("Album", "Albums")} value={profile.albums.length.toLocaleString("vi-VN")} />
-        <StatCard label={t("Ảnh", "Photos")} value={photoCount.toLocaleString("vi-VN")} />
-        <StatCard label={t("Người theo dõi", "Followers")} value={profile._count.followers.toLocaleString("vi-VN")} />
-        <div className="card">
+      {/* Số liệu thư viện: một dải gọn thay vì bốn ô cao */}
+      <div className="card grid grid-cols-2 gap-y-4 !p-0 sm:grid-cols-4 sm:divide-x sm:divide-stone-100">
+        {[
+          [t("Album", "Albums"), profile.albums.length.toLocaleString("vi-VN")],
+          [t("Ảnh", "Photos"), photoCount.toLocaleString("vi-VN")],
+          [t("Người theo dõi", "Followers"), profile._count.followers.toLocaleString("vi-VN")],
+        ].map(([label, value]) => (
+          <div key={label} className="px-5 pt-4 sm:py-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{label}</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+          </div>
+        ))}
+        <div className="px-5 pb-4 sm:py-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{t("Dung lượng", "Storage")}</p>
           <p className="mt-1 text-2xl font-bold tabular-nums">{formatBytes(profile.storageBytes)}</p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100" role="progressbar" aria-valuenow={Math.round(usedPct)} aria-valuemin={0} aria-valuemax={100}>
@@ -185,11 +183,32 @@ function AlbumTab({ profile, t }: { profile: Profile; t: Tr }) {
         </div>
       </div>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+      {/* Tạo album: khung rộng mở / thu ngay trên danh sách (mở sẵn khi chưa có album; link #tao-album tự mở) */}
+      <details id="tao-album" open={profile.albums.length === 0} className="group card mt-6 scroll-mt-24 !p-0">
+        <summary className="flex cursor-pointer list-none items-center gap-4 p-5 sm:p-6 [&::-webkit-details-marker]:hidden">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-rose-500 text-lg text-white" aria-hidden>
+            <Icon name="plus" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-bold">{t("Tạo album mới", "New album")}</span>
+            <span className="mt-0.5 block text-sm text-stone-500">
+              {t("Album công khai để khoe tác phẩm, khóa PIN để trả ảnh cho khách.", "Public albums show your work; PIN-locked albums deliver photos to clients.")}
+            </span>
+          </span>
+          <span className="shrink-0 text-stone-400 transition group-open:rotate-180" aria-hidden>
+            <Icon name="chevron-down" />
+          </span>
+        </summary>
+        <div className="border-t border-stone-100 p-5 sm:p-6">
+          <CreateAlbumForm />
+        </div>
+      </details>
+
+      <div className="mt-8">
         <section>
           <h2 className="text-xl font-bold">{t("Album của bạn", "Your albums")}</h2>
           {profile.albums.length > 0 ? (
-            <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {profile.albums.map((a) => {
                 const [vi, en, cls] = VIS_BADGE[a.visibility];
                 const cover = a.items[0]?.id;
@@ -229,15 +248,6 @@ function AlbumTab({ profile, t }: { profile: Profile; t: Tr }) {
               </p>
             </div>
           )}
-        </section>
-        <section id="tao-album" className="card scroll-mt-24 lg:sticky lg:top-24">
-          <h2 className="text-lg font-bold">＋ {t("Tạo album mới", "New album")}</h2>
-          <p className="mt-1 text-xs text-stone-500">
-            {t("Album công khai để khoe tác phẩm, khóa PIN để trả ảnh cho khách.", "Public albums show your work; PIN-locked albums deliver photos to clients.")}
-          </p>
-          <div className="mt-4">
-            <CreateAlbumForm />
-          </div>
         </section>
       </div>
     </>
@@ -290,14 +300,14 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
 
   return (
     <>
-      <div className="card flex flex-wrap items-center gap-4">
-        <div className="grid h-16 w-16 shrink-0 place-content-center overflow-hidden rounded-full bg-gradient-to-br from-rose-100 to-orange-100 text-2xl ring-2 ring-white shadow">
+      <div className="card flex flex-wrap items-center gap-x-3 gap-y-4 sm:gap-4">
+        <div className="grid size-14 shrink-0 place-content-center overflow-hidden rounded-full bg-gradient-to-br from-rose-100 to-orange-100 text-2xl ring-2 ring-white shadow sm:size-16">
           {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : <span aria-hidden><Icon name={ROLE_ICON[profile.role]} /></span>}
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-rose-600">Creator Studio</p>
           <h1 className="truncate text-2xl font-bold">{profile.displayName}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs [&>span]:whitespace-nowrap">
             <span className={`rounded-full px-2.5 py-0.5 font-semibold ${ROLE_CHIP[profile.role]}`}>
               <Icon name={ROLE_ICON[profile.role]} /> {t(ROLE_LABEL[profile.role], ROLE_LABEL_EN[profile.role])}
             </span>
@@ -306,11 +316,11 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
             </span>
           </p>
         </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <Link href="/dashboard/studio/saved" className="btn-secondary">
+        <div className="grid w-full grid-cols-[auto_1fr] gap-2 sm:flex sm:w-auto">
+          <Link href="/dashboard/studio/saved" className="btn-secondary whitespace-nowrap">
             <Icon name="bookmark" /> {t("Đã lưu", "Saved")}
           </Link>
-          <Link href={`/studio/${profile.username}`} className="btn-secondary">
+          <Link href={`/studio/${profile.username}`} className="btn-secondary justify-center whitespace-nowrap">
             {t("Xem trang của bạn", "View your page")} →
           </Link>
         </div>
@@ -328,7 +338,7 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
                 key={tb.key}
                 href={tb.key === "album" ? "/dashboard/studio" : `/dashboard/studio?tab=${tb.key}`}
                 aria-current={tab === tb.key ? "page" : undefined}
-                className={`flex-1 rounded-xl px-5 py-2 text-center text-sm font-semibold transition sm:flex-none ${
+                className={`flex-1 whitespace-nowrap rounded-xl px-3 py-2 text-center text-sm font-semibold transition sm:flex-none sm:px-5 ${
                   tab === tb.key ? "bg-white text-rose-600 shadow-sm" : "text-stone-600 hover:text-stone-900"
                 }`}
               >
@@ -337,7 +347,7 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
             ))}
             <Link
               href="/dashboard/studio/calendar"
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl px-5 py-2 text-center text-sm font-semibold text-stone-600 transition hover:text-stone-900 sm:flex-none"
+              className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-center text-sm font-semibold text-stone-600 transition hover:text-stone-900 sm:flex-none sm:px-5"
             >
               <Icon name="calendar" /> {t("Lịch", "Calendar")}
               {requests > 0 && <span className="rounded-full bg-amber-500 px-1.5 text-xs font-bold text-white">{requests}</span>}

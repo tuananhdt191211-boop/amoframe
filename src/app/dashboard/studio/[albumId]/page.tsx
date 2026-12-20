@@ -71,26 +71,29 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
         </Link>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_1.1fr]">
         <section className="card space-y-4">
           <h2 className="text-lg font-bold">{t("Quyền xem & trả ảnh", "Access & delivery")}</h2>
-          <div className="flex items-start gap-4">
-            <div className="min-w-0 flex-1">
-              <label className="block">
-                <span className="field-label">{t("Link gửi khách", "Client link")}</span>
-                <input readOnly value={link} className="field-input font-mono text-xs" />
-              </label>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <CopyButton text={link} label={t("Chép link", "Copy link")} copiedLabel={t("Đã chép", "Copied")} className="!mt-0 text-stone-600" />
-                <a href={qrPng} download={`qr-${album.slug}.png`} className="rounded-full border border-current px-4 py-1.5 text-xs text-stone-600 transition hover:opacity-70">
+          {/* Link + mã QR gửi khách: link và nút chép một hàng, QR kèm lời dẫn ở hàng dưới (không chen nhau trên điện thoại) */}
+          <div className="space-y-3 rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-200/70">
+            <div>
+              <span className="field-label">{t("Link gửi khách", "Client link")}</span>
+              <div className="flex items-center gap-2">
+                <input readOnly value={link} aria-label={t("Link gửi khách", "Client link")} className="field-input min-w-0 flex-1 bg-white font-mono text-xs" />
+                <CopyButton text={link} label={t("Chép link", "Copy link")} copiedLabel={t("Đã chép", "Copied")} className="!mt-0 shrink-0 whitespace-nowrap bg-white text-stone-700" />
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <img src={qrPng} alt={t("Mã QR mở album", "Album QR code")} width={96} height={96} className="size-24 shrink-0 rounded-xl bg-white p-1 ring-1 ring-stone-200" />
+              <div className="min-w-0">
+                <p className="text-xs leading-relaxed text-stone-500">
+                  {t("In mã QR lên thiệp cảm ơn, bàn tiệc hay gửi kèm tin nhắn: khách quét là mở album.", "Print the QR on thank-you cards or party tables, or send it in a message: scanning opens the album.")}
+                </p>
+                <a href={qrPng} download={`qr-${album.slug}.png`} className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-stone-400">
                   <Icon name="download" /> {t("Tải mã QR", "Download QR")}
                 </a>
               </div>
-              <p className="mt-2 text-xs text-stone-500">
-                {t("In mã QR lên thiệp cảm ơn, bàn tiệc hay gửi kèm tin nhắn: khách quét là mở album.", "Print the QR on thank-you cards or party tables, or send it in a message: scanning opens the album.")}
-              </p>
             </div>
-            <img src={qrPng} alt={t("Mã QR mở album", "Album QR code")} width={112} height={112} className="h-28 w-28 shrink-0 rounded-xl ring-1 ring-stone-200" />
           </div>
           <AlbumSettingsForm
             album={{

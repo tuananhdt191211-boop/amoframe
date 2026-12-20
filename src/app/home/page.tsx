@@ -258,16 +258,17 @@ function WeddingCard({ data, t }: { data: NonNullable<Awaited<ReturnType<typeof 
             </Link>
           )}
         </div>
-        <div className="mt-16 flex items-end justify-between gap-4 sm:gap-6">
-          <div className="min-w-0">
-            <h2 className="line-clamp-3 text-balance break-words font-display text-[1.9rem] font-normal leading-[1.08] [text-shadow:0_2px_24px_rgb(0_0_0/0.35)] sm:line-clamp-2 sm:text-[2.8rem]">
-              {focus.groomName} <span className="italic text-rose-200">&amp;</span> {focus.brideName}
-            </h2>
-            <p className="mt-3 text-sm text-white/75 first-letter:uppercase">{formatWeddingDate(focus.eventDate, t.lang)}</p>
-          </div>
-          <div className="shrink-0 border-l border-white/20 pl-4 text-right sm:pl-6">
-            <p className="font-display text-[3.2rem] font-normal leading-none lining-nums sm:text-[4.25rem]">{/^\d+$/.test(c.big) ? <Count n={Number(c.big)} /> : c.big}</p>
-            <p className="ml-auto mt-2 max-w-[5.5rem] text-balance text-[10px] font-medium uppercase tracking-[0.16em] text-white/70 sm:max-w-[9rem] sm:text-[10.5px]">{c.small}</p>
+        {/* Tên đủ chiều ngang (không bị số ngày ép xuống ba dòng trên điện thoại); ngày cưới và đếm ngược ở hàng dưới */}
+        <div className="mt-16">
+          <h2 className="line-clamp-3 text-balance break-words font-display text-[2rem] font-normal leading-[1.08] [text-shadow:0_2px_24px_rgb(0_0_0/0.35)] sm:line-clamp-2 sm:text-[2.8rem]">
+            {focus.groomName} <span className="italic text-rose-200">&amp;</span> {focus.brideName}
+          </h2>
+          <div className="mt-4 flex items-end justify-between gap-4 border-t border-white/20 pt-4">
+            <p className="text-sm text-white/75 first-letter:uppercase">{formatWeddingDate(focus.eventDate, t.lang)}</p>
+            <div className="flex shrink-0 items-end gap-2 text-right">
+              <p className="font-display text-[2.6rem] font-normal leading-none lining-nums sm:text-[3.4rem]">{/^\d+$/.test(c.big) ? <Count n={Number(c.big)} /> : c.big}</p>
+              <p className="mb-1 max-w-[5.5rem] text-balance text-left text-[10px] font-medium uppercase leading-tight tracking-[0.14em] text-white/70 sm:max-w-[7rem] sm:text-[10.5px]">{c.small}</p>
+            </div>
           </div>
         </div>
       </div>

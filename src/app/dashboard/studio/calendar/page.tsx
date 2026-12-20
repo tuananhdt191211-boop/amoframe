@@ -195,7 +195,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
         </section>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         <Stat label={t(`Lịch ${monthLabel(month).toLowerCase()}`, `Bookings in ${monthLabel(month, "en")}`)} value={String(earning.length)} />
         <Stat label={t("Doanh thu dự kiến", "Expected revenue")} value={formatVnd(revenue)} hint={t("Lịch đã xác nhận + đã xong", "Confirmed + done")} />
         <Stat label={t("Cọc đã nhận", "Deposits received")} value={formatVnd(deposits)} />

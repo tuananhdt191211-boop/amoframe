@@ -2,13 +2,14 @@
 /* eslint-disable @next/next/no-img-element -- ảnh đã được nén/đổi cỡ sẵn khi tải lên */
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { deletePhoto, setCoverPhoto, setPortrait } from "@/app/actions/media";
 import { setPhotoShared } from "@/app/actions/moments";
 import type { ShareStatus } from "@/generated/prisma/enums";
 import { prepareImage, uploadErrorText } from "@/lib/client-image";
 import { photoUrl } from "@/lib/media";
-import { Icon } from "@/components/MenuIcon";
+import { Icon, type IconName } from "@/components/MenuIcon";
 import { PhotoEditor } from "@/components/PhotoEditor";
 import { useTr } from "@/components/useSiteLang";
 
@@ -74,6 +75,9 @@ export function MediaManager({
   const photoInput = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
+  // Ảnh đang mở bảng thao tác (một nút "⋯" mỗi ảnh thay cho cụm nút đè lên ảnh)
+  const [menu, setMenu] = useState<string | null>(null);
+  const menuIndex = menu ? photos.findIndex((p) => p.id === menu) : -1;
   /** Ảnh đang mở trong trình sửa ảnh */
   const [editing, setEditing] = useState<string | null>(null);
   const editPhoto = editing ? photos.find((p) => p.id === editing) ?? null : null;
@@ -136,61 +140,20 @@ export function MediaManager({
                   {p.id === bridePhotoId && <Badge>{tr("Cô dâu", "Bride")}</Badge>}
                   {SHARE_BADGE[p.shareStatus] && <Badge>{tr(SHARE_BADGE[p.shareStatus]!)}</Badge>}
                 </div>
-                <div className="absolute right-1 top-1 flex flex-col gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
-                  {(["groom", "bride"] as const).map((role) => (
-                    <button
-                      key={role}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => startTransition(() => setPortrait(weddingId, p.id, role))}
-                      className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700 hover:bg-white"
-                      title={role === "groom" ? tr("Dùng làm ảnh chân dung chú rể", "Use as the groom's portrait") : tr("Dùng làm ảnh chân dung cô dâu", "Use as the bride's portrait")}
-                    >
-                      {role === "groom" ? tr("Chú rể", "Groom") : tr("Cô dâu", "Bride")}
-                    </button>
-                  ))}
-                  {p.shareStatus !== "REJECTED" && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        const share = p.shareStatus === "PRIVATE";
-                        if (share && !confirm(tr(SHARE_CONFIRM))) return;
-                        startTransition(() => setPhotoShared(weddingId, p.id, share));
-                      }}
-                      className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700 hover:bg-white"
-                      title={tr("Trang Khoảnh khắc cưới: nơi mọi người xem ảnh cưới đẹp được chia sẻ công khai", "Wedding moments: a public wall of beautiful shared wedding photos")}
-                    >
-                      {p.shareStatus === "PRIVATE" ? tr("Chia sẻ", "Share") : tr("Gỡ chia sẻ", "Unshare")}
-                    </button>
-                  )}
-                </div>
-                <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/60 px-1.5 py-1 text-[11px] text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
-                  {i !== 0 ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => startTransition(() => setCoverPhoto(weddingId, p.id))}
-                    >
-                      {tr("Đặt làm bìa", "Make cover")}
-                    </button>
-                  ) : (
-                    <span />
-                  )}
-                  <button type="button" disabled={busy} onClick={() => setEditing(p.id)} title={tr("Xoay, lật, chỉnh sáng, màu và bộ lọc", "Rotate, flip, light, colour and filters")}>
-                    {tr("Sửa", "Edit")}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className="text-red-300"
-                    onClick={() => {
-                      if (confirm(tr("Xóa ảnh này?", "Delete this photo?"))) startTransition(() => deletePhoto(weddingId, p.id));
-                    }}
-                  >
-                    {tr("Xóa", "Delete")}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setMenu(p.id)}
+                  aria-label={tr("Thao tác với ảnh", "Photo actions")}
+                  aria-haspopup="dialog"
+                  className="absolute bottom-1.5 right-1.5 grid size-8 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/75 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                >
+                  <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
+                    <circle cx="5" cy="12" r="1.8" />
+                    <circle cx="12" cy="12" r="1.8" />
+                    <circle cx="19" cy="12" r="1.8" />
+                  </svg>
+                </button>
               </li>
             ))}
           </ul>
@@ -215,6 +178,21 @@ export function MediaManager({
         </ul>
       )}
 
+      {menuIndex >= 0 && (
+        <PhotoActions
+          photo={photos[menuIndex]}
+          isCover={menuIndex === 0}
+          isGroom={photos[menuIndex].id === groomPhotoId}
+          isBride={photos[menuIndex].id === bridePhotoId}
+          onClose={() => setMenu(null)}
+          onCover={() => startTransition(() => setCoverPhoto(weddingId, photos[menuIndex].id))}
+          onPortrait={(role) => startTransition(() => setPortrait(weddingId, photos[menuIndex].id, role))}
+          onEdit={() => setEditing(photos[menuIndex].id)}
+          onShare={(share) => startTransition(() => setPhotoShared(weddingId, photos[menuIndex].id, share))}
+          onDelete={() => startTransition(() => deletePhoto(weddingId, photos[menuIndex].id))}
+        />
+      )}
+
       {editPhoto && (
         <PhotoEditor
           weddingId={weddingId}
@@ -234,4 +212,121 @@ export function MediaManager({
 
 function Badge({ children }: { children: React.ReactNode }) {
   return <span className="rounded bg-brand px-1.5 py-0.5 text-[10px] font-semibold text-white">{children}</span>;
+}
+
+type ActionPhoto = Props["photos"][number];
+
+/** Bảng thao tác của một ảnh: trượt từ đáy lên trên điện thoại, hộp nhỏ giữa màn hình trên máy tính */
+function PhotoActions({
+  photo,
+  isCover,
+  isGroom,
+  isBride,
+  onClose,
+  onCover,
+  onPortrait,
+  onEdit,
+  onShare,
+  onDelete,
+}: {
+  photo: ActionPhoto;
+  isCover: boolean;
+  isGroom: boolean;
+  isBride: boolean;
+  onClose: () => void;
+  onCover: () => void;
+  onPortrait: (role: "groom" | "bride") => void;
+  onEdit: () => void;
+  onShare: (share: boolean) => void;
+  onDelete: () => void;
+}) {
+  const tr = useTr();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const run = (fn: () => void) => () => {
+    onClose();
+    fn();
+  };
+  const items: { icon: IconName; label: string; hint?: string; on?: boolean; danger?: boolean; act: () => void }[] = [
+    ...(isCover ? [] : [{ icon: "image" as const, label: tr("Đặt làm ảnh bìa", "Make cover photo"), act: run(onCover) }]),
+    { icon: "user", label: tr("Ảnh chân dung chú rể", "Groom's portrait"), on: isGroom, act: run(() => onPortrait("groom")) },
+    { icon: "user", label: tr("Ảnh chân dung cô dâu", "Bride's portrait"), on: isBride, act: run(() => onPortrait("bride")) },
+    { icon: "edit", label: tr("Sửa ảnh", "Edit photo"), hint: tr("Xoay, lật, sáng, màu, bộ lọc", "Rotate, flip, light, colour, filters"), act: run(onEdit) },
+    ...(photo.shareStatus === "REJECTED"
+      ? []
+      : [
+          {
+            icon: "share" as const,
+            label: photo.shareStatus === "PRIVATE" ? tr("Chia sẻ lên Khoảnh khắc cưới", "Share to Wedding moments") : tr("Gỡ chia sẻ", "Unshare"),
+            hint: photo.shareStatus === "PRIVATE" ? tr("Bức tường ảnh cưới công khai", "The public wedding photo wall") : undefined,
+            act: () => {
+              const share = photo.shareStatus === "PRIVATE";
+              if (share && !confirm(tr(SHARE_CONFIRM))) return;
+              onClose();
+              onShare(share);
+            },
+          },
+        ]),
+    {
+      icon: "trash",
+      label: tr("Xóa ảnh", "Delete photo"),
+      danger: true,
+      act: () => {
+        if (!confirm(tr("Xóa ảnh này?", "Delete this photo?"))) return;
+        onClose();
+        onDelete();
+      },
+    },
+  ];
+
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/45 backdrop-blur-[2px] sm:items-center sm:p-6" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={tr("Thao tác với ảnh", "Photo actions")}
+        className="w-full max-w-sm overflow-hidden rounded-t-3xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-3 border-b border-stone-100 p-4">
+          <img src={photoUrl(photo.storageKey, "sm")} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{tr("Ảnh cưới", "Wedding photo")}</p>
+            <p className="text-xs text-stone-500">
+              {[isCover && tr("Ảnh bìa", "Cover"), isGroom && tr("Chú rể", "Groom"), isBride && tr("Cô dâu", "Bride")].filter(Boolean).join(" · ") ||
+                tr("Chọn việc cần làm với ảnh này", "Choose what to do with this photo")}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} aria-label={tr("Đóng", "Close")} className="grid size-9 place-items-center rounded-full text-stone-500 hover:bg-stone-100">
+            ✕
+          </button>
+        </div>
+        <ul className="p-2">
+          {items.map((it) => (
+            <li key={it.label}>
+              <button
+                type="button"
+                onClick={it.act}
+                className={`flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm transition hover:bg-stone-50 ${it.danger ? "text-red-600" : "text-stone-800"}`}
+              >
+                <span className={`grid size-9 shrink-0 place-items-center rounded-full ${it.danger ? "bg-red-50" : "bg-stone-100"}`}>
+                  <Icon name={it.icon} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{it.label}</span>
+                  {it.hint && <span className="block text-xs text-stone-500">{it.hint}</span>}
+                </span>
+                {it.on && <span className="text-brand">✓</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>,
+    document.body,
+  );
 }

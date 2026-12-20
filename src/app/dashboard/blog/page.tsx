@@ -78,8 +78,9 @@ export default async function MyBlogPage({ searchParams }: PageProps<"/dashboard
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className={`rounded-full px-2.5 py-0.5 font-semibold ring-1 ${st.cls}`}>{t(st.label, st.en)}</span>
                     <span className="text-stone-500">{blogCategoryLabel(p.category, t.lang)}</span>
-                    <span className="text-stone-500">
-                      · {t("Sửa lần cuối", "Last edited")} {formatBlogDate(p.updatedAt, t.lang)}
+                    <span className="w-full text-stone-500 sm:w-auto">
+                      <span className="hidden sm:inline">· </span>
+                      {t("Sửa lần cuối", "Last edited")} {formatBlogDate(p.updatedAt, t.lang)}
                     </span>
                   </div>
                   <p className="mt-2 font-semibold text-stone-900">{p.title}</p>

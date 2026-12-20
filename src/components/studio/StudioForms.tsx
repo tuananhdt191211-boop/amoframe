@@ -53,23 +53,30 @@ const VISIBILITY_OPTIONS: { value: Visibility; icon: IconName; label: L; hint: L
 function VisibilityPicker({ value, onChange }: { value: Visibility; onChange: (v: Visibility) => void }) {
   const tr = useTr();
   return (
-    <fieldset>
+    // Xếp theo độ rộng khung chứa (container query): hẹp thì mỗi lựa chọn một hàng ngang, rộng thì ba cột
+    <fieldset className="@container">
       <legend className="field-label">{tr("Ai được xem album?", "Who can see the album?")}</legend>
-      <div className="grid gap-2 sm:grid-cols-3">
-        {VISIBILITY_OPTIONS.map((o) => (
-          <label
-            key={o.value}
-            className={`cursor-pointer rounded-2xl border p-3 text-sm transition ${
-              value === o.value ? "border-rose-400 bg-rose-50 ring-1 ring-rose-400" : "border-stone-200 bg-white hover:border-stone-300"
-            }`}
-          >
-            <input type="radio" name="visibility" value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />
-            <span className="font-semibold">
-              <Icon name={o.icon} /> {tr(o.label)}
-            </span>
-            <span className="mt-1 block text-xs text-stone-500">{tr(o.hint)}</span>
-          </label>
-        ))}
+      <div className="grid gap-2 @xl:grid-cols-3">
+        {VISIBILITY_OPTIONS.map((o) => {
+          const on = value === o.value;
+          return (
+            <label
+              key={o.value}
+              className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-rose-300 @xl:flex-col @xl:gap-2 ${
+                on ? "border-rose-400 bg-rose-50/70 ring-1 ring-rose-400" : "border-stone-200 bg-white hover:border-stone-300"
+              }`}
+            >
+              <input type="radio" name="visibility" value={o.value} checked={on} onChange={() => onChange(o.value)} className="sr-only" />
+              <span className={`grid size-9 shrink-0 place-items-center rounded-full text-base ${on ? "bg-rose-500 text-white" : "bg-stone-100 text-stone-600"}`}>
+                <Icon name={o.icon} />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-semibold">{tr(o.label)}</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-stone-500">{tr(o.hint)}</span>
+              </span>
+            </label>
+          );
+        })}
       </div>
     </fieldset>
   );
@@ -77,11 +84,11 @@ function VisibilityPicker({ value, onChange }: { value: Visibility; onChange: (v
 
 function Toggle({ name, label, hint, defaultChecked }: { name: string; label: string; hint?: string; defaultChecked?: boolean }) {
   return (
-    <label className="flex items-start gap-2 text-sm">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="mt-0.5 accent-rose-500" />
-      <span>
-        <b>{label}</b>
-        {hint && <span className="block text-xs text-stone-500">{hint}</span>}
+    <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-stone-200 bg-white p-3 text-sm transition hover:border-stone-300 has-[:checked]:border-rose-300 has-[:checked]:bg-rose-50/50">
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="mt-0.5 size-4 shrink-0 accent-rose-500" />
+      <span className="min-w-0">
+        <span className="block font-semibold">{label}</span>
+        {hint && <span className="mt-0.5 block text-xs leading-relaxed text-stone-500">{hint}</span>}
       </span>
     </label>
   );
@@ -406,10 +413,12 @@ export function CreateAlbumForm() {
           errors={errors.passcode}
         />
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Toggle name="watermarkPreview" label={tr("Đóng watermark ảnh xem trước", "Watermark previews")} hint={tr("Dùng logo PNG trong hồ sơ Studio", "Uses the PNG logo from your Studio profile")} defaultChecked />
-        <Toggle name="allowDownload" label={tr("Cho phép tải bản gốc", "Allow original downloads")} hint={tr("Chỉ với ảnh đã lưu kèm bản gốc", "Only for photos uploaded with originals")} />
-        <Toggle name="allowProofing" label={tr("Cho khách chọn ảnh", "Let clients pick photos")} hint={tr("Khách bấm chọn ảnh và ghi chú chỉnh sửa", "Clients pick photos and add retouch notes")} />
+      <div className="@container">
+        <div className="grid gap-2 @xl:grid-cols-3">
+          <Toggle name="watermarkPreview" label={tr("Đóng watermark ảnh xem trước", "Watermark previews")} hint={tr("Dùng logo PNG trong hồ sơ Studio", "Uses the PNG logo from your Studio profile")} defaultChecked />
+          <Toggle name="allowDownload" label={tr("Cho phép tải bản gốc", "Allow original downloads")} hint={tr("Chỉ với ảnh đã lưu kèm bản gốc", "Only for photos uploaded with originals")} />
+          <Toggle name="allowProofing" label={tr("Cho khách chọn ảnh", "Let clients pick photos")} hint={tr("Khách bấm chọn ảnh và ghi chú chỉnh sửa", "Clients pick photos and add retouch notes")} />
+        </div>
       </div>
       <FormMessage message={state.error} />
       <SubmitButton>{tr("Tạo album", "Create album")}</SubmitButton>
@@ -448,7 +457,7 @@ export function AlbumSettingsForm({ album, paymentReady }: { album: AlbumSetting
           placeholder={album.hasPasscode ? tr("Để trống để giữ mã cũ", "Leave empty to keep the current PIN") : tr("Tối thiểu 4 ký tự", "At least 4 characters")}
         />
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-2">
         <Toggle
           name="watermarkPreview"
           label={tr("Đóng watermark ảnh xem trước", "Watermark previews")}

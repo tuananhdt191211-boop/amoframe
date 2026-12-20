@@ -95,7 +95,7 @@ export function TemplatesGallery({ lang }: { lang: SiteLang }) {
       </header>
 
       {/* Điện thoại: menu là một hàng chữ mảnh dưới header (header giữ cao 64px cho thanh lọc dính bên dưới) */}
-      <nav className="lx-nav flex items-center justify-center gap-5 border-b border-[var(--lx-line)] px-5 py-3 text-[12px] font-medium tracking-wide md:hidden">
+      <nav className="lx-nav flex items-center gap-5 overflow-x-auto whitespace-nowrap border-b border-[var(--lx-line)] px-5 py-3 text-[12px] font-medium tracking-wide [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
         <SiteLangSwitch lang={lang} />
         {NAV.map(([href, label]) => (
           <Link key={href} href={href} prefetch={false} aria-current={href === here ? "page" : undefined}>
@@ -135,8 +135,8 @@ export function TemplatesGallery({ lang }: { lang: SiteLang }) {
               [Object.keys(OPENING_LABEL).length, c.stats[1]],
               [freeCount, c.stats[2]],
             ].map(([n, label]) => (
-              <div key={label} className="flex flex-col-reverse">
-                <dt className="mt-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--lx-dim)]">{label}</dt>
+              <div key={label} className="flex flex-col-reverse justify-end">
+                <dt className="mt-1 text-[10px] font-semibold uppercase leading-snug tracking-[0.18em] text-[var(--lx-dim)] sm:tracking-[0.3em]">{label}</dt>
                 <dd className={`${display.className} text-3xl text-[var(--lx-gold-hi)] sm:text-4xl`}>{n}</dd>
               </div>
             ))}

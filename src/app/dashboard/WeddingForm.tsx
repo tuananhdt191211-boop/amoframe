@@ -258,7 +258,7 @@ export function WeddingForm(
       )}
       {prefill && !draft && !startBlank && !bannerHidden && (
         <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
-          <span className="flex-1">
+          <span className="w-full sm:w-auto sm:flex-1">
             <Icon name="check" /> {tr("Đã điền sẵn thông tin từ thiệp", "Pre-filled with the details from")} <b>{prefill.from}</b>
             {tr(": tên, gia đình, ngày giờ, địa điểm, lời mời, tài khoản mừng cưới… Chỉ cần chọn mẫu và sửa chỗ khác.", ": names, families, date, venue, message, gift accounts… Just pick a template and change what differs.")}
           </span>
