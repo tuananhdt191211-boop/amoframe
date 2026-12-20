@@ -173,6 +173,7 @@ export function SlideView({
   paused,
   numbered,
   onCell,
+  soloCell,
 }: {
   slide: AnySlide;
   /** Số thứ tự slide, để mỗi ảnh trôi một hướng */
@@ -186,6 +187,8 @@ export function SlideView({
   numbered?: boolean;
   /** Trình sắp xếp: bấm vào một ô ảnh để đổi ảnh ô đó */
   onCell?: (cell: number) => void;
+  /** Trình sắp xếp: chỉ chạy hiệu ứng hiện ra của ô này (các ô khác mờ, đứng yên), để xem riêng từng ảnh */
+  soloCell?: number;
 }) {
   const base = `ss-slide ${leaving ? "ss-out" : "ss-in"} fx-${fx}`;
   const style = { "--ss-dur": `${seconds}s`, animationPlayState: paused ? "paused" : undefined } as CSSProperties;
@@ -214,7 +217,8 @@ export function SlideView({
   // Trang chữ cũ có ảnh nền mà chưa chọn kiểu nền: giữ cách cũ (ảnh rõ, trôi chậm)
   const bg = resolveBg(slide.bg, bgSrc, slide.kind === "photo" || slide.kind === "group" ? "blur" : slide.kind === "text" && slide.bgSrc ? "photo" : "gold");
   const light = !SLIDE_BGS[bg].dark;
-  const cls = `${base} ${light ? "ss-light" : ""}`;
+  // Nền rực rỡ (nhóm "Tươi trẻ"): lớp phủ tối của trang chữ nhẹ hơn để màu không bị xỉn
+  const cls = `${base} ${light ? "ss-light" : ""} ${SLIDE_BGS[bg].group === "fresh" ? "ss-vivid" : ""}`;
   const backdrop = <SlideBackdrop bg={bg} src={bgSrc} style={style} motion={slide.kind === "text" || slide.kind === "design" ? slide.motion : undefined} />;
   const particles = <SlideParticlesLayer kind={slide.particles} />;
 
@@ -263,7 +267,12 @@ export function SlideView({
         {backdrop}
         <div className={`ss-grid ss-grid-${slide.layout}`}>
           {slide.photos.map((p, n) => (
-            <figure key={n} className={`ss-cell ss-cell-${n + 1} ${onCell ? "ss-cell-edit" : ""}`} style={{ "--ss-delay": `${0.25 + n * 0.22}s` } as CSSProperties} {...cellProps(n)}>
+            <figure
+              key={n}
+              className={`ss-cell ss-cell-${n + 1} ${p.anim ? `ss-an ss-an-${p.anim}` : ""} ${soloCell !== undefined && soloCell !== n ? "ss-cell-still" : ""} ${onCell ? "ss-cell-edit" : ""}`}
+              style={{ "--ss-delay": `${soloCell !== undefined ? 0.15 : 0.25 + n * (slide.stagger ?? 0.22)}s` } as CSSProperties}
+              {...cellProps(n)}
+            >
               <div className="ss-cell-photo">
                 <img src={p.src} alt="" className={`ss-cover ${motionClass(slide.motion, i + n)}`} style={adjustStyle(p.adj, style)} />
                 <Vignette on={p.adj?.vignette} />

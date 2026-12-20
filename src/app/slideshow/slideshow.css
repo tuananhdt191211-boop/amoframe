@@ -433,12 +433,13 @@
   --ss-rot: 0deg;
   position: absolute;
   margin: 0;
-  transform: rotate(var(--ss-rot));
+  /* Độ nghiêng bằng thuộc tính rotate: hiệu ứng hiện ra (transform) không làm mất độ nghiêng polaroid */
+  rotate: var(--ss-rot);
   animation: ss-cell-in 1.3s var(--ss-delay, 0.3s) cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 @keyframes ss-cell-in {
-  from { opacity: 0; transform: translateY(5%) scale(0.94) rotate(calc(var(--ss-rot) * 2.5)); }
-  to { opacity: 1; transform: rotate(var(--ss-rot)); }
+  from { opacity: 0; transform: translateY(5%) scale(0.94) rotate(calc(var(--ss-rot) * 1.5)); }
+  to { opacity: 1; transform: none; }
 }
 .ss-cell-photo {
   position: absolute;
@@ -508,6 +509,7 @@
 .ss-light .ss-text-sub { color: #57463e; }
 .ss-light .ss-rule { background: linear-gradient(90deg, transparent, #b08463, transparent); }
 .ss-light .ss-intro { background: none; }
+.ss-vivid .ss-intro { background: radial-gradient(ellipse at center, transparent 40%, rgb(0 0 0 / 0.16)); }
 .ss-light .ss-contain { filter: drop-shadow(0 20px 40px rgb(60 40 30 / 0.3)); }
 
 /* ── Chuyển động chậm của ảnh (SLIDE_MOTIONS) ── */
@@ -580,6 +582,26 @@
 @keyframes ss-an-blur { from { opacity: 0; filter: blur(2cqh); } to { opacity: 1; filter: none; } }
 @keyframes ss-an-spread { from { opacity: 0; letter-spacing: -0.4em; filter: blur(0.6cqh); } to { opacity: 1; filter: none; } }
 @keyframes ss-an-swing { 0% { opacity: 0; transform: rotate(-14deg); } 55% { opacity: 1; transform: rotate(6deg); } 80% { transform: rotate(-2deg); } 100% { opacity: 1; transform: none; } }
+
+/* Hiệu ứng thêm (chữ, ảnh thiết kế và từng ô của slide nhiều ảnh) */
+.ss-an-flip { --ss-an: ss-an-flip; animation-duration: 1.4s; }
+.ss-an-spin { --ss-an: ss-an-spin; animation-duration: 1.5s; }
+.ss-an-bounce { --ss-an: ss-an-bounce; animation-duration: 1.4s; }
+.ss-an-unfold { --ss-an: ss-an-unfold; animation-duration: 1.3s; }
+@keyframes ss-an-flip { from { opacity: 0; transform: perspective(900px) rotateY(-85deg); } to { opacity: 1; transform: none; } }
+@keyframes ss-an-spin { from { opacity: 0; transform: rotate(-200deg) scale(0.3); } to { opacity: 1; transform: none; } }
+@keyframes ss-an-bounce { 0% { opacity: 0; transform: translateY(-30cqh); } 55% { opacity: 1; transform: translateY(0); } 72% { transform: translateY(-5cqh); } 86% { transform: translateY(0); } 93% { transform: translateY(-1.5cqh); } 100% { opacity: 1; transform: none; } }
+@keyframes ss-an-unfold { from { clip-path: inset(0 50% 0 50%); opacity: 0.4; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
+/* Ô ảnh dùng hiệu ứng riêng (cellAnims), hoặc mờ đứng yên khi đang xem riêng một ô khác */
+.ss-grid { container-type: size; }
+.ss-cell.ss-an { animation: var(--ss-an) 1.2s var(--ss-delay, 0.3s) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.ss-cell.ss-an-flip { animation-duration: 1.4s; }
+.ss-cell.ss-an-spin { animation-duration: 1.5s; }
+.ss-cell.ss-an-bounce { animation-duration: 1.4s; }
+.ss-cell.ss-an-swing { animation-duration: 1.6s; }
+.ss-cell.ss-cell-still { animation: none; opacity: 0.4; }
+/* Đang xem riêng một ô: slide hiện ngay, không chạy chuyển cảnh */
+.ss-solo .ss-slide { animation: none; }
 
 /* ── Hạt bay (SLIDE_PARTICLES): chỉ trang trí, không bắt chuột; tắt trên màn cảm ứng và khi giảm chuyển động ── */
 .ss-pt { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; container-type: size; }
@@ -681,6 +703,7 @@
   .ss-text-title,
   .ss-text-sub,
   .ss-cell,
+  .ss-cell.ss-an,
   .ss-an {
     animation: none;
   }

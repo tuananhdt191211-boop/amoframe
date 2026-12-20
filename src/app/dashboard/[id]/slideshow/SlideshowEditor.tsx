@@ -17,6 +17,10 @@ import {
   GROUP_LAYOUTS,
   GROUP_LAYOUT_KEYS,
   MAX_TEXT_SLIDES,
+  CELL_ANIM_KEYS,
+  CELL_STAGGERS,
+  DEFAULT_STAGGER,
+  EL_ANIMS,
   SLIDE_BGS,
   SLIDE_FX,
   SLIDE_FX_KEYS,
@@ -30,9 +34,11 @@ import {
   fxAt,
   isFx,
   isGroupLayout,
+  isElAnim,
   isMotion,
   isParticles,
   toDesign,
+  type ElAnim,
   type FxChoice,
   type GroupLayout,
   type SlideItem,
@@ -110,7 +116,8 @@ export function SlideshowEditor({
   const [over, setOver] = useState<number | null>(null);
 
   // Khung xem thử: phát chuyển cảnh từ slide `from` sang slide `at` (chỉ số trong danh sách, -1 = màn tên)
-  const [view, setView] = useState<{ from: number | null; at: number; n: number }>({ from: null, at: -1, n: 0 });
+  // `solo`: chỉ chạy hiệu ứng của một ô ảnh (nút ▶ cạnh từng ô của slide nhiều ảnh)
+  const [view, setView] = useState<{ from: number | null; at: number; n: number; solo?: number }>({ from: null, at: -1, n: 0 });
   const [demo, setDemo] = useState(false);
 
   const change = (next: Row[]) => {
@@ -139,6 +146,7 @@ export function SlideshowEditor({
     return added[0]?.key;
   };
   const replay = (i: number) => setView((v) => ({ from: i - 1, at: i, n: v.n + 1 }));
+  const playCell = (i: number, cell: number) => setView((v) => ({ from: null, at: i, n: v.n + 1, solo: cell }));
 
   const inList = new Set(rows.flatMap(photoIdsOf));
   /** Đủ `n` ảnh cho bố cục: giữ ảnh đang có, thêm ảnh chưa dùng trong trình chiếu, hết thì lấy lại từ đầu thư viện */
@@ -155,7 +163,8 @@ export function SlideshowEditor({
     const keep = { fx: r.fx, secs: r.secs, bg: r.bg, bgPhotoId: r.bgPhotoId, particles: r.particles, motion: r.motion, caption: r.kind === "photo" || r.kind === "group" ? r.caption : undefined };
     // Phần chỉnh ảnh đi theo ảnh: ô 1 của bố cục mới giữ chỉnh của ảnh đầu
     const adjs = r.kind === "group" ? r.adjs : r.kind === "photo" && r.adj ? [r.adj] : undefined;
-    if (isGroupLayout(l)) replace(r.key, { kind: "group", layout: l, photoIds: fillIds(ids, GROUP_LAYOUTS[l].cells), ...keep, ...(adjs && { adjs }) });
+    const cellFx = r.kind === "group" ? { cellAnims: r.cellAnims, stagger: r.stagger } : {};
+    if (isGroupLayout(l)) replace(r.key, { kind: "group", layout: l, photoIds: fillIds(ids, GROUP_LAYOUTS[l].cells), ...keep, ...(adjs && { adjs }), ...cellFx });
     else replace(r.key, { kind: "photo", photoId: ids[0] ?? fillIds([], 1)[0], look: l === "full" ? undefined : l, ...keep, ...(adjs?.[0] && { adj: adjs[0] }) });
   };
 
@@ -242,7 +251,7 @@ export function SlideshowEditor({
         {/* Khung xem thử + hiệu ứng mặc định */}
         <div className="space-y-4 lg:order-2">
           <div className="lg:sticky lg:top-4">
-            <div className="ss-mini overflow-hidden rounded-xl shadow-lg ring-1 ring-stone-900/10">
+            <div className={`ss-mini overflow-hidden rounded-xl shadow-lg ring-1 ring-stone-900/10 ${view.solo !== undefined ? "ss-solo" : ""}`}>
               {view.from !== null && view.from !== view.at && (
                 <SlideView key={`o${view.n}`} slide={toShow(view.from)} i={view.from + 1} fx={curFx} leaving seconds={6} />
               )}
@@ -254,6 +263,7 @@ export function SlideshowEditor({
                 leaving={false}
                 seconds={6}
                 numbered={!!editable}
+                soloCell={view.solo}
                 onCell={editable && cur ? (cell) => setPicker({ mode: "cell", key: cur.key, cell }) : undefined}
               />
             </div>
@@ -529,6 +539,18 @@ export function SlideshowEditor({
                             />
                             {r.kind === "group" && (
                               <p className="text-[11px] text-stone-500">{tr("Bấm vào ô số bên trái (hoặc ảnh trong khung xem thử) để đổi ảnh ô đó.", "Tap a numbered box on the left (or the photo in the preview) to change it.")}</p>
+                            )}
+                            {r.kind === "group" && (
+                              <CellAnimPanel
+                                row={r}
+                                thumbs={r.photoIds.map(sm)}
+                                onChange={(p) => {
+                                  patch(r.key, p);
+                                  if (!active) show(i);
+                                }}
+                                onPlayCell={(cell) => playCell(i, cell)}
+                                onPlayAll={() => replay(i)}
+                              />
                             )}
                           </>
                         )}
@@ -1156,4 +1178,109 @@ function adjustCells(r: Extract<SlideItem, { kind: "photo" | "group" }>, photos:
     const aspect = ((w * 16) / (h * 9)) * (L.polaroid ? 0.92 / 0.81 : 1);
     return [{ src: src(p), aspect, adj: r.adjs?.[n] ?? undefined }];
   });
+}
+
+/**
+ * Hiệu ứng hiện ra riêng từng ô của slide nhiều ảnh: mỗi ô một kiểu (bay lên, lật 3D, nảy…), nút ▶ cạnh ô để xem riêng
+ * ô đó trong khung xem thử (các ô khác mờ đứng yên), nhịp hiện các ô (lần lượt / cùng lúc), trộn ngẫu nhiên.
+ */
+function CellAnimPanel({
+  row,
+  thumbs,
+  onChange,
+  onPlayCell,
+  onPlayAll,
+}: {
+  row: Extract<SlideItem, { kind: "group" }>;
+  thumbs: (string | null)[];
+  onChange: (p: { cellAnims?: (ElAnim | null)[]; stagger?: number }) => void;
+  onPlayCell: (cell: number) => void;
+  onPlayAll: () => void;
+}) {
+  const tr = useTr();
+  const anims = row.photoIds.map((_, n) => row.cellAnims?.[n] ?? null);
+  const setAnim = (n: number, a: ElAnim | null) => {
+    const next = anims.map((x, k) => (k === n ? a : x));
+    onChange({ cellAnims: next.some(Boolean) ? next : undefined });
+    onPlayCell(n);
+  };
+  return (
+    <div className="rounded-lg border border-rose-100 bg-rose-50/40 p-2">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <p className="text-[11px] font-semibold text-stone-700">{tr("Hiệu ứng từng ảnh", "Animation per photo")}</p>
+        <span className="flex flex-wrap gap-1.5 text-[11px]">
+          <button
+            type="button"
+            onClick={() => {
+              const pool = [...CELL_ANIM_KEYS].sort(() => Math.random() - 0.5);
+              onChange({ cellAnims: row.photoIds.map((_, n) => pool[n % pool.length]) });
+              onPlayAll();
+            }}
+            className="rounded-md border border-stone-200 bg-white px-2 py-0.5 font-semibold text-stone-700 hover:border-rose-400"
+          >
+            {tr("Trộn ngẫu nhiên", "Shuffle effects")}
+          </button>
+          {row.cellAnims && (
+            <button type="button" onClick={() => onChange({ cellAnims: undefined })} className="px-1 font-semibold text-stone-500 hover:text-red-600">
+              {tr("Về mặc định", "Default")}
+            </button>
+          )}
+        </span>
+      </div>
+      <ul className="mt-1.5 space-y-1">
+        {row.photoIds.map((_, n) => (
+          <li key={n} className="flex items-center gap-1.5">
+            <span className="relative h-7 w-9 shrink-0 overflow-hidden rounded bg-stone-200">
+              {thumbs[n] && <img src={thumbs[n]!} alt="" className="h-full w-full object-cover" />}
+              <span className="absolute left-0.5 top-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-rose-600 px-0.5 text-[9px] font-bold leading-none text-white">{n + 1}</span>
+            </span>
+            <select
+              value={anims[n] ?? ""}
+              onChange={(e) => setAnim(n, isElAnim(e.target.value) ? e.target.value : null)}
+              aria-label={tr(`Hiệu ứng ô ${n + 1}`, `Box ${n + 1} effect`)}
+              className="min-w-0 flex-1 rounded-md border border-stone-200 bg-white px-1.5 py-1 text-xs"
+            >
+              <option value="">{tr("Mặc định (hiện dần)", "Default (fade up)")}</option>
+              {CELL_ANIM_KEYS.map((k) => (
+                <option key={k} value={k}>
+                  {tr(EL_ANIMS[k].vi, EL_ANIMS[k].en)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => onPlayCell(n)}
+              title={tr(`Xem riêng ảnh ô ${n + 1}`, `Preview box ${n + 1} alone`)}
+              aria-label={tr(`Xem riêng ảnh ô ${n + 1}`, `Preview box ${n + 1} alone`)}
+              className="h-7 shrink-0 rounded-md border border-stone-200 bg-white px-2 text-[11px] font-semibold text-rose-700 hover:border-rose-400"
+            >
+              ▶ {n + 1}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+        <select
+          value={row.stagger ?? DEFAULT_STAGGER}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            onChange({ stagger: v === DEFAULT_STAGGER ? undefined : v });
+            onPlayAll();
+          }}
+          aria-label={tr("Nhịp hiện các ảnh", "Photo timing")}
+          className="rounded-md border border-stone-200 bg-white px-1.5 py-1"
+        >
+          {CELL_STAGGERS.map((x) => (
+            <option key={x.secs} value={x.secs}>
+              {tr("Nhịp: ", "Timing: ")}
+              {tr(x.vi, x.en)}
+            </option>
+          ))}
+        </select>
+        <button type="button" onClick={onPlayAll} className="rounded-md bg-stone-900 px-2.5 py-1 font-semibold text-white hover:bg-stone-800">
+          ▶ {tr("Xem cả slide", "Play the slide")}
+        </button>
+      </div>
+    </div>
+  );
 }

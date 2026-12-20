@@ -1,4 +1,4 @@
-import type { DesignPhotoEl, DesignTextEl, GroupLayout, PhotoAdjust, SlideBg, SlideFx, SlideItem, SlideLook, SlideMotion, SlideParticles } from "./slideshow-slides";
+import type { DesignPhotoEl, DesignTextEl, ElAnim, GroupLayout, PhotoAdjust, SlideBg, SlideFx, SlideItem, SlideLook, SlideMotion, SlideParticles } from "./slideshow-slides";
 
 export type ShowPhoto = { src: string; width: number; height: number };
 /** Nền, hạt bay, chuyển động ảnh của một slide; `bgSrc`: ảnh nền (nền "ảnh làm mờ" / "ảnh rõ") */
@@ -8,7 +8,7 @@ export type ShowEl = DesignTextEl | (DesignPhotoEl & { src?: string });
 /** Một slide sau màn tên mở đầu, đã đổi sang URL ảnh cho màn chiếu. `secs`: thời gian riêng (bỏ trống = mặc định) */
 export type ShowSlide =
   | ({ kind: "photo"; fx?: SlideFx; look: SlideLook; caption?: string; secs?: number; adj?: PhotoAdjust } & ShowPhoto & ShowDeco)
-  | ({ kind: "group"; layout: GroupLayout; photos: (ShowPhoto & { adj?: PhotoAdjust })[]; fx?: SlideFx; caption?: string; secs?: number } & ShowDeco)
+  | ({ kind: "group"; layout: GroupLayout; photos: (ShowPhoto & { adj?: PhotoAdjust; anim?: ElAnim })[]; fx?: SlideFx; caption?: string; secs?: number; stagger?: number } & ShowDeco)
   | ({ kind: "text"; title: string; subtitle?: string; fx?: SlideFx; secs?: number } & ShowDeco)
   | ({ kind: "design"; els: ShowEl[]; fx?: SlideFx; secs?: number } & ShowDeco);
 
@@ -30,10 +30,11 @@ export function toShowSlide(it: SlideItem, photo: (id: string) => ShowPhoto | nu
       .map((id, n) => {
         const p = photo(id);
         const adj = it.adjs?.[n];
-        return p ? { ...p, ...(adj && { adj }) } : null;
+        const anim = it.cellAnims?.[n];
+        return p ? { ...p, ...(adj && { adj }), ...(anim && { anim }) } : null;
       })
       .filter((p) => p !== null);
-    return photos.length ? { kind: "group", layout: it.layout, photos, fx: it.fx, caption: it.caption, secs: it.secs, ...deco } : null;
+    return photos.length ? { kind: "group", layout: it.layout, photos, fx: it.fx, caption: it.caption, secs: it.secs, ...(it.stagger !== undefined && { stagger: it.stagger }), ...deco } : null;
   }
   if (it.kind === "design") {
     const els = it.els.map((e): ShowEl => (e.t === "photo" && e.photoId ? { ...e, src: photo(e.photoId)?.src } : e));

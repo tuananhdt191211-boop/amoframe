@@ -71,6 +71,16 @@ function frameLines(color: string, inset: number, px = 1.5): string {
 }
 /** Khung đôi: một đường đậm, một đường mờ bên trong */
 const doubleFrame = (color: string, faint: string) => `${frameLines(color, 3, 2)}, ${frameLines(faint, 4.4, 1)}`;
+/** Họa tiết SVG lặp (tim, sao, hoa, hình khối): data URI, không tải file */
+const svgTile = (svg: string, size: number, base: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}' viewBox='0 0 ${size} ${size}'>${svg}</svg>`)}") 0 0 / ${size}px ${size}px, ${base}`;
+const HEART = (x: number, y: number, s: number, c: string) =>
+  `<path transform='translate(${x} ${y}) scale(${s})' fill='${c}' d='M10 18C4 13 0 9.6 0 5.5 0 2.4 2.4 0 5.3 0 7.2 0 9 1 10 2.6 11 1 12.8 0 14.7 0 17.6 0 20 2.4 20 5.5 20 9.6 16 13 10 18z'/>`;
+const STAR = (x: number, y: number, s: number, c: string) =>
+  `<path transform='translate(${x} ${y}) scale(${s})' fill='${c}' d='M10 0l2.9 6.6 7.1.6-5.4 4.7 1.7 7.1L10 15.3 3.7 19l1.7-7.1L0 7.2l7.1-.6z'/>`;
+const FLOWER = (x: number, y: number, c: string, mid: string) =>
+  `<g transform='translate(${x} ${y})'>${[0, 72, 144, 216, 288].map((a) => `<ellipse rx='4' ry='7' cy='-7' fill='${c}' transform='rotate(${a})'/>`).join("")}<circle r='3.2' fill='${mid}'/></g>`;
+
 /** Bầu trời sao: chấm sáng cố định (không ngẫu nhiên, hai lần vẽ giống nhau) */
 const STARS = Array.from({ length: 36 }, (_, i) => {
   const x = (i * 37.3 + 11) % 100;
@@ -128,6 +138,44 @@ export const SLIDE_BGS = {
   starry: { vi: "Trời sao", en: "Starry night", css: `${STARS}, radial-gradient(ellipse at 50% 110%, #2c3d6e, #0d1330 55%, #05070f)`, dark: true, group: "luxury" },
   goldBokeh: { vi: "Đốm vàng lung linh", en: "Golden bokeh", css: `${GOLD_BOKEH}, radial-gradient(ellipse at 50% 50%, #2a2115, #0c0906 80%)`, dark: true, group: "luxury" },
   champagneGlow: { vi: "Ánh sâm panh", en: "Champagne glow", css: "radial-gradient(ellipse at 50% 35%, #fff9ee, #f2e0c0 45%, #d8b98a 90%)", dark: false, group: "luxury" },
+  // Tươi trẻ: chuyển màu rực, năng động
+  coral: { vi: "San hô", en: "Coral", css: "linear-gradient(135deg, #ff9a8b, #ff6a88 55%, #ff99ac)", dark: true, group: "fresh" },
+  sunset: { vi: "Cam rực", en: "Sunset orange", css: "linear-gradient(135deg, #f83600, #f9d423)", dark: true, group: "fresh" },
+  mango: { vi: "Xoài chín", en: "Mango", css: "linear-gradient(135deg, #ffe259, #ffa751)", dark: false, group: "fresh" },
+  mint: { vi: "Bạc hà", en: "Mint", css: "linear-gradient(135deg, #43e97b, #38f9d7)", dark: false, group: "fresh" },
+  lime: { vi: "Chanh xanh", en: "Lime", css: "linear-gradient(135deg, #d4fc79, #96e6a1)", dark: false, group: "fresh" },
+  sky: { vi: "Trời xanh", en: "Sky", css: "linear-gradient(135deg, #89f7fe, #66a6ff)", dark: false, group: "fresh" },
+  ocean: { vi: "Biển xanh", en: "Ocean", css: "linear-gradient(135deg, #2193b0, #6dd5ed)", dark: true, group: "fresh" },
+  tropical: { vi: "Nhiệt đới", en: "Tropical", css: "linear-gradient(135deg, #f093fb, #f5576c)", dark: true, group: "fresh" },
+  berry: { vi: "Tím mọng", en: "Berry", css: "linear-gradient(135deg, #8e2de2, #4a00e0)", dark: true, group: "fresh" },
+  candy: { vi: "Kẹo ngọt", en: "Candy", css: "linear-gradient(135deg, #ff6fd8, #3813c2)", dark: true, group: "fresh" },
+  watermelon: { vi: "Dưa hấu", en: "Watermelon", css: "linear-gradient(135deg, #ff5f6d, #ffc371)", dark: true, group: "fresh" },
+  lagoon: { vi: "Đầm xanh", en: "Lagoon", css: "linear-gradient(135deg, #00c6ff, #0072ff)", dark: true, group: "fresh" },
+  neon: { vi: "Đèn neon", en: "Neon night", css: "radial-gradient(circle at 20% 25%, rgb(255 0 204 / 0.55), transparent 40%), radial-gradient(circle at 80% 75%, rgb(51 102 255 / 0.6), transparent 42%), radial-gradient(circle at 70% 15%, rgb(0 255 200 / 0.3), transparent 35%), #0f0c29", dark: true, group: "fresh" },
+  rainbow: { vi: "Cầu vồng", en: "Rainbow", css: "linear-gradient(120deg, #ffb3ba, #ffdfba 20%, #ffffba 40%, #baffc9 60%, #bae1ff 80%, #e0c3fc)", dark: false, group: "fresh" },
+  // Pastel: nhẹ nhàng, ngọt ngào
+  pastelPink: { vi: "Hồng kẹo", en: "Candy pink", css: "#ffd6e0", dark: false, group: "pastel" },
+  pastelMint: { vi: "Xanh mint", en: "Pastel mint", css: "#c9f2e3", dark: false, group: "pastel" },
+  pastelSky: { vi: "Xanh baby", en: "Baby blue", css: "#cfe6ff", dark: false, group: "pastel" },
+  pastelLemon: { vi: "Vàng chanh", en: "Lemon", css: "#fff4bd", dark: false, group: "pastel" },
+  pastelLilac: { vi: "Tím pastel", en: "Lilac", css: "#e6dcff", dark: false, group: "pastel" },
+  pastelPeach: { vi: "Cam đào", en: "Peach", css: "#ffdcc7", dark: false, group: "pastel" },
+  cottonCandy: { vi: "Kẹo bông", en: "Cotton candy", css: "linear-gradient(135deg, #fbc2eb, #a6c1ee)", dark: false, group: "pastel" },
+  dreamy: { vi: "Mộng mơ", en: "Dreamy", css: "radial-gradient(circle at 15% 20%, #ffd6e8, transparent 45%), radial-gradient(circle at 85% 30%, #d4e4ff, transparent 45%), radial-gradient(circle at 50% 90%, #fff1c9, transparent 50%), #fdf7fb", dark: false, group: "pastel" },
+  peachSky: { vi: "Đào và trời", en: "Peach sky", css: "linear-gradient(180deg, #ffecd2, #fcb69f 55%, #c9d6ff)", dark: false, group: "pastel" },
+  seafoam: { vi: "Bọt biển", en: "Seafoam", css: "linear-gradient(135deg, #e0f7fa, #b2ebf2 50%, #fce4ec)", dark: false, group: "pastel" },
+  // Họa tiết vui: tim, sao, hoa, kẻ caro, sọc kẹo
+  hearts: { vi: "Tim nhỏ", en: "Little hearts", css: svgTile(HEART(6, 8, 1, "#ff8fab") + HEART(34, 36, 0.8, "#ffc2d1"), 56, "#fff0f4"), dark: false, group: "fun" },
+  starsGold: { vi: "Sao vàng đêm xanh", en: "Gold stars", css: svgTile(STAR(8, 8, 0.9, "#ffd166") + STAR(38, 34, 0.6, "#ffe9a8"), 60, "#1b2a55"), dark: true, group: "fun" },
+  flowers: { vi: "Hoa nhí", en: "Ditsy flowers", css: svgTile(FLOWER(16, 16, "#ffb3c6", "#ffd166") + FLOWER(48, 46, "#bde0fe", "#ffffff"), 64, "#f1fbf6"), dark: false, group: "fun" },
+  memphis: { vi: "Hình khối vui", en: "Memphis", css: svgTile("<circle cx='12' cy='14' r='6' fill='#ff8fab'/><path d='M44 8l9 15H35z' fill='#4cc9f0'/><path d='M14 50q6-8 12 0t12 0' stroke='#ffb703' stroke-width='3' fill='none' stroke-linecap='round'/><rect x='46' y='44' width='10' height='10' fill='#80ed99' transform='rotate(20 51 49)'/>", 70, "#fffaf0"), dark: false, group: "fun" },
+  checker: { vi: "Caro hồng", en: "Pink checks", css: "conic-gradient(#ffd6e0 25%, #ffffff 0 50%, #ffd6e0 0 75%, #ffffff 0) 0 0 / 44px 44px", dark: false, group: "fun" },
+  gingham: { vi: "Kẻ ô picnic", en: "Gingham", css: "repeating-linear-gradient(0deg, rgb(255 107 107 / 0.22) 0 14px, transparent 14px 28px), repeating-linear-gradient(90deg, rgb(255 107 107 / 0.22) 0 14px, transparent 14px 28px), #ffffff", dark: false, group: "fun" },
+  candyStripes: { vi: "Sọc kẹo", en: "Candy stripes", css: "repeating-linear-gradient(45deg, #ffc8dd 0 18px, #ffffff 18px 36px)", dark: false, group: "fun" },
+  zigzag: { vi: "Ziczac xanh", en: "Zigzag", css: "linear-gradient(135deg, #a0e7e5 25%, transparent 25%) -16px 0 / 32px 32px, linear-gradient(225deg, #a0e7e5 25%, transparent 25%) -16px 0 / 32px 32px, linear-gradient(315deg, #a0e7e5 25%, transparent 25%) 0 0 / 32px 32px, linear-gradient(45deg, #a0e7e5 25%, transparent 25%) 0 0 / 32px 32px, #ffffff", dark: false, group: "fun" },
+  sunburst: { vi: "Tia nắng", en: "Sunburst", css: "repeating-conic-gradient(from 0deg at 50% 65%, #ffd166 0 9deg, #ffb703 9deg 18deg)", dark: false, group: "fun" },
+  bubbles: { vi: "Bong bóng", en: "Bubbles", css: "radial-gradient(circle at 15% 25%, #ffadad 0 6%, transparent 6.4%), radial-gradient(circle at 78% 20%, #a0c4ff 0 9%, transparent 9.4%), radial-gradient(circle at 60% 72%, #caffbf 0 7%, transparent 7.4%), radial-gradient(circle at 28% 80%, #ffd6a5 0 5%, transparent 5.4%), radial-gradient(circle at 92% 82%, #bdb2ff 0 4%, transparent 4.4%), #fffdf7", dark: false, group: "fun" },
+  confettiDots: { vi: "Chấm hoa giấy", en: "Confetti dots", css: svgTile("<circle cx='8' cy='10' r='3' fill='#ff595e'/><circle cx='34' cy='6' r='2.5' fill='#ffca3a'/><circle cx='24' cy='30' r='3' fill='#8ac926'/><circle cx='46' cy='38' r='2.5' fill='#1982c4'/><circle cx='10' cy='46' r='2.5' fill='#6a4c93'/>", 54, "#ffffff"), dark: false, group: "fun" },
 } as const satisfies Record<string, Label & { css: string | null; dark: boolean; group: string }>;
 export type SlideBg = keyof typeof SLIDE_BGS;
 export const SLIDE_BG_KEYS = Object.keys(SLIDE_BGS) as SlideBg[];
@@ -138,6 +186,9 @@ export const BG_GROUPS: { key: string; vi: string; en: string }[] = [
   { key: "gradient", vi: "Chuyển màu", en: "Gradient" },
   { key: "pattern", vi: "Họa tiết", en: "Pattern" },
   { key: "luxury", vi: "Sang trọng", en: "Luxury" },
+  { key: "fresh", vi: "Tươi trẻ", en: "Fresh & bright" },
+  { key: "pastel", vi: "Pastel", en: "Pastel" },
+  { key: "fun", vi: "Họa tiết vui", en: "Playful patterns" },
 ];
 
 /**
@@ -247,10 +298,25 @@ export const EL_ANIMS = {
   blur: { vi: "Từ nhòe đến rõ", en: "Unblur" },
   spread: { vi: "Giãn chữ", en: "Letter spread" },
   swing: { vi: "Đung đưa", en: "Swing in" },
+  flip: { vi: "Lật 3D", en: "3D flip" },
+  spin: { vi: "Xoay tròn", en: "Spin in" },
+  bounce: { vi: "Nảy lên", en: "Bounce" },
+  unfold: { vi: "Mở rèm", en: "Unfold" },
   none: { vi: "Không", en: "None" },
 } as const;
 export type ElAnim = keyof typeof EL_ANIMS;
 export const isElAnim = (v: unknown): v is ElAnim => has(EL_ANIMS, v);
+/** Hiệu ứng dùng được cho từng ô ảnh của slide nhiều ảnh (bỏ kiểu chỉ hợp với chữ) */
+export const CELL_ANIM_KEYS = (Object.keys(EL_ANIMS) as ElAnim[]).filter((k) => k !== "spread" && k !== "none");
+/** Nhịp hiện các ô của slide nhiều ảnh (giây giữa hai ô liên tiếp); bỏ trống = 0.22 */
+export const CELL_STAGGERS = [
+  { secs: 0.22, vi: "Lần lượt nhanh", en: "Quick sequence" },
+  { secs: 0.6, vi: "Lần lượt vừa", en: "Steady sequence" },
+  { secs: 1.2, vi: "Từng ảnh một", en: "One by one" },
+  { secs: 2, vi: "Thật chậm", en: "Very slow" },
+  { secs: 0, vi: "Cùng lúc", en: "All together" },
+] as const;
+export const DEFAULT_STAGGER = 0.22;
 
 /** Khung ảnh trên slide thiết kế (lớp `.ss-fr-<key>`) */
 export const PHOTO_FRAMES = {
@@ -346,7 +412,19 @@ export type DesignEl = DesignPhotoEl | DesignTextEl;
 /** fx bỏ trống = theo hiệu ứng mặc định của cả slideshow */
 export type SlideItem =
   | ({ kind: "photo"; photoId: string; fx?: SlideFx; look?: SlideLook; caption?: string; secs?: number; adj?: PhotoAdjust } & SlideLookExtras)
-  | ({ kind: "group"; layout: GroupLayout; photoIds: string[]; fx?: SlideFx; caption?: string; secs?: number; adjs?: (PhotoAdjust | null)[] } & SlideLookExtras)
+  | ({
+      kind: "group";
+      layout: GroupLayout;
+      photoIds: string[];
+      fx?: SlideFx;
+      caption?: string;
+      secs?: number;
+      adjs?: (PhotoAdjust | null)[];
+      /** Hiệu ứng hiện ra riêng từng ô (null = kiểu mặc định của bố cục) */
+      cellAnims?: (ElAnim | null)[];
+      /** Giây giữa hai ô (CELL_STAGGERS) */
+      stagger?: number;
+    } & SlideLookExtras)
   | ({ kind: "text"; title: string; subtitle?: string; fx?: SlideFx; secs?: number } & SlideLookExtras)
   | ({ kind: "design"; els: DesignEl[]; fx?: SlideFx; secs?: number } & SlideLookExtras);
 
@@ -433,16 +511,18 @@ export function readSlides(raw: unknown, photoIds: Set<string>, maxPhotos: numbe
       // Giữ đúng số ô của bố cục; ảnh đã xóa thì bỏ (ô đó để trống), cả nhóm hỏng hết thì bỏ slide
       // Chỉnh ảnh từng ô đi theo ảnh của ô đó (lọc ảnh đã xóa cùng lúc để không lệch ô)
       const rawAdjs: unknown[] = Array.isArray(r.adjs) ? r.adjs : [];
+      const rawAnims: unknown[] = Array.isArray(r.cellAnims) ? r.cellAnims : [];
       const cells = (r.photoIds as unknown[])
         .slice(0, GROUP_LAYOUTS[layout].cells)
-        .map((id, n) => ({ id, adj: readAdjust(rawAdjs[n]) }))
-        .filter((c): c is { id: string; adj: PhotoAdjust | undefined } => typeof c.id === "string" && photoIds.has(c.id));
+        .flatMap((id, n) => (typeof id === "string" && photoIds.has(id) ? [{ id, adj: readAdjust(rawAdjs[n]), anim: CELL_ANIM_KEYS.find((k) => k === rawAnims[n]) }] : []));
       const ids = cells.map((c) => c.id);
       if (ids.length === 0 || photos + ids.length > maxPhotos) continue;
       photos += ids.length;
       const caption = str(r.caption, CAPTION_MAX);
       const adjs = cells.some((c) => c.adj) ? cells.map((c) => c.adj ?? null) : undefined;
-      out.push({ kind: "group", layout, photoIds: ids, ...common, ...(caption && { caption }), ...(adjs && { adjs }) });
+      const cellAnims = cells.some((c) => c.anim) ? cells.map((c) => c.anim ?? null) : undefined;
+      const stagger = CELL_STAGGERS.find((x) => x.secs === r.stagger && x.secs !== DEFAULT_STAGGER)?.secs;
+      out.push({ kind: "group", layout, photoIds: ids, ...common, ...(caption && { caption }), ...(adjs && { adjs }), ...(cellAnims && { cellAnims }), ...(stagger !== undefined && { stagger }) });
     } else if (r.kind === "text") {
       const title = str(r.title, TEXT_TITLE_MAX);
       if (!title || pages >= MAX_TEXT_SLIDES) continue;
@@ -499,7 +579,8 @@ export function toDesign(item: SlideItem): Extract<SlideItem, { kind: "design" }
         ...item.photoIds.map((photoId, n) => {
           const [x, y, w, h, rot] = L.boxes[n];
           const adj = item.adjs?.[n];
-          return { t: "photo", photoId, x, y, w, h, ...(rot && { rot }), frame: L.polaroid ? "polaroid" : "rounded", ...(motion && { motion }), anim: "zoom", delay: 0.25 + n * 0.22, ...(adj && { adj }) } as DesignEl;
+          const delay = Math.round((0.25 + n * (item.stagger ?? DEFAULT_STAGGER)) * 100) / 100;
+          return { t: "photo", photoId, x, y, w, h, ...(rot && { rot }), frame: L.polaroid ? "polaroid" : "rounded", ...(motion && { motion }), anim: item.cellAnims?.[n] ?? "zoom", delay, ...(adj && { adj }) } as DesignEl;
         }),
         ...caption(item.caption, 86),
       ],
