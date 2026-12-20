@@ -8,6 +8,8 @@ import { prepareImage, uploadErrorText } from "@/lib/client-image";
 import { photoUrl } from "@/lib/media";
 import { fitOf, type SectionPhotoSlot } from "@/lib/section-photos";
 import { PhotoAdjuster, fittedStyle, slotAspect } from "@/components/PhotoAdjuster";
+import { PhotoEditor } from "@/components/PhotoEditor";
+import { useTr } from "@/components/useSiteLang";
 
 export type PickerPhotoItem = {
   id: string;
@@ -34,6 +36,9 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
   const [pending, startTransition] = useTransition();
   /** Ảnh đang mở trong trình chỉnh khung (vừa chọn hoặc bấm "Chỉnh khung") */
   const [adjusting, setAdjusting] = useState<string | null>(null);
+  /** Ảnh đang mở trong trình sửa ảnh (xoay, màu, bộ lọc) */
+  const [editing, setEditing] = useState(false);
+  const tr = useTr();
 
   const selectedPhoto = value?.photoId ? photos.find((p) => p.id === value.photoId) ?? null : null;
   const fit = fitOf(value);
@@ -115,23 +120,36 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
           >
             <img src={photoUrl(selectedPhoto.storageKey, "sm")} alt="" style={fittedStyle(fit)} className="absolute inset-0 h-full w-full object-cover" />
           </button>
-          {hideFocal ? (
-            <p className="text-xs text-stone-500">Ảnh đã được gắn vào khung này.</p>
-          ) : (
-            <div className="min-w-0 space-y-1.5">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap gap-1.5">
+              {!hideFocal && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => setAdjusting(selectedPhoto.id)}
+                  className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:border-brand hover:text-brand"
+                >
+                  {tr("Chỉnh khung ảnh", "Adjust framing")}
+                </button>
+              )}
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => setAdjusting(selectedPhoto.id)}
+                onClick={() => setEditing(true)}
+                title={tr("Xoay, lật, chỉnh sáng, màu và bộ lọc", "Rotate, flip, light, colour and filters")}
                 className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:border-brand hover:text-brand"
               >
-                Chỉnh khung ảnh
+                {tr("Sửa ảnh", "Edit photo")}
               </button>
+            </div>
+            {hideFocal ? (
+              <p className="text-xs text-stone-500">{tr("Ảnh đã được gắn vào khung này.", "This photo is set for this frame.")}</p>
+            ) : (
               <p className="text-[11px] leading-snug text-stone-500">
                 {fit.focalX === 50 && fit.focalY === 50 && fit.zoom === 1 ? "Kéo, phóng to để chọn phần ảnh đẹp nhất cho mục này." : `Đã chỉnh${fit.zoom !== 1 ? ` · phóng ${fit.zoom}×` : ""}`}
               </p>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       ) : (
         <button
@@ -212,6 +230,22 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
             )}
           </div>
         </div>
+      )}
+
+      {editing && selectedPhoto && (
+        <PhotoEditor
+          weddingId={weddingId}
+          photoId={selectedPhoto.id}
+          src={photoUrl(selectedPhoto.storageKey, "lg")}
+          label={label}
+          onClose={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            // Cùng id ảnh, file mới: làm mới để danh sách ảnh có khóa mới, và báo xem trước vẽ lại
+            onChange?.(value);
+            router.refresh();
+          }}
+        />
       )}
 
       {adjustPhoto && (

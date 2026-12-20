@@ -9,6 +9,7 @@ import type { ShareStatus } from "@/generated/prisma/enums";
 import { prepareImage, uploadErrorText } from "@/lib/client-image";
 import { photoUrl } from "@/lib/media";
 import { Icon } from "@/components/MenuIcon";
+import { PhotoEditor } from "@/components/PhotoEditor";
 import { useTr } from "@/components/useSiteLang";
 
 const SHARE_BADGE: Record<ShareStatus, { vi: string; en: string } | null> = {
@@ -73,6 +74,9 @@ export function MediaManager({
   const photoInput = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
+  /** Ảnh đang mở trong trình sửa ảnh */
+  const [editing, setEditing] = useState<string | null>(null);
+  const editPhoto = editing ? photos.find((p) => p.id === editing) ?? null : null;
   const [pending, startTransition] = useTransition();
   const remaining = maxPhotos - photos.length;
 
@@ -173,6 +177,9 @@ export function MediaManager({
                   ) : (
                     <span />
                   )}
+                  <button type="button" disabled={busy} onClick={() => setEditing(p.id)} title={tr("Xoay, lật, chỉnh sáng, màu và bộ lọc", "Rotate, flip, light, colour and filters")}>
+                    {tr("Sửa", "Edit")}
+                  </button>
                   <button
                     type="button"
                     disabled={busy}
@@ -206,6 +213,20 @@ export function MediaManager({
             <li key={e}>{e}</li>
           ))}
         </ul>
+      )}
+
+      {editPhoto && (
+        <PhotoEditor
+          weddingId={weddingId}
+          photoId={editPhoto.id}
+          src={photoUrl(editPhoto.storageKey, "lg")}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            // Ảnh đang công khai chuyển về "Chờ duyệt" (huy hiệu hiện sau khi làm mới)
+            setEditing(null);
+            router.refresh();
+          }}
+        />
       )}
     </div>
   );

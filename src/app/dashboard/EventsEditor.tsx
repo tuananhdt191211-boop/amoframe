@@ -22,6 +22,8 @@ type Props = {
   weddingId?: string;
   photos?: PickerPhotoItem[];
   sectionPhotos?: SectionPhotosMap;
+  /** Báo tên các lễ hiện có (theo thứ tự, ô ảnh `event:<i>`) cho bảng "Tất cả ảnh trên thiệp" ở bước Album */
+  onEvents?: (titles: string[]) => void;
 };
 
 const PRESETS: { label: string; labelEn: string; make: (addr: Props["familyAddress"]) => EventInput }[] = [
@@ -61,7 +63,7 @@ function parse(value: string): Item[] {
  * Gửi lên form qua input ẩn name="extraEvents" (JSON). Ô nhập không có name nhưng vẫn `required`,
  * nên trình duyệt chặn gửi khi còn trống (form cha mở đúng bước và chỉ ô thiếu).
  */
-export function EventsEditor({ defaultValue, errors, onChange, familyAddress, weddingId, photos, sectionPhotos }: Props) {
+export function EventsEditor({ defaultValue, errors, onChange, familyAddress, weddingId, photos, sectionPhotos, onEvents }: Props) {
   const [items, setItems] = useState(() => parse(defaultValue));
   const nextKey = useRef(items.length);
   const tr = useTr();
@@ -69,6 +71,7 @@ export function EventsEditor({ defaultValue, errors, onChange, familyAddress, we
 
   const update = (next: Item[]) => {
     setItems(next);
+    onEvents?.(next.map((e) => e.title));
     onChange(); // debounce ở form cha: đọc input ẩn sau khi đã render giá trị mới
   };
   const set = (key: number, patch: Partial<EventInput>) => update(items.map((e) => (e.key === key ? { ...e, ...patch } : e)));

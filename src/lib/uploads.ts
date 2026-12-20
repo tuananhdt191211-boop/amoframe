@@ -38,15 +38,8 @@ function newId() {
   return randomBytes(8).toString("hex");
 }
 
-/** Nén ảnh (xoay theo EXIF, giới hạn kích thước, WebP) và lưu 2 cỡ: lớn để xem, nhỏ cho lưới/thumbnail */
-export async function savePhoto(weddingId: string, file: File) {
-  const wedding = await requireOwnedWedding(weddingId);
-  const limit = PLANS[wedding.plan].maxPhotos;
-  if (wedding._count.photos >= limit) {
-    throw new UploadError(
-      limitMessage(wedding.plan, "maxPhotos", "photos"),
-    );
-  }
+/** Kiểm tra file ảnh, nén (xoay theo EXIF, giới hạn kích thước, WebP), lưu 2 cỡ dưới khóa mới trong thư mục của thiệp */
+async function storePhotoFile(weddingId: string, file: File) {
   // Một số máy gửi ảnh không kèm loại file (type rỗng): để sharp tự nhận ra bên dưới
   if (file.type && !file.type.startsWith("image/")) throw new UploadError("File không phải ảnh");
   if (file.size > MAX_PHOTO_BYTES) throw new UploadError("Ảnh quá lớn (tối đa 20MB)");
@@ -74,9 +67,22 @@ export async function savePhoto(weddingId: string, file: File) {
     );
   }
 
-  const storageKey = `${wedding.id}/${newId()}`;
+  const storageKey = `${weddingId}/${newId()}`;
   await putFile(photoFileKey(storageKey, "lg"), lg.data);
   await putFile(photoFileKey(storageKey, "sm"), sm);
+  return { storageKey, width: lg.info.width, height: lg.info.height, sizeBytes: lg.data.length + sm.length };
+}
+
+/** Nén ảnh (xoay theo EXIF, giới hạn kích thước, WebP) và lưu 2 cỡ: lớn để xem, nhỏ cho lưới/thumbnail */
+export async function savePhoto(weddingId: string, file: File) {
+  const wedding = await requireOwnedWedding(weddingId);
+  const limit = PLANS[wedding.plan].maxPhotos;
+  if (wedding._count.photos >= limit) {
+    throw new UploadError(
+      limitMessage(wedding.plan, "maxPhotos", "photos"),
+    );
+  }
+  const { storageKey, width, height, sizeBytes } = await storePhotoFile(wedding.id, file);
 
   const last = await db.photo.findFirst({
     where: { weddingId: wedding.id },
@@ -87,9 +93,9 @@ export async function savePhoto(weddingId: string, file: File) {
     data: {
       weddingId: wedding.id,
       storageKey,
-      width: lg.info.width,
-      height: lg.info.height,
-      sizeBytes: lg.data.length + sm.length,
+      width,
+      height,
+      sizeBytes,
       sortOrder: (last?.sortOrder ?? 0) + 1,
     },
   });
@@ -98,6 +104,26 @@ export async function savePhoto(weddingId: string, file: File) {
 
 export async function deletePhotoFiles(storageKey: string) {
   await Promise.all([deleteFile(photoFileKey(storageKey, "lg")), deleteFile(photoFileKey(storageKey, "sm"))]);
+}
+
+/**
+ * Thay file của một ảnh có sẵn bằng bản đã sửa trong trình sửa ảnh (xoay, lật, màu, bộ lọc).
+ * Giữ nguyên id ảnh nên mọi chỗ đang dùng ảnh (ảnh bìa, các mục, chân dung, album) đổi theo.
+ * File mới có khóa mới vì /media trả cache immutable; file cũ bị xóa sau khi DB đã trỏ sang file mới.
+ * Ảnh đang công khai trên Khoảnh khắc cưới phải được duyệt lại (nội dung đã đổi).
+ */
+export async function replacePhoto(weddingId: string, photoId: string, file: File) {
+  const wedding = await requireOwnedWedding(weddingId);
+  const photo = await db.photo.findFirst({ where: { id: photoId, weddingId: wedding.id }, select: { id: true, storageKey: true, shareStatus: true } });
+  if (!photo) throw new UploadError("Không tìm thấy ảnh", 404);
+  const stored = await storePhotoFile(wedding.id, file);
+  const updated = await db.photo.update({
+    where: { id: photo.id },
+    data: { ...stored, ...(photo.shareStatus === "APPROVED" ? { shareStatus: "PENDING" as const, sharedAt: new Date() } : {}) },
+    select: { id: true, storageKey: true, shareStatus: true },
+  });
+  await deletePhotoFiles(photo.storageKey).catch((e) => console.error("replacePhoto: không xóa được file cũ", e));
+  return { wedding, photo: updated, wasShared: photo.shareStatus !== "PRIVATE" };
 }
 
 const MUSIC_TYPES: Record<string, "mp3" | "m4a" | "ogg" | "wav"> = {

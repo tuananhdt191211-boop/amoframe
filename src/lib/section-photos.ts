@@ -41,13 +41,21 @@ export function parseFit(src: string): { url: string; fit: PhotoFit | null } {
 
 export type SectionPhotosMap = Record<string, SectionPhotoSlot | SectionPhotoSlot[] | null | undefined>;
 
-export const WEDDING_PHOTO_SLOTS = {
-  hero: "Ảnh bìa đầu trang (Hero)",
-  couple: "Ảnh chung Cô dâu & Chú rể",
-  invitation: "Ảnh khung Thiệp mời",
-  countdown: "Ảnh nền Đếm ngược",
-  gift: "Ảnh mục Hộp quà mừng",
+/**
+ * Các chỗ ảnh cố định của một thiệp (ngoài ảnh riêng từng lễ `event:<i>` và album), theo thứ tự xuất hiện.
+ * `step` là bước của form nơi ô ảnh này nằm; bảng "Tất cả ảnh trên thiệp" ở bước Album gom đủ 7 ô.
+ */
+export const FIXED_PHOTO_SLOTS = {
+  hero: { vi: "Ảnh bìa đầu trang (Hero)", en: "Hero cover photo", step: "template" },
+  invitation: { vi: "Ảnh khung Thiệp mời", en: "Invitation card photo", step: "template" },
+  groomPortrait: { vi: "Ảnh chân dung Chú rể", en: "Groom portrait", step: "couple" },
+  bridePortrait: { vi: "Ảnh chân dung Cô dâu", en: "Bride portrait", step: "couple" },
+  couple: { vi: "Ảnh chung Cô dâu & Chú rể", en: "Couple feature photo", step: "couple" },
+  countdown: { vi: "Ảnh nền Đếm ngược / Lễ cưới", en: "Countdown / Ceremony photo", step: "ceremony" },
+  gift: { vi: "Ảnh mục Hộp quà mừng", en: "Gift box section photo", step: "gift" },
 } as const;
+
+export type FixedPhotoSlot = keyof typeof FIXED_PHOTO_SLOTS;
 
 export type MinimalPhoto = {
   id: string;
