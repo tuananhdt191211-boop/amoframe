@@ -20,6 +20,7 @@ import { parseDraft, useFormDraft, type FormDraft } from "./form-draft";
 import { LivePreview } from "./LivePreview";
 import { MusicPicker } from "./MusicPicker";
 import { TemplatePicker } from "./TemplatePicker";
+import { DesignEditor } from "./DesignEditor";
 import { setPortrait, setSectionPhoto } from "@/app/actions/media";
 import { SectionGalleryField } from "@/components/SectionGalleryField";
 import { QrCropUploader } from "@/components/QrCropUploader";
@@ -49,6 +50,8 @@ type Props = {
 };
 
 type Step = {
+  /** Khoá cố định của bước (chọn nội dung bước, không phụ thuộc thứ tự) */
+  id: "template" | "design" | "couple" | "ceremony" | "album" | "music" | "dress" | "gift";
   title: L;
   icon: IconName;
   hint: L;
@@ -72,6 +75,7 @@ const BANK_FIELDS: WeddingFormField[] = [
 
 const STEPS: Step[] = [
   {
+    id: "template",
     title: { vi: "Mẫu thiệp", en: "Template" },
     icon: "palette",
     hint: { vi: "Đổi mẫu bất cứ lúc nào, thông tin đã nhập được giữ nguyên.", en: "Change the template any time, everything you typed is kept." },
@@ -80,6 +84,18 @@ const STEPS: Step[] = [
     required: ["templateId"],
   },
   {
+    id: "design",
+    title: { vi: "Thiết kế", en: "Design" },
+    icon: "edit",
+    hint: {
+      vi: "Tự thiết kế trên mẫu: màu, phông chữ, màn mở, hiệu ứng, hoa trang trí, ẩn bớt mục. Không chỉnh gì thì thiệp giữ nguyên như mẫu.",
+      en: "Make the template yours: colors, fonts, opening, effects, flowers, hidden sections. Leave it alone to keep the template as is.",
+    },
+    section: "top",
+    fields: ["design"],
+  },
+  {
+    id: "couple",
     title: { vi: "Cặp đôi", en: "Couple" },
     icon: "users",
     hint: { vi: "Tên hai bạn và đôi lời giới thiệu. Thông tin gia đình không bắt buộc.", en: "Your names and a few words about you. Family details are optional." },
@@ -88,6 +104,7 @@ const STEPS: Step[] = [
     required: ["groomName", "brideName"],
   },
   {
+    id: "ceremony",
     title: { vi: "Lễ cưới", en: "Ceremony" },
     icon: "heart",
     hint: {
@@ -99,6 +116,7 @@ const STEPS: Step[] = [
     required: ["eventDate", "venueName", "venueAddress"],
   },
   {
+    id: "album",
     title: { vi: "Album", en: "Album" },
     icon: "image",
     hint: {
@@ -109,6 +127,7 @@ const STEPS: Step[] = [
     fields: ["albumStyle", "albumSeconds"],
   },
   {
+    id: "music",
     title: { vi: "Nhạc", en: "Music" },
     icon: "music",
     hint: { vi: "Trạm phát nhạc: chọn bài phát trên thiệp và cho khách gửi yêu cầu bài hát.", en: "Music station: pick the songs on the invitation and let guests request songs." },
@@ -116,6 +135,7 @@ const STEPS: Step[] = [
     fields: ["tracks", "musicShuffle", "songRequests"],
   },
   {
+    id: "dress",
     title: { vi: "Trang phục", en: "Dress code" },
     icon: "dress",
     hint: { vi: "Gợi ý trang phục và khách sạn cho khách ở xa. Không bắt buộc.", en: "Dress suggestions and a hotel for guests from far away. Optional." },
@@ -123,6 +143,7 @@ const STEPS: Step[] = [
     fields: ["dressCode", "dressColors", "hotelName", "hotelAddress", "hotelUrl"],
   },
   {
+    id: "gift",
     title: { vi: "Quà mừng", en: "Gifts" },
     icon: "gift",
     hint: { vi: "Khách quét mã QR để chuyển khoản mừng cưới. Không bắt buộc.", en: "Guests scan a QR code to send a wedding gift by bank transfer. Optional." },
@@ -449,7 +470,7 @@ function WeddingFormInner({
           {STEPS.map((s, i) => {
             const hasError = s.fields.some((fl) => e[fl]?.length);
             return (
-              <li key={s.section} className="shrink-0">
+              <li key={s.id} className="shrink-0">
                 <button
                   type="button"
                   onClick={() => go(i)}
@@ -469,13 +490,13 @@ function WeddingFormInner({
         </ol>
 
         {STEPS.map((s, i) => (
-          <section key={s.section} data-step={i} hidden={i !== step}>
+          <section key={s.id} data-step={i} hidden={i !== step}>
             <h2 className="text-xl font-semibold">
               <Icon name={s.icon} /> {tr(s.title)}
             </h2>
             <p className="mb-6 mt-1 text-sm text-stone-500">{tr(s.hint)}</p>
 
-            {i === 0 && (
+            {s.id === "template" && (
               <div className="space-y-8">
                 <fieldset>
                   <legend className="mb-1 text-sm font-semibold">{tr("Ngôn ngữ thiệp", "Invitation language")}</legend>
@@ -536,7 +557,17 @@ function WeddingFormInner({
               </div>
             )}
 
-            {i === 1 && (
+            {s.id === "design" && (
+              <DesignEditor
+                defaultValue={v.design}
+                templateId={v.templateId}
+                allowed={limits.customDesign}
+                upgradeHref={weddingId ? `/dashboard/${weddingId}/upgrade` : undefined}
+                onChange={refresh}
+              />
+            )}
+
+            {s.id === "couple" && (
               <div className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label={tr("Tên chú rể *", "Groom's name *")} required autoComplete="off" placeholder={tr("VD: Minh Khang", "e.g. Minh Khang")} {...f("groomName")} />
@@ -630,7 +661,7 @@ function WeddingFormInner({
               </div>
             )}
 
-            {i === 2 && (
+            {s.id === "ceremony" && (
               <div className="space-y-6">
                 <p className="-mt-2 text-sm font-semibold text-brand">{tr("Lễ chính", "Main ceremony")}</p>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -779,7 +810,7 @@ function WeddingFormInner({
               </div>
             )}
 
-            {i === 3 && (
+            {s.id === "album" && (
               <div className="space-y-6">
                 <fieldset>
                   <legend className="mb-3 text-sm font-semibold">{tr("Kiểu album ảnh", "Album style")}</legend>
@@ -839,7 +870,7 @@ function WeddingFormInner({
               </div>
             )}
 
-            {i === 4 && (
+            {s.id === "music" && (
               <div className="space-y-6">
                 <MusicPicker
                   weddingId={weddingId}
@@ -893,7 +924,7 @@ function WeddingFormInner({
               </div>
             )}
 
-            {i === 5 && (
+            {s.id === "dress" && (
               <div className="space-y-5">
                 <Field label="Dress code" placeholder={tr("VD: Tông màu pastel, trắng, kem", "e.g. Pastel tones, white, cream")} {...f("dressCode")} />
                 <div hidden={!en}>
@@ -914,7 +945,7 @@ function WeddingFormInner({
               </div>
             )}
 
-            {i === 6 && (
+            {s.id === "gift" && (
               <div>
                 {!limits.giftBox && (
                   <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">

@@ -57,6 +57,8 @@ export const WEDDING_FORM_FIELDS = [
   "albumStyle",
   /** Số giây tự chuyển ảnh, "0" = không tự chuyển */
   "albumSeconds",
+  /** Tự thiết kế: JSON (src/templates/design.ts), "" = theo mẫu */
+  "design",
 ] as const;
 
 export type WeddingFormField = (typeof WEDDING_FORM_FIELDS)[number];
@@ -92,6 +94,7 @@ export function weddingToForm(w: Wedding, trackIds: string[] = []): WeddingFormV
   values.songRequests = w.songRequests ? "1" : "0";
   values.musicShuffle = w.musicShuffle ? "1" : "0";
   values.albumSeconds = String(w.albumSeconds);
+  values.design = w.design ? JSON.stringify(w.design) : "";
   return values;
 }
 
@@ -105,6 +108,8 @@ export function prefillFromWedding(w: Wedding, ownerId: string): WeddingFormValu
   const values = weddingToForm(w);
   values.templateId = DEFAULT_TEMPLATE_ID;
   values.tracks = "";
+  // Thiết kế riêng đi kèm mẫu của thiệp cũ
+  values.design = "";
   const sec = (w.sectionPhotos && typeof w.sectionPhotos === "object" && !Array.isArray(w.sectionPhotos) ? w.sectionPhotos : {}) as Record<string, { qrKey?: unknown } | undefined>;
   for (const side of ["groom", "bride"] as const) {
     const key = sec[`${side}Qr`]?.qrKey;

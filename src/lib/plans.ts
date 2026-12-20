@@ -14,6 +14,8 @@ export type PlanLimits = {
   slideshow: boolean;
   /** Màn mở thiệp bằng video của chính cặp đôi (thay cho màn mở đầu của mẫu) */
   videoOpening: boolean;
+  /** Tự thiết kế trên mẫu (Wedding.design: màu, phông chữ, màn mở, hiệu ứng, hoa, ẩn mục); gói khác chỉ xem thử */
+  customDesign: boolean;
   /** Hộp quà mừng: hiện mã QR chuyển khoản mừng cưới trên thiệp */
   giftBox: boolean;
   /** Hiện dòng "Tạo bởi ..." ở cuối thiệp */
@@ -33,6 +35,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxTracks: 20,
     slideshow: false,
     videoOpening: false,
+    customDesign: false,
     giftBox: false,
     branding: true,
     concierge: false,
@@ -46,6 +49,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxTracks: 30,
     slideshow: true,
     videoOpening: true,
+    customDesign: true,
     giftBox: true,
     branding: false,
     concierge: false,
@@ -59,6 +63,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxTracks: 50,
     slideshow: true,
     videoOpening: true,
+    customDesign: true,
     giftBox: true,
     branding: false,
     concierge: true,

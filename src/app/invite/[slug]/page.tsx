@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { eventsFor, isSide, sideFromParam } from "@/lib/events";
 import { GUEST_TOKEN_PARAM, GUEST_TOKEN_RE } from "@/lib/guests";
 import { getTemplate } from "@/templates";
+import { applyDesign, parseDesign } from "@/templates/design";
 import { Invitation } from "@/templates/Invitation";
 import { eventTitleIn, pickLang } from "@/templates/i18n";
 import { GuestBeacon } from "./GuestBeacon";
@@ -64,7 +65,7 @@ export default async function PublicInvitationPage({ params, searchParams }: Pag
     <>
       {listed && <GuestBeacon token={listed.token} />}
       <Invitation
-        template={getTemplate(wedding.templateId)}
+        template={plan.customDesign ? applyDesign(getTemplate(wedding.templateId), parseDesign(wedding.design)) : getTemplate(wedding.templateId)}
         data={wedding}
         side={side}
         lang={lang}

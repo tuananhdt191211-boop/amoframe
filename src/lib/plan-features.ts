@@ -29,6 +29,7 @@ export function planFeatures(plan: Plan, lang: SiteLang = "vi"): string[] {
       `Danh sách phát tới ${p.maxTracks} bài`,
       "Slide chiếu tại tiệc cưới",
       "Màn mở thiệp bằng video của hai bạn",
+      "Tự thiết kế thiệp: màu, phông chữ, màn mở, hiệu ứng, hoa",
       "Không có dòng thương hiệu",
     ];
   return [
@@ -60,6 +61,7 @@ function planFeaturesEn(plan: Plan): string[] {
       `Playlist of up to ${p.maxTracks} songs`,
       "Reception slideshow",
       "Opening screen with your own video",
+      "Design your own: colors, fonts, opening, effects, flowers",
       "No branding line",
     ];
   return ["Everything in Premium", photos, `Playlist of up to ${p.maxTracks} songs`, "1-on-1 help designing your invitation", "Priority support"];

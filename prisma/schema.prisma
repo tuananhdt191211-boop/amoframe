@@ -153,6 +153,9 @@ model Wedding {
   albumStyle   String   @default("auto")
   /// Số giây tự chuyển ảnh trong carousel; 0 = không tự chuyển
   albumSeconds Int      @default(4)
+  /// Tự thiết kế trên mẫu (src/templates/design.ts: màu, phông, màn mở, hiệu ứng, hoa, ẩn mục); null = theo mẫu.
+  /// Chỉ hiện cho khách khi gói có PLANS.customDesign; hạ gói thì giữ lại nhưng không áp dụng
+  design       Json?
   /// Ngôn ngữ thiệp: "vi" | "en" | "both" (song ngữ, khách bấm VI / EN); xem src/templates/i18n.ts
   lang          String  @default("vi")
   /// Bản tiếng Anh của chữ cặp đôi nhập (trống thì thiệp tiếng Anh dùng bản tiếng Việt)

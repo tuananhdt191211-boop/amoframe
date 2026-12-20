@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { Prisma } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import { db } from "@/lib/db";
@@ -45,7 +46,8 @@ async function createWeddingIn(_prev: FormState, formData: FormData): Promise<Fo
   const denied = checkTemplateAllowed(parsed.data.templateId, plan, raw);
   if (denied) return denied;
 
-  const { tracks, groomQrKey, brideQrKey, ...data } = parsed.data;
+  const { tracks, groomQrKey, brideQrKey, design: designValue, ...rest } = parsed.data;
+  const data = { ...rest, design: designValue ?? Prisma.DbNull };
   const playlist = await resolvePlaylist(null, tracks, plan, user.id);
   if ("error" in playlist) return invalid({ tracks: [playlist.error] }, raw);
 
@@ -86,7 +88,8 @@ async function updateWeddingIn(weddingId: string, _prev: FormState, formData: Fo
   const denied = checkTemplateAllowed(parsed.data.templateId, wedding.plan, raw);
   if (denied) return denied;
 
-  const { tracks, groomQrKey, brideQrKey, ...data } = parsed.data;
+  const { tracks, groomQrKey, brideQrKey, design: designValue, ...rest } = parsed.data;
+  const data = { ...rest, design: designValue ?? Prisma.DbNull };
   const playlist = await resolvePlaylist(wedding.id, tracks, wedding.plan, wedding.ownerId);
   if ("error" in playlist) return invalid({ tracks: [playlist.error] }, raw);
 

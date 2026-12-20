@@ -225,6 +225,8 @@ export function Invitation({
   // Kiểu thân thiệp: mỗi kiểu một cấu trúc mục khác nhau (bodies.css)
   const body = bodyOf(template);
   const sprig = sprigOf(template);
+  // Mục chủ thiệp ẩn khi tự thiết kế (design.ts)
+  const hidden = new Set(template.hide ?? []);
   if (body === "vn" && sprig) (style as Record<string, string>)["--vn-sprig"] = `url(${flowerUrl(sprig)})`;
   // Thân "bộ thiệp giấy" và bố cục atelier đặt trên nền vải lanh
   const linen = body === "suite" || (template.layout === "atelier" && body !== "deck");
@@ -387,7 +389,7 @@ export function Invitation({
 
         <CoupleSection data={data} hf={hf} nf={nf} portraits={portraits} ornament={ornament} body={body} tx={tx} />
 
-        {interludes.length > 0 && (
+        {interludes.length > 0 && !hidden.has("interlude") && (
           <Interlude
             src={interludes[0]}
             body={body}
@@ -415,6 +417,7 @@ export function Invitation({
         )}
 
         {/* Đếm ngược */}
+        {!hidden.has("countdown") && (
         <Section body={body}>
           <Heading label="Save the date" title={tx.countdownTitle} hf={hf} />
           {countdownSlot && (
@@ -437,9 +440,10 @@ export function Invitation({
             {tx.addToCalendar}
           </OutlineLink>
         </Section>
+        )}
 
         {/* Album ảnh */}
-        {gallery.length > 1 && (
+        {gallery.length > 1 && !hidden.has("album") && (
           <section id="inv-album" className={`reveal mt-14 ${body === "cards" ? "" : `inv-sec inv-sec-plain`}`}>
             <Heading label="Our moments" title={tx.albumTitle} hf={hf} />
             <Gallery
@@ -503,7 +507,7 @@ export function Invitation({
         </Section>
 
         {/* Dress code */}
-        {(data.dressCode || data.dressColors.length > 0) && (
+        {(data.dressCode || data.dressColors.length > 0) && !hidden.has("dress") && (
           <Section id="inv-dress" body={body}>
             <Heading label="Dress code" title={tx.dressTitle} hf={hf} />
             {data.dressCode && <p className="whitespace-pre-line text-[var(--muted)]">{data.dressCode}</p>}
@@ -522,7 +526,7 @@ export function Invitation({
           </Section>
         )}
 
-        {data.hotelName && (
+        {data.hotelName && !hidden.has("hotel") && (
           <Section id="inv-hotel" body={body}>
             <Heading label="Where to stay" title={tx.hotelTitle} hf={hf} />
             <p className={`${hf} text-xl font-semibold`}>{data.hotelName}</p>
@@ -539,21 +543,21 @@ export function Invitation({
           </Section>
         )}
 
-        {interludes.length > 1 && (
+        {interludes.length > 1 && !hidden.has("interlude") && (
           <Interlude src={interludes[1]} body={body} hf={hf} nf={nf} quote={tx.quote2} note={shortDate} />
         )}
 
-        {rsvp && (
+        {rsvp && !hidden.has("rsvp") && (
           <Section className="text-left" body={body}>
             <Heading label="RSVP" title={tx.rsvpTitle} hf={hf} />
             {rsvp}
           </Section>
         )}
 
-        {showGiftBox && <GiftSection data={data} hf={hf} body={body} tx={tx} />}
+        {showGiftBox && !hidden.has("gift") && <GiftSection data={data} hf={hf} body={body} tx={tx} />}
 
         {/* Trạm phát nhạc: danh sách phát + yêu cầu bài hát */}
-        {(data.tracks.length > 0 || songRequestForm) && (
+        {(data.tracks.length > 0 || songRequestForm) && !hidden.has("music") && (
           <Section id="inv-music" body={body}>
             <Heading label="Music station" title={tx.musicTitle} hf={hf} />
             {data.tracks.length > 0 && <StationPlayer headingFont={hf} />}
@@ -570,7 +574,7 @@ export function Invitation({
         )}
 
         {/* Sổ lưu bút */}
-        {(wishForm || data.wishes.length > 0) && (
+        {(wishForm || data.wishes.length > 0) && !hidden.has("wishes") && (
           <Section id="inv-wishes" className="text-left" body={body}>
             <Heading label="Guestbook" title={tx.guestbookTitle} hf={hf} />
             {wishForm}

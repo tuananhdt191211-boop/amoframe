@@ -1,4 +1,5 @@
 import type { PhotoOpeningId } from "./photo-openings";
+import type { HideKey } from "./design";
 import {
   beVietnam,
   cormorant,
@@ -300,6 +301,8 @@ export type Template = {
   emboss?: "baroque" | "lace";
   /** Màn mở bằng ảnh / video thật (photo-openings.ts); có thì thay cho `opening` */
   photoOpening?: PhotoOpeningId;
+  /** Mục chủ thiệp ẩn đi khi tự thiết kế (design.ts); mẫu gốc không dùng */
+  hide?: HideKey[];
 };
 
 export const LAYOUT_LABEL: Record<Layout, string> = {

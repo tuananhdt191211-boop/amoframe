@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/permissions";
 import { PLANS, initialPlan } from "@/lib/plans";
 import { decodeDraft, draftToInvitation } from "@/lib/preview";
 import { getTemplate } from "@/templates";
+import { applyDesign } from "@/templates/design";
 import { Invitation } from "@/templates/Invitation";
 import { SongRequestForm } from "../invite/[slug]/SongRequestForm";
 
@@ -47,7 +48,7 @@ export default async function LivePreviewPage({ searchParams }: PageProps<"/prev
 
   return (
     <Invitation
-      template={getTemplate(draft.templateId)}
+      template={applyDesign(getTemplate(draft.templateId), draft.design)}
       data={{
         ...draft.data,
         ...draft.extra,

@@ -3,6 +3,7 @@ import { ALBUM_SECONDS_DEFAULT, ALBUM_STYLES } from "./album";
 import { parseVietnamDateTime } from "./dates";
 import { MAX_EXTRA_EVENTS, isSide, type Side } from "./events";
 import { isTemplateId } from "@/templates";
+import { parseDesign } from "@/templates/design";
 import { parseTimeline } from "./timeline";
 import { isBankBin } from "./vietqr";
 
@@ -189,6 +190,12 @@ export const weddingBase = z.object({
     .default(String(ALBUM_SECONDS_DEFAULT))
     .transform(Number)
     .pipe(z.number().int().min(0).max(15)),
+  /** Tự thiết kế (JSON từ DesignEditor); khoá / giá trị lạ bị bỏ, rỗng = theo mẫu */
+  design: z
+    .string()
+    .default("")
+    .pipe(z.string().max(4000, "Thiết kế quá dài"))
+    .transform((v) => parseDesign(v)),
 });
 
 export const weddingSchema = weddingBase.superRefine((d, ctx) => {
