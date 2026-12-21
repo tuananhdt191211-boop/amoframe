@@ -8,21 +8,14 @@ import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 import { STUDIO_LIMITS } from "@/lib/studio-tags";
 import { forgetPending, pendingFromLastTime } from "./upload-resume";
-import { enqueueUploads, getUploads, getUploadsServer, onAlbumUploaded, subscribeUploads } from "./upload-queue";
+import { enqueueUploads, getUploads, getUploadsServer, onAlbumUploaded, retryFailed, subscribeUploads, type UploadTask } from "./upload-queue";
+import { taskLabel, taskTone } from "./upload-labels";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
 const noop = () => () => {};
 const MAX_MB = STUDIO_LIMITS.MAX_FILE_BYTES / 1024 / 1024;
 
-type Job = { name: string; status: "wait" | "up" | "done" | "skip" | "error"; error?: string; pct?: number };
-
-const STATUS_TEXT: Record<Job["status"], [string, string]> = {
-  wait: ["Đang chờ", "Waiting"],
-  up: ["Đang tải…", "Uploading…"],
-  done: ["Xong", "Done"],
-  skip: ["Đã có trong album", "Already in album"],
-  error: ["Lỗi", "Error"],
-};
+type Job = Pick<UploadTask, "name" | "status" | "error" | "pct" | "phase" | "stalled"> & { id?: number; attempt?: number };
 
 export type DriveOptions = { link: boolean; picker: PickerConfig | null };
 
@@ -55,17 +48,29 @@ export function StudioUploader({
   const queued = useSyncExternalStore(subscribeUploads, getUploads, getUploadsServer).filter((t) => t.albumId === albumId);
   const uploading = queued.some((t) => t.status === "wait" || t.status === "up");
   const jobs: Job[] = busy || driveJobs.length ? driveJobs : queued;
-  // Ảnh vừa lên xong: làm mới danh sách ảnh của trang album (gộp dồn, tối đa 1 lần mỗi 3 giây)
+  // Ảnh vừa lên xong: làm mới danh sách ảnh của trang album (gộp dồn, tối đa 1 lần mỗi 3 giây).
+  // Chỉ làm mới khi có mạng: router.refresh() lúc mất mạng khiến Next tải lại cả trang (mất hàng chờ đang tải),
+  // nên mất mạng thì đợi có mạng lại mới làm mới.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let waitOnline = false;
+    const refresh = () => {
+      timer = null;
+      if (navigator.onLine) router.refresh();
+      else waitOnline = true;
+    };
+    const onOnline = () => {
+      if (!waitOnline) return;
+      waitOnline = false;
+      timer ??= setTimeout(refresh, 3000);
+    };
     const off = onAlbumUploaded(albumId, () => {
-      timer ??= setTimeout(() => {
-        timer = null;
-        router.refresh();
-      }, 3000);
+      timer ??= setTimeout(refresh, 3000);
     });
+    window.addEventListener("online", onOnline);
     return () => {
       off();
+      window.removeEventListener("online", onOnline);
       if (timer) clearTimeout(timer);
     };
   }, [albumId, router]);
@@ -110,6 +115,7 @@ export function StudioUploader({
         tooBig: tr("Ảnh quá lớn: máy chủ hiện chỉ nhận tối đa ~4,5MB mỗi ảnh", "Photo too large: the server accepts up to ~4.5MB per photo"),
         network: tr("Mạng chập chờn, chưa đẩy được ảnh lên. Thử lại.", "Network problem, the photo didn't upload. Try again."),
         overMax: tr(`Vượt quá ${MAX_MB}MB`, `Over ${MAX_MB}MB`),
+        stuck: tr("Mạng treo quá lâu, chưa tải được. Bấm Thử lại.", "The network hung for too long. Tap Retry."),
         doneTitle: tr("Đã tải ảnh lên xong", "Upload finished"),
         doneBody: (n, album) => tr(`${n} ảnh đã lên album “${album}”.`, `${n} photos added to “${album}”.`),
       },
@@ -276,20 +282,23 @@ export function StudioUploader({
         </p>
       )}
 
+      {!busy && !driveJobs.length && queued.length > 0 && (
+        <QueueSummary tasks={queued} onRetry={() => retryFailed(albumId)} />
+      )}
+
       {jobs.length > 0 && (
         <ul className="max-h-60 space-y-1 overflow-y-auto text-sm" aria-live="polite">
           {jobs.map((j, i) => (
-            <li key={"id" in j ? `q${String(j.id)}` : `${j.name}-${i}`} className="rounded-lg bg-stone-50 px-3 py-1.5">
+            <li key={j.id != null ? `q${j.id}` : `${j.name}-${i}`} className={`rounded-lg px-3 py-1.5 ${j.status === "up" ? "bg-rose-50/70 ring-1 ring-rose-100" : "bg-stone-50"}`}>
               <div className="flex items-center justify-between gap-3">
                 <span className="min-w-0 truncate">{j.name}</span>
-                <span
-                  className={`shrink-0 text-xs font-semibold ${
-                    j.status === "done" ? "text-emerald-700" : j.status === "skip" ? "text-stone-400" : j.status === "error" ? "text-red-600" : "text-stone-500"
-                  }`}
-                >
-                  {j.status === "up" && j.pct ? `${tr(...STATUS_TEXT.up)} ${j.pct}%` : tr(...STATUS_TEXT[j.status])}
-                </span>
+                <span className={`shrink-0 text-xs font-semibold ${taskTone(j)}`}>{j.id == null && j.status === "up" ? tr("Đang nhập…", "Importing…") : taskLabel(j, tr)}</span>
               </div>
+              {j.id != null && j.status === "up" && j.phase !== "server" && (
+                <span className="mt-1 block h-1 overflow-hidden rounded-full bg-rose-100" aria-hidden>
+                  <span className={`block h-full transition-[width] ${j.stalled ? "bg-amber-400" : "bg-rose-500"}`} style={{ width: `${j.pct ?? 0}%` }} />
+                </span>
+              )}
               {/* Lời báo lỗi dài (vd "thư mục cần chia sẻ…") xuống dòng riêng, không tràn khỏi hàng */}
               {j.status === "error" && j.error && <p className="mt-0.5 break-words text-xs text-red-600">{j.error}</p>}
             </li>
@@ -297,5 +306,39 @@ export function StudioUploader({
         </ul>
       )}
     </form>
+  );
+}
+
+/** Tóm tắt hàng đợi của album: xong / đang tải / chờ / lỗi, nút thử lại ảnh lỗi */
+function QueueSummary({ tasks, onRetry }: { tasks: UploadTask[]; onRetry: () => void }) {
+  const tr = useTr();
+  const count = (st: UploadTask["status"][]) => tasks.filter((t) => st.includes(t.status)).length;
+  const done = count(["done", "skip"]);
+  const failed = count(["error"]);
+  const waiting = count(["wait"]);
+  const active = tasks.find((t) => t.status === "up");
+  const pct = Math.round(((done + failed + (active?.pct ?? 0) / 100) / tasks.length) * 100);
+  return (
+    <div className="space-y-2 rounded-2xl bg-stone-50 p-3 ring-1 ring-stone-200/70" role="status" aria-live="polite">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <b className="text-stone-900">
+          {tr(`Đã xong ${done}/${tasks.length} ảnh`, `${done}/${tasks.length} done`)} · {pct}%
+        </b>
+        {failed > 0 && !active && waiting === 0 && (
+          <button type="button" onClick={onRetry} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50">
+            {tr(`Thử lại ${failed} ảnh lỗi`, `Retry ${failed} failed`)}
+          </button>
+        )}
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-stone-200">
+        <div className="h-full bg-rose-500 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      </div>
+      <p className="text-xs text-stone-500">
+        {active || waiting
+          ? (active ? tr(`Đang tải: ${active.name}`, `Now: ${active.name}`) + " · " : "") + tr(`còn chờ ${waiting}`, `${waiting} waiting`)
+          : tr("Đã tải xong", "All done")}
+        {failed > 0 ? tr(` · ${failed} lỗi`, ` · ${failed} failed`) : ""}
+      </p>
+    </div>
   );
 }
