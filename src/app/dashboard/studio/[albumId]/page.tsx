@@ -20,6 +20,8 @@ import { HideButton, QualityCheck } from "./QualityCheck";
 import { QC_LABEL, QC_LABEL_EN, judge, shotOrder, unpackQc, type QcFlag } from "@/lib/photo-qc";
 import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
+import { albumStats } from "@/lib/studio-stats";
+import { AlbumStatsSection } from "./AlbumStats";
 
 export const metadata = { title: "Quản lý album Studio" };
 
@@ -27,13 +29,14 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
   const [{ albumId }, t] = await Promise.all([params, getTr()]);
   const album = await getMyStudioAlbum(albumId);
   if (!album) notFound();
-  const [guests, account, paidOrders, videos, ownHost, drive] = await Promise.all([
+  const [guests, account, paidOrders, videos, ownHost, drive, stats] = await Promise.all([
     getMyAlbumPicks(album.id),
     paymentAccount(),
     db.studioOrder.aggregate({ where: { albumId: album.id, status: "PAID" }, _count: { _all: true }, _sum: { amount: true } }),
     db.studioAlbumVideo.findMany({ where: { albumId: album.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, provider: true, title: true, url: true, sizeBytes: true, durationSec: true, ready: true, posterKey: true } }),
     activeDomainOf(album.profileId),
     driveConfig(),
+    albumStats(album.id),
   ]);
 
   const path = `/studio/${album.profile.username}/${album.slug}`;
@@ -114,7 +117,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
             </p>
           )}
         </section>
-        <StudioUploader albumId={album.id} role={album.profile.role} drive={{ link: drive.link, picker: drive.picker }} />
+        <StudioUploader albumId={album.id} albumTitle={album.title} role={album.profile.role} drive={{ link: drive.link, picker: drive.picker }} />
       </div>
 
       {album.items.length > 0 && (
@@ -123,6 +126,8 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
           items={album.items.map((m) => ({ id: m.id, fileName: m.fileName, hidden: !!m.hiddenAt, qcFlags: m.qcFlags, qc: m.qcMetrics, picked: pickedIds.has(m.id) }))}
         />
       )}
+
+      <AlbumStatsSection stats={stats} lang={t.lang} />
 
       <VideoManager albumId={album.id} videos={videos} />
 

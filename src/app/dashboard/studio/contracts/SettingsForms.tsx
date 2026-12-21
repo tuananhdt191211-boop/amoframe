@@ -124,6 +124,13 @@ function PackageEditor({ pkg, onDone }: { pkg?: PackageOption; onDone: () => voi
         <span className="field-label">{tr("Quyền lợi (mỗi dòng một ý)", "Inclusions (one per line)")}</span>
         <textarea name="details" defaultValue={v.details ?? pkg?.details ?? ""} rows={3} maxLength={1500} className="field-input resize-y text-sm" placeholder={tr("2 concept, 1 ngày chụp\n50 ảnh chỉnh màu\n1 album 30x30", "2 concepts, 1 shooting day\n50 color-graded photos\n1 album 30x30")} />
       </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="showPublic" defaultChecked={v.showPublic != null ? v.showPublic === "on" : (pkg?.showPublic ?? true)} className="mt-0.5 accent-rose-500" />
+        <span>
+          <b>{tr("Hiện trên trang Studio", "Show on my Studio page")}</b>
+          <span className="block text-xs text-stone-500">{tr("Khách thấy gói trong bảng giá và bấm “Đặt gói này”. Bỏ chọn để chỉ dùng khi lập hợp đồng.", "Clients see it in your price list and can tap “Book this package”. Untick to use it only for contracts.")}</span>
+        </span>
+      </label>
       {state.message && !state.ok && <p className="text-xs text-red-600">{state.message}</p>}
       <div className="flex gap-2">
         <button disabled={pending} className="btn-primary !px-5 !py-2 text-sm">
@@ -155,7 +162,10 @@ export function PackageList({ packages }: { packages: PackageOption[] }) {
             <li key={p.id} className="flex items-start justify-between gap-3 rounded-2xl bg-white p-3 ring-1 ring-stone-200">
               <div className="min-w-0">
                 <p className="font-semibold text-stone-900">{p.name}</p>
-                <p className="text-sm font-semibold text-rose-600">{formatVnd(p.priceVnd)}</p>
+                <p className="text-sm font-semibold text-rose-600">
+                  {formatVnd(p.priceVnd)}
+                  {p.showPublic === false && <span className="ml-2 rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-500">{tr("Không hiện công khai", "Hidden from public")}</span>}
+                </p>
                 {p.details && <p className="mt-1 whitespace-pre-line text-xs text-stone-500">{p.details}</p>}
               </div>
               <div className="flex shrink-0 gap-3 text-xs font-semibold">

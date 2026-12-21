@@ -38,7 +38,8 @@ const usePlatform = () =>
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
 
 async function fetchPhoto(item: SaveItem, n: number, prefix: string): Promise<File> {
-  const res = await fetch(studioMediaUrl(item.id, item.hasOriginal ? "original" : "preview"), { cache: "no-store" });
+  // dl=1: tính là lượt tải trong thống kê album của thợ
+  const res = await fetch(`${studioMediaUrl(item.id, item.hasOriginal ? "original" : "preview")}&dl=1`, { cache: "no-store" });
   if (!res.ok) throw new Error(String(res.status));
   const blob = await res.blob();
   const type = blob.type || res.headers.get("content-type") || "image/jpeg";

@@ -17,6 +17,8 @@ import { Icon } from "@/components/MenuIcon";
 import { Translatable } from "@/components/Translatable";
 import { translateTarget } from "@/lib/translate";
 import { T } from "@/components/T";
+import { PackageBookButton } from "@/components/studio/PackageBookButton";
+import { formatVnd } from "@/lib/plans";
 
 // Mỗi Studio có username riêng nên không prerender được; dữ liệu đã cache trong getPublicProfile.
 export const instant = false;
@@ -60,7 +62,8 @@ async function Availability({ profile }: { profile: Profile["profile"] }) {
   const a = await getAvailability(profile.id, profile.dailyCapacity);
   const own = profile.specialties.filter((v) => (SPECIALTIES_BY_ROLE[profile.role] as readonly { value: string }[]).some((s) => s.value === v));
   const services = (own.length ? own : SPECIALTIES_BY_ROLE[profile.role].map((s) => s.value)).map((v) => ({ vi: specialtyLabel(v), en: specialtyLabel(v, "en") }));
-  return <BookingWidget username={profile.username} today={a.today} until={a.until} full={a.full} few={a.few} note={profile.bookingNote} services={services} />;
+  const packages = profile.packages.map((p) => ({ name: p.name, price: formatVnd(p.priceVnd) }));
+  return <BookingWidget username={profile.username} today={a.today} until={a.until} full={a.full} few={a.few} note={profile.bookingNote} services={services} packages={packages} />;
 }
 
 function Stat({ value, label, en }: { value: number; label: string; en: string }) {
@@ -270,6 +273,45 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
               </div>
             )}
           </div>
+        )}
+
+        {creator && profile.isPublic && profile.packages.length > 0 && (
+          <section id="bang-gia" className="mt-5 scroll-mt-24 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
+              <span className="grid h-8 w-8 place-content-center rounded-xl bg-emerald-50 text-emerald-600"><Icon name="tag" /></span> <T vi="Bảng giá" en="Pricing" />
+            </h2>
+            <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {profile.packages.map((p) => (
+                <li key={p.id} className="flex flex-col rounded-2xl bg-stone-50/80 p-5 ring-1 ring-stone-200/70">
+                  <p className="font-semibold text-stone-900">{p.name}</p>
+                  <p className={`${display.className} mt-1 text-2xl text-rose-600`}>{formatVnd(p.priceVnd)}</p>
+                  {p.details && (
+                    <ul className="mt-3 flex-1 space-y-1.5 text-sm text-stone-600">
+                      {p.details
+                        .split("\n")
+                        .map((l) => l.trim())
+                        .filter(Boolean)
+                        .map((l, i) => (
+                          <li key={i} className="flex gap-2">
+                            <span className="text-rose-400" aria-hidden>✓</span>
+                            <span className="min-w-0 break-words">{l}</span>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                  {profile.bookingEnabled ? (
+                    <PackageBookButton name={p.name} />
+                  ) : (
+                    zalo && (
+                      <a href={zalo.href} target="_blank" rel="noopener noreferrer" className="btn-secondary mt-4 w-full justify-center px-4 py-2 text-sm">
+                        <T vi="Hỏi gói này qua Zalo" en="Ask about it on Zalo" />
+                      </a>
+                    )
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {creator && profile.bookingEnabled && profile.isPublic && (

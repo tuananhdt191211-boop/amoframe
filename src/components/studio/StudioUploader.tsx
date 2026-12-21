@@ -6,19 +6,15 @@ import { DriveImport, type DriveSource } from "./DriveImport";
 import type { PickerConfig } from "./drive-picker";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
-import { STUDIO_DIRECT_UPLOAD_BYTES, STUDIO_LIMITS } from "@/lib/studio-tags";
-import { putChunks, putWithProgress } from "@/lib/video-upload-client";
-import { beginBatch, finishBatch, forgetPending, markDone, pendingFromLastTime } from "./upload-resume";
+import { STUDIO_LIMITS } from "@/lib/studio-tags";
+import { forgetPending, pendingFromLastTime } from "./upload-resume";
+import { enqueueUploads, getUploads, getUploadsServer, onAlbumUploaded, subscribeUploads } from "./upload-queue";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
 const noop = () => () => {};
 const MAX_MB = STUDIO_LIMITS.MAX_FILE_BYTES / 1024 / 1024;
 
 type Job = { name: string; status: "wait" | "up" | "done" | "skip" | "error"; error?: string; pct?: number };
-
-type PhotoStart =
-  | { ticket: string; mode: "presigned"; uploadUrl: string; contentType: string }
-  | { ticket: string; mode: "chunks"; chunkUrl: string; chunkSize: number };
 
 const STATUS_TEXT: Record<Job["status"], [string, string]> = {
   wait: ["Đang chờ", "Waiting"],
@@ -38,10 +34,13 @@ export type DriveOptions = { link: boolean; picker: PickerConfig | null };
  */
 export function StudioUploader({
   albumId,
+  albumTitle = "",
   role,
   drive,
 }: {
   albumId: string;
+  /** Tên album, hiện trong ô tiến độ nổi và thông báo tải xong */
+  albumTitle?: string;
   role: "PHOTOGRAPHER" | "ARTIST" | "CLIENT";
   /** Nhập từ Google Drive (admin bật ở /admin/settings?tab=tich-hop#google-drive) */
   drive?: DriveOptions;
@@ -50,8 +49,26 @@ export function StudioUploader({
   const tr = useTr();
   const input = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
-  const [jobs, setJobs] = useState<Job[]>([]);
+  // Nhập Google Drive vẫn chạy ngay trên trang (máy chủ tải từ Google); ảnh từ máy đi qua hàng đợi chạy ngầm
+  const [driveJobs, setJobs] = useState<Job[]>([]);
   const [busy, setBusy] = useState(false);
+  const queued = useSyncExternalStore(subscribeUploads, getUploads, getUploadsServer).filter((t) => t.albumId === albumId);
+  const uploading = queued.some((t) => t.status === "wait" || t.status === "up");
+  const jobs: Job[] = busy || driveJobs.length ? driveJobs : queued;
+  // Ảnh vừa lên xong: làm mới danh sách ảnh của trang album (gộp dồn, tối đa 1 lần mỗi 3 giây)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const off = onAlbumUploaded(albumId, () => {
+      timer ??= setTimeout(() => {
+        timer = null;
+        router.refresh();
+      }, 3000);
+    });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
+  }, [albumId, router]);
   const isArtist = role === "ARTIST";
   // Lượt tải còn dở từ lần trước (tải lại trang, mất mạng): đọc localStorage, chuỗi JSON để snapshot ổn định
   const [, setForgot] = useState(0);
@@ -60,9 +77,9 @@ export function StudioUploader({
     () => JSON.stringify(pendingFromLastTime(albumId)),
     () => "null",
   );
-  const pending = busy ? null : (JSON.parse(pendingRaw) as ReturnType<typeof pendingFromLastTime>);
+  const pending = busy || uploading ? null : (JSON.parse(pendingRaw) as ReturnType<typeof pendingFromLastTime>);
 
-  // Đang tải mà đóng / tải lại trang: trình duyệt hỏi lại cho chắc
+  // Đang nhập Drive mà đóng / tải lại trang: trình duyệt hỏi lại cho chắc (hàng đợi ảnh từ máy tự lo phần này)
   useEffect(() => {
     if (!busy) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -72,100 +89,32 @@ export function StudioUploader({
 
   const setJob = (i: number, patch: Partial<Job>) => setJobs((prev) => prev.map((j, k) => (k === i ? { ...j, ...patch } : j)));
 
-  async function start() {
+  /** Xếp ảnh vào hàng đợi chạy ngầm (upload-queue): thợ đi sang trang khác trong web, ảnh vẫn tiếp tục lên */
+  function start() {
     const files = [...(input.current?.files ?? [])];
     if (!files.length || !form.current) return;
     const fields = new FormData(form.current);
-    setBusy(true);
-    // Ảnh đã lên trong lượt còn dở trước đó: bỏ qua, chỉ tải tiếp phần còn lại
-    const batch = beginBatch(albumId, files);
-    setJobs(files.map((f) => ({ name: f.name, status: batch.alreadyDone(f) ? "skip" : "wait" })));
-
-    let uploaded = 0;
-    for (const [i, file] of files.entries()) {
-      if (batch.alreadyDone(file)) continue;
-      if (file.size > MAX_MB * 1024 * 1024) {
-        setJob(i, { status: "error", error: tr(`Vượt quá ${MAX_MB}MB`, `Over ${MAX_MB}MB`) });
-        continue;
-      }
-      setJob(i, { status: "up" });
-      if (file.size > STUDIO_DIRECT_UPLOAD_BYTES) {
-        try {
-          await uploadLarge(file, fields, (pct) => setJob(i, { pct }));
-          markDone(albumId, file);
-          uploaded++;
-          setJob(i, { status: "done" });
-        } catch (e) {
-          setJob(i, { status: "error", error: e instanceof Error ? e.message : tr("Tải lên thất bại", "Upload failed") });
-        }
-        continue;
-      }
-      const body = new FormData();
-      body.append("file", file);
-      body.append("keepOriginal", fields.get("keepOriginal") === "on" ? "true" : "false");
-      body.append("showOnFeed", fields.get("showOnFeed") === "on" ? "true" : "false");
-      for (const key of ["caption", "medium", "dimensions", "year", "status"]) {
-        const v = String(fields.get(key) ?? "").trim();
-        if (v) body.append(key, v);
-      }
-      try {
-        const res = await fetch(`/api/studio/albums/${albumId}/media`, { method: "POST", body });
-        if (res.status === 413) throw new Error(tr("Ảnh quá lớn: máy chủ hiện chỉ nhận tối đa ~4,5MB mỗi ảnh", "Photo too large: the server accepts up to ~4.5MB per photo"));
-        if (!res.ok) {
-          const data = await res.json().catch(() => null);
-          throw new Error(data?.error ?? tr("Tải lên thất bại", "Upload failed"));
-        }
-        markDone(albumId, file);
-        uploaded++;
-        setJob(i, { status: "done" });
-      } catch (e) {
-        setJob(i, { status: "error", error: e instanceof Error ? e.message : tr("Tải lên thất bại", "Upload failed") });
-      }
-    }
-
-    finishBatch(albumId);
-    setBusy(false);
+    const str = (k: string) => String(fields.get(k) ?? "").trim();
+    enqueueUploads(
+      albumId,
+      albumTitle,
+      files,
+      {
+        keepOriginal: fields.get("keepOriginal") === "on",
+        showOnFeed: fields.get("showOnFeed") === "on",
+        caption: str("caption"),
+        artwork: { medium: str("medium"), dimensions: str("dimensions"), year: str("year"), status: str("status") },
+      },
+      {
+        failed: tr("Tải lên thất bại", "Upload failed"),
+        tooBig: tr("Ảnh quá lớn: máy chủ hiện chỉ nhận tối đa ~4,5MB mỗi ảnh", "Photo too large: the server accepts up to ~4.5MB per photo"),
+        network: tr("Mạng chập chờn, chưa đẩy được ảnh lên. Thử lại.", "Network problem, the photo didn't upload. Try again."),
+        overMax: tr(`Vượt quá ${MAX_MB}MB`, `Over ${MAX_MB}MB`),
+        doneTitle: tr("Đã tải ảnh lên xong", "Upload finished"),
+        doneBody: (n, album) => tr(`${n} ảnh đã lên album “${album}”.`, `${n} photos added to “${album}”.`),
+      },
+    );
     if (input.current) input.current.value = "";
-    if (uploaded > 0) router.refresh();
-  }
-
-  /** Ảnh lớn: xin vé → đẩy thẳng file lên kho → máy chủ xử lý; lỗi giữa chừng thì xóa file tạm */
-  async function uploadLarge(file: File, fields: FormData, onPct: (pct: number) => void) {
-    const base = `/api/studio/albums/${albumId}/media`;
-    const res = await fetch(`${base}/start`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: file.name, type: file.type, size: file.size }) });
-    const start = (await res.json().catch(() => null)) as (PhotoStart & { error?: string }) | null;
-    if (!res.ok || !start?.ticket) throw new Error(start?.error ?? tr("Tải lên thất bại", "Upload failed"));
-    const t = encodeURIComponent(start.ticket);
-    const progress = (sent: number) => onPct(Math.min(99, Math.round((sent / file.size) * 100)));
-    const signal = new AbortController().signal;
-    try {
-      if (start.mode === "presigned") {
-        await putWithProgress(start.uploadUrl, file, start.contentType, progress, signal).catch(() => {
-          throw new Error(tr("Mạng chập chờn, chưa đẩy được ảnh lên. Thử lại.", "Network problem, the photo didn't upload. Try again."));
-        });
-      } else {
-        await putChunks(`${start.chunkUrl}?t=${t}`, start.chunkSize, file, progress, signal);
-      }
-      const str = (k: string) => String(fields.get(k) ?? "").trim();
-      const fin = await fetch(`${base}/finish`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ticket: start.ticket,
-          keepOriginal: fields.get("keepOriginal") === "on",
-          showOnFeed: fields.get("showOnFeed") === "on",
-          caption: str("caption"),
-          artwork: { medium: str("medium"), dimensions: str("dimensions"), year: str("year"), status: str("status") },
-        }),
-      });
-      if (!fin.ok) {
-        const data = await fin.json().catch(() => null);
-        throw new Error(data?.error ?? tr("Tải lên thất bại", "Upload failed"));
-      }
-    } catch (e) {
-      await fetch(`${base}/finish?t=${t}`, { method: "DELETE" }).catch(() => undefined);
-      throw e;
-    }
   }
 
   /** Nhập lần lượt từng ảnh Drive (máy chủ tải thẳng từ Google, không qua máy của thợ) */
@@ -312,21 +261,37 @@ export function StudioUploader({
       )}
 
       <button type="submit" disabled={busy} className="btn-primary w-full">
-        {busy ? tr(`Đang tải ${done}/${jobs.length}…`, `Uploading ${done}/${jobs.length}…`) : tr("Tải ảnh từ máy lên", "Upload from this device")}
+        {busy
+          ? tr(`Đang nhập ${done}/${jobs.length}…`, `Importing ${done}/${jobs.length}…`)
+          : uploading
+            ? tr(`Đang tải ${done}/${jobs.length} · thêm ảnh vào hàng đợi`, `Uploading ${done}/${jobs.length} · add more to the queue`)
+            : tr("Tải ảnh từ máy lên", "Upload from this device")}
       </button>
+      {uploading && (
+        <p className="-mt-2 text-center text-xs text-stone-500">
+          {tr(
+            "Ảnh đang tải ngầm: bạn có thể sang trang khác trong web, ô tiến độ ở góc màn hình. Đừng đóng tab hay tải lại trang.",
+            "Uploading in the background: you can open other pages on the site, progress shows in the corner. Don't close the tab or reload.",
+          )}
+        </p>
+      )}
 
       {jobs.length > 0 && (
         <ul className="max-h-60 space-y-1 overflow-y-auto text-sm" aria-live="polite">
           {jobs.map((j, i) => (
-            <li key={`${j.name}-${i}`} className="flex items-center justify-between gap-3 rounded-lg bg-stone-50 px-3 py-1.5">
-              <span className="truncate">{j.name}</span>
-              <span
-                className={`shrink-0 text-xs font-semibold ${
-                  j.status === "done" ? "text-emerald-700" : j.status === "skip" ? "text-stone-400" : j.status === "error" ? "text-red-600" : "text-stone-500"
-                }`}
-              >
-                {j.status === "error" ? j.error : j.status === "up" && j.pct ? `${tr(...STATUS_TEXT.up)} ${j.pct}%` : tr(...STATUS_TEXT[j.status])}
-              </span>
+            <li key={"id" in j ? `q${String(j.id)}` : `${j.name}-${i}`} className="rounded-lg bg-stone-50 px-3 py-1.5">
+              <div className="flex items-center justify-between gap-3">
+                <span className="min-w-0 truncate">{j.name}</span>
+                <span
+                  className={`shrink-0 text-xs font-semibold ${
+                    j.status === "done" ? "text-emerald-700" : j.status === "skip" ? "text-stone-400" : j.status === "error" ? "text-red-600" : "text-stone-500"
+                  }`}
+                >
+                  {j.status === "up" && j.pct ? `${tr(...STATUS_TEXT.up)} ${j.pct}%` : tr(...STATUS_TEXT[j.status])}
+                </span>
+              </div>
+              {/* Lời báo lỗi dài (vd "thư mục cần chia sẻ…") xuống dòng riêng, không tràn khỏi hàng */}
+              {j.status === "error" && j.error && <p className="mt-0.5 break-words text-xs text-red-600">{j.error}</p>}
             </li>
           ))}
         </ul>

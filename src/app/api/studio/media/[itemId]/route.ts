@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/dal";
 import { getFile } from "@/lib/storage";
 import { ACCESS_ALBUM_SELECT, albumAccess } from "@/lib/studio-access";
 import { canDownloadOriginal } from "@/lib/studio-payments";
+import { recordDownload } from "@/lib/studio-stats";
 
 const ORIGINAL_TYPES: Record<string, string> = {
   jpg: "image/jpeg",
@@ -19,7 +20,8 @@ const ORIGINAL_TYPES: Record<string, string> = {
  */
 export async function GET(request: Request, context: RouteContext<"/api/studio/media/[itemId]">) {
   const { itemId } = await context.params;
-  const variant = new URL(request.url).searchParams.get("variant") ?? "thumb";
+  const search = new URL(request.url).searchParams;
+  const variant = search.get("variant") ?? "thumb";
 
   const item = await db.studioMedia.findUnique({
     where: { id: itemId },
@@ -65,6 +67,8 @@ export async function GET(request: Request, context: RouteContext<"/api/studio/m
 
   const fileBuffer = await getFile(storageKey);
   if (!fileBuffer) return new Response("Not Found", { status: 404 });
+  // Thống kê album: khách tải bản gốc, hoặc "Lưu cả album" tải bản xem (dl=1). Không tính chủ album.
+  if (!isOwner && (variant === "original" || search.get("dl") === "1")) await recordDownload(item.album.id, item.id);
 
   const headers = new Headers({
     "Content-Type": contentType,

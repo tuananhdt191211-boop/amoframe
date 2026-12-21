@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { requestBooking } from "@/app/actions/booking";
 import { formatDay, monthGrid, monthLabel, shiftMonth, WEEKDAYS, WEEKDAYS_EN } from "@/lib/booking";
 import type { L } from "@/components/T";
@@ -12,6 +12,9 @@ import { Icon } from "@/components/MenuIcon";
  * Lịch trống công khai + form gửi yêu cầu đặt lịch. Khách chỉ thấy ngày trống / còn ít / kín.
  * today, until: do server tính (giờ VN) để HTML server và client khớp nhau.
  */
+/** Nút "Đặt gói này" trong bảng giá phát sự kiện này (detail = tên gói) để form đặt lịch chọn sẵn gói */
+export const PICK_PACKAGE_EVENT = "studio:pick-package";
+
 export function BookingWidget({
   username,
   today,
@@ -20,6 +23,7 @@ export function BookingWidget({
   few,
   note,
   services,
+  packages = [],
 }: {
   username: string;
   today: string;
@@ -28,6 +32,8 @@ export function BookingWidget({
   few: string[];
   note: string | null;
   services: L[];
+  /** Gói trong bảng giá: thêm vào ô "Dịch vụ"; nút "Đặt gói này" chọn sẵn gói (sự kiện PICK_PACKAGE_EVENT) */
+  packages?: { name: string; price: string }[];
 }) {
   const lang = useSiteLang();
   const tr = useTr();
@@ -39,6 +45,12 @@ export function BookingWidget({
   const lastMonth = until.slice(0, 7);
   const v = state.values ?? {};
   const e = state.errors ?? {};
+  const [service, setService] = useState(v.service ?? "");
+  useEffect(() => {
+    const pick = (ev: Event) => setService((ev as CustomEvent<string>).detail);
+    window.addEventListener(PICK_PACKAGE_EVENT, pick);
+    return () => window.removeEventListener(PICK_PACKAGE_EVENT, pick);
+  }, []);
 
   if (state.ok) {
     return (
@@ -147,8 +159,17 @@ export function BookingWidget({
           </label>
           <label className="block">
             <span className="field-label">{tr("Dịch vụ", "Service")}</span>
-            <select name="service" defaultValue={v.service ?? ""} className="field-input">
+            <select name="service" value={service} onChange={(ev) => setService(ev.target.value)} className="field-input">
               <option value="">{tr("Chọn (không bắt buộc)", "Choose (optional)")}</option>
+              {packages.length > 0 && (
+                <optgroup label={tr("Gói trong bảng giá", "Packages")}>
+                  {packages.map((p) => (
+                    <option key={p.name} value={p.name.slice(0, 80)}>
+                      {p.name} · {p.price}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
               {services.map((s) => (
                 <option key={s.vi} value={s.vi}>
                   {tr(s)}

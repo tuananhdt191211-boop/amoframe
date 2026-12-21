@@ -542,6 +542,7 @@ model StudioAlbum {
   /// Tổng lượt xem trang album (mỗi khách tối đa 1 lần/ngày, không tính chủ album)
   viewCount        Int             @default(0)
   views            StudioView[]
+  downloads        StudioDownload[]
   items            StudioMedia[]
   orders           StudioOrder[]
   createdAt        DateTime        @default(now())
@@ -575,6 +576,8 @@ model StudioMedia {
   tags        String[]        @default([])
   showOnFeed  Boolean         @default(true)
   likeCount   Int             @default(0)
+  /// Lượt khách tải ảnh này (bản gốc hoặc "Lưu cả album"), mỗi trình duyệt 1 lần/ngày (StudioDownload)
+  downloadCount Int           @default(0)
   /// Tổng lượt mở xem ảnh (mỗi khách tối đa 1 lần/ngày, không tính chủ)
   viewCount   Int             @default(0)
   sortOrder   Int             @default(0)
@@ -584,6 +587,7 @@ model StudioMedia {
   comments    StudioComment[]
   saves       StudioSave[]
   views       StudioView[]
+  downloads   StudioDownload[]
   createdAt   DateTime        @default(now())
 
   @@index([albumId, sortOrder])
@@ -1131,6 +1135,24 @@ model StudioView {
   @@index([albumId, createdAt])
 }
 
+/// Lượt tải ảnh Studio của khách: mỗi (ảnh, trình duyệt, ngày) một dòng để đếm StudioMedia.downloadCount không trùng.
+/// Dòng cũ hơn 60 ngày bị dọn dần.
+model StudioDownload {
+  id        String      @id @default(cuid())
+  albumId   String
+  album     StudioAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  mediaId   String
+  media     StudioMedia @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  visitorId String
+  /// YYYY-MM-DD theo giờ Việt Nam
+  day       String
+  createdAt DateTime    @default(now())
+
+  @@unique([mediaId, visitorId, day])
+  @@index([albumId, createdAt])
+  @@index([createdAt])
+}
+
 /// Một thiết bị / trình duyệt đã bật thông báo đẩy (Web Push). Một người có thể có nhiều thiết bị.
 model PushSubscription {
   id         String    @id @default(cuid())
@@ -1165,6 +1187,8 @@ model StudioPackage {
   profile   CreatorProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
   name      String
   priceVnd  Int
+  /// Hiện trong bảng giá trên trang Studio công khai (khách bấm "Đặt gói này" là mở form đặt lịch)
+  showPublic Boolean       @default(true)
   /// Mỗi dòng một quyền lợi, vd "50 ảnh chỉnh màu"
   details   String?
   sortOrder Int            @default(0)

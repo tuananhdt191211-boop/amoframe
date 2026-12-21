@@ -106,6 +106,12 @@ export async function getPublicProfile(username: string) {
       bookingEnabled: true,
       dailyCapacity: true,
       bookingNote: true,
+      // Bảng giá trên trang Studio: gói thợ đánh dấu hiện công khai
+      packages: {
+        where: { showPublic: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        select: { id: true, name: true, priceVnd: true, details: true },
+      },
       _count: {
         select: { followers: true },
       },

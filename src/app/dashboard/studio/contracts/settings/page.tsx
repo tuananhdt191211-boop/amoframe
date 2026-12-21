@@ -14,7 +14,7 @@ export default async function ContractSettingsPage() {
   const packages = await db.studioPackage.findMany({
     where: { profileId: profile.id },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    select: { id: true, name: true, priceVnd: true, details: true },
+    select: { id: true, name: true, priceVnd: true, details: true, showPublic: true },
   });
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -31,7 +31,10 @@ export default async function ContractSettingsPage() {
           <Icon name="box" /> {t("Gói dịch vụ", "Service packages")}
         </h2>
         <p className="mb-4 mt-1 text-xs text-stone-500">
-          {t("Khi lập hợp đồng, chạm một gói là thêm ngay hạng mục, giá và quyền lợi.", "When drafting a contract, tap a package to add its items, price and inclusions.")}
+          {t(
+            "Gói đánh dấu “Hiện trên trang Studio” thành bảng giá cho khách xem và bấm đặt lịch. Khi lập hợp đồng, chạm một gói là thêm ngay hạng mục, giá và quyền lợi.",
+            "Packages marked “Show on my Studio page” become a price list clients can book from. When drafting a contract, tap a package to add its items, price and inclusions.",
+          )}
         </p>
         <PackageList packages={packages} />
       </section>

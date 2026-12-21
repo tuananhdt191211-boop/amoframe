@@ -1,7 +1,7 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
@@ -12,7 +12,7 @@ import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { pushContractSigned } from "@/lib/push-events";
 import { clientIp, hitShared } from "@/lib/rate-limit";
-import { isCreatorRole } from "@/lib/studio-tags";
+import { isCreatorRole, studioProfileTag } from "@/lib/studio-tags";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
 import { isBankBin } from "@/lib/vietqr";
 import { both, stateIn } from "@/lib/site-messages";
@@ -25,7 +25,7 @@ import { getSiteLang } from "@/lib/site-lang-server";
 
 async function myProfile() {
   const user = await requireUser();
-  const profile = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, role: true } });
+  const profile = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, role: true, username: true } });
   if (!profile || !isCreatorRole(profile.role)) redirect("/dashboard/studio");
   return profile;
 }
@@ -54,7 +54,8 @@ async function savePackageIn(_prev: FormState, formData: FormData): Promise<Form
   if (price.err) Object.assign(errors, { priceVnd: [price.err] });
   if (!parsed.success || price.err) return invalid(errors, raw);
   const id = raw.id?.trim();
-  const data = { name: parsed.data.name, details: parsed.data.details || null, priceVnd: price.n ?? 0 };
+  // showPublic: hiện trong bảng giá trên trang Studio công khai
+  const data = { name: parsed.data.name, details: parsed.data.details || null, priceVnd: price.n ?? 0, showPublic: raw.showPublic === "on" };
   if (id) {
     const r = await db.studioPackage.updateMany({ where: { id, profileId: profile.id }, data });
     if (!r.count) return { message: "Không tìm thấy gói này." };
@@ -63,6 +64,7 @@ async function savePackageIn(_prev: FormState, formData: FormData): Promise<Form
     if (count >= CONTRACT_LIMITS.packages) return { message: `Tối đa ${CONTRACT_LIMITS.packages} gói.` };
     await db.studioPackage.create({ data: { ...data, profileId: profile.id, sortOrder: count } });
   }
+  updateTag(studioProfileTag(profile.username));
   refresh();
   return { ok: true, message: "Đã lưu gói." };
 }
@@ -70,6 +72,7 @@ async function savePackageIn(_prev: FormState, formData: FormData): Promise<Form
 export async function deletePackage(id: string) {
   const profile = await myProfile();
   await db.studioPackage.deleteMany({ where: { id, profileId: profile.id } });
+  updateTag(studioProfileTag(profile.username));
   refresh();
 }
 

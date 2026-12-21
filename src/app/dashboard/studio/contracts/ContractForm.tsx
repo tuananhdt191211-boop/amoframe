@@ -24,7 +24,7 @@ export type ContractInitial = {
   signed?: boolean;
 };
 
-export type PackageOption = { id: string; name: string; priceVnd: number; details: string | null };
+export type PackageOption = { id: string; name: string; priceVnd: number; details: string | null; showPublic?: boolean };
 
 type ItemRow = { key: number; name: string; details: string; qty: string; price: string };
 type PayRow = { key: number; id?: string; label: string; amount: string; dueDate: string; paid?: boolean };

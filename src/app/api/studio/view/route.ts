@@ -3,6 +3,8 @@ import { getCurrentUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { clientIp, hit } from "@/lib/rate-limit";
 import { ACCESS_ALBUM_SELECT, albumAccess, getOrCreateVisitorId } from "@/lib/studio-access";
+import { notifyFirstOpen } from "@/lib/studio-stats";
+import { after } from "next/server";
 
 const BOT_RE = /bot|crawl|spider|slurp|preview|facebookexternalhit|zalo|headless|lighthouse/i;
 const ID_RE = /^[a-z0-9]{10,40}$/;
@@ -37,7 +39,11 @@ export async function POST(req: Request) {
   });
   if (count) {
     if (mediaId) await db.studioMedia.update({ where: { id: mediaId }, data: { viewCount: { increment: 1 } } });
-    else await db.studioAlbum.update({ where: { id: album.id }, data: { viewCount: { increment: 1 } } });
+    else {
+      await db.studioAlbum.update({ where: { id: album.id }, data: { viewCount: { increment: 1 } } });
+      // Lượt xem đầu tiên của album: báo cho thợ biết khách đã mở
+      after(() => notifyFirstOpen(album.id).catch(() => {}));
+    }
     // Dọn dần lượt xem cũ (chỉ cần 7 ngày cho bảng xếp hạng, giữ 60 ngày để so sánh)
     if (Math.random() < 0.01) await db.studioView.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 60 * 86_400_000) } } });
   }
