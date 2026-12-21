@@ -17,7 +17,7 @@ export default async function BudgetPage() {
       orderBy: [{ kind: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
       select: { id: true, kind: true, category: true, title: true, amount: true, planned: true, payments: true, dueOn: true, side: true, vendor: true, note: true, sortOrder: true },
     }),
-    db.user.findUnique({ where: { id: user.id }, select: { budgetTotal: true } }),
+    db.user.findUnique({ where: { id: user.id }, select: { budgetTotal: true, budgetFunds: true } }),
   ]);
 
   return (
@@ -30,7 +30,7 @@ export default async function BudgetPage() {
           "Every cost and every income in one place: what you've paid as deposits, what's still due and when, and whether you end up over or under.",
         )}
       </p>
-      <BudgetBook initialItems={rows.map(toBudgetItem)} initialTotal={me?.budgetTotal ?? null} lang={t.lang} />
+      <BudgetBook initialItems={rows.map(toBudgetItem)} initialTotal={me?.budgetTotal ?? null} initialFunds={me?.budgetFunds ?? null} lang={t.lang} />
     </div>
   );
 }

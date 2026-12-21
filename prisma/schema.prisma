@@ -95,6 +95,8 @@ model User {
   tracks           Track[]
   /// Sổ thu chi đám cưới (/dashboard/budget): của tài khoản, không của từng thiệp. budgetTotal = ngân sách dự kiến (đồng), trống = chưa đặt
   budgetTotal      Int?
+  /// Số tiền hai bạn đang có sẵn cho đám cưới (đồng). Tiền còn trong tay = budgetFunds + khoản thu − đã trả
+  budgetFunds      Int?
   budgetItems      BudgetItem[]
 }
 

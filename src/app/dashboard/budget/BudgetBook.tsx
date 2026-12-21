@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useTransition, type ReactNode } from "rea
 import { createPortal } from "react-dom";
 import { Icon, type MenuIconName } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
-import { deleteBudgetItem, saveBudgetItem, seedBudget, setBudgetTotal, type BudgetInput } from "@/app/actions/budget";
+import { deleteBudgetItem, saveBudgetItem, seedBudget, setBudgetFunds, setBudgetTotal, type BudgetInput } from "@/app/actions/budget";
 import {
   BUDGET_CATEGORIES,
   BUDGET_SIDES,
@@ -59,19 +59,21 @@ const STATUS: Record<PayStatus, { vi: string; en: string; cls: string }> = {
  * Sổ thu chi: thẻ tổng (thu, chi, đã trả, còn phải trả, dư / thiếu), nhắc hạn trả, khoản chi theo hạng mục với nút tick
  * trạng thái (trống = chưa trả, nửa = đã cọc, ✓ = trả đủ), khoản thu, xuất Excel. Bấm một dòng để sửa và ghi từng lần cọc / trả.
  */
-export function BudgetBook({ initialItems, initialTotal, lang }: { initialItems: BudgetItemData[]; initialTotal: number | null; lang: Lang }) {
+export function BudgetBook({ initialItems, initialTotal, initialFunds, lang }: { initialItems: BudgetItemData[]; initialTotal: number | null; initialFunds: number | null; lang: Lang }) {
   const tr = useTr();
   const [items, setItems] = useState(initialItems);
   const [total, setTotal] = useState(initialTotal);
   const [tab, setTab] = useState<BudgetKind>("EXPENSE");
   const [filter, setFilter] = useState<Filter>("all");
   const [editing, setEditing] = useState<BudgetInput | null>(null);
+  const [funds, setFunds] = useState(initialFunds);
   const [editBudget, setEditBudget] = useState(false);
+  const [editFunds, setEditFunds] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const today = todayVN();
 
-  const t = useMemo(() => budgetTotals(items), [items]);
+  const t = useMemo(() => budgetTotals(items, funds ?? 0), [items, funds]);
   const expenses = items.filter((i) => i.kind === "EXPENSE");
   const incomes = items.filter((i) => i.kind === "INCOME");
   const alerts = expenses.filter((i) => isOverdue(i, today) || isDueSoon(i, today)).sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? ""));
@@ -137,9 +139,11 @@ export function BudgetBook({ initialItems, initialTotal, lang }: { initialItems:
     });
     const sum = [
       [],
+      [tr("Tiền có sẵn", "Money on hand"), "", "", "", "", String(t.funds)],
       [tr("Tổng thu", "Total income"), "", "", "", "", String(t.income)],
       [tr("Tổng chi", "Total costs"), "", "", "", "", String(t.expense), String(t.paid), String(t.remaining)],
-      [t.balance >= 0 ? tr("Còn dư", "Left over") : tr("Còn thiếu", "Short by"), "", "", "", "", String(Math.abs(t.balance))],
+      [tr("Tiền còn trong tay", "Money left now"), "", "", "", "", String(t.cash)],
+      [t.balance >= 0 ? tr("Trả hết còn dư", "Left over after paying all") : tr("Trả hết còn thiếu", "Short after paying all"), "", "", "", "", String(Math.abs(t.balance))],
     ];
     const csv = [head, ...rows, ...sum].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
     const a = document.createElement("a");
@@ -167,21 +171,61 @@ export function BudgetBook({ initialItems, initialTotal, lang }: { initialItems:
         </p>
       )}
 
-      {/* Dư / thiếu */}
+      {/* Ví: tiền có sẵn + khoản thu − đã trả; bên dưới là còn phải trả và dư / thiếu sau khi trả hết */}
       <section className={`overflow-hidden rounded-3xl p-5 text-white shadow-lg sm:p-7 ${t.balance >= 0 ? "bg-gradient-to-br from-emerald-600 to-teal-700" : "bg-gradient-to-br from-rose-600 to-red-700"}`}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/75">{t.balance >= 0 ? tr("Sau khi trả hết, còn dư", "After everything is paid, left over") : tr("Sau khi trả hết, còn thiếu", "After everything is paid, short by")}</p>
-            <p className="mt-2 text-3xl font-bold tabular-nums sm:text-4xl">{money(lang, Math.abs(t.balance))}</p>
-            <p className="mt-1 text-sm text-white/80">
-              {tr("Tổng thu", "Income")} {short(lang, t.income)} − {tr("tổng chi", "costs")} {short(lang, t.expense)}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/75 sm:tracking-[0.2em]">{tr("Tiền còn trong tay", "Money left now")}</p>
+            <p className="mt-1.5 text-3xl font-bold tabular-nums sm:text-4xl">
+              {t.cash < 0 ? "−" : ""}
+              {money(lang, Math.abs(t.cash))}
             </p>
           </div>
-          <div className="rounded-2xl bg-white/12 px-4 py-3 text-right ring-1 ring-white/20">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">{tr("Tiền đang có", "Cash on hand")}</p>
-            <p className="mt-0.5 text-lg font-bold tabular-nums">{short(lang, t.cash)}</p>
-            <p className="text-[11px] text-white/70">{tr("đã thu − đã trả", "received − paid")}</p>
+          <button
+            type="button"
+            onClick={() => setEditFunds(true)}
+            className="shrink-0 whitespace-nowrap rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/30 transition hover:bg-white/25"
+          >
+            <Icon name="wallet" /> {funds ? tr("Sửa tiền có sẵn", "Edit savings") : tr("Nhập tiền đang có", "Add your money")}
+          </button>
+        </div>
+
+        {funds == null && t.income === 0 ? (
+          <button
+            type="button"
+            onClick={() => setEditFunds(true)}
+            className="mt-4 block w-full rounded-2xl bg-white px-4 py-3.5 text-left text-stone-800 shadow-sm transition hover:bg-stone-50"
+          >
+            <span className="block text-sm font-bold">{tr("Hai bạn đang có bao nhiêu tiền cho đám cưới?", "How much money do you have for the wedding?")}</span>
+            <span className="mt-0.5 block text-xs text-stone-500">
+              {tr("Nhập số tiền đang có, mỗi lần đặt cọc / thanh toán sổ sẽ tự trừ đi và cho biết còn lại bao nhiêu.", "Enter what you have; every deposit or payment is taken off and you see what's left.")}
+            </span>
+          </button>
+        ) : (
+          <div className="mt-4 grid grid-cols-3 divide-x divide-white/20 rounded-2xl bg-white/12 py-2.5 text-center ring-1 ring-white/20">
+            <button type="button" onClick={() => setEditFunds(true)} className="min-w-0 px-1 hover:bg-white/5">
+              <span className="block text-[11px] text-white/75">{tr("Có sẵn", "Savings")}</span>
+              <span className="block mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base">{short(lang, t.funds)}</span>
+            </button>
+            <div className="min-w-0 px-1">
+              <span className="block text-[11px] text-white/75">+ {tr("Đã thu", "Received")}</span>
+              <span className="block mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base">{short(lang, t.income)}</span>
+            </div>
+            <div className="min-w-0 px-1">
+              <span className="block text-[11px] text-white/75">− {tr("Đã trả", "Paid")}</span>
+              <span className="block mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base">{short(lang, t.paid)}</span>
+            </div>
           </div>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-white/20 pt-3 text-sm">
+          <span className="text-white/85">
+            {tr("Còn phải trả", "Still to pay")} <b className="tabular-nums text-white">{short(lang, t.remaining)}</b>
+          </span>
+          <span className="text-white/85">
+            {t.balance >= 0 ? tr("Trả hết còn dư", "After paying all, left") : tr("Trả hết còn thiếu", "After paying all, short")}{" "}
+            <b className="tabular-nums text-white">{short(lang, Math.abs(t.balance))}</b>
+          </span>
         </div>
       </section>
 
@@ -277,7 +321,7 @@ export function BudgetBook({ initialItems, initialTotal, lang }: { initialItems:
               <Icon name="download" /> <span className="max-sm:hidden">{tr("Xuất Excel", "Export")}</span>
             </button>
           )}
-          <button type="button" onClick={() => setEditing(newItem(tab))} className="btn-primary !px-4 !py-2 text-sm">
+          <button type="button" onClick={() => setEditing(newItem(tab))} className="btn-primary !px-4 !py-2 text-sm max-sm:hidden">
             <Icon name="plus" /> {tab === "EXPENSE" ? tr("Thêm khoản chi", "Add a cost") : tr("Thêm khoản thu", "Add income")}
           </button>
         </span>
@@ -432,8 +476,45 @@ export function BudgetBook({ initialItems, initialTotal, lang }: { initialItems:
           }
         />
       )}
+      {/* Điện thoại: thêm nhanh khoản chi / thu, dính đáy màn hình (trên app nằm trên thanh tab) */}
+      <div className="above-tabbar sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 flex gap-2 rounded-full bg-white/95 p-1.5 shadow-lg ring-1 ring-stone-200 backdrop-blur sm:hidden">
+        <button type="button" onClick={() => setEditing(newItem("EXPENSE"))} className="btn-primary flex-1 whitespace-nowrap !px-3 !py-2.5 text-sm">
+          <Icon name="plus" /> {tr("Khoản chi", "Cost")}
+        </button>
+        <button type="button" onClick={() => setEditing(newItem("INCOME"))} className="btn-secondary flex-1 whitespace-nowrap !px-3 !py-2.5 text-sm">
+          <Icon name="plus" /> {tr("Khoản thu", "Income")}
+        </button>
+      </div>
+
+      {editFunds && (
+        <AmountDialog
+          title={tr("Số tiền đang có", "Money you have")}
+          text={tr(
+            "Tổng số tiền hai bạn đang có sẵn để lo đám cưới (tiết kiệm, tiền gia đình đã đưa…). Mỗi khoản đặt cọc / thanh toán sẽ được trừ dần từ số này. Tiền mừng nhận sau thì ghi ở Khoản thu.",
+            "What you have set aside for the wedding (savings, money family already gave…). Every deposit or payment is taken off this. Gifts you receive later go under Income.",
+          )}
+          label={tr("Tiền đang có", "Money you have")}
+          clearLabel={tr("Xóa số này", "Clear")}
+          presets={[50e6, 100e6, 200e6, 300e6, 500e6]}
+          value={funds}
+          lang={lang}
+          onClose={() => setEditFunds(false)}
+          onSave={(v) =>
+            start(async () => {
+              const r = await setBudgetFunds(v);
+              setFunds(r.funds);
+              setEditFunds(false);
+            })
+          }
+        />
+      )}
       {editBudget && (
-        <BudgetDialog
+        <AmountDialog
+          title={tr("Ngân sách đám cưới", "Wedding budget")}
+          text={tr("Tổng số tiền hai bạn định chi cho cả đám cưới. Sổ sẽ báo khi tổng chi gần chạm hoặc vượt mức này.", "The total you plan to spend on the whole wedding. You'll see a warning when costs get close to it or go over.")}
+          label={tr("Ngân sách", "Budget")}
+          clearLabel={tr("Bỏ ngân sách", "Clear")}
+          presets={[100e6, 200e6, 300e6, 500e6, 800e6]}
           value={total}
           lang={lang}
           onClose={() => setEditBudget(false)}
@@ -860,18 +941,38 @@ function ItemEditor({
   );
 }
 
-function BudgetDialog({ value, lang, onClose, onSave }: { value: number | null; lang: Lang; onClose: () => void; onSave: (v: number | null) => void }) {
+function AmountDialog({
+  title,
+  text,
+  label,
+  clearLabel,
+  presets,
+  value,
+  lang,
+  onClose,
+  onSave,
+}: {
+  title: string;
+  text: string;
+  label: string;
+  clearLabel: string;
+  presets: number[];
+  value: number | null;
+  lang: Lang;
+  onClose: () => void;
+  onSave: (v: number | null) => void;
+}) {
   const tr = useTr();
   const [v, setV] = useState(value ?? 0);
   return (
     <Sheet
-      title={tr("Ngân sách đám cưới", "Wedding budget")}
+      title={title}
       onClose={onClose}
       footer={
         <>
           {value ? (
             <button type="button" onClick={() => onSave(null)} className="rounded-full px-3 py-2 text-sm font-semibold text-stone-500 hover:bg-stone-100">
-              {tr("Bỏ ngân sách", "Clear")}
+              {clearLabel}
             </button>
           ) : null}
           <span className="ml-auto flex gap-2">
@@ -885,18 +986,19 @@ function BudgetDialog({ value, lang, onClose, onSave }: { value: number | null; 
         </>
       }
     >
-      <p className="text-sm text-stone-500">{tr("Tổng số tiền hai bạn định chi cho cả đám cưới. Sổ sẽ báo khi tổng chi gần chạm hoặc vượt mức này.", "The total you plan to spend on the whole wedding. You'll see a warning when costs get close to it or go over.")}</p>
+      <p className="text-sm text-stone-500">{text}</p>
       <label className="block">
-        <span className="block text-xs font-semibold text-stone-600">{tr("Ngân sách", "Budget")}</span>
+        <span className="block text-xs font-semibold text-stone-600">{label}</span>
         <MoneyInput value={v} onChange={setV} autoFocus />
       </label>
       <div className="flex flex-wrap gap-1.5">
-        {[100e6, 200e6, 300e6, 500e6, 800e6].map((n) => (
-          <button key={n} type="button" onClick={() => setV(n)} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-600 ring-1 ring-stone-200 hover:ring-stone-400">
+        {presets.map((n) => (
+          <button key={n} type="button" onClick={() => setV(n)} className="whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-600 ring-1 ring-stone-200 hover:ring-stone-400">
             {short(lang, n)}
           </button>
         ))}
       </div>
+      <p className="text-xs text-stone-400">{tr("Gõ nhanh: 150tr, 500k, 1,2 tỷ", "Shortcuts: 150tr, 500k, 1,2 tỷ")}</p>
     </Sheet>
   );
 }

@@ -81,6 +81,14 @@ export async function setBudgetTotal(amount: number | null): Promise<{ total: nu
   return { total };
 }
 
+/** Số tiền hai bạn đang có sẵn (null = bỏ). Sổ trừ dần các khoản đã trả từ số này. */
+export async function setBudgetFunds(amount: number | null): Promise<{ funds: number | null }> {
+  const user = await requireUser();
+  const funds = amount ? cleanAmount(amount) || null : null;
+  await db.user.update({ where: { id: user.id }, data: { budgetFunds: funds } });
+  return { funds };
+}
+
 /** Sổ còn trống: tạo sẵn các khoản chi thường gặp (chưa có giá) */
 export async function seedBudget(lang: "vi" | "en"): Promise<{ items: BudgetItemData[] }> {
   const user = await requireUser();

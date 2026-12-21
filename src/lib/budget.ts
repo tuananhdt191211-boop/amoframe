@@ -153,6 +153,8 @@ export function isDueSoon(it: BudgetItemData, today: string) {
 }
 
 export type BudgetTotals = {
+  /** Số tiền có sẵn (User.budgetFunds) */
+  funds: number;
   /** Tổng thu */
   income: number;
   /** Tổng chi (giá chốt của mọi khoản chi) */
@@ -161,9 +163,9 @@ export type BudgetTotals = {
   paid: number;
   /** Còn phải trả */
   remaining: number;
-  /** Thu − chi: dư (dương) hoặc thiếu (âm) sau khi trả hết */
+  /** Có sẵn + thu − chi: dư (dương) hoặc thiếu (âm) sau khi trả hết */
   balance: number;
-  /** Tiền đang cầm: thu − đã trả */
+  /** Tiền còn trong tay: có sẵn + thu − đã trả */
   cash: number;
   /** Số khoản theo trạng thái */
   counts: Record<PayStatus, number>;
@@ -171,8 +173,9 @@ export type BudgetTotals = {
   bySide: Record<BudgetSide, number>;
 };
 
-export function budgetTotals(items: BudgetItemData[]): BudgetTotals {
+export function budgetTotals(items: BudgetItemData[], funds = 0): BudgetTotals {
   const t: BudgetTotals = {
+    funds,
     income: 0,
     expense: 0,
     paid: 0,
@@ -194,8 +197,8 @@ export function budgetTotals(items: BudgetItemData[]): BudgetTotals {
     t.counts[payStatus(it)] += 1;
     t.bySide[it.side] += Math.max(it.amount, paid);
   }
-  t.balance = t.income - t.expense;
-  t.cash = t.income - t.paid;
+  t.balance = funds + t.income - t.expense;
+  t.cash = funds + t.income - t.paid;
   return t;
 }
 
