@@ -18,6 +18,8 @@ import { GuestBeacon } from "./GuestBeacon";
 import { RsvpForm } from "./RsvpForm";
 import { SongRequestForm } from "./SongRequestForm";
 import { WishForm } from "./WishForm";
+import { InvitationLocked } from "./InvitationLocked";
+import { isExpired } from "@/lib/wedding-access";
 
 // Mỗi thiệp có slug riêng nên không prerender được; dữ liệu đã được cache trong getPublicWedding nên render vẫn nhanh.
 export const instant = false;
@@ -53,6 +55,9 @@ export default async function PublicInvitationPage({ params, searchParams }: Pag
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const wedding = await getPublicWedding(slug);
   if (!wedding) notFound();
+  // Hết hạn dùng thử / hết thời gian hiển thị của gói: khách chỉ thấy trang tạm khóa (đọc giờ hiện tại)
+  await io();
+  if (isExpired(wedding)) return <InvitationLocked weddingId={wedding.id} lang={pickLang(wedding.lang, first(query.lang))} />;
 
   // Link mời riêng: /invite/{slug}?khach=Anh%20Nam (&k=mã khách khi gửi từ danh sách khách mời)
   const listed = await listedGuest(wedding.id, first(query[GUEST_TOKEN_PARAM]));
@@ -62,8 +67,7 @@ export default async function PublicInvitationPage({ params, searchParams }: Pag
   const plan = PLANS[wedding.plan];
   // Ngôn ngữ: theo cài đặt của thiệp; thiệp song ngữ cho khách chọn (?lang=en, nút VI / EN)
   const lang = pickLang(wedding.lang, first(query.lang));
-  // Sau ngày cưới thì đóng form xác nhận tham dự (đọc giờ hiện tại: trang vốn đã chạy theo từng lượt xem)
-  await io();
+  // Sau ngày cưới thì đóng form xác nhận tham dự (giờ hiện tại đã đọc qua io() ở trên)
   const closed = rsvpClosed(wedding);
 
   return (

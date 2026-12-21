@@ -19,7 +19,7 @@ export async function getPublicWedding(slug: string) {
   // Thiệp bị admin ẩn thì coi như không tồn tại (404)
   const wedding = await db.wedding.findFirst({
     where: { slug, hiddenAt: null },
-    omit: { ownerId: true, createdAt: true, updatedAt: true, hiddenAt: true },
+    omit: { ownerId: true, updatedAt: true, hiddenAt: true },
     include: {
       playlist: {
         orderBy: { sortOrder: "asc" },

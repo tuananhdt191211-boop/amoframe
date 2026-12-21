@@ -19,6 +19,7 @@ import { WeddingForm } from "../WeddingForm";
 import { GuestLink } from "./GuestLink";
 import { MediaManager } from "./MediaManager";
 import { OpeningVideoField } from "./OpeningVideoField";
+import { AccessNotice } from "./AccessNotice";
 import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
 import { planLabel } from "@/lib/plan-features";
@@ -98,6 +99,8 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
           </Link>
         </div>
       </header>
+
+      <AccessNotice wedding={wedding} lang={L} />
 
       <section className="card grid gap-6 sm:grid-cols-[1fr_auto]">
         <div>

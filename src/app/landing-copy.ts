@@ -20,13 +20,13 @@ export function landingCopy(lang: SiteLang) {
         title2: " as print",
         lead: `Pick one of ${n} designed templates, fill in your wedding details and send it to guests on WhatsApp, Zalo or Facebook. Guests open it, RSVP and leave wishes right on their phones.`,
         browse: `Browse ${n} templates`,
-        trust: ["Free to start", "Unlimited edits", "No card needed"],
+        trust: ["7-day free trial", "Unlimited edits", "No card needed"],
       },
       stats: (openings: number) => [
         [`${n}`, "designed templates"],
         [`${openings}`, "opening animations"],
         ["1 link", "for every guest"],
-        ["Free", "to get started"],
+        ["7 days", "free trial"],
       ],
       collection: { label: "The collection", title: "Templates for every style", desc: "Modern, classic, European and traditional Vietnamese. Each template has its own opening, colours and effects.", all: `See all ${n} templates` },
       steps: {
@@ -74,21 +74,21 @@ export function landingCopy(lang: SiteLang) {
       pricing: {
         label: "Pricing",
         title: "Pay once per wedding",
-        desc: "No subscription, no hidden fees. Create your invitation for free, upgrade only when you love it.",
+        desc: "No subscription, no hidden fees. Try everything free for 7 days, upgrade only when you love it.",
         popular: "Most popular",
         per: "/ wedding",
-        startFree: "Start for free",
+        startFree: "Start the 7-day trial",
         choose: (plan: string) => `Choose ${plan}`,
       },
       faq: {
         label: "FAQ",
         title: "Frequently asked questions",
-        desc: "Can't find your answer? Just create a free invitation, no card needed.",
+        desc: "Can't find your answer? Just try an invitation free for 7 days, no card needed.",
         items: [
           ["What is an online wedding invitation?", "A wedding invitation as a web page. You send one link by message; guests open it on their phone to see the details, get directions, RSVP and send wishes."],
           [
             "Does it cost anything?",
-            `Creating and sending invitations is completely free. For premium templates, the gift box, a larger album and the reception slideshow, upgrade to Premium for ${premium} or VIP for ${vip} (with 1-on-1 design help) per wedding, paid once, never renewed.`,
+            `You can create and send an invitation free for 7 days. After that the link is paused until you upgrade (everything you made is kept): Premium for ${premium} keeps it online until a year after the wedding and adds all templates, the gift box, a larger album and the reception slideshow; VIP for ${vip} keeps the invitation and album forever, with 1-on-1 design help. Paid once per wedding, never renewed.`,
           ],
           ["How do I pay?", "Scan the bank QR code on the upgrade page with any Vietnamese banking app; the amount and reference fill in automatically. Your invitation is upgraded as soon as the transfer arrives. Moving from Premium to VIP, you only pay the difference."],
           ["Can I edit it after sending?", "Yes, as often as you like. The link stays the same, so guests always see the latest details."],
@@ -97,7 +97,7 @@ export function landingCopy(lang: SiteLang) {
           ["Do gift transfers go through a middleman?", `No. The QR code is a VietQR transfer straight to your own bank account; ${SITE_NAME} never holds or charges anything.`],
         ] as [string, string][],
       },
-      final: { title: "Send a beautiful invitation for your big day", desc: "Create your invitation in minutes, free, no card needed." },
+      final: { title: "Send a beautiful invitation for your big day", desc: "Create your invitation in minutes, free for 7 days, no card needed." },
       footer: {
         tagline: "Online wedding invitations and wedding services for couples in Vietnam.",
         invitations: "Invitations",
@@ -121,13 +121,13 @@ export function landingCopy(lang: SiteLang) {
       title2: " như thiệp in",
       lead: `Chọn một trong ${n} mẫu thiệp được thiết kế sẵn, điền thông tin lễ cưới và gửi cho khách qua Zalo, Facebook. Khách mở thiệp, xác nhận tham dự và gửi lời chúc ngay trên điện thoại.`,
       browse: `Xem ${n} mẫu thiệp`,
-      trust: ["Miễn phí để bắt đầu", "Sửa không giới hạn", "Không cần thẻ"],
+      trust: ["Dùng thử 7 ngày miễn phí", "Sửa không giới hạn", "Không cần thẻ"],
     },
     stats: (openings: number) => [
       [`${n}`, "mẫu thiệp thiết kế sẵn"],
       [`${openings}`, "kiểu mở thiệp"],
       ["1 đường link", "cho mọi khách mời"],
-      ["0đ", "để bắt đầu"],
+      ["7 ngày", "dùng thử miễn phí"],
     ],
     collection: { label: "Bộ sưu tập", title: "Mẫu thiệp cho mọi phong cách", desc: "Hiện đại, cổ điển, châu Âu, thiệp Việt truyền thống. Mỗi mẫu có màn mở thiệp, màu sắc và hiệu ứng riêng.", all: `Xem tất cả ${n} mẫu` },
     steps: {
@@ -175,16 +175,16 @@ export function landingCopy(lang: SiteLang) {
     pricing: {
       label: "Bảng giá",
       title: "Trả một lần cho mỗi đám cưới",
-      desc: "Không gia hạn, không phí ẩn. Tạo thiệp miễn phí trước, ưng ý rồi mới nâng cấp.",
+      desc: "Không gia hạn, không phí ẩn. Dùng thử miễn phí 7 ngày, ưng ý rồi mới nâng cấp.",
       popular: "Được chọn nhiều",
       per: "/ đám cưới",
-      startFree: "Bắt đầu miễn phí",
+      startFree: "Dùng thử 7 ngày",
       choose: (plan: string) => `Chọn gói ${plan}`,
     },
     faq: {
       label: "Hỏi đáp",
       title: "Câu hỏi thường gặp",
-      desc: "Chưa thấy câu trả lời? Cứ tạo thử một thiệp miễn phí, không cần thẻ thanh toán.",
+      desc: "Chưa thấy câu trả lời? Cứ tạo thử một thiệp, miễn phí 7 ngày, không cần thẻ thanh toán.",
       items: [
         [
           "Thiệp cưới online là gì?",
@@ -192,7 +192,7 @@ export function landingCopy(lang: SiteLang) {
         ],
         [
           "Tạo thiệp có mất phí không?",
-          `Tạo và gửi thiệp hoàn toàn miễn phí. Khi cần thêm mẫu Premium, hộp quà mừng, album lớn và slide chiếu tiệc, bạn nâng cấp Premium ${premium} hoặc VIP ${vip} (kèm hỗ trợ chỉnh thiệp 1-1) cho mỗi đám cưới, trả một lần, không gia hạn.`,
+          `Bạn được tạo và gửi thiệp miễn phí trong 7 ngày. Hết 7 ngày, link thiệp tạm khóa cho tới khi nâng cấp (mọi nội dung vẫn được giữ): Premium ${premium} giữ thiệp đến 1 năm sau ngày cưới, mở toàn bộ mẫu, hộp quà mừng, album lớn và slide chiếu tiệc; VIP ${vip} lưu giữ thiệp và album vĩnh viễn, kèm hỗ trợ chỉnh thiệp 1-1. Trả một lần cho mỗi đám cưới, không gia hạn.`,
         ],
         [
           "Thanh toán thế nào?",
@@ -204,7 +204,7 @@ export function landingCopy(lang: SiteLang) {
         ["Tiền mừng qua hộp quà mừng có đi qua trung gian không?", `Không. Mã QR là mã chuyển khoản VietQR tới thẳng tài khoản ngân hàng của bạn, ${SITE_NAME} không giữ hay thu phí khoản tiền nào.`],
       ] as [string, string][],
     },
-    final: { title: "Gửi lời mời thật đẹp cho ngày trọng đại", desc: "Tạo thiệp trong vài phút, miễn phí, không cần thẻ thanh toán." },
+    final: { title: "Gửi lời mời thật đẹp cho ngày trọng đại", desc: "Tạo thiệp trong vài phút, dùng thử 7 ngày miễn phí, không cần thẻ thanh toán." },
     footer: {
       tagline: "Thiệp cưới online và dịch vụ cưới cho các cặp đôi Việt Nam.",
       invitations: "Thiệp cưới",

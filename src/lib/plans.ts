@@ -22,12 +22,16 @@ export type PlanLimits = {
   branding: boolean;
   /** Hỗ trợ chỉnh thiệp 1-1 và được ưu tiên trả lời (dịch vụ do người, không phải tính năng trong code) */
   concierge: boolean;
+  /** Gói dùng thử: link thiệp mở cho khách trong ngần này ngày kể từ lúc tạo, sau đó khóa tới khi trả tiền (null: không giới hạn) */
+  trialDays: number | null;
+  /** Thiệp còn hiện với khách đến ngần này ngày sau ngày cưới (null: vĩnh viễn). Xem src/lib/wedding-access.ts */
+  keepDaysAfterWedding: number | null;
 };
 
 /** Nguồn sự thật duy nhất cho quyền lợi từng gói. Kiểm tra quyền ở server luôn dựa vào đây. */
 export const PLANS: Record<Plan, PlanLimits> = {
   FREE: {
-    label: "Miễn phí",
+    label: "Dùng thử",
     price: 0,
     rank: 0,
     premiumTemplates: false,
@@ -39,6 +43,8 @@ export const PLANS: Record<Plan, PlanLimits> = {
     giftBox: false,
     branding: true,
     concierge: false,
+    trialDays: 7,
+    keepDaysAfterWedding: null,
   },
   PREMIUM: {
     label: "Premium",
@@ -53,6 +59,8 @@ export const PLANS: Record<Plan, PlanLimits> = {
     giftBox: true,
     branding: false,
     concierge: false,
+    trialDays: null,
+    keepDaysAfterWedding: 365,
   },
   VIP: {
     label: "VIP",
@@ -67,6 +75,8 @@ export const PLANS: Record<Plan, PlanLimits> = {
     giftBox: true,
     branding: false,
     concierge: true,
+    trialDays: null,
+    keepDaysAfterWedding: null,
   },
 };
 
