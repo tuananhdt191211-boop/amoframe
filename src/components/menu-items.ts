@@ -23,8 +23,9 @@ export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[
     {
       title: { vi: "Thiệp cưới", en: "Invitations" },
       items: [
-        { href: "/dashboard", icon: "invite", label: { vi: "Thiệp của tôi", en: "My invitations" }, note: { vi: "Sửa thiệp, khách mời, lời chúc", en: "Edit, guests, wishes" }, match: (p) => p === "/dashboard" || /^\/dashboard\/(?!new|studio|blog|vendors|account)[^/]+/.test(p) },
+        { href: "/dashboard", icon: "invite", label: { vi: "Thiệp của tôi", en: "My invitations" }, note: { vi: "Sửa thiệp, khách mời, lời chúc", en: "Edit, guests, wishes" }, match: (p) => p === "/dashboard" || /^\/dashboard\/(?!new|studio|blog|vendors|account|budget)[^/]+/.test(p) },
         { href: "/dashboard/new", icon: "plus", label: { vi: "Tạo thiệp mới", en: "New invitation" } },
+        { href: "/dashboard/budget", icon: "wallet", label: { vi: "Thu chi đám cưới", en: "Wedding budget" }, note: { vi: "Ngân sách, đặt cọc, còn phải trả", en: "Budget, deposits, what's still due" } },
       ],
     },
     {
