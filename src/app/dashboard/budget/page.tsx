@@ -11,13 +11,14 @@ export const metadata: Metadata = { title: "Thu chi đám cưới · Wedding bud
 /** Sổ thu chi đám cưới của tài khoản (không gắn với từng thiệp): ngân sách, khoản chi có đặt cọc / trả đủ, khoản thu */
 export default async function BudgetPage() {
   const [user, t] = await Promise.all([requireUser(), getTr()]);
-  const [rows, me] = await Promise.all([
+  const [rows, me, gifts] = await Promise.all([
     db.budgetItem.findMany({
       where: { userId: user.id },
       orderBy: [{ kind: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
       select: { id: true, kind: true, category: true, title: true, amount: true, planned: true, payments: true, dueOn: true, side: true, vendor: true, note: true, sortOrder: true },
     }),
     db.user.findUnique({ where: { id: user.id }, select: { budgetTotal: true, budgetFunds: true } }),
+    db.giftEntry.aggregate({ where: { userId: user.id }, _sum: { amount: true }, _count: true }),
   ]);
 
   return (
@@ -30,7 +31,7 @@ export default async function BudgetPage() {
           "Every cost and every income in one place: what you've paid as deposits, what's still due and when, and whether you end up over or under.",
         )}
       </p>
-      <BudgetBook initialItems={rows.map(toBudgetItem)} initialTotal={me?.budgetTotal ?? null} initialFunds={me?.budgetFunds ?? null} lang={t.lang} />
+      <BudgetBook initialItems={rows.map(toBudgetItem)} initialTotal={me?.budgetTotal ?? null} initialFunds={me?.budgetFunds ?? null} gifts={{ total: gifts._sum.amount ?? 0, count: gifts._count }} lang={t.lang} />
     </div>
   );
 }

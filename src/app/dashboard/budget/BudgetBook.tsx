@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import Link from "next/link";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { Icon, type MenuIconName } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 import { deleteBudgetItem, saveBudgetItem, seedBudget, setBudgetFunds, setBudgetTotal, type BudgetInput } from "@/app/actions/budget";
@@ -12,11 +12,9 @@ import {
   INCOME_CATEGORIES,
   MAX_PAYMENTS,
   budgetTotals,
-  groupDigits,
   isDueSoon,
   isOverdue,
   paidOf,
-  parseMoney,
   payStatus,
   remainingOf,
   todayVN,
@@ -27,21 +25,12 @@ import {
   type BudgetSide,
   type PayStatus,
 } from "@/lib/budget";
+import { MoneyInput, Sheet, money, short, type Lang } from "./ui";
 
-type Lang = "vi" | "en";
 type Filter = "all" | "todo" | "deposit" | "paid" | "unpriced";
 /** flow = theo trình tự đám cưới (giai đoạn → hạng mục), due = theo hạn trả, amount = theo số tiền */
 type Sort = "flow" | "due" | "amount";
 
-const money = (lang: Lang, n: number) => (lang === "en" ? `${n.toLocaleString("en-US")} ₫` : `${n.toLocaleString("vi-VN")}đ`);
-/** Gọn cho thẻ tổng: 1,25 tỷ · 350 tr */
-function short(lang: Lang, n: number) {
-  const a = Math.abs(n);
-  const sign = n < 0 ? "−" : "";
-  if (a >= 1e9) return `${sign}${(a / 1e9).toLocaleString(lang === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: 2 })} ${lang === "en" ? "bn" : "tỷ"}`;
-  if (a >= 1e6) return `${sign}${(a / 1e6).toLocaleString(lang === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: 1 })} ${lang === "en" ? "M" : "tr"}`;
-  return `${sign}${money(lang, a)}`;
-}
 function fmtDay(lang: Lang, d: string) {
   const [y, m, day] = d.split("-");
   return lang === "en" ? new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : `${day}/${m}/${y}`;
@@ -63,7 +52,20 @@ const STATUS: Record<PayStatus, { vi: string; en: string; cls: string }> = {
  * Sổ thu chi: thẻ tổng (thu, chi, đã trả, còn phải trả, dư / thiếu), nhắc hạn trả, khoản chi theo hạng mục với nút tick
  * trạng thái (trống = chưa trả, nửa = đã cọc, ✓ = trả đủ), khoản thu, xuất Excel. Bấm một dòng để sửa và ghi từng lần cọc / trả.
  */
-export function BudgetBook({ initialItems, initialTotal, initialFunds, lang }: { initialItems: BudgetItemData[]; initialTotal: number | null; initialFunds: number | null; lang: Lang }) {
+export function BudgetBook({
+  initialItems,
+  initialTotal,
+  initialFunds,
+  gifts,
+  lang,
+}: {
+  initialItems: BudgetItemData[];
+  initialTotal: number | null;
+  initialFunds: number | null;
+  /** Sổ tiền mừng (trang riêng): tổng tiền và số phong bì, tính vào khoản thu */
+  gifts: { total: number; count: number };
+  lang: Lang;
+}) {
   const tr = useTr();
   const [items, setItems] = useState(initialItems);
   const [total, setTotal] = useState(initialTotal);
@@ -78,7 +80,7 @@ export function BudgetBook({ initialItems, initialTotal, initialFunds, lang }: {
   const [pending, start] = useTransition();
   const today = todayVN();
 
-  const t = useMemo(() => budgetTotals(items, funds ?? 0), [items, funds]);
+  const t = useMemo(() => budgetTotals(items, funds ?? 0, gifts.total), [items, funds, gifts.total]);
   const expenses = items.filter((i) => i.kind === "EXPENSE");
   const incomes = items.filter((i) => i.kind === "INCOME");
   const alerts = expenses.filter((i) => isOverdue(i, today) || isDueSoon(i, today)).sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? ""));
@@ -145,6 +147,7 @@ export function BudgetBook({ initialItems, initialTotal, initialFunds, lang }: {
     const sum = [
       [],
       [tr("Tiền có sẵn", "Money on hand"), "", "", "", "", String(t.funds)],
+      [tr("Sổ tiền mừng", "Gift book"), "", "", "", "", String(t.gifts)],
       [tr("Tổng thu", "Total income"), "", "", "", "", String(t.income)],
       [tr("Tổng chi", "Total costs"), "", "", "", "", String(t.expense), String(t.paid), String(t.remaining)],
       [tr("Tiền còn trong tay", "Money left now"), "", "", "", "", String(t.cash)],
@@ -253,7 +256,7 @@ export function BudgetBook({ initialItems, initialTotal, initialFunds, lang }: {
 
       {/* Thẻ tổng */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={tr("Tổng thu", "Income")} value={short(lang, t.income)} tone="emerald" icon="wallet" sub={tr(`${incomes.length} khoản`, `${incomes.length} entries`)} />
+        <Stat label={tr("Tổng thu", "Income")} value={short(lang, t.income)} tone="emerald" icon="wallet" sub={tr(`${incomes.length} khoản · ${gifts.count} phong bì`, `${incomes.length} entries · ${gifts.count} gifts`)} />
         <Stat
           label={tr("Tổng chi", "Total costs")}
           value={short(lang, t.expense)}
@@ -485,10 +488,31 @@ export function BudgetBook({ initialItems, initialTotal, initialFunds, lang }: {
             <SideSplit lang={lang} t={t} />
           </>
         )
-      ) : incomes.length === 0 ? (
+      ) : (
+        <div className="space-y-4">
+          <Link href="/dashboard/budget/gifts" className="br-lift group flex items-center gap-3 rounded-2xl bg-gradient-to-br from-rose-50 to-amber-50 p-4 ring-1 ring-rose-100">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-xl text-rose-600 ring-1 ring-rose-100">
+              <Icon name="gift" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">{tr("Sổ tiền mừng cưới", "Wedding gift book")}</span>
+              <span className="block text-xs text-stone-500">
+                {gifts.count
+                  ? tr(`${gifts.count} phong bì · đã tính vào tổng thu`, `${gifts.count} gifts · counted in income`)
+                  : tr("Ghi ai mừng bao nhiêu, thống kê và nhớ để đi lại", "Note who gave what, see stats, remember to return the favour")}
+              </span>
+            </span>
+            <span className="shrink-0 text-right">
+              {gifts.count > 0 && <b className="block text-sm tabular-nums text-emerald-700">+{short(lang, gifts.total)}</b>}
+              <span className="text-xs font-semibold text-rose-600">
+                {gifts.count ? tr("Mở sổ", "Open") : tr("Bắt đầu ghi", "Start")} <span className="br-arrow" aria-hidden>→</span>
+              </span>
+            </span>
+          </Link>
+      {incomes.length === 0 ? (
         <Empty
           title={tr("Chưa có khoản thu nào", "No income yet")}
-          text={tr("Ghi tiền mừng cưới, tiền gia đình hai bên hỗ trợ, tiền tiết kiệm… để biết sau cùng dư hay thiếu.", "Log wedding gifts, family support and savings to see whether you end up over or under.")}
+          text={tr("Tiền mừng ghi ở Sổ tiền mừng bên trên. Ở đây ghi các khoản khác: gia đình hai bên hỗ trợ, tiền bán vàng cưới…", "Gifts go in the gift book above. Log anything else here: family support, other income…")}
         >
           <button type="button" onClick={() => setEditing(newItem("INCOME"))} className="btn-primary">
             {tr("Thêm khoản thu", "Add income")}
@@ -520,10 +544,12 @@ export function BudgetBook({ initialItems, initialTotal, initialFunds, lang }: {
               })}
           </ul>
           <p className="flex justify-between border-t border-stone-100 bg-stone-50/60 px-4 py-3 text-sm font-semibold">
-            <span>{tr("Tổng thu", "Total income")}</span>
+            <span>{gifts.count ? tr("Tổng thu (gồm tiền mừng)", "Total income (incl. gifts)") : tr("Tổng thu", "Total income")}</span>
             <span className="tabular-nums text-emerald-700">{money(lang, t.income)}</span>
           </p>
         </section>
+      )}
+        </div>
       )}
 
       {editing && (
@@ -735,84 +761,7 @@ function Empty({ title, text, children }: { title: string; text: string; childre
 }
 
 /** Ô nhập tiền: gõ số tự chia nhóm "15.000.000"; gõ tắt "15tr", "1,2 tỷ", "500k" đổi khi rời ô */
-function MoneyInput({ value, onChange, id, placeholder, autoFocus }: { value: number; onChange: (v: number) => void; id?: string; placeholder?: string; autoFocus?: boolean }) {
-  const [text, setText] = useState(groupDigits(value));
-  // Giá trị đổi từ ngoài (nút gợi ý, cọc 30%…): hiện lại theo giá trị mới
-  const [last, setLast] = useState(value);
-  if (value !== last) {
-    setLast(value);
-    setText(groupDigits(value));
-  }
-  return (
-    <div className="relative mt-1">
-      <input
-        id={id}
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        autoFocus={autoFocus}
-        value={text}
-        placeholder={placeholder ?? "0"}
-        onChange={(e) => {
-          const raw = e.target.value;
-          if (/^[\d.\s]*$/.test(raw)) {
-            const n = Number(raw.replace(/\D/g, "")) || 0;
-            const v = parseMoney(String(n));
-            setLast(v);
-            setText(groupDigits(v));
-            onChange(v);
-          } else {
-            // "15tr", "1,2 tỷ": giữ chữ khách gõ, nhưng giá trị đã cập nhật ngay (bấm Lưu không cần rời ô)
-            const v = parseMoney(raw);
-            setText(raw);
-            setLast(v);
-            onChange(v);
-          }
-        }}
-        onBlur={() => {
-          const v = parseMoney(text);
-          setLast(v);
-          setText(groupDigits(v));
-          onChange(v);
-        }}
-        className="field-input w-full !pr-8 text-right font-semibold tabular-nums"
-      />
-      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-stone-400">đ</span>
-    </div>
-  );
-}
 
-function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer: ReactNode }) {
-  const tr = useTr();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    const html = document.documentElement;
-    const prev = html.style.overflow;
-    html.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      html.style.overflow = prev;
-    };
-  }, [onClose]);
-  // Gắn vào body: khung trang có transform (chuyển trang) làm `fixed` bám theo trang thay vì màn hình
-  if (typeof document === "undefined") return null;
-  return createPortal(
-    <div className="br-theme fixed inset-0 z-[80] flex items-end justify-center bg-stone-900/45 backdrop-blur-[2px] sm:items-center sm:p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
-        <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-5 py-4">
-          <h2 className="text-base font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label={tr("Đóng", "Close")} className="grid h-8 w-8 place-items-center rounded-full text-stone-500 ring-1 ring-stone-200 hover:bg-stone-50">
-            ✕
-          </button>
-        </div>
-        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
-        <div className="flex items-center gap-2 border-t border-stone-100 bg-stone-50/70 px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{footer}</div>
-      </div>
-    </div>,
-    document.body,
-  );
-}
 
 function ItemEditor({
   initial,

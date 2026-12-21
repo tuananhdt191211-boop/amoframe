@@ -98,6 +98,7 @@ model User {
   /// Số tiền hai bạn đang có sẵn cho đám cưới (đồng). Tiền còn trong tay = budgetFunds + khoản thu − đã trả
   budgetFunds      Int?
   budgetItems      BudgetItem[]
+  giftEntries      GiftEntry[]
 }
 
 /// Tài khoản Google/Facebook liên kết với một User (đăng nhập không cần mật khẩu). Một User có thể có nhiều.
@@ -1510,6 +1511,31 @@ model TemplateLike {
   @@id([templateId, visitorId])
   @@index([templateId])
   @@index([createdAt])
+}
+
+/// Sổ tiền mừng cưới của tài khoản (/dashboard/budget/gifts, src/lib/gifts.ts): ai mừng bao nhiêu, để thống kê
+/// và để sau này đi lại (trả lễ). Tổng tiền mừng được cộng vào khoản thu của sổ thu chi.
+model GiftEntry {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Tên người / gia đình mừng: "Cô Lan (hàng xóm)"
+  name      String
+  /// Số tiền (đồng); vàng / hiện vật thì ghi giá trị ước tính
+  amount    Int      @default(0)
+  /// groom | bride | both
+  side      String   @default("both")
+  /// Quan hệ: "Họ hàng", "Bạn bè", "Đồng nghiệp"… (tự gõ được)
+  group     String?
+  /// cash | transfer | gold | gift (khóa trong GIFT_METHODS, không đổi tên)
+  method    String   @default("cash")
+  note      String?
+  /// Đã đi lại (trả lễ khi nhà họ có việc)
+  returned  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
 }
 
 /// Một dòng trong sổ thu chi đám cưới của tài khoản (/dashboard/budget, src/lib/budget.ts).

@@ -172,7 +172,9 @@ export function isDueSoon(it: BudgetItemData, today: string) {
 export type BudgetTotals = {
   /** Số tiền có sẵn (User.budgetFunds) */
   funds: number;
-  /** Tổng thu */
+  /** Tổng sổ tiền mừng (đã nằm trong income) */
+  gifts: number;
+  /** Tổng thu (khoản thu + sổ tiền mừng) */
   income: number;
   /** Tổng chi (giá chốt của mọi khoản chi) */
   expense: number;
@@ -190,10 +192,12 @@ export type BudgetTotals = {
   bySide: Record<BudgetSide, number>;
 };
 
-export function budgetTotals(items: BudgetItemData[], funds = 0): BudgetTotals {
+/** gifts = tổng sổ tiền mừng (GiftEntry), tính vào khoản thu */
+export function budgetTotals(items: BudgetItemData[], funds = 0, gifts = 0): BudgetTotals {
   const t: BudgetTotals = {
     funds,
-    income: 0,
+    gifts,
+    income: gifts,
     expense: 0,
     paid: 0,
     remaining: 0,

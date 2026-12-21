@@ -22,17 +22,18 @@ function short(lang: "vi" | "en", n: number) {
  */
 export async function BudgetSummary({ className = "mt-8", compact = false, hideEmpty = false }: { className?: string; compact?: boolean; hideEmpty?: boolean }) {
   const [user, t] = await Promise.all([requireUser(), getTr()]);
-  const [rows, me] = await Promise.all([
+  const [rows, me, gifts] = await Promise.all([
     db.budgetItem.findMany({
       where: { userId: user.id },
       select: { id: true, kind: true, category: true, title: true, amount: true, planned: true, payments: true, dueOn: true, side: true, vendor: true, note: true, sortOrder: true },
     }),
     db.user.findUnique({ where: { id: user.id }, select: { budgetFunds: true } }),
+    db.giftEntry.aggregate({ where: { userId: user.id }, _sum: { amount: true }, _count: true }),
   ]);
   const items = rows.map(toBudgetItem);
   const funds = me?.budgetFunds ?? null;
 
-  if (items.length === 0 && funds == null) {
+  if (items.length === 0 && funds == null && gifts._count === 0) {
     if (hideEmpty) return null;
     return (
       <Link
@@ -55,7 +56,7 @@ export async function BudgetSummary({ className = "mt-8", compact = false, hideE
     );
   }
 
-  const s = budgetTotals(items, funds ?? 0);
+  const s = budgetTotals(items, funds ?? 0, gifts._sum.amount ?? 0);
   const today = todayVN();
   const due = items
     .filter((it) => it.kind === "EXPENSE" && (isOverdue(it, today) || isDueSoon(it, today)))
