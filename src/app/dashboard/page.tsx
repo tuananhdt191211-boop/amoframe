@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- ảnh thiệp đã nén sẵn (webp) qua /media */
 import Link from "next/link";
+import { Suspense } from "react";
 import { getMyWeddings } from "@/lib/dal";
 import { formatWeddingDate } from "@/lib/dates";
 import { daysUntil } from "@/lib/home";
@@ -9,6 +10,7 @@ import { isPaid } from "@/lib/plans";
 import { getTr } from "@/lib/site-lang-server";
 import { getTemplate } from "@/templates";
 import { Icon } from "@/components/MenuIcon";
+import { BudgetSummary } from "./budget/BudgetSummary";
 
 export const metadata = { title: "Thiệp của tôi · My invitations" };
 
@@ -27,6 +29,9 @@ export default async function DashboardPage() {
         </Link>
       </div>
       <span className="br-rule mt-6 max-w-md" aria-hidden />
+      <Suspense fallback={<div className="mt-8 h-[156px] animate-pulse rounded-[1.25rem] bg-stone-100" aria-hidden />}>
+        <BudgetSummary />
+      </Suspense>
 
       {weddings.length === 0 ? (
         <div className="br-noir mt-8 rounded-[1.25rem] px-7 py-12 text-center sm:py-16">
