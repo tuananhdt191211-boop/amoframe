@@ -2,6 +2,7 @@
 export const PUSH_TYPES = [
   { key: "rsvp", icon: "checkCircle", label: "Khách xác nhận tham dự", hint: "Khách trả lời trên thiệp của bạn; email tóm tắt buổi tối và nhắc chốt số khách 7 ngày, 1 ngày trước lễ cưới", en: "RSVPs", hintEn: "A guest replies on your invitation; an evening email summary and a head count 7 days and 1 day before the wedding" },
   { key: "wish", icon: "quote", label: "Lời chúc mới", hint: "Khách gửi lời chúc vào sổ lưu bút trên thiệp (gộp tối đa 1 lần mỗi giờ)", en: "New wishes", hintEn: "A guest leaves a wish in your invitation's guestbook (grouped, at most once an hour)" },
+  { key: "plan", icon: "crown", label: "Hạn dùng thiệp", hint: "Nhắc trước khi hết 7 ngày dùng thử hoặc hết thời gian hiển thị của gói, để thiệp không bị khóa bất ngờ", en: "Invitation expiry", hintEn: "A reminder before the 7-day trial or your plan's display period ends, so your invitation is never paused by surprise" },
   { key: "booking", icon: "calendar", label: "Lịch chụp / lịch vẽ", hint: "Khách gửi yêu cầu đặt lịch, nhắc lịch ngày mai và sáng hôm nay", en: "Bookings", hintEn: "A client requests a booking; reminders the evening before and the same morning" },
   { key: "proof", icon: "checkCircle", label: "Khách chốt ảnh", hint: "Khách gửi danh sách ảnh đã chọn trong album", en: "Photo picks", hintEn: "A client sends the photos they picked in an album" },
   { key: "contract", icon: "contract", label: "Hợp đồng", hint: "Khách mở xem và ký hợp đồng bạn gửi", en: "Contracts", hintEn: "A client opens and signs a contract you sent" },
