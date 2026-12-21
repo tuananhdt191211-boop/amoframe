@@ -11,7 +11,7 @@ import { CONTRACT_LIMITS, totalOf, type ContractItem } from "@/lib/contracts";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { pushContractSigned } from "@/lib/push-events";
-import { clientIp, hit } from "@/lib/rate-limit";
+import { clientIp, hitShared } from "@/lib/rate-limit";
 import { isCreatorRole } from "@/lib/studio-tags";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
 import { isBankBin } from "@/lib/vietqr";
@@ -340,7 +340,7 @@ export async function signContract(token: string, _prev: FormState, formData: Fo
 async function signContractIn(token: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const raw = formToObject(formData);
   const ip = await clientIp();
-  if (!hit(`contract-sign:${ip}`, 10, 60 * 60_000)) return { message: "Bạn thử quá nhiều lần, vui lòng đợi một lúc." };
+  if (!(await hitShared(`contract-sign:${ip}`, 10, 60 * 60_000))) return { message: "Bạn thử quá nhiều lần, vui lòng đợi một lúc." };
   const name = (raw.signedName ?? "").trim().replace(/\s+/g, " ");
   const errors: Record<string, string[]> = {};
   if (name.length < 2 || name.length > 100) errors.signedName = ["Nhập họ tên đầy đủ của bạn"];

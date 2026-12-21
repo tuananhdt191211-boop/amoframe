@@ -16,7 +16,7 @@ import { getCurrentUser, requireUser } from "@/lib/dal";
 import { hasPermission } from "@/lib/permissions";
 import { deleteFile, deleteStudioFolder } from "@/lib/storage";
 import { orderCutoff, paymentAccount } from "@/lib/payments";
-import { clientIp, hit } from "@/lib/rate-limit";
+import { clientIp, hit, hitShared } from "@/lib/rate-limit";
 import {
   ACCESS_ALBUM_SELECT,
   albumAccess,
@@ -357,7 +357,7 @@ async function unlockAlbumWithPasscodeIn(
   if (!pin) return { error: "Vui lòng nhập mã PIN" };
 
   // Mã PIN ngắn nên phải chặn dò: tối đa 8 lần thử mỗi 15 phút cho mỗi IP + album
-  if (!hit(`studio-pin:${await clientIp()}:${albumId}`, 8, 15 * 60_000)) {
+  if (!(await hitShared(`studio-pin:${await clientIp()}:${albumId}`, 8, 15 * 60_000))) {
     return { error: "Bạn đã thử quá nhiều lần, vui lòng đợi 15 phút rồi thử lại" };
   }
 

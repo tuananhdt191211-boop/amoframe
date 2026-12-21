@@ -20,6 +20,7 @@ export const AUDIT_TARGETS = {
   TRACK: "Kho nhạc",
   COMMENT: "Bình luận",
   SETTINGS: "Cài đặt",
+  ERROR: "Lỗi hệ thống",
 } as const;
 
 export type AuditTarget = keyof typeof AUDIT_TARGETS;
@@ -68,6 +69,7 @@ export const ACTION_LABEL: Record<string, string> = {
   COMMENT_SHOW: "Hiện lại bình luận",
   COMMENT_DELETE: "Xóa bình luận",
   SETTINGS_UPDATE: "Sửa cài đặt",
+  ERROR_RESOLVE: "Đánh dấu lỗi đã xử lý",
 };
 
 export function actionLabel(action: string) {

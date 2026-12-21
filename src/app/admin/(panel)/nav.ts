@@ -31,6 +31,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     items: [
       { href: "/admin/orders", label: "Đơn hàng", icon: "card", perm: "order:read", queues: ["orders", "studioOrders"] },
       { href: "/admin/revenue", label: "Doanh thu", icon: "trend", perm: "report:read" },
+      { href: "/admin/analytics", label: "Truy cập", icon: "chart", perm: "report:read" },
     ],
   },
   {
@@ -64,6 +65,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     items: [
       { href: "/admin/settings", label: "Cài đặt", icon: "settings", perm: "settings:manage" },
       { href: "/admin/system", label: "Sức khỏe hệ thống", icon: "checkCircle", perm: "settings:manage" },
+      { href: "/admin/errors", label: "Lỗi hệ thống", icon: "warning", perm: "settings:manage" },
       { href: "/admin/staff", label: "Nhân viên", icon: "id", perm: "staff:manage" },
       { href: "/admin/audit-log", label: "Nhật ký", icon: "clipboard", perm: "audit:read" },
     ],

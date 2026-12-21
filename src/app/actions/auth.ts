@@ -5,7 +5,7 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { afterLogin } from "@/lib/auth-redirect";
-import { blocked, clientIp, hit, reset } from "@/lib/rate-limit";
+import { blockedShared, clientIp, hitShared, resetShared } from "@/lib/rate-limit";
 import { createSession, deleteSession } from "@/lib/session";
 import { formToObject, invalid, loginSchema, signupSchema, type FormState } from "@/lib/validation";
 import { authStateIn, formSiteLang } from "@/lib/auth-text";
@@ -26,7 +26,7 @@ async function signupForm(_prev: FormState, formData: FormData): Promise<FormSta
   const parsed = signupSchema.safeParse(raw);
   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw, NO_PASSWORD);
 
-  if (!hit(`signup:${await clientIp()}`, 10, 60 * 60_000)) {
+  if (!(await hitShared(`signup:${await clientIp()}`, 10, 60 * 60_000))) {
     return { ...invalid({}, raw, NO_PASSWORD), message: "Bạn thao tác quá nhiều, vui lòng thử lại sau." };
   }
 
@@ -50,17 +50,16 @@ async function signupForm(_prev: FormState, formData: FormData): Promise<FormSta
 async function checkCredentials(email: string, password: string, scope: string) {
   const ipKey = `${scope}:ip:${await clientIp()}`;
   const emailKey = `${scope}:email:${email}`;
-  if (blocked(ipKey, LOGIN_LIMIT * 3, LOGIN_WINDOW) || blocked(emailKey, LOGIN_LIMIT, LOGIN_WINDOW)) {
+  if ((await blockedShared(ipKey, LOGIN_LIMIT * 3)) || (await blockedShared(emailKey, LOGIN_LIMIT))) {
     return { error: "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút." } as const;
   }
   const user = await db.user.findUnique({ where: { email } });
   const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok) {
-    hit(ipKey, LOGIN_LIMIT * 3, LOGIN_WINDOW);
-    hit(emailKey, LOGIN_LIMIT, LOGIN_WINDOW);
+    await Promise.all([hitShared(ipKey, LOGIN_LIMIT * 3, LOGIN_WINDOW), hitShared(emailKey, LOGIN_LIMIT, LOGIN_WINDOW)]);
     return { error: "Email hoặc mật khẩu không đúng" } as const;
   }
-  reset(emailKey);
+  await resetShared(emailKey);
   return { user } as const;
 }
 

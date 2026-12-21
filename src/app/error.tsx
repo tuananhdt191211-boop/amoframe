@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { StatusPage } from "@/components/site/StatusPage";
 import { T } from "@/components/T";
+import { reportError } from "@/lib/report-error";
 
 /**
  * Lỗi khi tải một trang (giữ layout gốc). `retry` tải lại phần bị lỗi; mã `digest` khớp với log máy chủ
@@ -12,6 +13,8 @@ import { T } from "@/components/T";
 export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    // Lỗi có digest đến từ máy chủ, đã ghi qua instrumentation.ts; chỉ gửi lỗi xảy ra trong trình duyệt
+    if (!error.digest) reportError(error, "boundary");
   }, [error]);
 
   return (

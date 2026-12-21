@@ -1542,3 +1542,53 @@ model BudgetItem {
 
   @@index([userId, kind, sortOrder])
 }
+
+/// Bộ đếm giới hạn số lần thử dùng chung mọi máy chủ (src/lib/rate-limit.ts, hitShared): đăng nhập, đăng ký,
+/// quên mật khẩu, mã PIN… Cửa sổ cố định: hết resetAt thì đếm lại từ 1. Dòng hết hạn được dọn trong cron.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
+/// Lỗi máy chủ (instrumentation.ts onRequestError) và lỗi trình duyệt (/api/loi), gộp theo fingerprint
+/// (nguồn + thông điệp + đường dẫn), đọc ở /admin/system. src/lib/error-log.ts
+model ErrorLog {
+  id          String   @id @default(cuid())
+  fingerprint String   @unique
+  /// server | client
+  source      String
+  message     String
+  /// Mã digest Next gắn cho lỗi Server Component (khách thấy trên trang lỗi)
+  digest      String?
+  /// Đường dẫn route (VD /invite/[slug]) hoặc trang trình duyệt đang mở
+  path        String?
+  /// render | route | action | proxy | window | boundary
+  kind        String?
+  stack       String?
+  userAgent   String?
+  count       Int      @default(1)
+  firstAt     DateTime @default(now())
+  lastAt      DateTime @default(now())
+
+  @@index([lastAt])
+}
+
+/// Số liệu truy cập theo ngày giờ Việt Nam (src/lib/analytics.ts): "pv" lượt xem, "uv" người xem, "p:/templates" lượt xem theo nhóm trang
+model DailyStat {
+  day   String
+  key   String
+  count Int    @default(0)
+
+  @@id([day, key])
+}
+
+/// Người xem trong ngày để đếm "uv": hash một chiều (ngày + IP + trình duyệt + bí mật), không cookie, xóa sau 2 ngày
+model DailyVisitor {
+  day  String
+  hash String
+
+  @@id([day, hash])
+}

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
 import { AppTabBar } from "@/components/app/AppTabBar";
+import { ErrorReporter } from "@/components/ErrorReporter";
+import { PageBeacon } from "@/components/PageBeacon";
 import { APP_MODE_SCRIPT } from "@/components/app/app-mode";
 import { SITE_NAME, siteUrl } from "@/lib/site";
 import { SITE_LANG_SCRIPT } from "@/lib/site-lang";
@@ -40,6 +42,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <AppTabBar />
         <PwaRegister />
+        <ErrorReporter />
+        <PageBeacon />
       </body>
     </html>
   );

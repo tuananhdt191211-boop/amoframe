@@ -9,7 +9,7 @@ import { afterLogin } from "@/lib/auth-redirect";
 import { authStateIn, formSiteLang } from "@/lib/auth-text";
 import { EmailError, emailConfig, emailLayout, sendEmail } from "@/lib/email";
 import { RESET_TTL_MS, findValidResetToken, hashResetToken, newResetToken } from "@/lib/password-reset";
-import { clientIp, hit, reset } from "@/lib/rate-limit";
+import { clientIp, hitShared, resetShared } from "@/lib/rate-limit";
 import { createSession } from "@/lib/session";
 import { SITE_NAME, siteUrl } from "@/lib/site";
 import { hrefIn, type SiteLang } from "@/lib/site-lang";
@@ -40,7 +40,7 @@ async function requestForm(lang: SiteLang, formData: FormData): Promise<FormStat
 
   const config = await emailConfig();
   if (!config) return { ...invalid({}, raw), message: "Chức năng quên mật khẩu chưa được bật. Vui lòng liên hệ hỗ trợ." };
-  if (!hit(`reset:ip:${await clientIp()}`, 5, 60 * 60_000) || !hit(`reset:email:${email}`, 3, 60 * 60_000)) {
+  if (!(await hitShared(`reset:ip:${await clientIp()}`, 5, 60 * 60_000)) || !(await hitShared(`reset:email:${email}`, 3, 60 * 60_000))) {
     return { ...invalid({}, raw), message: "Bạn thao tác quá nhiều, vui lòng thử lại sau." };
   }
 
@@ -114,7 +114,7 @@ async function resetForm(formData: FormData): Promise<FormState> {
   });
   if (!used) return expired;
 
-  reset(`login:email:${row.user.email}`);
+  await resetShared(`login:email:${row.user.email}`);
   await createSession(row.userId);
   redirect(afterLogin(row.user.role, null));
 }

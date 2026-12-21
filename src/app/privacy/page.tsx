@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: `${SITE_NAME} thu thập những dữ liệu nào, dùng để làm gì, chia sẻ với ai và cách yêu cầu xóa dữ liệu.`,
 };
 
-const UPDATED = "09/12/2026";
+const UPDATED = "21/12/2026";
 
 /*
  * Trang tĩnh song ngữ: mỗi đoạn có hai bản trong <T> (nút VI / EN chỉ ẩn / hiện), nên mỗi mục chỉ có một id
@@ -408,6 +408,10 @@ export default function PrivacyPage() {
             <P
               vi="Trình soạn thiệp còn lưu bản nháp trong bộ nhớ trình duyệt của bạn (không gửi đi đâu) để bạn không mất phần đang gõ."
               en="The invitation editor also keeps a draft in your browser's storage (never sent anywhere) so you do not lose what you are typing."
+            />
+            <P
+              vi="Để biết trang nào được xem nhiều, máy chủ của chúng tôi tự đếm lượt xem trang mà không đặt cookie và không lưu địa chỉ IP: mỗi lượt chỉ cộng vào bộ đếm theo ngày, người xem được nhận ra trong ngày bằng một mã băm một chiều (thay đổi mỗi ngày, xóa sau 2 ngày). Khi trang gặp lỗi, trình duyệt gửi về thông điệp lỗi, địa chỉ trang và loại trình duyệt để chúng tôi sửa; nhật ký lỗi được xóa sau 30 ngày. Không có dữ liệu nào trong số này được gửi cho bên thứ ba."
+              en="To see which pages are viewed most, our own server counts page views without setting cookies or storing IP addresses: each view only adds to a daily counter, and a visitor is recognised within a day by a one-way hash (it changes every day and is deleted after 2 days). When a page fails, the browser sends us the error message, the page address and the browser type so we can fix it; error logs are deleted after 30 days. None of this is shared with third parties."
             />
           </Section>
 

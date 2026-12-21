@@ -2,6 +2,7 @@ import Link from "next/link";
 import { aiHealth, parseFallbacks } from "@/lib/ai";
 import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { errorSummary } from "@/lib/error-log";
 import { CRON_LAST_KEY } from "@/lib/push-events";
 import { getSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/site";
@@ -72,6 +73,7 @@ async function load() {
     safe(db.pushLog.findFirst({ orderBy: { createdAt: "desc" }, select: { createdAt: true } }), null),
     safe(db.setting.findUnique({ where: { key: CRON_LAST_KEY } }), null),
     safe(db.setting.count({ where: { key: { in: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"] } } }), 0),
+    safe(errorSummary(24), null),
   ]);
   return { now, rows, mem: process.memoryUsage().rss, uptimeH: process.uptime() / 3600 };
 }
@@ -84,7 +86,7 @@ async function load() {
 export default async function AdminSystemPage() {
   await requirePermission("settings:manage");
   const { now, rows, mem, uptimeH } = await load();
-  const [ping, settings, storage, dbSize, lastMig, failedMig, tables, subs, subUsers, push24h, push7d, lastPush, cronRow, vapidRows] = rows;
+  const [ping, settings, storage, dbSize, lastMig, failedMig, tables, subs, subUsers, push24h, push7d, lastPush, cronRow, vapidRows, errors] = rows;
 
   // AI
   const chain = settings.AI_BASE_URL ? [{ baseUrl: settings.AI_BASE_URL, apiKey: settings.AI_API_KEY, model: settings.AI_MODEL }, ...parseFallbacks(settings.AI_FALLBACKS)] : [];
@@ -122,11 +124,18 @@ export default async function AdminSystemPage() {
     { label: "Trợ lý AI", ok: chain.length > 0, tab: "ai" },
   ];
 
-  const tiles: { label: string; tone: Tone; value: string; sub: string }[] = [
+  const tiles: { label: string; tone: Tone; value: string; sub: string; href?: string }[] = [
     { label: "Cơ sở dữ liệu", tone: ping == null ? "red" : failedMig ? "amber" : "green", value: ping == null ? "Lỗi kết nối" : `${ping} ms`, sub: failedMig ? `${failedMig} migration lỗi` : dbSize != null ? bytesLabel(dbSize) : "" },
     { label: "Kho file", tone: storage.ok ? "green" : "red", value: storage.ok ? "Ổn" : "Lỗi", sub: storage.mode === "s3" ? "S3 / R2" : "Ổ đĩa máy chủ" },
     { label: "Trợ lý AI", tone: aiTone, value: !chain.length ? "Tắt" : aiResting ? `${aiResting}/${chain.length} đang nghỉ` : "Sẵn sàng", sub: chain.length ? `${chain.length} AI (gồm dự phòng)` : "chưa cấu hình" },
     { label: "Cron nhắc lịch", tone: cronTone, value: !hasCronSecret ? "Chưa bật" : cronAt ? ago(cronAt, now) : "Chưa chạy", sub: hasCronSecret ? "chạy 2 lần mỗi ngày" : "thiếu CRON_SECRET" },
+    {
+      label: "Lỗi 24 giờ qua",
+      tone: !errors ? "stone" : errors.total === 0 ? "green" : errors.total < 20 ? "amber" : "red",
+      value: !errors ? "—" : errors.total === 0 ? "Không có" : `${errors.total} lần`,
+      sub: errors?.kinds ? `${errors.kinds} loại lỗi · xem chi tiết` : "máy chủ và trình duyệt",
+      href: "/admin/errors",
+    },
   ];
   const DOT: Record<Tone, string> = { green: "bg-emerald-500", amber: "bg-amber-500", red: "bg-rose-500", stone: "bg-stone-300" };
 
@@ -134,17 +143,28 @@ export default async function AdminSystemPage() {
     <div className="space-y-5">
       <PageHeader title="Hệ thống" sub="Tình trạng máy chủ, dữ liệu và các dịch vụ bên ngoài. Tải lại trang để kiểm tra lại." />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {tiles.map((t) => (
-          <div key={t.label} className="rounded-2xl bg-white p-4 shadow-sm">
-            <p className="flex items-center gap-2 text-sm text-stone-500">
-              <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[t.tone]}`} aria-hidden />
-              {t.label}
-            </p>
-            <p className="mt-1 text-xl font-bold tabular-nums">{t.value}</p>
-            {t.sub && <p className="mt-1 text-xs text-stone-500">{t.sub}</p>}
-          </div>
-        ))}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {tiles.map((t) => {
+          const body = (
+            <>
+              <p className="flex items-center gap-2 text-sm text-stone-500">
+                <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[t.tone]}`} aria-hidden />
+                {t.label}
+              </p>
+              <p className="mt-1 text-xl font-bold tabular-nums">{t.value}</p>
+              {t.sub && <p className="mt-1 text-xs text-stone-500">{t.sub}</p>}
+            </>
+          );
+          return t.href ? (
+            <Link key={t.label} href={t.href} className="rounded-2xl bg-white p-4 shadow-sm transition hover:shadow-md">
+              {body}
+            </Link>
+          ) : (
+            <div key={t.label} className="rounded-2xl bg-white p-4 shadow-sm">
+              {body}
+            </div>
+          );
+        })}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

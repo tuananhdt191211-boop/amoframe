@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { SITE_NAME } from "@/lib/site";
+import { reportError } from "@/lib/report-error";
 
 /**
  * Lỗi ở chính layout gốc: thay cả trang, không có globals.css, font hay script ngôn ngữ của site,
@@ -10,6 +11,7 @@ import { SITE_NAME } from "@/lib/site";
 export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    if (!error.digest) reportError(error, "global");
   }, [error]);
 
   const btn = { padding: "12px 24px", borderRadius: 999, fontSize: 15, fontWeight: 600, cursor: "pointer", textDecoration: "none" } as const;
