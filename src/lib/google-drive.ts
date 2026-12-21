@@ -61,6 +61,13 @@ export function parseDriveLink(input: string): { kind: "folder" | "file"; id: st
   return null;
 }
 
+type DriveErrorBody = { error?: { message?: string; errors?: { reason?: string }[] } };
+
+/** Lý do 403 của Google mang nghĩa "gọi quá nhanh", thử lại sau là được */
+const RATE_LIMIT_RE = /rateLimitExceeded|userRateLimitExceeded|sharingRateLimitExceeded/i;
+/** Đợi trước mỗi lần thử lại (ms) */
+const RETRIES = [1500, 4000, 9000];
+
 type Auth = { key: string; resourceKey?: string | null } | { token: string };
 
 async function call(url: string, auth: Auth, init: { signal?: AbortSignal } = {}) {
@@ -73,15 +80,33 @@ async function call(url: string, auth: Auth, init: { signal?: AbortSignal } = {}
     // Khóa API có thể bị giới hạn theo tên miền web: gửi Referer của web
     headers.Referer = `${siteUrl()}/`;
   }
-  const res = await fetch(u, { headers, cache: "no-store", signal: init.signal ?? AbortSignal.timeout(30_000) });
-  if (res.ok) return res;
-  const body = (await res.json().catch(() => null)) as { error?: { message?: string; errors?: { reason?: string }[] } } | null;
-  const reason = body?.error?.errors?.[0]?.reason ?? "";
+  // Nhập cả thư mục là hàng trăm lượt gọi liên tiếp: Google hay chặn tạm (403 rateLimitExceeded / 429 / 5xx).
+  // Đợi rồi thử lại vài lần thay vì báo lỗi ngay (trước đây mọi 403 bị báo nhầm là "chưa chia sẻ").
+  let res: Response;
+  let body: DriveErrorBody | null = null;
+  let reason = "";
+  for (let attempt = 0; ; attempt++) {
+    res = await fetch(u, { headers, cache: "no-store", signal: init.signal ?? AbortSignal.timeout(30_000) });
+    if (res.ok) return res;
+    body = (await res.json().catch(() => null)) as DriveErrorBody | null;
+    reason = body?.error?.errors?.[0]?.reason ?? "";
+    const transient = res.status === 429 || res.status >= 500 || (res.status === 403 && RATE_LIMIT_RE.test(reason));
+    if (!transient || attempt >= RETRIES.length) break;
+    await new Promise((r) => setTimeout(r, RETRIES[attempt] + Math.random() * 500));
+  }
   if (res.status === 401) throw new DriveError("Phiên Google đã hết hạn, bấm chọn lại từ Google Drive", 401);
   if (/keyInvalid|API_KEY|ipRefererBlocked|accessNotConfigured|SERVICE_DISABLED/i.test(`${reason} ${body?.error?.message ?? ""}`)) {
     console.error("google drive:", res.status, body?.error?.message);
     throw new DriveError("Khóa Google Drive của web chưa đúng hoặc chưa bật Drive API, báo quản trị viên", 503);
   }
+  if (res.status === 403 && RATE_LIMIT_RE.test(reason)) throw new DriveError("Google Drive đang giới hạn lượt tải, đợi một lát rồi thử lại", 429);
+  if (res.status === 403 && /downloadQuotaExceeded/i.test(reason)) {
+    throw new DriveError("File này đã bị Google giới hạn lượt tải trong ngày (tải quá nhiều lần). Thử lại sau vài giờ, hoặc dùng nút Chọn từ Google Drive", 429);
+  }
+  if (res.status === 403 && /cannotDownloadFile|cannotCopyFile/i.test(reason)) {
+    throw new DriveError("Chủ file đã tắt quyền tải xuống trên Google Drive, nhờ họ bật lại rồi thử lại", 403);
+  }
+  if (res.status === 403 && reason && !/forbidden|insufficientFilePermissions|notFound/i.test(reason)) console.error("google drive 403:", reason, body?.error?.message);
   if (res.status === 404 || res.status === 403) {
     throw new DriveError(
       "token" in auth

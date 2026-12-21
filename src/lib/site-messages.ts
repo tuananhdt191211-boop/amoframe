@@ -186,6 +186,9 @@ const EN: Record<string, string> = {
   "Không mở được file này trên Google Drive": "Could not open this file on Google Drive",
   "Không mở được: thư mục/file cần chia sẻ “Bất kỳ ai có đường liên kết” (Người xem), hoặc link chưa đúng": "Could not open it: the folder/file must be shared with “Anyone with the link” (Viewer), or the link is wrong",
   "Google Drive đang giới hạn lượt tải, đợi một lát rồi thử lại": "Google Drive is rate limiting downloads, wait a moment and try again",
+  "File này đã bị Google giới hạn lượt tải trong ngày (tải quá nhiều lần). Thử lại sau vài giờ, hoặc dùng nút Chọn từ Google Drive":
+    "Google has limited downloads of this file for today (downloaded too many times). Try again in a few hours, or use Pick from Google Drive",
+  "Chủ file đã tắt quyền tải xuống trên Google Drive, nhờ họ bật lại rồi thử lại": "The owner turned off downloading for this file on Google Drive; ask them to turn it back on, then try again",
   "File đã nằm trong thùng rác của Drive": "The file is in the Drive trash",
   "Mã file không hợp lệ": "Invalid file ID",
   "Không phải file ảnh": "Not an image file",
