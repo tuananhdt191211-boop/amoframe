@@ -1,15 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DriveImport, type DriveSource } from "./DriveImport";
 import type { PickerConfig } from "./drive-picker";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 import { STUDIO_DIRECT_UPLOAD_BYTES, STUDIO_LIMITS } from "@/lib/studio-tags";
 import { putChunks, putWithProgress } from "@/lib/video-upload-client";
+import { beginBatch, finishBatch, forgetPending, markDone, pendingFromLastTime } from "./upload-resume";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
+const noop = () => () => {};
 const MAX_MB = STUDIO_LIMITS.MAX_FILE_BYTES / 1024 / 1024;
 
 type Job = { name: string; status: "wait" | "up" | "done" | "skip" | "error"; error?: string; pct?: number };
@@ -51,6 +53,22 @@ export function StudioUploader({
   const [jobs, setJobs] = useState<Job[]>([]);
   const [busy, setBusy] = useState(false);
   const isArtist = role === "ARTIST";
+  // Lượt tải còn dở từ lần trước (tải lại trang, mất mạng): đọc localStorage, chuỗi JSON để snapshot ổn định
+  const [, setForgot] = useState(0);
+  const pendingRaw = useSyncExternalStore(
+    noop,
+    () => JSON.stringify(pendingFromLastTime(albumId)),
+    () => "null",
+  );
+  const pending = busy ? null : (JSON.parse(pendingRaw) as ReturnType<typeof pendingFromLastTime>);
+
+  // Đang tải mà đóng / tải lại trang: trình duyệt hỏi lại cho chắc
+  useEffect(() => {
+    if (!busy) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy]);
 
   const setJob = (i: number, patch: Partial<Job>) => setJobs((prev) => prev.map((j, k) => (k === i ? { ...j, ...patch } : j)));
 
@@ -59,10 +77,13 @@ export function StudioUploader({
     if (!files.length || !form.current) return;
     const fields = new FormData(form.current);
     setBusy(true);
-    setJobs(files.map((f) => ({ name: f.name, status: "wait" })));
+    // Ảnh đã lên trong lượt còn dở trước đó: bỏ qua, chỉ tải tiếp phần còn lại
+    const batch = beginBatch(albumId, files);
+    setJobs(files.map((f) => ({ name: f.name, status: batch.alreadyDone(f) ? "skip" : "wait" })));
 
     let uploaded = 0;
     for (const [i, file] of files.entries()) {
+      if (batch.alreadyDone(file)) continue;
       if (file.size > MAX_MB * 1024 * 1024) {
         setJob(i, { status: "error", error: tr(`Vượt quá ${MAX_MB}MB`, `Over ${MAX_MB}MB`) });
         continue;
@@ -71,6 +92,7 @@ export function StudioUploader({
       if (file.size > STUDIO_DIRECT_UPLOAD_BYTES) {
         try {
           await uploadLarge(file, fields, (pct) => setJob(i, { pct }));
+          markDone(albumId, file);
           uploaded++;
           setJob(i, { status: "done" });
         } catch (e) {
@@ -93,6 +115,7 @@ export function StudioUploader({
           const data = await res.json().catch(() => null);
           throw new Error(data?.error ?? tr("Tải lên thất bại", "Upload failed"));
         }
+        markDone(albumId, file);
         uploaded++;
         setJob(i, { status: "done" });
       } catch (e) {
@@ -100,6 +123,7 @@ export function StudioUploader({
       }
     }
 
+    finishBatch(albumId);
     setBusy(false);
     if (input.current) input.current.value = "";
     if (uploaded > 0) router.refresh();
@@ -198,6 +222,34 @@ export function StudioUploader({
         <h2 className="text-lg font-bold">{tr("Tải ảnh lên", "Upload photos")}</h2>
         <span className="text-xs text-stone-500">JPG, PNG, WebP, AVIF · {tr(`tối đa ${MAX_MB}MB mỗi ảnh`, `up to ${MAX_MB}MB each`)}</span>
       </div>
+
+      {pending && (
+        <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200" role="status">
+          <p className="font-semibold">
+            {tr(`Lần tải trước còn ${pending.left}/${pending.total} ảnh chưa xong`, `${pending.left} of ${pending.total} photos from last time did not finish`)}
+          </p>
+          <p className="mt-1 text-amber-800">
+            {tr(
+              "Chọn lại các ảnh đó rồi bấm tải lên (chọn lại cả lô cũ cũng được): ảnh đã lên sẽ tự bỏ qua, chỉ tải tiếp phần còn lại.",
+              "Pick those photos again and upload (picking the whole old batch is fine): photos already uploaded are skipped, only the rest are sent.",
+            )}
+          </p>
+          <p className="mt-1 truncate text-xs text-amber-700">
+            {pending.names.join(", ")}
+            {pending.left > pending.names.length ? "…" : ""}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              forgetPending(albumId);
+              setForgot((n) => n + 1);
+            }}
+            className="mt-2 text-xs font-semibold text-amber-800 underline-offset-2 hover:underline"
+          >
+            {tr("Bỏ qua, không tải tiếp", "Dismiss")}
+          </button>
+        </div>
+      )}
 
       <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/60 p-6 text-center transition hover:border-rose-400 hover:bg-rose-50/40">
         <span className="block text-3xl" aria-hidden>
