@@ -720,3 +720,8 @@
     animation: ss-fade-out 0.01s forwards;
   }
 }
+
+/* ── Vật trang trí trên slide thiết kế (ảnh thật tách nền, src/lib/slideshow-decor.ts): cao theo tỉ lệ ảnh ── */
+.ss-el-deco img { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+/* Ô chọn vật trang trí: nền ca-rô nhạt để thấy rõ phần trong suốt */
+.ss-decor-tile { background: repeating-conic-gradient(#f5f5f4 0 25%, #fff 0 50%) 0 0 / 16px 16px; }

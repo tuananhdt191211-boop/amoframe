@@ -29,6 +29,7 @@ import {
   isFx,
   isMotion,
   isParticles,
+  type DesignDecoEl,
   type DesignEl,
   type DesignPhotoEl,
   type DesignTextEl,
@@ -37,6 +38,7 @@ import {
   type SlideItem,
 } from "@/lib/slideshow-slides";
 import { SLIDE_FONT_FAMILY } from "@/app/slideshow/fonts";
+import { DECOR, DECOR_GROUPS, DECOR_KEYS, decorHeight, decorUrl, type DecorId } from "@/lib/slideshow-decor";
 
 type Photo = { id: string; storageKey: string; width: number; height: number };
 export type DesignSlide = Extract<SlideItem, { kind: "design" }>;
@@ -69,6 +71,8 @@ export function DesignStudio({
   const [sel, setSel] = useState<number | null>(null);
   const [guides, setGuides] = useState<{ v: boolean; h: boolean }>({ v: false, h: false });
   const [pick, setPick] = useState<{ el: number } | { bg: true } | null>(null);
+  /** Bảng chọn vật trang trí: thêm mới (el = null) hoặc đổi vật của phần tử `el` */
+  const [decoPick, setDecoPick] = useState<{ el: number | null } | null>(null);
   const [adjusting, setAdjusting] = useState<number | null>(null);
   const [play, setPlay] = useState<number | null>(null);
   const canvas = useRef<HTMLDivElement | null>(null);
@@ -87,7 +91,7 @@ export function DesignStudio({
   const cur = sel !== null ? slide.els[sel] : null;
 
   const setEls = (next: DesignEl[]) => setSlide((s) => ({ ...s, els: next }));
-  const patchEl = (i: number, p: Partial<DesignTextEl> | Partial<DesignPhotoEl>) => setSlide((s) => ({ ...s, els: s.els.map((e, k) => (k === i ? ({ ...e, ...p } as DesignEl) : e)) }));
+  const patchEl = (i: number, p: Partial<DesignTextEl> | Partial<DesignPhotoEl> | Partial<DesignDecoEl>) => setSlide((s) => ({ ...s, els: s.els.map((e, k) => (k === i ? ({ ...e, ...p } as DesignEl) : e)) }));
   const patchSlide = (p: Partial<DesignSlide>) => setSlide((s) => ({ ...s, ...p }));
   const add = (el: DesignEl) => {
     if (slide.els.length >= MAX_ELEMENTS) return;
@@ -142,7 +146,7 @@ export function DesignStudio({
       if (d.mode === "move") {
         let x = s.x + dx;
         let y = s.y + dy;
-        const h = s.t === "photo" ? s.h : null;
+        const h = s.t === "photo" ? s.h : s.t === "deco" ? decorHeight(s.deco, s.w) : null;
         const v = Math.abs(x + s.w / 2 - 50) < SNAP;
         if (v) x = 50 - s.w / 2;
         const hz = h !== null && Math.abs(y + h / 2 - 50) < SNAP;
@@ -155,6 +159,9 @@ export function DesignStudio({
         const snap = Math.round(deg / 15) * 15;
         if (Math.abs(deg - snap) < 4) deg = snap;
         patchEl(d.i, { rot: Math.round(deg) || undefined });
+      } else if (s.t === "deco") {
+        // Vật trang trí: đổi độ rộng, chiều cao theo tỉ lệ ảnh
+        patchEl(d.i, { w: round(Math.max(2, Math.min(140, s.w + dx))) });
       } else if (s.t === "photo") {
         // Góc: đổi rộng và cao; giữ Shift để giữ tỉ lệ
         const w = Math.max(4, s.w + dx);
@@ -228,6 +235,9 @@ export function DesignStudio({
         <button type="button" disabled={full || photos.length === 0} onClick={() => add({ t: "photo", x: 35, y: 15, w: 30, h: 70, frame: "rounded", anim: "zoom" })} className={btn}>
           + {tr("Ảnh", "Photo")}
         </button>
+        <button type="button" disabled={full} onClick={() => setDecoPick({ el: null })} className={btn}>
+          + {tr("Hoa & trang trí", "Flowers & decor")}
+        </button>
         <button type="button" onClick={() => setPlay((n) => (n === null ? 0 : n + 1))} className={btn}>
           ▶ {tr("Xem hiệu ứng", "Play")}
         </button>
@@ -274,7 +284,8 @@ export function DesignStudio({
                       edit={{
                         className: `ss-el-edit ${sel === n ? "ss-el-sel" : ""}`,
                         onPointerDown: (e) => begin(e, n, "move"),
-                        onDoubleClick: () => (el.t === "photo" ? (el.src ? setAdjusting(n) : setPick({ el: n })) : textBox.current?.focus()),
+                        onDoubleClick: () =>
+                          el.t === "photo" ? (el.src ? setAdjusting(n) : setPick({ el: n })) : el.t === "deco" ? setDecoPick({ el: n }) : textBox.current?.focus(),
                         children:
                           sel === n ? (
                             <>
@@ -306,7 +317,7 @@ export function DesignStudio({
           {cur && sel !== null ? (
             <>
               <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold">{cur.t === "text" ? tr("Chữ", "Text") : tr("Ảnh", "Photo")}</p>
+                <p className="text-sm font-semibold">{cur.t === "text" ? tr("Chữ", "Text") : cur.t === "deco" ? tr("Trang trí", "Decoration") : tr("Ảnh", "Photo")}</p>
                 <button type="button" onClick={() => setSel(null)} className="text-xs text-stone-500 hover:text-rose-600">
                   {tr("Chỉnh nền slide", "Slide background")} →
                 </button>
@@ -314,6 +325,8 @@ export function DesignStudio({
 
               {cur.t === "text" ? (
                 <TextPanel el={cur} onChange={(p) => patchEl(sel, p)} textRef={textBox} label={label} select={select} />
+              ) : cur.t === "deco" ? (
+                <DecoPanel el={cur} onChange={(p) => patchEl(sel, p)} onSwap={() => setDecoPick({ el: sel })} label={label} btn={btn} />
               ) : (
                 <div className="space-y-3">
                   {cur.photoId && (
@@ -383,7 +396,16 @@ export function DesignStudio({
                 </button>
                 <button
                   type="button"
-                  onClick={() => patchEl(sel, cur.t === "photo" ? { x: round(50 - cur.w / 2), y: round(50 - cur.h / 2) } : { x: round(50 - cur.w / 2) })}
+                  onClick={() =>
+                    patchEl(
+                      sel,
+                      cur.t === "photo"
+                        ? { x: round(50 - cur.w / 2), y: round(50 - cur.h / 2) }
+                        : cur.t === "deco"
+                          ? { x: round(50 - cur.w / 2), y: round(50 - decorHeight(cur.deco, cur.w) / 2) }
+                          : { x: round(50 - cur.w / 2) },
+                    )
+                  }
                   className={btn}
                 >
                   {tr("Căn giữa", "Center")}
@@ -411,14 +433,26 @@ export function DesignStudio({
                         onClick={() => setSel(n)}
                         className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs ${sel === n ? "bg-rose-50 text-rose-700" : "text-stone-600 hover:bg-stone-50"}`}
                       >
-                        {e.t === "photo" ? (
+                        {e.t === "deco" ? (
+                          <span className="grid h-6 w-8 shrink-0 place-items-center rounded bg-stone-100 p-0.5">
+                            <img src={decorUrl(e.deco)} alt="" className="max-h-full max-w-full object-contain" />
+                          </span>
+                        ) : e.t === "photo" ? (
                           <span className="h-6 w-8 shrink-0 overflow-hidden rounded bg-stone-200">
                             {e.photoId && byId.get(e.photoId) && <img src={photoUrl(byId.get(e.photoId)!.storageKey, "sm")} alt="" className="h-full w-full object-cover" />}
                           </span>
                         ) : (
                           <span className="grid h-6 w-8 shrink-0 place-items-center rounded bg-stone-100 font-serif italic">Aa</span>
                         )}
-                        <span className="truncate">{e.t === "text" ? e.text.split("\n")[0] : e.photoId ? tr("Ảnh", "Photo") : tr("Ô ảnh trống", "Empty photo")}</span>
+                        <span className="truncate">
+                          {e.t === "text"
+                            ? e.text.split("\n")[0]
+                            : e.t === "deco"
+                              ? tr(DECOR[e.deco]?.vi ?? "Trang trí", DECOR[e.deco]?.en ?? "Decoration")
+                              : e.photoId
+                                ? tr("Ảnh", "Photo")
+                                : tr("Ô ảnh trống", "Empty photo")}
+                        </span>
                       </button>
                     </li>
                   ))}
@@ -439,6 +473,22 @@ export function DesignStudio({
             if ("el" in pick) patchEl(pick.el, { photoId: id, adj: undefined });
             else patchSlide({ bgPhotoId: id, ...(SLIDE_BGS[slide.bg ?? "gold"].css !== null && { bg: "blur" as SlideBg }) });
             setPick(null);
+          }}
+        />
+      )}
+
+      {decoPick && (
+        <PickDecor
+          current={decoPick.el !== null ? (slide.els[decoPick.el] as DesignDecoEl | undefined)?.deco : undefined}
+          onClose={() => setDecoPick(null)}
+          onPick={(id) => {
+            if (decoPick.el !== null) patchEl(decoPick.el, { deco: id });
+            else {
+              // Đặt giữa slide, rộng 22%; ảnh cao (dáng đứng) thì hẹp lại cho vừa khung
+              const w = Math.min(22, round(55 / (decorHeight(id, 1) || 1)));
+              add({ t: "deco", deco: id, x: round(50 - w / 2), y: round(Math.max(2, 50 - decorHeight(id, w) / 2)), w, anim: "zoom" });
+            }
+            setDecoPick(null);
           }}
         />
       )}
@@ -550,6 +600,53 @@ function TextPanel({
           {tr("Giãn chữ", "Letter spacing")} · {el.spacing ?? 0}
         </span>
         <input type="range" min={-10} max={80} step={1} value={el.spacing ?? 0} onChange={(e) => onChange({ spacing: Number(e.target.value) || undefined })} className="mt-1 w-full accent-rose-600" />
+      </label>
+    </div>
+  );
+}
+
+/** Thuộc tính riêng của vật trang trí: đổi vật, lật, bóng, độ đậm, độ rộng */
+function DecoPanel({ el, onChange, onSwap, label, btn }: { el: DesignDecoEl; onChange: (p: Partial<DesignDecoEl>) => void; onSwap: () => void; label: string; btn: string }) {
+  const tr = useTr();
+  const on = "border-rose-500 bg-rose-50 text-rose-700";
+  const off = "border-stone-200 text-stone-700 hover:border-stone-400";
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-lg bg-stone-100 p-1">
+          <img src={decorUrl(el.deco)} alt="" className="max-h-full max-w-full object-contain" />
+        </span>
+        <button type="button" onClick={onSwap} className={btn}>
+          {tr("Đổi hình khác", "Swap")}
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        <button type="button" aria-pressed={!!el.flip} onClick={() => onChange({ flip: el.flip ? undefined : true })} className={`h-8 rounded-md border px-2 text-xs ${el.flip ? on : off}`}>
+          {tr("Lật ngang", "Flip")}
+        </button>
+        <button type="button" aria-pressed={!!el.shadow} onClick={() => onChange({ shadow: el.shadow ? undefined : true })} className={`h-8 rounded-md border px-2 text-xs ${el.shadow ? on : off}`}>
+          {tr("Bóng đổ", "Shadow")}
+        </button>
+      </div>
+      <label className="block">
+        <span className={label}>
+          {tr("Kích thước", "Size")} · {el.w}%
+        </span>
+        <input type="range" min={3} max={100} step={0.5} value={el.w} onChange={(e) => onChange({ w: Number(e.target.value) })} className="mt-1 w-full accent-rose-600" />
+      </label>
+      <label className="block">
+        <span className={label}>
+          {tr("Độ đậm", "Opacity")} · {el.opacity ?? 100}%
+        </span>
+        <input
+          type="range"
+          min={10}
+          max={100}
+          step={5}
+          value={el.opacity ?? 100}
+          onChange={(e) => onChange({ opacity: Number(e.target.value) >= 100 ? undefined : Number(e.target.value) })}
+          className="mt-1 w-full accent-rose-600"
+        />
       </label>
     </div>
   );
@@ -742,6 +839,75 @@ function PickPhoto({ photos, current, title, onPick, onClose }: { photos: Photo[
               >
                 <img src={photoUrl(p.storageKey, "sm")} alt="" loading="lazy" className="h-full w-full object-cover" />
                 {p.id === current && <span className="absolute bottom-1 left-1 rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">{tr("Đang dùng", "Current")}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Bảng chọn hoa và vật trang trí (ảnh thật tách nền), chia theo nhóm */
+function PickDecor({ current, onPick, onClose }: { current?: DecorId; onPick: (id: DecorId) => void; onClose: () => void }) {
+  const tr = useTr();
+  const [group, setGroup] = useState<(typeof DECOR_GROUPS)[number]["key"]>(current ? (DECOR[current]?.group ?? "flower") : "flower");
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  const groups = DECOR_GROUPS.filter((g) => DECOR_KEYS.some((k) => DECOR[k].group === g.key));
+  const items = DECOR_KEYS.filter((k) => DECOR[k].group === group);
+  // Gắn vào body: khung trang có transform (chuyển trang) làm `fixed` bám theo trang thay vì màn hình
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={tr("Hoa & trang trí", "Flowers & decor")}
+        className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-5 py-3">
+          <div>
+            <h3 className="font-semibold">{tr("Hoa & trang trí", "Flowers & decor")}</h3>
+            <p className="text-xs text-stone-500">{tr("Ảnh chụp thật đã tách nền. Bấm để thêm vào slide, kéo để đặt chỗ.", "Real photos with the background removed. Tap to add, then drag into place.")}</p>
+          </div>
+          <button type="button" onClick={onClose} className="shrink-0 rounded-lg border border-stone-200 px-2.5 py-1 text-xs text-stone-600 hover:bg-stone-100">
+            {tr("Đóng", "Close")}
+          </button>
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto border-b border-stone-100 px-4 py-2" role="tablist">
+          {groups.map((g) => (
+            <button
+              key={g.key}
+              type="button"
+              role="tab"
+              aria-selected={group === g.key}
+              onClick={() => setGroup(g.key)}
+              className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${group === g.key ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}
+            >
+              {tr(g.vi, g.en)}
+            </button>
+          ))}
+        </div>
+        <ul className="grid flex-1 grid-cols-3 gap-2 overflow-y-auto p-4 sm:grid-cols-5">
+          {items.map((k) => (
+            <li key={k}>
+              <button
+                type="button"
+                onClick={() => onPick(k)}
+                title={tr(DECOR[k].vi, DECOR[k].en)}
+                className={`ss-decor-tile grid aspect-square w-full place-items-center rounded-lg border-2 p-2 ${k === current ? "border-rose-500 ring-2 ring-rose-200" : "border-transparent hover:border-stone-300"}`}
+              >
+                <img src={decorUrl(k)} alt={tr(DECOR[k].vi, DECOR[k].en)} loading="lazy" className="max-h-full max-w-full object-contain" />
               </button>
             </li>
           ))}

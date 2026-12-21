@@ -1,9 +1,10 @@
-import type { DesignPhotoEl, DesignTextEl, ElAnim, GroupLayout, PhotoAdjust, SlideBg, SlideFx, SlideItem, SlideLook, SlideMotion, SlideParticles } from "./slideshow-slides";
+import { decorUrl } from "./slideshow-decor";
+import type { DesignDecoEl, DesignPhotoEl, DesignTextEl, ElAnim, GroupLayout, PhotoAdjust, SlideBg, SlideFx, SlideItem, SlideLook, SlideMotion, SlideParticles } from "./slideshow-slides";
 
 export type ShowPhoto = { src: string; width: number; height: number };
 /** Nền, hạt bay, chuyển động ảnh của một slide; `bgSrc`: ảnh nền (nền "ảnh làm mờ" / "ảnh rõ") */
 export type ShowDeco = { bg?: SlideBg; bgSrc?: string; particles?: SlideParticles; motion?: SlideMotion };
-export type ShowEl = DesignTextEl | (DesignPhotoEl & { src?: string });
+export type ShowEl = DesignTextEl | DesignDecoEl | (DesignPhotoEl & { src?: string });
 
 /** Một slide sau màn tên mở đầu, đã đổi sang URL ảnh cho màn chiếu. `secs`: thời gian riêng (bỏ trống = mặc định) */
 export type ShowSlide =
@@ -54,6 +55,10 @@ export function showSlideUrls(s: ShowSlide): string[] {
   const out = s.bgSrc ? [s.bgSrc] : [];
   if (s.kind === "photo") out.push(s.src);
   else if (s.kind === "group") out.push(...s.photos.map((p) => p.src));
-  else if (s.kind === "design") for (const e of s.els) if (e.t === "photo" && e.src) out.push(e.src);
+  else if (s.kind === "design")
+    for (const e of s.els) {
+      if (e.t === "photo" && e.src) out.push(e.src);
+      else if (e.t === "deco") out.push(decorUrl(e.deco));
+    }
   return out;
 }

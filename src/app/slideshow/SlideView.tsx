@@ -2,6 +2,7 @@
 import type React from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { ShowEl, ShowSlide } from "@/lib/slideshow-show";
+import { decorUrl } from "@/lib/slideshow-decor";
 import { SLIDE_BGS, adjustFilter, type PhotoAdjust, type SlideBg, type SlideFx, type SlideMotion, type SlideParticles } from "@/lib/slideshow-slides";
 import { SLIDE_FONT_FAMILY } from "./fonts";
 
@@ -132,6 +133,23 @@ export function DesignElView({
               <Vignette on={el.adj?.vignette} />
             </div>
           </div>
+        </div>
+        {edit?.children}
+      </div>
+    );
+  }
+
+  if (el.t === "deco") {
+    // filter (bóng) nằm ở ảnh: lớp hiện ra "blur" chạy filter trên .ss-el-in
+    const img: CSSProperties = {
+      opacity: el.opacity ? el.opacity / 100 : undefined,
+      filter: el.shadow ? "drop-shadow(0 0.6cqh 1.2cqh rgb(0 0 0 / 0.35))" : undefined,
+      scale: el.flip ? "-1 1" : undefined,
+    };
+    return (
+      <div className={`ss-el ss-el-deco ${edit?.className ?? ""}`} style={pos} onPointerDown={edit?.onPointerDown} onDoubleClick={edit?.onDoubleClick}>
+        <div className={`ss-el-in ${anim}`} style={inner}>
+          <img src={decorUrl(el.deco)} alt="" draggable={false} style={img} />
         </div>
         {edit?.children}
       </div>

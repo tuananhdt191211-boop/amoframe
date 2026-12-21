@@ -1,3 +1,5 @@
+import { isDecor, type DecorId } from "./slideshow-decor";
+
 /**
  * Kịch bản slideshow tiệc cưới do chủ thiệp sắp xếp (Wedding.slideshowSlides, Json): slide ảnh, nhiều ảnh, trang chữ và
  * slide thiết kế tự do (ảnh + chữ đặt tự do, kéo thả trong trình sửa), cùng nền, hạt bay, chuyển động ảnh, hiệu ứng.
@@ -407,7 +409,24 @@ export type DesignTextEl = {
   anim?: ElAnim;
   delay?: number;
 };
-export type DesignEl = DesignPhotoEl | DesignTextEl;
+/** Vật trang trí (ảnh thật tách nền: hoa, nhẫn, nến…); chiều cao theo đúng tỉ lệ ảnh */
+export type DesignDecoEl = {
+  t: "deco";
+  deco: DecorId;
+  x: number;
+  y: number;
+  w: number;
+  rot?: number;
+  /** Lật ngang */
+  flip?: boolean;
+  /** Độ đậm 10–100 (%), bỏ trống = 100 */
+  opacity?: number;
+  /** Bóng đổ nhẹ cho nổi trên nền */
+  shadow?: boolean;
+  anim?: ElAnim;
+  delay?: number;
+};
+export type DesignEl = DesignPhotoEl | DesignTextEl | DesignDecoEl;
 
 /** fx bỏ trống = theo hiệu ứng mặc định của cả slideshow */
 export type SlideItem =
@@ -453,6 +472,19 @@ function readEl(r: unknown, photoIds: Set<string>): DesignEl | null {
       ...(isFrame(e.frame) && e.frame !== "none" && { frame: e.frame }),
       ...(isMotion(e.motion) && e.motion !== "auto" && { motion: e.motion }),
       ...(photoId && readAdjust(e.adj) && { adj: readAdjust(e.adj) }),
+    };
+  }
+  if (e.t === "deco") {
+    if (!isDecor(e.deco)) return null;
+    const opacity = num(e.opacity, 10, 100, 100);
+    return {
+      t: "deco",
+      deco: e.deco,
+      ...common,
+      w: num(e.w, 2, 140, 20),
+      ...(e.flip === true && { flip: true }),
+      ...(opacity < 100 && { opacity: Math.round(opacity) }),
+      ...(e.shadow === true && { shadow: true }),
     };
   }
   if (e.t === "text") {
