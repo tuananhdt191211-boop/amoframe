@@ -505,6 +505,7 @@ export async function deleteStudioMedia(mediaId: string) {
     deleteFile(media.thumbKey),
     deleteFile(media.previewKey),
     ...(media.originalKey ? [deleteFile(media.originalKey)] : []),
+    ...(media.beforeKey ? [deleteFile(media.beforeKey)] : []),
   ]);
 
   updateTag(studioAlbumTag(media.albumId));

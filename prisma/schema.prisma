@@ -514,6 +514,7 @@ model CreatorProfile {
   contractTerms   String?
   packages        StudioPackage[]
   contracts       StudioContract[]
+  reviews         StudioReview[]
   domain          StudioDomain?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
@@ -545,6 +546,7 @@ model StudioAlbum {
   downloads        StudioDownload[]
   items            StudioMedia[]
   orders           StudioOrder[]
+  reviews          StudioReview[]
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
@@ -559,6 +561,10 @@ model StudioMedia {
   thumbKey    String
   previewKey  String
   originalKey String?
+  /// Bản trước khi chỉnh (WebP 1800px, đóng watermark như bản xem): khách kéo thanh so sánh trước / sau
+  beforeKey   String?
+  /// Dung lượng bản trước (đã cộng vào sizeBytes và storageBytes) để trừ đúng khi đổi / bỏ
+  beforeBytes Int             @default(0)
   /// Tên file gốc lúc tải lên: chủ studio copy danh sách ảnh khách chọn để lọc retouch
   fileName    String?
   /// Nguồn nhập (vd "gd:{id file Google Drive}") để không nhập trùng một ảnh vào album
@@ -1245,6 +1251,33 @@ model StudioContract {
 
   @@unique([profileId, number])
   @@index([profileId, createdAt])
+}
+
+/// Đánh giá của khách cho Studio (src/lib/studio-reviews.ts): thợ tạo link mời riêng cho từng khách (/review/{token}),
+/// khách mở link chấm sao + viết cảm nhận, không cần đăng nhập. submittedAt = null là lời mời chưa trả lời.
+/// Thợ ẩn được (không sửa, không xóa đánh giá đã gửi) và trả lời công khai; trang Studio chỉ tính đánh giá đang hiện.
+model StudioReview {
+  id          String         @id @default(cuid())
+  profileId   String
+  profile     CreatorProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  /// Khóa trong link gửi khách (không đoán được)
+  token       String         @unique
+  clientName  String
+  /// Album đã giao cho khách (nếu mời từ trang album)
+  albumId     String?
+  album       StudioAlbum?   @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  /// 1–5 sao
+  rating      Int?
+  body        String?
+  submittedAt DateTime?
+  hiddenAt    DateTime?
+  reply       String?
+  repliedAt   DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([profileId, submittedAt])
+  @@index([albumId])
 }
 
 /// Một đợt thanh toán của hợp đồng (cọc, đợt 2, tất toán); thợ bấm "Đã nhận" khi tiền về

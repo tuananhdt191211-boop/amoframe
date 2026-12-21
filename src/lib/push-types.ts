@@ -6,6 +6,7 @@ export const PUSH_TYPES = [
   { key: "booking", icon: "calendar", label: "Lịch chụp / lịch vẽ", hint: "Khách gửi yêu cầu đặt lịch, nhắc lịch ngày mai và sáng hôm nay", en: "Bookings", hintEn: "A client requests a booking; reminders the evening before and the same morning" },
   { key: "albumView", icon: "eye", label: "Khách mở album", hint: "Lần đầu tiên khách mở album bạn gửi (thống kê xem, tải ảnh ở trang quản lý album)", en: "Album opened", hintEn: "The first time a client opens an album you sent (views and downloads are on the album page)" },
   { key: "proof", icon: "checkCircle", label: "Khách chốt ảnh", hint: "Khách gửi danh sách ảnh đã chọn trong album", en: "Photo picks", hintEn: "A client sends the photos they picked in an album" },
+  { key: "review", icon: "star", label: "Đánh giá từ khách", hint: "Khách gửi đánh giá qua link mời bạn gửi", en: "Client reviews", hintEn: "A client leaves a review through the invite link you sent" },
   { key: "contract", icon: "contract", label: "Hợp đồng", hint: "Khách mở xem và ký hợp đồng bạn gửi", en: "Contracts", hintEn: "A client opens and signs a contract you sent" },
   { key: "follow", icon: "user", label: "Người theo dõi mới", hint: "Có người bấm theo dõi Studio của bạn", en: "New followers", hintEn: "Someone follows your Studio" },
   { key: "like", icon: "heart", label: "Lượt thích", hint: "Ảnh, bài Cộng đồng, bài blog của bạn được thích (gộp tối đa 1 lần mỗi giờ cho mỗi bài)", en: "Likes", hintEn: "Your photos, Community posts or blog posts get likes (grouped, at most once an hour per post)" },

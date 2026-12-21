@@ -15,7 +15,7 @@ import {
   toggleStudioSave,
 } from "@/app/actions/studio";
 import { PICK_TAGS } from "@/lib/proofing";
-import { META_LABELS, ROLE_LABEL, ROLE_LABEL_EN, studioMediaUrl } from "@/lib/studio-tags";
+import { META_LABELS, ROLE_LABEL, ROLE_LABEL_EN, studioBeforeUrl, studioMediaUrl } from "@/lib/studio-tags";
 import { sendView } from "./ViewBeacon";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
 import { Icon } from "@/components/MenuIcon";
@@ -29,6 +29,8 @@ export type GalleryItem = {
   metadata: Record<string, string | number> | null;
   /** Có lưu bản gốc để tải không */
   hasOriginal?: boolean;
+  /** Phiên bản ảnh "trước khi chỉnh" (beforeVersion); có thì khung xem ảnh cho kéo so sánh trước / sau */
+  before?: string | null;
   author?: { username: string; displayName: string; role: keyof typeof ROLE_LABEL; avatarUrl?: string | null };
   album?: { href: string; title: string };
   /** Tổng lượt xem (mỗi khách 1 lần/ngày) */
@@ -293,6 +295,11 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
               {!proofing && item.badge && (
                 <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white shadow backdrop-blur">{item.badge}</span>
               )}
+              {item.before && !(proofing && isPicked && (picks[item.id] || pickTags[item.id]?.length)) && (
+                <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-semibold text-white shadow backdrop-blur">
+                  {tr("Trước / Sau", "Before / After")}
+                </span>
+              )}
               {proofing && isPicked && (picks[item.id] || pickTags[item.id]?.length) ? (
                 <span className="absolute right-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-semibold text-stone-900 shadow" title={picks[item.id] || undefined}>
                   <Icon name="edit" /> {(pickTags[item.id]?.length ?? 0) + (picks[item.id] ? 1 : 0)} {tr("yêu cầu", "requests")}
@@ -413,6 +420,9 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
   const next = index < items.length - 1 ? index + 1 : null;
   const path = usePathname();
   const tr = useTr();
+  // Đang so sánh trước / sau cho ảnh nào (chuyển ảnh là tự tắt)
+  const [compareId, setCompareId] = useState<string | null>(null);
+  const compare = !!item.before && compareId === item.id;
 
   // Đếm lượt xem ảnh khi người xem dừng ở ảnh này 1,5 giây (server bỏ qua chủ album và lượt trùng trong ngày)
   useEffect(() => {
@@ -445,6 +455,9 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
   return createPortal(
     <div role="dialog" aria-modal aria-label={item.caption ?? tr("Xem ảnh", "View photo")} className="fixed inset-0 z-[100] flex flex-col bg-[#0c0a09] text-white lg:flex-row" onClick={onClose}>
       <div className="relative flex min-h-0 flex-1 items-center justify-center p-3 sm:p-6">
+        {compare && item.before ? (
+          <BeforeAfter key={item.id} id={item.id} version={item.before} width={item.width} height={item.height} />
+        ) : (
         <img
           key={item.id}
           src={studioMediaUrl(item.id, "preview")}
@@ -456,6 +469,19 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
           onClick={(e) => e.stopPropagation()}
           className="h-auto max-h-full w-auto max-w-full object-contain"
         />
+        )}
+        {item.before && (
+          <button
+            type="button"
+            aria-pressed={compare}
+            onClick={(e) => (e.stopPropagation(), setCompareId(compare ? null : item.id))}
+            className={`absolute left-3 top-3 z-10 rounded-full px-3 py-1.5 text-xs font-semibold shadow backdrop-blur transition sm:left-6 sm:top-6 ${
+              compare ? "bg-white text-stone-900" : "bg-white/15 text-white hover:bg-white/25"
+            }`}
+          >
+            {compare ? tr("Xem ảnh đã chỉnh", "Show edited") : tr("So sánh trước / sau", "Compare before / after")}
+          </button>
+        )}
         {prev !== null && (
           <button
             type="button"
@@ -557,6 +583,70 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
       </button>
     </div>,
     document.body,
+  );
+}
+
+/**
+ * Kéo so sánh trước / sau: ảnh đã chỉnh nằm dưới, ảnh trước khi chỉnh đè lên và bị cắt theo vị trí thanh kéo.
+ * Khung tính cỡ bằng container query (vừa khít vùng ảnh, giữ tỉ lệ); kéo bằng chuột / ngón tay, phím mũi tên qua ô range.
+ */
+function BeforeAfter({ id, version, width, height }: { id: string; version: string; width: number; height: number }) {
+  const tr = useTr();
+  const [pos, setPos] = useState(50);
+  const box = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+  const ratio = width / Math.max(1, height);
+  const move = (clientX: number) => {
+    const r = box.current?.getBoundingClientRect();
+    if (r) setPos(Math.min(100, Math.max(0, ((clientX - r.left) / r.width) * 100)));
+  };
+  return (
+    <div className="absolute inset-3 flex items-center justify-center sm:inset-6" style={{ containerType: "size" }}>
+      <div
+        ref={box}
+        className="relative cursor-ew-resize touch-none select-none overflow-hidden"
+        style={{ width: `min(100cqw, calc(100cqh * ${ratio}))`, aspectRatio: `${width} / ${height}` }}
+        onClick={(e) => e.stopPropagation()}
+        onContextMenu={(e) => e.preventDefault()}
+        onPointerDown={(e) => {
+          dragging.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          move(e.clientX);
+        }}
+        onPointerMove={(e) => dragging.current && move(e.clientX)}
+        onPointerUp={() => (dragging.current = false)}
+        onPointerCancel={() => (dragging.current = false)}
+      >
+        <img src={studioMediaUrl(id, "preview")} alt={tr("Sau khi chỉnh", "After")} draggable={false} className="absolute inset-0 h-full w-full object-contain" />
+        <img
+          src={studioBeforeUrl(id, version)}
+          alt={tr("Trước khi chỉnh", "Before")}
+          draggable={false}
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
+        />
+        <span className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_8px_rgba(0,0,0,0.5)]" style={{ left: `${pos}%` }} />
+        <span
+          className="pointer-events-none absolute top-1/2 grid size-10 -translate-x-1/2 -translate-y-1/2 place-content-center rounded-full bg-white text-sm font-bold text-stone-800 shadow-lg"
+          style={{ left: `${pos}%` }}
+          aria-hidden
+        >
+          ‹›
+        </span>
+        <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">{tr("Trước", "Before")}</span>
+        <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">{tr("Sau", "After")}</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={Math.round(pos)}
+          onChange={(e) => setPos(Number(e.target.value))}
+          onKeyDown={(e) => e.stopPropagation()}
+          aria-label={tr("Kéo để so sánh trước / sau", "Drag to compare before / after")}
+          className="sr-only"
+        />
+      </div>
+    </div>
   );
 }
 

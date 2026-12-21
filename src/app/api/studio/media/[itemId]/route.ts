@@ -14,7 +14,7 @@ const ORIGINAL_TYPES: Record<string, string> = {
 };
 
 /**
- * Phát ảnh Studio (thumb | preview | original) sau khi kiểm tra quyền xem album (albumAccess).
+ * Phát ảnh Studio (thumb | preview | before | original) sau khi kiểm tra quyền xem album (albumAccess).
  * Bản gốc: chủ album, album cho tải miễn phí, hoặc trình duyệt đã trả tiền mở khóa.
  * Album PRIVATE / PASSCODE và mọi bản gốc trả Cache-Control: private, no-store.
  */
@@ -30,6 +30,7 @@ export async function GET(request: Request, context: RouteContext<"/api/studio/m
       thumbKey: true,
       previewKey: true,
       originalKey: true,
+      beforeKey: true,
       fileName: true,
       hiddenAt: true,
       album: { select: { ...ACCESS_ALBUM_SELECT, allowDownload: true } },
@@ -53,6 +54,10 @@ export async function GET(request: Request, context: RouteContext<"/api/studio/m
 
   if (variant === "preview") {
     storageKey = item.previewKey;
+  } else if (variant === "before") {
+    // Bản trước khi chỉnh (so sánh trước / sau): cùng quyền xem với bản xem
+    if (!item.beforeKey) return new Response("Not Found", { status: 404 });
+    storageKey = item.beforeKey;
   } else if (variant === "original") {
     if (!item.originalKey) return new Response("Không có bản gốc", { status: 404 });
     if (!(await canDownloadOriginal(item.album))) {

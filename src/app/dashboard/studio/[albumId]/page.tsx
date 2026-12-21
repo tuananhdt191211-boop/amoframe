@@ -22,6 +22,8 @@ import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
 import { albumStats } from "@/lib/studio-stats";
 import { AlbumStatsSection } from "./AlbumStats";
+import { InviteForm } from "../reviews/ReviewForms";
+import { BeforeButton } from "./BeforeButton";
 
 export const metadata = { title: "Quản lý album Studio" };
 
@@ -29,7 +31,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
   const [{ albumId }, t] = await Promise.all([params, getTr()]);
   const album = await getMyStudioAlbum(albumId);
   if (!album) notFound();
-  const [guests, account, paidOrders, videos, ownHost, drive, stats] = await Promise.all([
+  const [guests, account, paidOrders, videos, ownHost, drive, stats, reviewCount] = await Promise.all([
     getMyAlbumPicks(album.id),
     paymentAccount(),
     db.studioOrder.aggregate({ where: { albumId: album.id, status: "PAID" }, _count: { _all: true }, _sum: { amount: true } }),
@@ -37,6 +39,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
     activeDomainOf(album.profileId),
     driveConfig(),
     albumStats(album.id),
+    db.studioReview.count({ where: { albumId: album.id, submittedAt: { not: null } } }),
   ]);
 
   const path = `/studio/${album.profile.username}/${album.slug}`;
@@ -128,6 +131,21 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
       )}
 
       <AlbumStatsSection stats={stats} lang={t.lang} />
+
+      <section id="danh-gia" className="card mt-10 scroll-mt-24 space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-bold">
+            <Icon name="star" /> {t("Mời khách đánh giá", "Ask for a review")}
+          </h2>
+          <Link href="/dashboard/studio/reviews" className="text-sm font-semibold text-rose-600 hover:underline">
+            {reviewCount > 0 ? t(`${reviewCount} đánh giá từ album này`, `${reviewCount} reviews from this album`) : t("Tất cả đánh giá", "All reviews")} →
+          </Link>
+        </div>
+        <p className="text-sm text-stone-500">
+          {t("Giao ảnh xong, tạo link gửi khách: khách chấm sao, viết cảm nhận, đánh giá hiện trên trang Studio của bạn.", "After delivery, send your client a link: they rate and write a few words, and the review shows on your Studio page.")}
+        </p>
+        <InviteForm albums={[]} base={siteUrl()} albumId={album.id} />
+      </section>
 
       <VideoManager albumId={album.id} videos={videos} />
 
@@ -228,6 +246,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
                   className="block h-auto w-full"
                   style={{ aspectRatio: `${m.width} / ${m.height}` }}
                 />
+                <BeforeButton id={m.id} has={!!m.beforeKey} />
                 {(m.hiddenAt || m.qcFlags.length > 0) && (
                   <span className="absolute left-2 top-2 flex flex-wrap gap-1 text-[10px] font-semibold">
                     {m.hiddenAt && <span className="rounded-full bg-stone-900/80 px-2 py-0.5 text-white">{t("Đã ẩn", "Hidden")}</span>}

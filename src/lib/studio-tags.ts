@@ -80,10 +80,14 @@ export function storageLimitOf(p: { storageLimitGb?: number | null }): bigint {
   return gb && gb > 0 ? BigInt(Math.min(gb, STORAGE_GB_MAX)) * GB : STUDIO_LIMITS.MAX_STORAGE_BYTES;
 }
 
-export type StudioVariant = "thumb" | "preview" | "original";
+export type StudioVariant = "thumb" | "preview" | "before" | "original";
 
 /** Ảnh Studio chỉ phát qua route có kiểm tra quyền, không bao giờ qua /media */
 export const studioMediaUrl = (id: string, variant: StudioVariant = "thumb") => `/api/studio/media/${id}?variant=${variant}`;
+/** Mã phiên bản của bản "trước khi chỉnh" (đuôi khóa file): đổi ảnh trước là đổi link, không dính cache cũ */
+export const beforeVersion = (beforeKey: string | null | undefined) => (beforeKey ? (beforeKey.split("/").pop() ?? "").slice(0, 8) : null);
+/** Link bản trước khi chỉnh, kèm phiên bản */
+export const studioBeforeUrl = (id: string, version: string) => `${studioMediaUrl(id, "before")}&v=${version}`;
 
 export const ROLE_LABEL = { PHOTOGRAPHER: "Nhiếp ảnh gia", ARTIST: "Họa sĩ", CLIENT: "Khách hàng" } as const;
 export const ROLE_LABEL_EN = { PHOTOGRAPHER: "Photographer", ARTIST: "Artist", CLIENT: "Client" } as const;

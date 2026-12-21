@@ -12,7 +12,7 @@ import { IfOwner, LikedGallery, OwnerOnly, toMeta, zaloLink } from "@/components
 import { getAvailability } from "@/lib/booking-public";
 import { getFollowState, getPrivateAlbumsForOwner } from "@/lib/studio-dal";
 import { getPublicProfile } from "@/lib/studio-public";
-import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, ROLE_LABEL_EN, SPECIALTIES_BY_ROLE, isCreatorRole, specialtyLabel, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
+import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, ROLE_LABEL_EN, SPECIALTIES_BY_ROLE, beforeVersion, isCreatorRole, specialtyLabel, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
 import { Icon } from "@/components/MenuIcon";
 import { Translatable } from "@/components/Translatable";
 import { translateTarget } from "@/lib/translate";
@@ -54,6 +54,74 @@ async function Follow({ profile }: { profile: Profile["profile"] }) {
       loggedIn={state.loggedIn}
       isOwner={state.isOwner}
     />
+  );
+}
+
+function ReviewStars({ n }: { n: number }) {
+  return (
+    <span className="tracking-tight" aria-label={`${n}/5`}>
+      <span className="text-amber-400">{"★".repeat(n)}</span>
+      <span className="text-stone-300">{"★".repeat(Math.max(0, 5 - n))}</span>
+    </span>
+  );
+}
+
+/** Đánh giá từ khách (thợ gửi link mời riêng từng khách): 6 đánh giá mới nhất, còn lại mở "Xem thêm" */
+function Reviews({ reviews, rating, displayName }: { reviews: Profile["reviews"]; rating: Profile["rating"]; displayName: string }) {
+  const item = (r: Profile["reviews"][number]) => {
+    const d = r.submittedAt!;
+    const month = d.toLocaleDateString("en-US", { timeZone: "Asia/Ho_Chi_Minh", month: "numeric", year: "numeric" });
+    return (
+      <li key={r.id} className="rounded-2xl bg-stone-50/80 p-5 ring-1 ring-stone-200/70">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold text-stone-900">{r.clientName}</span>
+          <ReviewStars n={r.rating ?? 0} />
+        </div>
+        <p className="mt-0.5 text-xs text-stone-500">
+          <T vi={`Tháng ${month}`} en={month} />
+          {r.album?.visibility === "PUBLIC" && ` · ${r.album.title}`}
+        </p>
+        {r.body && <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-stone-700">{r.body}</p>}
+        {r.reply && (
+          <div className="mt-3 border-l-2 border-rose-200 pl-3 text-sm">
+            <p className="text-xs font-semibold text-rose-700">
+              <T vi={`${displayName} trả lời`} en={`${displayName} replied`} />
+            </p>
+            <p className="mt-0.5 whitespace-pre-line break-words text-stone-600">{r.reply}</p>
+          </div>
+        )}
+      </li>
+    );
+  };
+  const first = reviews.slice(0, 6);
+  const rest = reviews.slice(6);
+  return (
+    <section id="danh-gia" className="mt-5 scroll-mt-24 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
+          <span className="grid h-8 w-8 place-content-center rounded-xl bg-amber-50 text-amber-500"><Icon name="star" /></span> <T vi="Khách hàng nói gì" en="What clients say" />
+        </h2>
+        <p className="flex items-center gap-2 text-sm text-stone-600">
+          <span className={`${display.className} text-2xl text-stone-900`}>{rating.average.toFixed(1)}</span>
+          <ReviewStars n={Math.round(rating.average)} />
+          <span>
+            · {rating.count} <T vi="đánh giá" en={rating.count > 1 ? "reviews" : "review"} />
+          </span>
+        </p>
+      </div>
+      <ul className="mt-5 grid gap-4 md:grid-cols-2">{first.map(item)}</ul>
+      {rest.length > 0 && (
+        <details className="group mt-4">
+          <summary className="cursor-pointer list-none text-center text-sm font-semibold text-rose-600 hover:underline group-open:hidden">
+            <T vi={`Xem thêm ${rest.length} đánh giá`} en={`Show ${rest.length} more`} />
+          </summary>
+          <ul className="grid gap-4 md:grid-cols-2">{rest.map(item)}</ul>
+        </details>
+      )}
+      <p className="mt-4 text-xs text-stone-400">
+        <T vi="Mỗi đánh giá đến từ một khách được Studio mời qua link riêng." en="Each review comes from a client the Studio invited with a personal link." />
+      </p>
+    </section>
   );
 }
 
@@ -139,7 +207,7 @@ async function PrivateAlbums({ profileId, userId, username }: { profileId: strin
 }
 
 function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }) {
-  const { profile, publicItems, workCount, totalLikes } = data;
+  const { profile, publicItems, workCount, totalLikes, reviews, rating } = data;
   const items: GalleryItem[] = publicItems.map((m) => ({
     id: m.id,
     width: m.width,
@@ -147,6 +215,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
     caption: m.caption,
     likeCount: m.likeCount,
     metadata: toMeta(m.metadata),
+    before: beforeVersion(m.beforeKey),
     album: { href: `/studio/${profile.username}/${m.album.slug}`, title: m.album.title },
   }));
   const coverUrl = studioProfileImageUrl(profile.id, "cover", profile.coverKey);
@@ -199,6 +268,14 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
               <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-stone-500 sm:justify-start">
                 <span>@{profile.username}</span>
                 {profile.location && <span><Icon name="pin" /> {profile.location}</span>}
+                {creator && rating.count > 0 && (
+                  <a href="#danh-gia" className="font-semibold text-stone-700 hover:text-rose-600">
+                    <span className="text-amber-400">★</span> {rating.average.toFixed(1)}{" "}
+                    <span className="font-normal text-stone-500">
+                      · {rating.count} <T vi="đánh giá" en={rating.count > 1 ? "reviews" : "review"} />
+                    </span>
+                  </a>
+                )}
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 sm:pb-1">
@@ -313,6 +390,8 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
             </ul>
           </section>
         )}
+
+        {creator && profile.isPublic && reviews.length > 0 && <Reviews reviews={reviews} rating={rating} displayName={profile.displayName} />}
 
         {creator && profile.bookingEnabled && profile.isPublic && (
           <section id="dat-lich" className="mt-5 scroll-mt-24 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-7">

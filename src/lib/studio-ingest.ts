@@ -2,7 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { revalidateTag } from "next/cache";
 import crypto from "node:crypto";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import exifr from "exifr";
 import { db } from "@/lib/db";
 import { pushNewStudioMedia } from "@/lib/push-events";
@@ -75,6 +75,20 @@ async function readExif(buf: Buffer) {
   return out;
 }
 
+/** Bản xem 1800px WebP, đóng watermark góc phải dưới nếu album bật (dùng cho ảnh và bản "trước khi chỉnh") */
+export async function renderPreview(album: Pick<IngestAlbum, "watermarkPreview" | "profile">, img: Sharp) {
+  let preview = img.resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true });
+  if (album.watermarkPreview && album.profile.watermarkKey) {
+    const wmBuf = await getFile(album.profile.watermarkKey);
+    if (wmBuf) {
+      const info = await preview.clone().toBuffer({ resolveWithObject: true });
+      const wm = await sharp(wmBuf).resize({ width: Math.max(120, Math.round(info.info.width * 0.22)), withoutEnlargement: true }).png().toBuffer();
+      preview = sharp(info.data).composite([{ input: wm, gravity: "southeast", blend: "over" }]);
+    }
+  }
+  return preview.webp({ quality: 88 }).toBuffer({ resolveWithObject: true });
+}
+
 export async function ingestStudioPhoto(album: IngestAlbum, raw: Buffer, mime: string, fileName: string, opts: IngestOptions = {}) {
   const origExt = STUDIO_IMAGE_TYPES[mime];
   if (!origExt) throw new IngestError("Chỉ hỗ trợ ảnh JPG, PNG, WebP, AVIF");
@@ -92,16 +106,7 @@ export async function ingestStudioPhoto(album: IngestAlbum, raw: Buffer, mime: s
   }
   const thumbBuf = await base.clone().resize({ width: 640, height: 640, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
 
-  let preview = base.clone().resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true });
-  if (album.watermarkPreview && album.profile.watermarkKey) {
-    const wmBuf = await getFile(album.profile.watermarkKey);
-    if (wmBuf) {
-      const info = await preview.clone().toBuffer({ resolveWithObject: true });
-      const wm = await sharp(wmBuf).resize({ width: Math.max(120, Math.round(info.info.width * 0.22)), withoutEnlargement: true }).png().toBuffer();
-      preview = sharp(info.data).composite([{ input: wm, gravity: "southeast", blend: "over" }]);
-    }
-  }
-  const previewResult = await preview.webp({ quality: 88 }).toBuffer({ resolveWithObject: true });
+  const previewResult = await renderPreview(album, base.clone());
 
   const prefix = `studio/${album.profileId}/${album.id}/${crypto.randomUUID()}`;
   const thumbKey = `${prefix}-sm.webp`;

@@ -20,7 +20,7 @@ import { AlbumAppButton } from "@/components/studio/AlbumAppButton";
 import { albumAppIconUrl, albumAppManifestUrl } from "@/lib/album-app";
 import { ViewBeacon } from "@/components/studio/ViewBeacon";
 import { siteUrl } from "@/lib/site";
-import { ROLE_LABEL, ROLE_LABEL_EN, studioMediaUrl } from "@/lib/studio-tags";
+import { ROLE_LABEL, ROLE_LABEL_EN, beforeVersion, studioMediaUrl } from "@/lib/studio-tags";
 import { Icon } from "@/components/MenuIcon";
 import { T } from "@/components/T";
 
@@ -78,6 +78,7 @@ async function Gallery({ album }: { album: Album }) {
     likeCount: m.likeCount,
     metadata: toMeta(m.metadata),
     hasOriginal: !!m.originalKey,
+    before: beforeVersion(m.beforeKey),
     viewCount: m.viewCount,
   }));
   return (

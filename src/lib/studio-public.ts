@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheTag } from "next/cache";
+import { visibleReviewWhere } from "@/lib/studio-reviews";
 import { db } from "@/lib/db";
 import type { CreatorRole } from "@/generated/prisma/enums";
 import {
@@ -139,7 +140,8 @@ export async function getPublicProfile(username: string) {
   if (!profile) return null;
 
   const publicWhere = { hiddenAt: null, album: { profileId: profile.id, visibility: "PUBLIC" as const } };
-  const [publicItems, stats] = await Promise.all([
+  const reviewWhere = { profileId: profile.id, ...visibleReviewWhere };
+  const [publicItems, stats, reviews, reviewStats] = await Promise.all([
     db.studioMedia.findMany({
       where: publicWhere,
       orderBy: [{ createdAt: "desc" }],
@@ -152,13 +154,23 @@ export async function getPublicProfile(username: string) {
         tags: true,
         likeCount: true,
         metadata: true,
+        beforeKey: true,
         album: { select: { id: true, slug: true, title: true } },
       },
     }),
     db.studioMedia.aggregate({ where: publicWhere, _count: { _all: true }, _sum: { likeCount: true } }),
+    // Đánh giá từ khách đang hiện (thợ ẩn / trả lời ở /dashboard/studio/reviews)
+    db.studioReview.findMany({
+      where: reviewWhere,
+      orderBy: { submittedAt: "desc" },
+      take: 30,
+      select: { id: true, clientName: true, rating: true, body: true, submittedAt: true, reply: true, album: { select: { title: true, visibility: true } } },
+    }),
+    db.studioReview.aggregate({ where: reviewWhere, _avg: { rating: true }, _count: { _all: true } }),
   ]);
+  const rating = { count: reviewStats._count._all, average: Math.round((reviewStats._avg.rating ?? 0) * 10) / 10 };
 
-  return { profile, publicItems, workCount: stats._count._all, totalLikes: stats._sum.likeCount ?? 0 };
+  return { profile, publicItems, workCount: stats._count._all, totalLikes: stats._sum.likeCount ?? 0, reviews, rating };
 }
 
 export async function getAlbumMetaBySlug(username: string, slug: string) {
@@ -219,6 +231,7 @@ export async function getCachedPublicAlbumItems(albumId: string) {
       viewCount: true,
       metadata: true,
       originalKey: true,
+      beforeKey: true,
     },
   });
 }
