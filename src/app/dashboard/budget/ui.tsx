@@ -10,13 +10,16 @@ import { groupDigits, parseMoney } from "@/lib/budget";
 export type Lang = "vi" | "en";
 
 export const money = (lang: Lang, n: number) => (lang === "en" ? `${n.toLocaleString("en-US")} ₫` : `${n.toLocaleString("vi-VN")}đ`);
-/** Gọn cho thẻ tổng: 1,25 tỷ · 350 tr */
+/** Số tiền đầy đủ, có dấu âm (owner: hiện đủ các số 0 để dễ nhìn và dễ cộng trừ, không viết gọn "350 tr") */
 export function short(lang: Lang, n: number) {
+  return `${n < 0 ? "−" : ""}${money(lang, Math.abs(n))}`;
+}
+/** Gọn, chỉ cho nút chọn nhanh mức tiền: 100 tr · 1,2 tỷ */
+export function compact(lang: Lang, n: number) {
   const a = Math.abs(n);
-  const sign = n < 0 ? "−" : "";
-  if (a >= 1e9) return `${sign}${(a / 1e9).toLocaleString(lang === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: 2 })} ${lang === "en" ? "bn" : "tỷ"}`;
-  if (a >= 1e6) return `${sign}${(a / 1e6).toLocaleString(lang === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: 1 })} ${lang === "en" ? "M" : "tr"}`;
-  return `${sign}${money(lang, a)}`;
+  if (a >= 1e9) return `${(a / 1e9).toLocaleString(lang === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: 2 })} ${lang === "en" ? "bn" : "tỷ"}`;
+  if (a >= 1e6) return `${(a / 1e6).toLocaleString(lang === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: 1 })} ${lang === "en" ? "M" : "tr"}`;
+  return money(lang, a);
 }
 
 /** Ô nhập tiền: nhóm chữ số khi gõ, hiểu "15tr", "500k", "1,2 tỷ" */

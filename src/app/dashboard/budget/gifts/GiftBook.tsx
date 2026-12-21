@@ -131,7 +131,7 @@ export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; 
           </p>
           <p className="min-w-0 px-1">
             <span className="block text-[11px] text-white/80">{tr("Trung bình", "Average")}</span>
-            <b className="block truncate tabular-nums">{s.average ? short(lang, s.average) : "—"}</b>
+            <b className="block text-sm tabular-nums [overflow-wrap:anywhere] sm:text-base">{s.average ? short(lang, s.average) : "—"}</b>
           </p>
           <p className="min-w-0 px-1">
             <span className="block text-[11px] text-white/80">{tr("Đã đi lại", "Returned")}</span>

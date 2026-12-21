@@ -5,14 +5,10 @@ import { db } from "@/lib/db";
 import { budgetTotals, isDueSoon, isOverdue, remainingOf, toBudgetItem, todayVN } from "@/lib/budget";
 import { getTr } from "@/lib/site-lang-server";
 
-/** Gọn: 1,25 tỷ · 350 tr · 800.000đ */
+/** Số tiền đầy đủ (hiện đủ các số 0 cho dễ nhìn, như sổ thu chi) */
 function short(lang: "vi" | "en", n: number) {
-  const a = Math.abs(n);
-  const sign = n < 0 ? "−" : "";
-  const loc = lang === "en" ? "en-US" : "vi-VN";
-  if (a >= 1e9) return `${sign}${(a / 1e9).toLocaleString(loc, { maximumFractionDigits: 2 })} ${lang === "en" ? "bn" : "tỷ"}`;
-  if (a >= 1e6) return `${sign}${(a / 1e6).toLocaleString(loc, { maximumFractionDigits: 1 })} ${lang === "en" ? "M" : "tr"}`;
-  return `${sign}${a.toLocaleString(loc)}${lang === "en" ? " ₫" : "đ"}`;
+  const a = Math.abs(n).toLocaleString(lang === "en" ? "en-US" : "vi-VN");
+  return `${n < 0 ? "−" : ""}${a}${lang === "en" ? " ₫" : "đ"}`;
 }
 
 /**
@@ -87,15 +83,15 @@ export async function BudgetSummary({ className = "mt-8", compact = false, hideE
       <div className={`mt-4 grid grid-cols-2 gap-2 ${compact ? "" : "sm:grid-cols-3"}`}>
         <p className="rounded-xl bg-white/12 px-3 py-2 ring-1 ring-white/20">
           <span className="block text-[11px] text-white/75">{t("Đã trả", "Paid")}</span>
-          <b className="tabular-nums">{short(t.lang, s.paid)}</b>
+          <b className="block tabular-nums text-sm [overflow-wrap:anywhere] sm:text-base">{short(t.lang, s.paid)}</b>
         </p>
         <p className="rounded-xl bg-white/12 px-3 py-2 ring-1 ring-white/20">
           <span className="block text-[11px] text-white/75">{t("Còn phải trả", "Still to pay")}</span>
-          <b className="tabular-nums">{short(t.lang, s.remaining)}</b>
+          <b className="block tabular-nums text-sm [overflow-wrap:anywhere] sm:text-base">{short(t.lang, s.remaining)}</b>
         </p>
         <p className={`col-span-2 rounded-xl bg-white/12 px-3 py-2 ring-1 ring-white/20 ${compact ? "" : "sm:col-span-1"}`}>
           <span className="block text-[11px] text-white/75">{ok ? t("Trả hết còn dư", "Left after all") : t("Trả hết còn thiếu", "Short after all")}</span>
-          <b className="tabular-nums">{short(t.lang, Math.abs(s.balance))}</b>
+          <b className="block tabular-nums text-sm [overflow-wrap:anywhere] sm:text-base">{short(t.lang, Math.abs(s.balance))}</b>
         </p>
       </div>
       {next && (

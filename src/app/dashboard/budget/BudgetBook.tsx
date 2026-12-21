@@ -25,7 +25,7 @@ import {
   type BudgetSide,
   type PayStatus,
 } from "@/lib/budget";
-import { MoneyInput, Sheet, money, short, type Lang } from "./ui";
+import { MoneyInput, Sheet, compact, money, short, type Lang } from "./ui";
 
 type Filter = "all" | "todo" | "deposit" | "paid" | "unpriced";
 /** flow = theo trình tự đám cưới (giai đoạn → hạng mục), due = theo hạn trả, amount = theo số tiền */
@@ -227,18 +227,18 @@ export function BudgetBook({
             </span>
           </button>
         ) : (
-          <div className="mt-4 grid grid-cols-3 divide-x divide-white/20 rounded-2xl bg-white/12 py-2.5 text-center ring-1 ring-white/20">
-            <button type="button" onClick={() => setEditFunds(true)} className="min-w-0 px-1 hover:bg-white/5">
-              <span className="block text-[11px] text-white/75">{tr("Có sẵn", "Savings")}</span>
-              <span className="block mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base">{short(lang, t.funds)}</span>
+          <div className="mt-4 grid divide-y divide-white/20 rounded-2xl bg-white/12 ring-1 ring-white/20 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:py-2.5 sm:text-center">
+            <button type="button" onClick={() => setEditFunds(true)} className="flex min-w-0 items-baseline justify-between gap-3 px-4 py-2 text-left hover:bg-white/5 sm:block sm:px-1 sm:py-0 sm:text-center">
+              <span className="block text-xs text-white/75 sm:text-[11px]">{tr("Có sẵn", "Savings")}</span>
+              <span className="block font-bold tabular-nums sm:mt-0.5 sm:text-base">{short(lang, t.funds)}</span>
             </button>
-            <div className="min-w-0 px-1">
-              <span className="block text-[11px] text-white/75">+ {tr("Đã thu", "Received")}</span>
-              <span className="block mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base">{short(lang, t.income)}</span>
+            <div className="flex min-w-0 items-baseline justify-between gap-3 px-4 py-2 sm:block sm:px-1 sm:py-0">
+              <span className="block text-xs text-white/75 sm:text-[11px]">+ {tr("Đã thu", "Received")}</span>
+              <span className="block font-bold tabular-nums sm:mt-0.5 sm:text-base">{short(lang, t.income)}</span>
             </div>
-            <div className="min-w-0 px-1">
-              <span className="block text-[11px] text-white/75">− {tr("Đã trả", "Paid")}</span>
-              <span className="block mt-0.5 truncate text-sm font-bold tabular-nums sm:text-base">{short(lang, t.paid)}</span>
+            <div className="flex min-w-0 items-baseline justify-between gap-3 px-4 py-2 sm:block sm:px-1 sm:py-0">
+              <span className="block text-xs text-white/75 sm:text-[11px]">− {tr("Đã trả", "Paid")}</span>
+              <span className="block font-bold tabular-nums sm:mt-0.5 sm:text-base">{short(lang, t.paid)}</span>
             </div>
           </div>
         )}
@@ -643,7 +643,7 @@ function Stat({ label, value, sub, tone, icon, children }: { label: string; valu
         </span>
         <p className="text-xs font-semibold text-stone-500">{label}</p>
       </div>
-      <p className="mt-2 text-xl font-bold tabular-nums sm:text-2xl">{value}</p>
+      <p className="mt-2 text-base font-bold tabular-nums [overflow-wrap:anywhere] min-[400px]:text-lg sm:text-2xl">{value}</p>
       {children}
       {sub && <p className="mt-1 text-xs text-stone-500">{sub}</p>}
     </div>
@@ -1024,7 +1024,7 @@ function AmountDialog({
       <div className="flex flex-wrap gap-1.5">
         {presets.map((n) => (
           <button key={n} type="button" onClick={() => setV(n)} className="whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-600 ring-1 ring-stone-200 hover:ring-stone-400">
-            {short(lang, n)}
+            {compact(lang, n)}
           </button>
         ))}
       </div>
