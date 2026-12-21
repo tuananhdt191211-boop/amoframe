@@ -31,6 +31,8 @@ const link = "text-[var(--lx-gold-hi)] underline underline-offset-4";
 export default function TermsPage() {
   const premium = vnd(PLANS.PREMIUM.price);
   const vip = vnd(PLANS.VIP.price);
+  const trial = PLANS.FREE.trialDays ?? 7;
+  const keepYears = Math.round((PLANS.PREMIUM.keepDaysAfterWedding ?? 365) / 365);
   return (
     <LegalShell
       eyebrow={{ vi: "Điều khoản", en: "Terms" }}
@@ -59,8 +61,8 @@ export default function TermsPage() {
           en={`${SITE_NAME} is an online service for making wedding invitations from ready-made templates, sending them to guests, collecting RSVPs and wishes, keeping a wedding photo album and showing a slideshow at the reception. Photographers, artists and wedding vendors can open a Creator Studio or vendor page to show their work and find clients.`}
         />
         <P
-          vi="Bạn dùng được các tính năng cơ bản miễn phí. Một số tính năng chỉ có ở gói trả phí của từng thiệp (mục 3)."
-          en="The basic features are free. Some features are only available with a paid plan for a given invitation (section 3)."
+          vi={`Mỗi thiệp mới được dùng thử miễn phí ${trial} ngày. Sau thời gian dùng thử, khách mở link thiệp chỉ thấy trang báo tạm khóa cho tới khi bạn nâng cấp; thiệp, ảnh, khách mời và lời chúc vẫn được giữ nguyên. Một số tính năng chỉ có ở gói trả phí (mục 3).`}
+          en={`Every new invitation gets a free ${trial}-day trial. After the trial, guests who open the link only see a notice that it is paused until you upgrade; the invitation, photos, guest list and wishes are all kept. Some features are only available with a paid plan (section 3).`}
         />
       </LegalSection>
 
@@ -104,8 +106,8 @@ export default function TermsPage() {
       <LegalSection toc={TOC} n={3}>
         <ul>
           <Li
-            vi={`Gói được tính cho từng thiệp cưới, không theo tài khoản: Miễn phí, Premium (${premium}) hoặc VIP (${vip}). Trả một lần, không gia hạn, không tự động trừ tiền.`}
-            en={`Plans apply to one invitation, not to the account: Free, Premium (${premium}) or VIP (${vip}). You pay once; there is no renewal and no automatic charge.`}
+            vi={`Gói được tính cho từng thiệp cưới, không theo tài khoản: Dùng thử (miễn phí ${trial} ngày), Premium (${premium}, thiệp hiện với khách tới ${keepYears} năm sau ngày cưới) hoặc VIP (${vip}, không giới hạn thời gian). Trả một lần, không gia hạn, không tự động trừ tiền.`}
+            en={`Plans apply to one invitation, not to the account: Trial (free for ${trial} days), Premium (${premium}, the invitation stays online for guests until ${keepYears} year${keepYears > 1 ? "s" : ""} after the wedding) or VIP (${vip}, no time limit). You pay once; there is no renewal and no automatic charge.`}
           />
           <Li
             vi="Nâng từ gói thấp lên gói cao hơn chỉ trả phần chênh lệch. Quyền lợi của từng gói ghi ở trang Bảng giá và trang nâng cấp của thiệp."

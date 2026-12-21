@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalSection, LegalShell, Li, P, SellerInfo, type Toc } from "@/components/site/LegalPage";
+import { PLANS } from "@/lib/plans";
 import { SITE_NAME } from "@/lib/site";
 import "../luxe.css";
 
@@ -31,6 +32,7 @@ const TOC: Toc = [
 const link = "text-[var(--lx-gold-hi)] underline underline-offset-4";
 
 export default function RefundPolicyPage() {
+  const trial = PLANS.FREE.trialDays ?? 7;
   return (
     <LegalShell
       eyebrow={{ vi: "Hoàn tiền", en: "Refunds" }}
@@ -57,8 +59,8 @@ export default function RefundPolicyPage() {
         <P vi="Chúng tôi hoàn lại toàn bộ số tiền đã trả cho gói của thiệp khi:" en="We refund the full amount paid for an invitation's plan when:" />
         <ul>
           <Li
-            vi={`Bạn đổi ý trong vòng ${CHANGE_MIND_DAYS} ngày kể từ khi thanh toán và trước ngày cưới ghi trên thiệp. Thiệp quay về gói Miễn phí; những phần chỉ gói trả phí mới có (mẫu Premium, ảnh và nhạc vượt giới hạn, slideshow) sẽ bị tắt.`}
-            en={`You change your mind within ${CHANGE_MIND_DAYS} days of paying and before the wedding date on the invitation. The invitation goes back to the Free plan, and anything only a paid plan includes (Premium templates, photos and music over the limit, the slideshow) is switched off.`}
+            vi={`Bạn đổi ý trong vòng ${CHANGE_MIND_DAYS} ngày kể từ khi thanh toán và trước ngày cưới ghi trên thiệp. Thiệp quay về gói Dùng thử: những phần chỉ gói trả phí mới có (mẫu Premium, ảnh và nhạc vượt giới hạn, slideshow) bị tắt, và nếu thiệp đã tạo quá ${trial} ngày thì link thiệp tạm khóa với khách ngay. Dữ liệu vẫn được giữ, nâng cấp lại là mở lại.`}
+            en={`You change your mind within ${CHANGE_MIND_DAYS} days of paying and before the wedding date on the invitation. The invitation goes back to the Trial plan: anything only a paid plan includes (Premium templates, photos and music over the limit, the slideshow) is switched off, and if the invitation is more than ${trial} days old its link is paused for guests at once. Your data is kept, and upgrading again reopens it.`}
           />
           <Li
             vi={`Tính năng của gói không hoạt động như mô tả do lỗi từ phía chúng tôi, và chúng tôi không khắc phục được trong ${FIX_DAYS} ngày làm việc kể từ khi bạn báo.`}
