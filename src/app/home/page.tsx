@@ -17,6 +17,7 @@ import { photoUrl } from "@/lib/media";
 import { getFeaturedMedia } from "@/lib/trending";
 import { getTr } from "@/lib/site-lang-server";
 import { planLabel } from "@/lib/plan-features";
+import { BudgetSummary } from "../dashboard/budget/BudgetSummary";
 
 type Tr = Awaited<ReturnType<typeof getTr>>;
 import { Icon, type IconName } from "@/components/MenuIcon";
@@ -57,6 +58,7 @@ export default async function PersonalHome() {
   // Thợ chưa có thiệp: việc của Studio lên trước
   const actions: Action[] = [
     ...(creator && !wedding ? [...studioActions, ...weddingActions] : [...weddingActions, ...studioActions]),
+    ["/dashboard/budget", "wallet", t("Thu chi", "Budget")],
     [t.lang === "en" ? "/en/templates" : "/templates", "palette", t("Mẫu thiệp", "Templates")],
     ["/explore", "compass", t("Khám phá", "Explore")],
     ["/community", "comment", t("Cộng đồng", "Community")],
@@ -123,6 +125,10 @@ export default async function PersonalHome() {
                 </Link>
               </Card>
             )}
+            {/* Sổ thu chi của tài khoản (sổ trống thì mời lập sổ) */}
+            <Suspense fallback={null}>
+              <BudgetSummary className="" compact />
+            </Suspense>
             <Suspense fallback={<div className="h-72 animate-pulse rounded-[1.25rem] bg-stone-200/50" />}>
               <Featured t={t} />
             </Suspense>
