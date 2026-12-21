@@ -317,14 +317,14 @@ function WeddingCard({ data, t }: { data: NonNullable<Awaited<ReturnType<typeof 
         )}
 
         <div className="grid grid-cols-3 gap-2.5">
-          <Link href={`/dashboard/${id}`} className="btn-secondary justify-center whitespace-nowrap px-2 text-[13px] sm:px-3 sm:text-sm">
+          <Link href={`/dashboard/${id}`} className="btn-secondary justify-center whitespace-nowrap !px-2 text-[13px] sm:!px-3 sm:text-sm">
             {t("Quản lý", "Manage")}
           </Link>
-          <Link href={`/dashboard/${id}/guests`} className="btn-primary justify-center whitespace-nowrap px-2 text-[13px] sm:px-3 sm:text-sm">
+          <Link href={`/dashboard/${id}/guests`} className="btn-primary justify-center whitespace-nowrap !px-2 text-[13px] sm:!px-3 sm:text-sm">
             {t("Gửi thiệp", "Send")}
           </Link>
-          <a href={`/invite/${focus.slug}`} target="_blank" rel="noopener" className="btn-secondary justify-center whitespace-nowrap px-2 text-[13px] sm:px-3 sm:text-sm">
-            {t("Xem thiệp", "View")} <span className="br-arrow" aria-hidden>↗</span>
+          <a href={`/invite/${focus.slug}`} target="_blank" rel="noopener" className="btn-secondary justify-center whitespace-nowrap !px-2 text-[13px] sm:!px-3 sm:text-sm">
+            {t("Xem thiệp", "View")} <span className="max-[379px]:hidden"><span className="br-arrow" aria-hidden>↗</span></span>
           </a>
         </div>
 

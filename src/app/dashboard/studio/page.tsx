@@ -316,11 +316,11 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
             </span>
           </p>
         </div>
-        <div className="grid w-full grid-cols-[auto_1fr] gap-2 sm:flex sm:w-auto">
-          <Link href="/dashboard/studio/saved" className="btn-secondary whitespace-nowrap">
+        <div className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-2 sm:flex sm:w-auto">
+          <Link href="/dashboard/studio/saved" className="btn-secondary whitespace-nowrap max-[379px]:!px-3">
             <Icon name="bookmark" /> {t("Đã lưu", "Saved")}
           </Link>
-          <Link href={`/studio/${profile.username}`} className="btn-secondary justify-center whitespace-nowrap">
+          <Link href={`/studio/${profile.username}`} className="btn-secondary justify-center whitespace-nowrap max-[379px]:!px-3">
             {t("Xem trang của bạn", "View your page")} →
           </Link>
         </div>
