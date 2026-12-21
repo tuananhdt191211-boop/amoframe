@@ -6,11 +6,17 @@ import { DriveImport, type DriveSource } from "./DriveImport";
 import type { PickerConfig } from "./drive-picker";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
+import { STUDIO_DIRECT_UPLOAD_BYTES, STUDIO_LIMITS } from "@/lib/studio-tags";
+import { putChunks, putWithProgress } from "@/lib/video-upload-client";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
-const MAX_MB = 25;
+const MAX_MB = STUDIO_LIMITS.MAX_FILE_BYTES / 1024 / 1024;
 
-type Job = { name: string; status: "wait" | "up" | "done" | "skip" | "error"; error?: string };
+type Job = { name: string; status: "wait" | "up" | "done" | "skip" | "error"; error?: string; pct?: number };
+
+type PhotoStart =
+  | { ticket: string; mode: "presigned"; uploadUrl: string; contentType: string }
+  | { ticket: string; mode: "chunks"; chunkUrl: string; chunkSize: number };
 
 const STATUS_TEXT: Record<Job["status"], [string, string]> = {
   wait: ["Đang chờ", "Waiting"],
@@ -24,6 +30,8 @@ export type DriveOptions = { link: boolean; picker: PickerConfig | null };
 
 /**
  * Tải nhiều ảnh lên một album, lần lượt từng file (route handler, không qua server action vì giới hạn 1MB).
+ * Ảnh ≤ 4MB gửi một request như cũ; ảnh lớn hơn (tới 100MB) đẩy thẳng lên kho file rồi máy chủ xử lý
+ * (start → PUT ký sẵn / từng khúc → finish, xem src/lib/studio-photo-upload.ts), có phần trăm tiến độ.
  * Họa sĩ (ARTIST) điền thêm thông số tranh; nhiếp ảnh gia để server tự đọc EXIF.
  */
 export function StudioUploader({
@@ -60,6 +68,16 @@ export function StudioUploader({
         continue;
       }
       setJob(i, { status: "up" });
+      if (file.size > STUDIO_DIRECT_UPLOAD_BYTES) {
+        try {
+          await uploadLarge(file, fields, (pct) => setJob(i, { pct }));
+          uploaded++;
+          setJob(i, { status: "done" });
+        } catch (e) {
+          setJob(i, { status: "error", error: e instanceof Error ? e.message : tr("Tải lên thất bại", "Upload failed") });
+        }
+        continue;
+      }
       const body = new FormData();
       body.append("file", file);
       body.append("keepOriginal", fields.get("keepOriginal") === "on" ? "true" : "false");
@@ -85,6 +103,45 @@ export function StudioUploader({
     setBusy(false);
     if (input.current) input.current.value = "";
     if (uploaded > 0) router.refresh();
+  }
+
+  /** Ảnh lớn: xin vé → đẩy thẳng file lên kho → máy chủ xử lý; lỗi giữa chừng thì xóa file tạm */
+  async function uploadLarge(file: File, fields: FormData, onPct: (pct: number) => void) {
+    const base = `/api/studio/albums/${albumId}/media`;
+    const res = await fetch(`${base}/start`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: file.name, type: file.type, size: file.size }) });
+    const start = (await res.json().catch(() => null)) as (PhotoStart & { error?: string }) | null;
+    if (!res.ok || !start?.ticket) throw new Error(start?.error ?? tr("Tải lên thất bại", "Upload failed"));
+    const t = encodeURIComponent(start.ticket);
+    const progress = (sent: number) => onPct(Math.min(99, Math.round((sent / file.size) * 100)));
+    const signal = new AbortController().signal;
+    try {
+      if (start.mode === "presigned") {
+        await putWithProgress(start.uploadUrl, file, start.contentType, progress, signal).catch(() => {
+          throw new Error(tr("Mạng chập chờn, chưa đẩy được ảnh lên. Thử lại.", "Network problem, the photo didn't upload. Try again."));
+        });
+      } else {
+        await putChunks(`${start.chunkUrl}?t=${t}`, start.chunkSize, file, progress, signal);
+      }
+      const str = (k: string) => String(fields.get(k) ?? "").trim();
+      const fin = await fetch(`${base}/finish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ticket: start.ticket,
+          keepOriginal: fields.get("keepOriginal") === "on",
+          showOnFeed: fields.get("showOnFeed") === "on",
+          caption: str("caption"),
+          artwork: { medium: str("medium"), dimensions: str("dimensions"), year: str("year"), status: str("status") },
+        }),
+      });
+      if (!fin.ok) {
+        const data = await fin.json().catch(() => null);
+        throw new Error(data?.error ?? tr("Tải lên thất bại", "Upload failed"));
+      }
+    } catch (e) {
+      await fetch(`${base}/finish?t=${t}`, { method: "DELETE" }).catch(() => undefined);
+      throw e;
+    }
   }
 
   /** Nhập lần lượt từng ảnh Drive (máy chủ tải thẳng từ Google, không qua máy của thợ) */
@@ -216,7 +273,7 @@ export function StudioUploader({
                   j.status === "done" ? "text-emerald-700" : j.status === "skip" ? "text-stone-400" : j.status === "error" ? "text-red-600" : "text-stone-500"
                 }`}
               >
-                {j.status === "error" ? j.error : tr(...STATUS_TEXT[j.status])}
+                {j.status === "error" ? j.error : j.status === "up" && j.pct ? `${tr(...STATUS_TEXT.up)} ${j.pct}%` : tr(...STATUS_TEXT[j.status])}
               </span>
             </li>
           ))}

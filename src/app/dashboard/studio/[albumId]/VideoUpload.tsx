@@ -96,8 +96,8 @@ export function VideoUpload({ albumId, disabled }: { albumId: string; disabled: 
     <div className="space-y-3 rounded-2xl border border-dashed border-stone-300 bg-stone-50/60 p-4">
       <p className="text-sm text-stone-600">
         {tr(
-          `Tải file phim cưới, highlight lên thẳng album: MP4 / MOV / WebM, tối đa ${gb(STUDIO_LIMITS.MAX_VIDEO_BYTES)} mỗi video, tính vào dung lượng ${gb(STUDIO_LIMITS.MAX_STORAGE_BYTES)} của Studio. Nên xuất 1080p H.264 để mọi máy đều xem được.`,
-          `Upload wedding films and highlights straight into the album: MP4 / MOV / WebM, up to ${gb(STUDIO_LIMITS.MAX_VIDEO_BYTES)} each, counted in your Studio's ${gb(STUDIO_LIMITS.MAX_STORAGE_BYTES)}. Export 1080p H.264 so every device can play it.`,
+          `Tải file phim cưới, highlight lên thẳng album: MP4 / MOV / WebM, tối đa ${gb(STUDIO_LIMITS.MAX_VIDEO_BYTES)} mỗi video, tính vào dung lượng của Studio. Nên xuất 1080p H.264 để mọi máy đều xem được.`,
+          `Upload wedding films and highlights straight into the album: MP4 / MOV / WebM, up to ${gb(STUDIO_LIMITS.MAX_VIDEO_BYTES)} each, counted in your Studio's storage. Export 1080p H.264 so every device can play it.`,
         )}
       </p>
       {job ? (

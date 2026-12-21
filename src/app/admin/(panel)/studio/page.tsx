@@ -4,7 +4,7 @@ import { requirePermission } from "@/lib/dal";
 import { hasPermission } from "@/lib/permissions";
 import { ADMIN_VIDEO_SELECT, VideoTable } from "./VideoTable";
 import { db } from "@/lib/db";
-import { ROLE_LABEL, STUDIO_LIMITS } from "@/lib/studio-tags";
+import { ROLE_LABEL, STUDIO_LIMITS, storageLimitOf } from "@/lib/studio-tags";
 import { FilterPills, PageHeader, Pagination, Pill, SearchBox, Stat, bytesLabel, dateFmt, pageParam, strParam } from "../ui";
 
 export const metadata = { title: "Creator Studio" };
@@ -69,6 +69,7 @@ export default async function AdminStudioPage({ searchParams }: PageProps<"/admi
         isPublic: true,
         adminHiddenAt: true,
         storageBytes: true,
+        storageLimitGb: true,
         bookingEnabled: true,
         createdAt: true,
         user: { select: { id: true, email: true, blockedAt: true } },
@@ -89,7 +90,7 @@ export default async function AdminStudioPage({ searchParams }: PageProps<"/admi
       <PageHeader title="Creator Studio" sub="Hồ sơ của thợ chụp, họa sĩ và khách tìm thợ." />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Hồ sơ" value={totals._count.toLocaleString("vi-VN")} />
-        <Stat label="Tổng dung lượng" value={bytesLabel(totals._sum.storageBytes ?? 0)} sub={`Giới hạn ${bytesLabel(limit)} mỗi Studio`} />
+        <Stat label="Tổng dung lượng" value={bytesLabel(totals._sum.storageBytes ?? 0)} sub={`Mặc định ${bytesLabel(limit)} mỗi Studio, admin mở thêm trong từng hồ sơ`} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -116,7 +117,8 @@ export default async function AdminStudioPage({ searchParams }: PageProps<"/admi
           </thead>
           <tbody className="divide-y divide-stone-100">
             {list.map((p) => {
-              const pct = Math.min(100, Math.round((Number(p.storageBytes) / limit) * 100));
+              const own = Number(storageLimitOf(p));
+              const pct = Math.min(100, Math.round((Number(p.storageBytes) / own) * 100));
               return (
                 <tr key={p.id}>
                   <td className="px-4 py-3">
@@ -139,7 +141,9 @@ export default async function AdminStudioPage({ searchParams }: PageProps<"/admi
                     <div className="h-1.5 w-24 overflow-hidden rounded-full bg-stone-100">
                       <div className={`h-full rounded-full ${pct >= 90 ? "bg-rose-500" : "bg-stone-500"}`} style={{ width: `${pct}%` }} />
                     </div>
-                    <span className="text-xs text-stone-500">{bytesLabel(p.storageBytes)}</span>
+                    <span className="text-xs text-stone-500">
+                      {bytesLabel(p.storageBytes)} / {bytesLabel(own)}
+                    </span>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">

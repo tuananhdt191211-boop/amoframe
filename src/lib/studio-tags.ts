@@ -61,10 +61,24 @@ export const specialtyLabel = (v: string, lang: "vi" | "en" = "vi") => {
 export const isCreatorRole = (role: StudioRole) => role !== "CLIENT";
 
 export const STUDIO_LIMITS = {
-  MAX_STORAGE_BYTES: BigInt(20 * 1024 * 1024 * 1024), // 20GB mặc định mỗi Studio (ảnh + video)
-  MAX_FILE_BYTES: 25 * 1024 * 1024, // 25MB mỗi ảnh
+  MAX_STORAGE_BYTES: BigInt(20 * 1024 * 1024 * 1024), // 20GB mặc định mỗi Studio (ảnh + video); admin mở thêm qua storageLimitGb
+  MAX_FILE_BYTES: 100 * 1024 * 1024, // 100MB mỗi ảnh (ảnh > 4MB đi thẳng lên kho file, không qua thân request)
   MAX_VIDEO_BYTES: 1024 * 1024 * 1024, // 1GB mỗi video tải lên
 };
+/** Ảnh lớn hơn mức này tải thẳng lên kho file (link ký sẵn / từng khúc), dưới mức này gửi một request như cũ */
+export const STUDIO_DIRECT_UPLOAD_BYTES = 4 * 1024 * 1024;
+
+const GB = BigInt(1024 * 1024 * 1024);
+/** Các mức dung lượng admin chọn nhanh (GB); vẫn gõ được số khác trong khoảng 1 – STORAGE_GB_MAX */
+export const STORAGE_GB_PRESETS = [20, 50, 100, 200, 500, 1000];
+export const STORAGE_GB_MAX = 10000;
+export const DEFAULT_STORAGE_GB = Number(STUDIO_LIMITS.MAX_STORAGE_BYTES / GB);
+
+/** Dung lượng tối đa của một Studio: mức admin mở (storageLimitGb) hoặc mặc định 20GB. Mọi chỗ kiểm tra dung lượng dùng hàm này. */
+export function storageLimitOf(p: { storageLimitGb?: number | null }): bigint {
+  const gb = p.storageLimitGb;
+  return gb && gb > 0 ? BigInt(Math.min(gb, STORAGE_GB_MAX)) * GB : STUDIO_LIMITS.MAX_STORAGE_BYTES;
+}
 
 export type StudioVariant = "thumb" | "preview" | "original";
 

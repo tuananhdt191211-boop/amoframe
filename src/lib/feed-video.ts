@@ -7,7 +7,7 @@ import { VideoUploadError, addStudioBytes, checkVideoFile, metaNum, reserveStudi
 
 /**
  * Video trong bài Cộng đồng (FeedVideo, tối đa 1 mỗi bài), cùng cách tải với video Studio:
- *  1. startFeedVideo: cần hồ sơ Studio (dung lượng tính vào 20GB của Studio), giữ chỗ dung lượng, tạo dòng chưa gắn bài.
+ *  1. startFeedVideo: cần hồ sơ Studio (dung lượng tính vào dung lượng của Studio), giữ chỗ dung lượng, tạo dòng chưa gắn bài.
  *  2. Trình duyệt đẩy file (R2 link ký sẵn / ổ đĩa từng khúc qua /api/cong-dong/videos/[id]/chunk), ảnh bìa qua …/poster.
  *  3. finishFeedVideo: đo file thật, ready=true. createFeedPost / updateFeedPost gắn video (chỉ video của chính người đăng,
  *     đã xong, chưa thuộc bài nào). Video chưa gắn bài quá 1 ngày bị xóa ở lần tải video kế tiếp của người đó.

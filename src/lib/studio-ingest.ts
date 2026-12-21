@@ -7,7 +7,7 @@ import exifr from "exifr";
 import { db } from "@/lib/db";
 import { pushNewStudioMedia } from "@/lib/push-events";
 import { getFile, putFile } from "@/lib/storage";
-import { STUDIO_FEED_TAG, STUDIO_LIMITS, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
+import { STUDIO_FEED_TAG, STUDIO_LIMITS, storageLimitOf, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
 
 /**
  * Xử lý một ảnh vào album Studio (dùng chung cho tải từ máy và nhập từ Google Drive):
@@ -45,8 +45,8 @@ export type IngestAlbum = NonNullable<Awaited<ReturnType<typeof ownedStudioAlbum
 
 /** Còn đủ dung lượng cho thêm `bytes` không (ước lượng trước khi tải) */
 export function checkStudioRoom(album: IngestAlbum, bytes: number) {
-  if (bytes > STUDIO_LIMITS.MAX_FILE_BYTES) throw new IngestError("Ảnh vượt quá giới hạn 25MB");
-  if (album.profile.storageBytes + BigInt(bytes) > STUDIO_LIMITS.MAX_STORAGE_BYTES) throw new IngestError("Đã hết dung lượng lưu trữ của Studio");
+  if (bytes > STUDIO_LIMITS.MAX_FILE_BYTES) throw new IngestError("Ảnh vượt quá giới hạn 100MB");
+  if (album.profile.storageBytes + BigInt(bytes) > storageLimitOf(album.profile)) throw new IngestError("Đã hết dung lượng lưu trữ của Studio");
 }
 
 function formatShutter(exposureTime?: number): string | undefined {

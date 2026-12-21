@@ -488,6 +488,8 @@ model CreatorProfile {
   /// Ghi chú nội bộ của admin (lý do ẩn…), chủ hồ sơ không thấy
   adminNote       String?
   storageBytes    BigInt           @default(0)
+  /// Dung lượng admin mở cho Studio này (GB); null = mặc định STUDIO_LIMITS.MAX_STORAGE_BYTES (20GB). Đọc qua storageLimitOf
+  storageLimitGb  Int?
   albums          StudioAlbum[]
   followers       StudioFollow[]
   feedPosts       FeedPost[]

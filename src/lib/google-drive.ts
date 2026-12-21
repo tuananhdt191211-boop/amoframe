@@ -151,13 +151,13 @@ async function fileMeta(id: string, auth: Auth) {
   return toImage(f);
 }
 
-/** Tải một ảnh (tối đa 25MB), bằng khóa API (file công khai) hoặc token của người dùng (Picker) */
+/** Tải một ảnh (tối đa STUDIO_LIMITS.MAX_FILE_BYTES), bằng khóa API (file công khai) hoặc token của người dùng (Picker) */
 export async function downloadDriveImage(id: string, auth: Auth) {
   if (!isDriveId(id)) throw new DriveError("Mã file không hợp lệ");
   const meta = await fileMeta(id, auth);
   if (!meta.mime.startsWith("image/")) throw new DriveError("Không phải file ảnh");
   if (!meta.ok) throw new DriveError(/heic|heif/i.test(meta.mime) ? "Ảnh HEIC chưa hỗ trợ, xuất sang JPG rồi nhập lại" : "Chỉ hỗ trợ ảnh JPG, PNG, WebP, AVIF");
-  if (meta.size > STUDIO_LIMITS.MAX_FILE_BYTES) throw new DriveError("Ảnh vượt quá giới hạn 25MB");
+  if (meta.size > STUDIO_LIMITS.MAX_FILE_BYTES) throw new DriveError("Ảnh vượt quá giới hạn 100MB");
   const res = await call(`${API}/${id}?alt=media`, auth, { signal: AbortSignal.timeout(90_000) });
   const reader = res.body?.getReader();
   if (!reader) throw new DriveError("Không tải được ảnh từ Drive", 502);
@@ -169,7 +169,7 @@ export async function downloadDriveImage(id: string, auth: Auth) {
     total += value.length;
     if (total > STUDIO_LIMITS.MAX_FILE_BYTES) {
       await reader.cancel();
-      throw new DriveError("Ảnh vượt quá giới hạn 25MB");
+      throw new DriveError("Ảnh vượt quá giới hạn 100MB");
     }
     chunks.push(value);
   }

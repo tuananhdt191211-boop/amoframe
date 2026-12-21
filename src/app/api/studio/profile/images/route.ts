@@ -8,7 +8,7 @@ import { clearAvatar, processAvatar, setAvatar } from "@/lib/avatar-sync";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/dal";
 import { deleteFile, getFile, putFile, StorageError } from "@/lib/storage";
-import { PROFILE_IMAGE_KINDS, STUDIO_LIMITS, studioProfileTag, type ProfileImageKind } from "@/lib/studio-tags";
+import { PROFILE_IMAGE_KINDS, storageLimitOf, studioProfileTag, type ProfileImageKind } from "@/lib/studio-tags";
 
 const FIELD = { avatar: "avatarKey", cover: "coverKey", watermark: "watermarkKey" } as const;
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -75,7 +75,7 @@ async function handlePost(request: Request) {
     } catch {
       return NextResponse.json({ error: msgIn(lang, "Không đọc được ảnh") }, { status: 400 });
     }
-    if (profile.storageBytes + BigInt(data.length) > STUDIO_LIMITS.MAX_STORAGE_BYTES) {
+    if (profile.storageBytes + BigInt(data.length) > storageLimitOf(profile)) {
       return NextResponse.json({ error: msgIn(lang, "Đã hết dung lượng lưu trữ của Studio") }, { status: 400 });
     }
     await setAvatar(profile.userId, data);
@@ -88,7 +88,7 @@ async function handlePost(request: Request) {
   } catch {
     return NextResponse.json({ error: msgIn(lang, "Không đọc được ảnh") }, { status: 400 });
   }
-  if (profile.storageBytes + BigInt(out.data.length) > STUDIO_LIMITS.MAX_STORAGE_BYTES) {
+  if (profile.storageBytes + BigInt(out.data.length) > storageLimitOf(profile)) {
     return NextResponse.json({ error: msgIn(lang, "Đã hết dung lượng lưu trữ của Studio") }, { status: 400 });
   }
 

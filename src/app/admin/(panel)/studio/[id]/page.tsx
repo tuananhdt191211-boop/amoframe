@@ -6,12 +6,13 @@ import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { hasPermission } from "@/lib/permissions";
 import { formatVnd } from "@/lib/plans";
-import { ROLE_LABEL, STUDIO_LIMITS } from "@/lib/studio-tags";
+import { ROLE_LABEL, storageLimitOf } from "@/lib/studio-tags";
 import { bankName } from "@/lib/vietqr";
 import { ActionButton } from "../../ActionButton";
 import { PromptButton } from "../../PromptButton";
 import { Card, Empty, Pill, Stat, bytesLabel, dateFmt, dateTimeFmt } from "../../ui";
 import { ADMIN_VIDEO_SELECT, VideoTable } from "../VideoTable";
+import { StorageLimitForm } from "./StorageLimitForm";
 
 export const metadata = { title: "Chi tiết Studio" };
 
@@ -36,6 +37,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
       adminHiddenAt: true,
       adminNote: true,
       storageBytes: true,
+      storageLimitGb: true,
       bookingEnabled: true,
       bankBin: true,
       bankAccountNo: true,
@@ -75,7 +77,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
       : null,
     db.studioAlbumVideo.findMany({ where: { album: { profileId: id } }, orderBy: { createdAt: "desc" }, take: 200, select: ADMIN_VIDEO_SELECT }),
   ]);
-  const limit = Number(STUDIO_LIMITS.MAX_STORAGE_BYTES);
+  const limit = Number(storageLimitOf(p));
   const pct = Math.min(100, Math.round((Number(p.storageBytes) / limit) * 100));
 
   return (
@@ -133,10 +135,16 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Album" value={String(p.albums.length)} sub={`${p.albums.reduce((s, a) => s + a._count.items, 0)} ảnh`} />
-        <Stat label="Dung lượng" value={bytesLabel(p.storageBytes)} sub={`${pct}% của ${bytesLabel(limit)}`} alert={pct >= 90} />
+        <Stat label="Dung lượng" value={bytesLabel(p.storageBytes)} sub={`${pct}% của ${bytesLabel(limit)}${p.storageLimitGb ? " (admin mở)" : ""}`} alert={pct >= 90} />
         <Stat label="Bán ảnh gốc" value={formatVnd(sold._sum.amount ?? 0)} sub={`${sold._count} đơn · còn nợ thợ ${formatVnd(owed._sum.amount ?? 0)}`} href="/admin/orders?ds=studio" />
         <Stat label="Người theo dõi" value={String(p._count.followers)} sub={`${p._count.bookings} lịch · ${p._count.contracts} hợp đồng · ${p._count.feedPosts} bài`} />
       </div>
+
+      {canManage && (
+        <Card title="Dung lượng lưu trữ">
+          <StorageLimitForm profileId={p.id} currentGb={Math.round(limit / 1024 ** 3)} usedBytes={Number(p.storageBytes)} />
+        </Card>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Tên miền riêng">

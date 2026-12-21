@@ -7,7 +7,7 @@ import { forgetHost } from "@/lib/custom-domain";
 import { logAdminAction, requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { recordStudioPayment } from "@/lib/studio-payments";
-import { STUDIO_FEED_TAG, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
+import { DEFAULT_STORAGE_GB, STORAGE_GB_MAX, STUDIO_FEED_TAG, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
 import { TRENDING_TAG } from "@/lib/trending";
 import { bookingTag } from "@/lib/booking";
 import { removeUploadVideo } from "@/lib/studio-video-upload";
@@ -162,6 +162,29 @@ export async function setStudioNote(profileId: string, rawNote: string) {
   await db.creatorProfile.update({ where: { id: profileId }, data: { adminNote: note || null } });
   await logAdminAction({ actorId: actor.id, action: "STUDIO_NOTE", targetType: "STUDIO", targetId: profileId, note: note || null });
   refresh();
+}
+
+/**
+ * Mở / thu dung lượng một Studio (GB). null hoặc bằng mặc định = về mặc định 20GB.
+ * Hạ thấp hơn phần đang dùng vẫn được (thợ không tải thêm được tới khi xóa bớt), giao diện cảnh báo trước.
+ */
+export async function setStudioStorageLimit(profileId: string, rawGb: number | null): Promise<{ error?: string }> {
+  const actor = await requirePermission("studio:manage");
+  const gb = rawGb === null ? null : Math.trunc(Number(rawGb));
+  if (gb !== null && (!Number.isFinite(gb) || gb < 1 || gb > STORAGE_GB_MAX)) return { error: `Dung lượng phải từ 1 đến ${STORAGE_GB_MAX} GB` };
+  const p = await db.creatorProfile.findUnique({ where: { id: profileId }, select: { storageLimitGb: true } });
+  if (!p) return { error: "Không tìm thấy Studio" };
+  const next = gb === null || gb === DEFAULT_STORAGE_GB ? null : gb;
+  await db.creatorProfile.update({ where: { id: profileId }, data: { storageLimitGb: next } });
+  await logAdminAction({
+    actorId: actor.id,
+    action: "STUDIO_STORAGE",
+    targetType: "STUDIO",
+    targetId: profileId,
+    note: `${p.storageLimitGb ?? DEFAULT_STORAGE_GB} GB → ${next ?? DEFAULT_STORAGE_GB} GB`,
+  });
+  refresh();
+  return {};
 }
 
 /** Gỡ tên miền riêng (vd trỏ về trang lừa đảo); chủ Studio thêm lại được nhưng phải xác minh DNS lại */

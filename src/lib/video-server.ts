@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { db } from "./db";
 import { msgIn } from "./site-messages";
 import { getSiteLang } from "./site-lang-server";
-import { STUDIO_LIMITS } from "./studio-tags";
+import { STUDIO_LIMITS, storageLimitOf } from "./studio-tags";
 import { VIDEO_CHUNK_BYTES, uploadVideoExt } from "./studio-video";
 import { appendDiskChunk, createPresignedDownloadUrl, createPresignedUploadUrl, diskFileRange, storageMode } from "./storage";
 
@@ -45,9 +45,10 @@ export const metaNum = (v: unknown, max: number) => {
 
 /** Giữ chỗ dung lượng Studio: chỉ cộng khi còn đủ (một câu lệnh, an toàn khi tải song song) */
 export async function reserveStudioBytes(profileId: string, size: number) {
-  const room = STUDIO_LIMITS.MAX_STORAGE_BYTES - BigInt(size);
+  const p = await db.creatorProfile.findUnique({ where: { id: profileId }, select: { storageLimitGb: true } });
+  const room = storageLimitOf(p ?? {}) - BigInt(size);
   const r = await db.creatorProfile.updateMany({ where: { id: profileId, storageBytes: { lte: room } }, data: { storageBytes: { increment: BigInt(size) } } });
-  if (r.count !== 1) throw new VideoUploadError("Studio đã gần hết dung lượng 20GB. Xóa bớt ảnh / video cũ rồi thử lại.");
+  if (r.count !== 1) throw new VideoUploadError("Studio đã gần hết dung lượng. Xóa bớt ảnh / video cũ, hoặc liên hệ hỗ trợ để mở thêm.");
 }
 
 /** Cộng / trừ dung lượng Studio, không xuống dưới 0 */

@@ -44,6 +44,7 @@ export const ACTION_LABEL: Record<string, string> = {
   STUDIO_HIDE: "Ẩn hồ sơ Studio",
   STUDIO_UNHIDE: "Bỏ ẩn hồ sơ Studio",
   STUDIO_NOTE: "Ghi chú hồ sơ Studio",
+  STUDIO_STORAGE: "Đổi dung lượng Studio",
   STUDIO_DOMAIN_REMOVE: "Gỡ tên miền riêng",
   STUDIO_VIDEO_REMOVE: "Gỡ video Studio",
   PHOTO_APPROVE: "Duyệt ảnh",

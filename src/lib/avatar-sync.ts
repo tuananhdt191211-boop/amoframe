@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { AVATAR_KEY_RE } from "@/lib/avatar";
 import { db } from "@/lib/db";
 import { deleteFile, getFile, putFile } from "@/lib/storage";
-import { STUDIO_FEED_TAG, STUDIO_LIMITS, studioProfileTag } from "@/lib/studio-tags";
+import { STUDIO_FEED_TAG, storageLimitOf, studioProfileTag } from "@/lib/studio-tags";
 
 /**
  * Một người chỉ có MỘT ảnh đại diện: ảnh tài khoản (User.avatarKey, công khai qua /media) và ảnh
@@ -30,13 +30,13 @@ export function processAvatar(input: Buffer) {
 type Owner = {
   id: string;
   avatarKey: string | null;
-  creatorProfile: { id: string; username: string; avatarKey: string | null; storageBytes: bigint } | null;
+  creatorProfile: { id: string; username: string; avatarKey: string | null; storageBytes: bigint; storageLimitGb: number | null } | null;
 };
 
 const loadOwner = (userId: string): Promise<Owner | null> =>
   db.user.findUnique({
     where: { id: userId },
-    select: { id: true, avatarKey: true, creatorProfile: { select: { id: true, username: true, avatarKey: true, storageBytes: true } } },
+    select: { id: true, avatarKey: true, creatorProfile: { select: { id: true, username: true, avatarKey: true, storageBytes: true, storageLimitGb: true } } },
   });
 
 /** true khi không cần đồng bộ: không có Studio, cả hai đều trống, hoặc hai file cùng mã */
@@ -67,7 +67,7 @@ export async function setAvatar(userId: string, data: Buffer, owner?: Owner) {
     const oldBytes = p.avatarKey ? ((await getFile(p.avatarKey))?.length ?? 0) : 0;
     const next = p.storageBytes + BigInt(data.length - oldBytes);
     // Studio hết dung lượng thì chỉ đổi ảnh tài khoản (ảnh Studio giữ nguyên, lần sau đồng bộ lại)
-    if (next <= STUDIO_LIMITS.MAX_STORAGE_BYTES) {
+    if (next <= storageLimitOf(p)) {
       const key = `studio/${p.id}/avatar-${uuid}.webp`;
       await putFile(key, data);
       await db.creatorProfile.update({ where: { id: p.id }, data: { avatarKey: key, storageBytes: next > BigInt(0) ? next : BigInt(0) } });

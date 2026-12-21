@@ -81,7 +81,7 @@ export async function putChunks(chunkUrl: string, chunkSize: number, file: File,
     if (signal.aborted) throw new Aborted();
     const part = file.slice(offset, Math.min(file.size, offset + chunkSize));
     try {
-      const res = await fetch(`${chunkUrl}?offset=${offset}`, { method: "PUT", body: part, signal });
+      const res = await fetch(`${chunkUrl}${chunkUrl.includes("?") ? "&" : "?"}offset=${offset}`, { method: "PUT", body: part, signal });
       const data = (await res.json().catch(() => null)) as { size?: number; error?: string } | null;
       if (!res.ok || typeof data?.size !== "number") throw new Error(data?.error ?? `HTTP ${res.status}`);
       offset = data.size;

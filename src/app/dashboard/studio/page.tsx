@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { getMyStudioProfile } from "@/lib/studio-dal";
 import { creatorWeekStats } from "@/lib/trending";
-import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, ROLE_LABEL_EN, STUDIO_LIMITS, formatBytes, isCreatorRole, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
+import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, ROLE_LABEL_EN, STUDIO_LIMITS, formatBytes, storageLimitOf, isCreatorRole, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
 import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
 
@@ -156,7 +156,8 @@ function ProfileTab({ profile, t }: { profile: Profile; t: Tr }) {
 
 function AlbumTab({ profile, t }: { profile: Profile; t: Tr }) {
   const photoCount = profile.albums.reduce((n, a) => n + a._count.items, 0);
-  const usedPct = Math.min(100, (Number(profile.storageBytes) / Number(STUDIO_LIMITS.MAX_STORAGE_BYTES)) * 100);
+  const limit = storageLimitOf(profile);
+  const usedPct = Math.min(100, (Number(profile.storageBytes) / Number(limit)) * 100);
   return (
     <>
       {/* Số liệu thư viện: một dải gọn thay vì bốn ô cao */}
@@ -178,8 +179,9 @@ function AlbumTab({ profile, t }: { profile: Profile; t: Tr }) {
             <div className={`h-full rounded-full ${usedPct > 90 ? "bg-red-500" : "bg-rose-500"}`} style={{ width: `${Math.max(usedPct, 1)}%` }} />
           </div>
           <p className="mt-1 text-xs text-stone-500">
-            {t("trên", "of")} {formatBytes(STUDIO_LIMITS.MAX_STORAGE_BYTES)}
+            {t("trên", "of")} {formatBytes(limit)}
           </p>
+          {usedPct > 80 && <p className="mt-1 text-xs font-semibold text-rose-600">{t("Sắp đầy: liên hệ hỗ trợ để mở thêm dung lượng.", "Almost full: contact support for more space.")}</p>}
         </div>
       </div>
 
