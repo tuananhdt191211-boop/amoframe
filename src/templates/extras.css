@@ -41,6 +41,17 @@
     rotate: 4deg;
   }
 }
+/* Chữ phần mở đầu nằm trên hoa trang trí (DecorHero): quầng màu nền mờ quanh chữ
+   cho chữ mảnh / nhạt vẫn đọc được khi đè lên cánh hoa. Chữ ánh kim (background-clip: text) bỏ quầng. */
+.decor-over {
+  text-shadow:
+    0 0 3px var(--bg),
+    0 0 8px var(--bg),
+    0 0 16px var(--bg);
+}
+.decor-over :is(.shimmer, .inv-title) {
+  text-shadow: none;
+}
 .decor-divider img {
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.15));
 }
@@ -825,14 +836,14 @@ html:not([data-inv-open]) .decor-frame {
     opacity: 0;
   }
   8% {
-    opacity: 0.95;
+    opacity: 0.8;
   }
   50% {
     transform: translate3d(7vw, 50vh, 0) rotate(calc(var(--spin) / 2));
   }
   100% {
     transform: translate3d(-4vw, 112vh, 0) rotate(var(--spin));
-    opacity: 0.9;
+    opacity: 0.75;
   }
 }
 .fx-dandelion {

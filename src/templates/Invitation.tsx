@@ -414,18 +414,21 @@ export function Invitation({
         <div className="md-hero-out relative">
           {/* floral tự vẽ hoa; cover là ảnh tràn màn hình, không rải hoa lên ảnh */}
           {template.decor && !NO_HERO_DECOR.has(template.layout) && <DecorHero decor={template.decor} />}
-          <Hero
-            template={template}
-            groomName={data.groomName}
-            brideName={data.brideName}
-            shortDate={shortDate}
-            images={heroImages}
-            ornament={ornament}
-            timeText={timeIn(data.eventDate, lang)}
-            venueName={data.venueName}
-            tx={tx}
-            lang={lang}
-          />
+          {/* lớp z-[1]: chữ và ảnh của phần mở đầu luôn nằm trên hoa trang trí */}
+          <div className="decor-over relative z-[1]">
+            <Hero
+              template={template}
+              groomName={data.groomName}
+              brideName={data.brideName}
+              shortDate={shortDate}
+              images={heroImages}
+              ornament={ornament}
+              timeText={timeIn(data.eventDate, lang)}
+              venueName={data.venueName}
+              tx={tx}
+              lang={lang}
+            />
+          </div>
         </div>
 
         <CoupleSection data={data} hf={hf} nf={nf} portraits={portraits} ornament={ornament} body={body} tx={tx} tagSlots={preview} />

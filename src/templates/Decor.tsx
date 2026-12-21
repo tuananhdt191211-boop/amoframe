@@ -98,7 +98,7 @@ function FlowerImg({ name, spot, eager }: { name: Flower; spot: Spot; eager?: bo
       alt=""
       loading={eager ? "eager" : "lazy"}
       decoding="async"
-      className={`decor-flower ${spot.back ? "z-0 opacity-90" : "z-[2]"}`}
+      className={`decor-flower ${spot.back ? "opacity-85" : ""}`}
       style={style}
     />
   );
@@ -106,10 +106,14 @@ function FlowerImg({ name, spot, eager }: { name: Flower; spot: Spot; eager?: bo
 
 const pick = (flowers: Flower[], i: number) => flowers[i % flowers.length];
 
-/** Hoa quanh phần mở đầu: đặt trong khung relative bao quanh <Hero> */
+/**
+ * Hoa quanh phần mở đầu: đặt trong khung relative bao quanh <Hero>, NẰM DƯỚI chữ
+ * (Hero được bọc trong lớp z-[1]): hoa đặt theo % khung nên trên điện thoại hay
+ * rơi trúng tên, năm, lời mời; nằm dưới thì chữ luôn đọc được.
+ */
 export function DecorHero({ decor }: { decor: Decor }) {
   return (
-    <div className="await-open pointer-events-none absolute inset-0 z-[3]" aria-hidden>
+    <div className="await-open pointer-events-none absolute inset-0 z-0" aria-hidden>
       {LAYOUTS[decor.style].map((s, i) => (
         <FlowerImg key={i} name={pick(decor.flowers, s.f)} spot={s} eager />
       ))}
@@ -131,15 +135,15 @@ export function DecorDivider({ decor }: { decor: Decor }) {
   );
 }
 
-/** Hai cụm hoa nhỏ cố định ở góc màn hình (hiện sau khi mở thiệp) */
+/** Hai cụm hoa nhỏ cố định ở góc màn hình (hiện sau khi mở thiệp); nằm trên nội dung nên chỉ ló mép vào, không che chữ khi cuộn */
 export function DecorFrame({ decor }: { decor: Decor }) {
   const [a, b] = [pick(decor.flowers, 0), pick(decor.flowers, 1)];
   return (
     <div className="decor-frame pointer-events-none fixed inset-0 z-20" aria-hidden>
-      <img src={flowerUrl(a)} alt="" loading="lazy" className="absolute -left-8 -top-6 w-28 -rotate-[25deg] sm:w-36" />
-      <img src={flowerUrl(b)} alt="" loading="lazy" className="absolute -left-3 top-10 w-14 rotate-12 sm:w-20" />
-      <img src={flowerUrl(a)} alt="" loading="lazy" className="absolute -bottom-8 -right-8 w-28 rotate-[155deg] -scale-x-100 sm:w-36" />
-      <img src={flowerUrl(b)} alt="" loading="lazy" className="absolute -right-3 bottom-12 w-14 -rotate-[20deg] sm:w-20" />
+      <img src={flowerUrl(a)} alt="" loading="lazy" className="absolute -left-10 -top-9 w-20 -rotate-[25deg] sm:-left-12 sm:-top-10 sm:w-32" />
+      <img src={flowerUrl(b)} alt="" loading="lazy" className="absolute -left-6 top-6 w-10 rotate-12 sm:w-16" />
+      <img src={flowerUrl(a)} alt="" loading="lazy" className="absolute -bottom-9 -right-10 w-20 rotate-[155deg] -scale-x-100 sm:-bottom-10 sm:-right-12 sm:w-32" />
+      <img src={flowerUrl(b)} alt="" loading="lazy" className="absolute -right-6 bottom-6 w-10 -rotate-[20deg] sm:w-16" />
     </div>
   );
 }
