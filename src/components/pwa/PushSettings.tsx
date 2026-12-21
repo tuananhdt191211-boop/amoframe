@@ -7,38 +7,12 @@ import { PUSH_TYPES } from "@/lib/push-types";
 import { InstallApp } from "./InstallApp";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
+import { pushSupport, subscribeHere, type Support } from "./push-client";
 
 /** `since`: ngày bật, đã định dạng ở server (tránh lệch múi giờ khi hydrate) */
 type Device = { id: string; device: string | null; since: string };
 
-/** Khả năng của trình duyệt này: "ios-browser" = iPhone đang mở bằng Safari (phải cài app mới nhận được thông báo) */
-type Support = "server" | "ok" | "ios-browser" | "none";
-
-function support(): Support {
-  const ua = navigator.userAgent;
-  const ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  if (ok) return "ok";
-  return ios && !standalone ? "ios-browser" : "none";
-}
-
 const noop = () => () => {};
-
-/** Khóa công khai VAPID (base64url) → mảng byte cho pushManager.subscribe */
-function keyBytes(base64: string) {
-  const pad = "=".repeat((4 - (base64.length % 4)) % 4);
-  const raw = atob((base64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
-}
-
-async function registration() {
-  const existing = await navigator.serviceWorker.getRegistration("/");
-  if (existing) return existing;
-  // PwaRegister chỉ đăng ký ở bản production; bật thông báo thì đăng ký ngay
-  await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
-  return navigator.serviceWorker.ready;
-}
 
 /**
  * Bật thông báo đẩy trên thiết bị đang dùng, chọn loại tin muốn nhận, gửi thử và gỡ thiết bị cũ.
@@ -47,7 +21,7 @@ async function registration() {
 export function PushSettings({ publicKey, off, devices }: { publicKey: string; off: string[]; devices: Device[] }) {
   const router = useRouter();
   const tr = useTr();
-  const sup = useSyncExternalStore(noop, support, () => "server" as Support);
+  const sup = useSyncExternalStore(noop, pushSupport, () => "server" as Support);
   const [here, setHere] = useState<"checking" | "on" | "off" | "denied">("checking");
   const [offSet, setOffSet] = useState(() => new Set(off));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -77,10 +51,7 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
           setMsg({ ok: false, text: tr("Bạn chưa cho phép thông báo.", "You have not allowed notifications.") });
           return;
         }
-        const reg = await registration();
-        const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
-        const res = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
-        if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? tr("Không lưu được", "Could not save"));
+        await subscribeHere(publicKey, tr("Không lưu được", "Could not save"));
         setHere("on");
         setMsg({ ok: true, text: tr("Đã bật thông báo trên thiết bị này.", "Notifications are on for this device.") });
         router.refresh();

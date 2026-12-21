@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- ảnh Studio đi qua route có kiểm tra quyền */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PushPrompt } from "@/components/pwa/PushPrompt";
+import { vapidKeys } from "@/lib/push";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { Landing } from "../Landing";
 import { SiteFooter, SiteHeader } from "@/components/site/Brand";
@@ -29,7 +31,7 @@ export const metadata: Metadata = { title: "Trang chủ · Home", robots: { inde
 export default async function PersonalHome() {
   const user = await getCurrentUser();
   if (!user) return <Landing lang="vi" />;
-  const [wedding, studio, t] = await Promise.all([getWeddingHome(user.id), getStudioHome(user.id), getTr()]);
+  const [wedding, studio, t, push] = await Promise.all([getWeddingHome(user.id), getStudioHome(user.id), getTr(), vapidKeys().catch(() => null)]);
   // Tên người Việt gọi bằng chữ cuối ("Nguyễn Thu Trang" → Trang); tên ngắn (vd "Mây Studio") giữ nguyên
   const words = (user.name || user.email.split("@")[0]).trim().split(/\s+/);
   const name = words.length >= 3 ? words.at(-1) : words.join(" ");
@@ -71,6 +73,8 @@ export default async function PersonalHome() {
           </h1>
           <span className="br-rule mt-6 max-w-md" aria-hidden />
         </header>
+        {/* Mời bật thông báo (tự bật lại nếu máy này đã cho phép); mặc định nhận mọi loại tin */}
+        {push && <PushPrompt publicKey={push.publicKey} className="mt-6" />}
 
         <nav
           className="-mx-5 mt-8 flex overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:rounded-[1.25rem] sm:bg-white sm:px-2 sm:py-2 sm:shadow-[0_16px_36px_-30px_rgb(28_25_23/0.3)] sm:ring-1 sm:ring-stone-900/[0.06]"

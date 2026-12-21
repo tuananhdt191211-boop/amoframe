@@ -10,6 +10,8 @@ import { InstallBanner } from "@/components/pwa/InstallBanner";
 import { needsAvatarSync } from "@/lib/avatar-sync";
 import { AvatarSync } from "./AvatarSync";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
+import { PushPrompt } from "@/components/pwa/PushPrompt";
+import { vapidKeys } from "@/lib/push";
 
 // Trang trong khu quản lý tự đọc dữ liệu theo người dùng (không validate instant ở dev);
 // riêng layout không chờ dữ liệu nào: phần theo người dùng nằm trong <Suspense>, nên chạm vào là khung trang + loading.tsx hiện ngay.
@@ -22,12 +24,18 @@ async function Account() {
 }
 
 /**
- * Chặn người chưa đăng nhập (proxy.ts đã chuyển hướng theo cookie; mỗi trang cũng tự kiểm tra qua DAL)
- * và đồng bộ ảnh đại diện một lần nếu đang lệch.
+ * Chặn người chưa đăng nhập (proxy.ts đã chuyển hướng theo cookie; mỗi trang cũng tự kiểm tra qua DAL),
+ * đồng bộ ảnh đại diện một lần nếu đang lệch, và mời bật thông báo (PushPrompt: tự bật lại nếu máy đã cho phép).
  */
 async function SessionCheck() {
   const user = await requireUser();
-  return (await needsAvatarSync(user.id)) ? <AvatarSync /> : null;
+  const [sync, keys] = await Promise.all([needsAvatarSync(user.id), vapidKeys().catch(() => null)]);
+  return (
+    <>
+      {sync && <AvatarSync />}
+      {keys && <PushPrompt publicKey={keys.publicKey} />}
+    </>
+  );
 }
 
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
