@@ -40,6 +40,7 @@ export function landingCopy(lang: SiteLang) {
         cta: "Start your invitation",
       },
       features: {
+        all: "See every feature",
         label: "In every invitation",
         title: "Everything guests need, in one link",
         desc: "More than a card: guests RSVP, get directions, send gifts and wishes from their phones. Edit as often as you like, the link never changes.",
@@ -79,6 +80,7 @@ export function landingCopy(lang: SiteLang) {
         per: "/ wedding",
         startFree: "Start the 7-day trial",
         choose: (plan: string) => `Choose ${plan}`,
+        compare: "Compare plans in detail",
       },
       faq: {
         label: "FAQ",
@@ -141,6 +143,7 @@ export function landingCopy(lang: SiteLang) {
       cta: "Bắt đầu tạo thiệp",
     },
     features: {
+      all: "Xem tất cả tính năng",
       label: "Trong mỗi tấm thiệp",
       title: "Mọi điều khách cần, trong một đường link",
       desc: "Thiệp không chỉ để xem: khách trả lời, chỉ đường, gửi quà mừng và lời chúc ngay trên điện thoại. Sửa thiệp không giới hạn, đường link giữ nguyên.",
@@ -180,6 +183,7 @@ export function landingCopy(lang: SiteLang) {
       per: "/ đám cưới",
       startFree: "Dùng thử 7 ngày",
       choose: (plan: string) => `Chọn gói ${plan}`,
+      compare: "So sánh chi tiết các gói",
     },
     faq: {
       label: "Hỏi đáp",

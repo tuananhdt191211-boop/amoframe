@@ -5,7 +5,7 @@ import { HeaderAccount } from "@/components/HeaderAccount";
 import { LuxeDevice } from "@/components/site/LuxeDevice";
 import { Logo } from "@/components/site/Brand";
 import { PLANS } from "@/lib/plans";
-import { planFeatures, planLabel } from "@/lib/plan-features";
+import { FREE_FOR_ALL, planFeatures, planLabel } from "@/lib/plan-features";
 import { SITE_NAME } from "@/lib/site";
 import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
@@ -209,6 +209,9 @@ export function Landing({ lang }: { lang: SiteLang }) {
                   </div>
                 ))}
               </div>
+              <Link href="/features" prefetch={false} className="hm-link lp-reveal mt-12 inline-flex">
+                {c.features.all} <span aria-hidden>→</span>
+              </Link>
             </div>
           </div>
         </section>
@@ -296,6 +299,12 @@ export function Landing({ lang }: { lang: SiteLang }) {
                 />
               ))}
             </div>
+            <p className="lp-reveal mx-auto mt-12 max-w-2xl text-center text-[14.5px] leading-relaxed text-[var(--lx-dim)]">{FREE_FOR_ALL[lang]}</p>
+            <p className="lp-reveal mt-5 text-center">
+              <Link href="/features#so-sanh-goi" prefetch={false} className="hm-link">
+                {c.pricing.compare} <span aria-hidden>→</span>
+              </Link>
+            </p>
           </div>
         </section>
 
@@ -351,7 +360,7 @@ export function Landing({ lang }: { lang: SiteLang }) {
             title={c.footer.invitations}
             links={[
               [to("/templates"), ui.templates],
-              ["#tinh-nang", c.nav.features],
+              ["/features", c.nav.features],
               ["#bang-gia", ui.pricing],
               [create, c.footer.create],
             ]}

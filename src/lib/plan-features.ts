@@ -15,67 +15,72 @@ function keepYears(days: number | null, lang: SiteLang = "vi") {
   return lang === "en" ? `${days} days` : `${days} ngày`;
 }
 
-/** Các dòng quyền lợi hiển thị cho từng gói (trang chủ, trang nâng cấp). Lấy số liệu từ PLANS để luôn khớp. */
+/**
+ * Các dòng quyền lợi hiển thị cho từng gói (trang chủ, trang nâng cấp). Lấy số liệu từ PLANS để luôn khớp.
+ * Thứ tự: điều khách quan tâm nhất trước (thời hạn, mẫu), giới hạn số lượng gộp chung một dòng.
+ * Những gì miễn phí cho mọi tài khoản (sổ thu chi, sổ tiền mừng…) nằm ở `FREE_FOR_ALL`, không lặp trong từng gói.
+ */
 export function planFeatures(plan: Plan, lang: SiteLang = "vi"): string[] {
   const p = PLANS[plan];
   if (lang === "en") return planFeaturesEn(plan);
-  const photos = `Album tối đa ${p.maxPhotos.toLocaleString("vi-VN")} ảnh`;
+  const limits = `Album ${p.maxPhotos.toLocaleString("vi-VN")} ảnh, nhạc ${p.maxTracks} bài`;
   if (plan === "FREE")
     return [
-      `Dùng thử ${p.trialDays} ngày, hết hạn link thiệp tạm khóa`,
+      `Dùng thử ${p.trialDays} ngày, hết hạn link tạm khóa, dữ liệu vẫn giữ`,
       `${TEMPLATES.filter((t) => !t.premium).length} mẫu thiệp cơ bản`,
-      "Xác nhận tham dự & sổ lưu bút",
-      "Link mời riêng + mã QR",
-      `Trạm phát nhạc: ${p.maxTracks} bài + khách yêu cầu bài hát`,
-      photos,
-      `Có dòng "Tạo bởi ${SITE_NAME}"`,
+      "Link mời ghi tên từng khách + mã QR",
+      "Xác nhận tham dự và sổ lưu bút",
+      `${limits}, khách được yêu cầu bài hát`,
+      `Có dòng "Tạo bởi ${SITE_NAME}" cuối thiệp`,
     ];
   if (plan === "PREMIUM")
     return [
-      `Tất cả ${TEMPLATES.length} mẫu, kể cả màn mở 3D, hoa tươi, đen vàng…`,
-      "Hộp quà mừng với mã QR ngân hàng",
-      photos,
-      `Danh sách phát tới ${p.maxTracks} bài`,
-      "Slide chiếu tại tiệc cưới",
+      `Thiệp mở cho khách đến ${keepYears(p.keepDaysAfterWedding)} sau ngày cưới`,
+      `Đủ ${TEMPLATES.length} mẫu, kể cả màn mở 3D, hoa tươi, đen vàng`,
+      "Tự thiết kế: màu, phông chữ, màn mở, hiệu ứng, hoa",
       "Màn mở thiệp bằng video của hai bạn",
-      "Tự thiết kế thiệp: màu, phông chữ, màn mở, hiệu ứng, hoa",
+      "Hộp quà mừng với mã QR ngân hàng",
+      "Slide chiếu ảnh trên màn hình tiệc cưới",
+      limits,
       "Không có dòng thương hiệu",
-      `Thiệp hiển thị đến ${keepYears(p.keepDaysAfterWedding)} sau ngày cưới`,
     ];
   return [
     "Mọi quyền lợi của gói Premium",
-    "Lưu giữ thiệp & album vĩnh viễn",
-    photos,
-    `Danh sách phát tới ${p.maxTracks} bài`,
-    "Hỗ trợ chỉnh thiệp 1-1 theo ý bạn",
+    "Thiệp và album lưu giữ vĩnh viễn",
+    limits,
+    "Có người chỉnh thiệp 1-1 theo ý bạn",
     "Ưu tiên trả lời hỗ trợ",
   ];
 }
 
 function planFeaturesEn(plan: Plan): string[] {
   const p = PLANS[plan];
-  const photos = `Album of up to ${p.maxPhotos.toLocaleString("en-US")} photos`;
+  const limits = `${p.maxPhotos.toLocaleString("en-US")} photos, ${p.maxTracks} songs`;
   if (plan === "FREE")
     return [
-      `${p.trialDays}-day trial, then the link is paused`,
+      `${p.trialDays}-day trial, then the link pauses, your data is kept`,
       `${TEMPLATES.filter((t) => !t.premium).length} basic templates`,
-      "RSVP & guestbook",
-      "Personal guest links + QR code",
-      `Music station: ${p.maxTracks} songs + guest song requests`,
-      photos,
-      `"Made with ${SITE_NAME}" line`,
+      "A named link for every guest + QR code",
+      "RSVP and guestbook",
+      `${limits}, guests can request songs`,
+      `"Made with ${SITE_NAME}" line at the end`,
     ];
   if (plan === "PREMIUM")
     return [
-      `All ${TEMPLATES.length} templates, including 3D openings, real flowers, black & gold…`,
-      "Gift box with bank QR codes",
-      photos,
-      `Playlist of up to ${p.maxTracks} songs`,
-      "Reception slideshow",
-      "Opening screen with your own video",
-      "Design your own: colors, fonts, opening, effects, flowers",
-      "No branding line",
       `Online until ${keepYears(p.keepDaysAfterWedding, "en")} after the wedding`,
+      `All ${TEMPLATES.length} templates, incl. 3D openings, real flowers, black & gold`,
+      "Design your own: colours, fonts, opening, effects, flowers",
+      "Opening screen with your own video",
+      "Gift box with bank QR codes",
+      "Photo slideshow for the reception screen",
+      limits,
+      "No branding line",
     ];
-  return ["Everything in Premium", "Invitation & album kept forever", photos, `Playlist of up to ${p.maxTracks} songs`, "1-on-1 help designing your invitation", "Priority support"];
+  return ["Everything in Premium", "Invitation and album kept forever", limits, "A person edits your invitation 1-on-1", "Priority support"];
 }
+
+/** Dùng được với mọi tài khoản, không phụ thuộc gói của thiệp (dòng dưới bảng giá) */
+export const FREE_FOR_ALL = {
+  vi: "Miễn phí cho mọi tài khoản: sổ thu chi đám cưới, sổ tiền mừng, tìm studio và dịch vụ cưới, Khoảnh khắc, Cộng đồng, Blog và Creator Studio.",
+  en: "Free for every account: wedding budget, gift book, studio and vendor search, Moments, Community, Blog and Creator Studio.",
+} as const;

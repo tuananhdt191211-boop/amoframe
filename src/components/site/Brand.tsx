@@ -221,6 +221,7 @@ export function PageIntro({
 
 const FOOTER_LINKS: [string, keyof (typeof SITE_TEXT)["vi"]][] = [
   ["/templates", "templates"],
+  ["/features", "features"],
   ["/vendors", "vendors"],
   ["/moments", "moments"],
   ["/explore", "explore"],
