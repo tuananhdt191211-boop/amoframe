@@ -439,7 +439,7 @@ const cell = (v: L | string) => (typeof v === "string" ? v : <T vi={v.vi} en={v.
 export default function FeaturesPage() {
   return (
     <div className="lx-page lp hm flex min-h-screen flex-col">
-      <SiteHeader />
+      <SiteHeader active="tinh-nang" />
       <main className="flex-1">
         {/* ================= Mở đầu + mục lục ================= */}
         <section className="hm-blush py-16 sm:py-24">

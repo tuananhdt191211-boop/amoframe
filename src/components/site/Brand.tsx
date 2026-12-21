@@ -89,12 +89,13 @@ export function Logo({ href = "/", light = false, size = "md" }: { href?: string
   );
 }
 
-type Section = "mau-thiep" | "dich-vu-cuoi" | "khoanh-khac" | "kham-pha" | "cong-dong" | "blog";
+type Section = "tinh-nang" | "mau-thiep" | "dich-vu-cuoi" | "khoanh-khac" | "kham-pha" | "cong-dong" | "blog";
 
 /** Header các trang công khai: trong suốt ở đầu trang, mờ kính khi cuộn, có thanh tiến độ cuộn */
 export function SiteHeader({ active }: { active?: Section }) {
   const links: [string, keyof (typeof SITE_TEXT)["vi"], Section | null][] = [
     ["/templates", "templates", "mau-thiep"],
+    ["/features", "features", "tinh-nang"],
     ["/vendors", "vendors", "dich-vu-cuoi"],
     ["/moments", "moments", "khoanh-khac"],
     ["/explore", "explore", "kham-pha"],

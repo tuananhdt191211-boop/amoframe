@@ -48,7 +48,7 @@ export function Landing({ lang }: { lang: SiteLang }) {
   const to = (href: string) => hrefIn(lang, href);
   const NAV: [string, string][] = [
     [to("/templates"), c.nav.templates],
-    ["#tinh-nang", c.nav.features],
+    ["/features", c.nav.features],
     ["#dich-vu", c.nav.services],
     ["#creator-studio", c.nav.creators],
     ["#bang-gia", c.nav.pricing],
@@ -110,6 +110,9 @@ export function Landing({ lang }: { lang: SiteLang }) {
                   {c.hero.browse}
                 </Link>
               </div>
+              <Link href="/features" prefetch={false} className="hm-link mt-6 inline-flex">
+                {c.features.all} <span aria-hidden>→</span>
+              </Link>
               <p className="hm-trust mt-7">
                 <span>{c.hero.trust[0]}</span>
                 <span>{c.hero.trust[1]}</span>
