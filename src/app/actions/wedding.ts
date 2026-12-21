@@ -6,6 +6,8 @@ import { rsvpClosed, rsvpKey } from "@/lib/rsvp";
 import { Prisma } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
+import { after } from "next/server";
+import { pushRsvp, pushWish } from "@/lib/wedding-notify";
 import { db } from "@/lib/db";
 import { getMyWedding, requireUser } from "@/lib/dal";
 import { resolvePlaylist } from "@/lib/music";
@@ -162,8 +164,10 @@ export async function submitRsvp(slug: string, _prev: FormState, formData: FormD
     take: 3000,
   });
   const same = earlier.find((r) => rsvpKey(r) === key);
-  if (same) await db.rsvp.update({ where: { id: same.id }, data: { ...row, createdAt: new Date() } });
-  else await db.rsvp.create({ data: { ...row, weddingId: wedding.id } });
+  const saved = same
+    ? await db.rsvp.update({ where: { id: same.id }, data: { ...row, createdAt: new Date() }, select: { id: true } })
+    : await db.rsvp.create({ data: { ...row, weddingId: wedding.id }, select: { id: true } });
+  after(() => pushRsvp(saved.id));
   return { ok: true, message: GUEST_MSG[lang].rsvpThanks };
 }
 
@@ -185,8 +189,9 @@ export async function submitWish(slug: string, _prev: FormState, formData: FormD
     select: { id: true },
   });
   if (dup) return { ok: true, message: GUEST_MSG[lang].wishThanks };
-  await db.wish.create({ data: { ...parsed.data, weddingId: wedding.id } });
+  const wish = await db.wish.create({ data: { ...parsed.data, weddingId: wedding.id }, select: { id: true } });
   updateTag(weddingTag(slug));
+  after(() => pushWish(wish.id));
   return { ok: true, message: GUEST_MSG[lang].wishThanks };
 }
 

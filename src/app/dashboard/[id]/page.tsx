@@ -284,7 +284,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
         )}
       </section>
 
-      <section className="card">
+      <section className="card scroll-mt-24" id="xac-nhan">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-semibold">{t("Khách xác nhận", "RSVPs")} ({rsvps.length})</h2>
           <p className="text-sm text-stone-600">
@@ -338,7 +338,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
         )}
       </section>
 
-      <section className="card">
+      <section className="card scroll-mt-24" id="loi-chuc">
         <h2 className="mb-4 text-lg font-semibold">{t("Sổ lưu bút", "Guestbook")} ({wishes.length})</h2>
         {wishes.length === 0 ? (
           <p className="text-sm text-stone-500">{t("Chưa có lời chúc nào.", "No wishes yet.")}</p>

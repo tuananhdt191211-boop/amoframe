@@ -210,6 +210,9 @@ const loginSettingsSchema = z.object({
   FACEBOOK_APP_ID: z.string().regex(/^(\d{5,25})?$/, "App ID chỉ gồm chữ số"),
   FACEBOOK_APP_SECRET: z.string().regex(/^([a-f0-9]{32})?$/i, "App secret gồm 32 ký tự 0-9, a-f"),
   SUPPORT_EMAIL: z.union([z.literal(""), z.email("Email không hợp lệ")]),
+  BUSINESS_NAME: z.string().max(120, "Tên quá dài"),
+  BUSINESS_ADDRESS: z.string().max(200, "Địa chỉ quá dài"),
+  BUSINESS_TAX_ID: z.string().regex(/^(\d{10}(-\d{3})?|\d{12})?$/, "Mã số thuế gồm 10 hoặc 13 số (10-3), hoặc số CCCD 12 số"),
 });
 
 /** Admin lưu khóa đăng nhập bằng Google / Facebook (src/lib/oauth.ts). Mỗi nhà cung cấp: đủ cả hai ô hoặc để trống cả hai (tắt). */
@@ -222,6 +225,9 @@ export async function updateLoginSettings(_prev: FormState, formData: FormData):
     FACEBOOK_APP_ID: (raw.FACEBOOK_APP_ID ?? "").trim(),
     FACEBOOK_APP_SECRET: (raw.FACEBOOK_APP_SECRET ?? "").trim(),
     SUPPORT_EMAIL: (raw.SUPPORT_EMAIL ?? "").trim().toLowerCase(),
+    BUSINESS_NAME: (raw.BUSINESS_NAME ?? "").replace(/\s+/g, " ").trim(),
+    BUSINESS_ADDRESS: (raw.BUSINESS_ADDRESS ?? "").replace(/\s+/g, " ").trim(),
+    BUSINESS_TAX_ID: (raw.BUSINESS_TAX_ID ?? "").replace(/\s+/g, ""),
   };
   const parsed = loginSettingsSchema.safeParse(clean);
   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);

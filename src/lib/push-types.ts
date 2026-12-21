@@ -1,5 +1,7 @@
 /** Các loại thông báo đẩy; người dùng tắt từng loại ở /dashboard/account#thong-bao (User.pushOff) */
 export const PUSH_TYPES = [
+  { key: "rsvp", icon: "checkCircle", label: "Khách xác nhận tham dự", hint: "Khách trả lời trên thiệp của bạn; email tóm tắt buổi tối và nhắc chốt số khách 7 ngày, 1 ngày trước lễ cưới", en: "RSVPs", hintEn: "A guest replies on your invitation; an evening email summary and a head count 7 days and 1 day before the wedding" },
+  { key: "wish", icon: "quote", label: "Lời chúc mới", hint: "Khách gửi lời chúc vào sổ lưu bút trên thiệp (gộp tối đa 1 lần mỗi giờ)", en: "New wishes", hintEn: "A guest leaves a wish in your invitation's guestbook (grouped, at most once an hour)" },
   { key: "booking", icon: "calendar", label: "Lịch chụp / lịch vẽ", hint: "Khách gửi yêu cầu đặt lịch, nhắc lịch ngày mai và sáng hôm nay", en: "Bookings", hintEn: "A client requests a booking; reminders the evening before and the same morning" },
   { key: "proof", icon: "checkCircle", label: "Khách chốt ảnh", hint: "Khách gửi danh sách ảnh đã chọn trong album", en: "Photo picks", hintEn: "A client sends the photos they picked in an album" },
   { key: "contract", icon: "contract", label: "Hợp đồng", hint: "Khách mở xem và ký hợp đồng bạn gửi", en: "Contracts", hintEn: "A client opens and signs a contract you sent" },

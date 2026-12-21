@@ -219,9 +219,17 @@ export function TemplatesGallery({ lang }: { lang: SiteLang }) {
 
       <footer className="site-footer flex flex-col items-center gap-4 border-t border-[var(--lx-line)] py-10">
         <Logo href={hrefIn(lang, "/")} />
-        <Link href="/privacy" prefetch={false} className="text-xs text-[var(--lx-dim)] transition hover:text-[var(--lx-ink)]">
-          {ui.privacy}
-        </Link>
+        <nav className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-[var(--lx-dim)]">
+          <Link href="/terms" prefetch={false} className="transition hover:text-[var(--lx-ink)]">
+            {ui.terms}
+          </Link>
+          <Link href="/refund-policy" prefetch={false} className="transition hover:text-[var(--lx-ink)]">
+            {ui.refund}
+          </Link>
+          <Link href="/privacy" prefetch={false} className="transition hover:text-[var(--lx-ink)]">
+            {ui.privacy}
+          </Link>
+        </nav>
         <SiteLangSwitch lang={lang} />
       </footer>
     </div>

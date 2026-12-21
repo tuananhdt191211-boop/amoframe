@@ -21,6 +21,10 @@ export const SETTING_KEYS = [
   "FACEBOOK_APP_SECRET",
   // Email nhận yêu cầu về dữ liệu cá nhân (trang /privacy)
   "SUPPORT_EMAIL",
+  // Thông tin người bán hiện ở trang Điều khoản / Hoàn tiền (/terms, /refund-policy); trống = không hiện dòng đó
+  "BUSINESS_NAME",
+  "BUSINESS_ADDRESS",
+  "BUSINESS_TAX_ID",
   // Google Places API (New): sao đánh giá và gợi ý địa điểm ở /vendors (src/lib/google-places.ts); trống = tắt phần Google
   "GOOGLE_MAPS_API_KEY",
   // Trợ lý AI (src/lib/ai.ts): endpoint tương thích OpenAI (Gemini, Groq, OpenRouter, Ollama…); trống = tắt AI
@@ -77,6 +81,13 @@ export async function privacyContacts() {
   const s = await getSettings();
   const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.SUPPORT_EMAIL) ? s.SUPPORT_EMAIL : null;
   return { email, zalo: await supportZalo() };
+}
+
+/** Người bán + kênh liên hệ cho trang Điều khoản / Hoàn tiền; ô nào chưa nhập là null */
+export async function sellerInfo() {
+  const s = await getSettings();
+  const v = (x: string) => x.trim() || null;
+  return { name: v(s.BUSINESS_NAME), address: v(s.BUSINESS_ADDRESS), taxId: v(s.BUSINESS_TAX_ID), ...(await privacyContacts()) };
 }
 
 /** Client ID Jamendo API (kho nhạc Creative Commons); chưa nhập thì null và mọi phần tìm nhạc Jamendo ẩn đi */

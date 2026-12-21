@@ -372,6 +372,8 @@ export function Landing({ lang }: { lang: SiteLang }) {
               ["#hoi-dap", c.nav.faq],
               [to("/login"), ui.login],
               [to("/signup"), ui.signup],
+              ["/terms", ui.termsShort],
+              ["/refund-policy", ui.refundShort],
               ["/privacy", ui.privacyShort],
             ]}
           />

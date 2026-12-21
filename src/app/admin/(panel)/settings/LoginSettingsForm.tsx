@@ -5,7 +5,7 @@ import { updateLoginSettings } from "@/app/actions/admin";
 import type { Settings } from "@/lib/settings";
 import { CopyButton } from "@/templates/CopyButton";
 
-type Keys = "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET" | "FACEBOOK_APP_ID" | "FACEBOOK_APP_SECRET" | "SUPPORT_EMAIL";
+type Keys = "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET" | "FACEBOOK_APP_ID" | "FACEBOOK_APP_SECRET" | "SUPPORT_EMAIL" | "BUSINESS_NAME" | "BUSINESS_ADDRESS" | "BUSINESS_TAX_ID";
 
 function Field({ error, label, hint, children }: { error?: string; label: string; hint?: string; children: ReactNode }) {
   return (
@@ -99,6 +99,24 @@ export function LoginSettingsForm({ initial, site }: { initial: Pick<Settings, K
         </div>
         <Field error={err("SUPPORT_EMAIL")} label="Email liên hệ">
           <input name="SUPPORT_EMAIL" type="email" defaultValue={v.SUPPORT_EMAIL} placeholder="VD: hotro@tenmien.vn" className="field-input" />
+        </Field>
+      </section>
+
+      <section className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
+        <div>
+          <h2 className="font-semibold">Thông tin người bán</h2>
+          <p className="text-sm text-stone-500">
+            Hiện ở trang Điều khoản sử dụng và Chính sách hoàn tiền (người mua cần biết ai bán, ở đâu). Ô nào để trống thì không hiện dòng đó.
+          </p>
+        </div>
+        <Field error={err("BUSINESS_NAME")} label="Tên người bán / hộ kinh doanh / công ty">
+          <input name="BUSINESS_NAME" defaultValue={v.BUSINESS_NAME} maxLength={120} placeholder="VD: Hộ kinh doanh Amoframe" className="field-input" />
+        </Field>
+        <Field error={err("BUSINESS_ADDRESS")} label="Địa chỉ">
+          <input name="BUSINESS_ADDRESS" defaultValue={v.BUSINESS_ADDRESS} maxLength={200} placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố" className="field-input" />
+        </Field>
+        <Field error={err("BUSINESS_TAX_ID")} label="Mã số thuế (hoặc số CCCD nếu là cá nhân)">
+          <input name="BUSINESS_TAX_ID" defaultValue={v.BUSINESS_TAX_ID} inputMode="numeric" placeholder="VD: 0312345678" className="field-input" />
         </Field>
       </section>
 

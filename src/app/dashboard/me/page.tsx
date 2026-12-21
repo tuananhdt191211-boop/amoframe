@@ -81,6 +81,8 @@ export default async function MePage() {
               ["/blog", "book", { vi: "Blog cưới", en: "Wedding blog" }],
               ["/moments", "image", { vi: "Khoảnh khắc cưới", en: "Wedding moments" }],
               ["/about#bang-gia", "tag", { vi: "Bảng giá gói thiệp", en: "Pricing" }],
+              ["/terms", "clipboard", { vi: "Điều khoản sử dụng", en: "Terms of use" }],
+              ["/refund-policy", "wallet", { vi: "Chính sách hoàn tiền", en: "Refund policy" }],
               ["/privacy", "lock", { vi: "Chính sách quyền riêng tư", en: "Privacy policy" }],
             ] as [string, MenuIconName, { vi: string; en: string }][]
           ).map(([href, icon, label]) => (

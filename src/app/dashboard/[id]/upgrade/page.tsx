@@ -111,6 +111,17 @@ async function PlanPicker({ weddingId, plan, t }: { weddingId: string; plan: Pla
           );
         })}
       </div>
+      <p className="mt-4 text-center text-xs text-stone-500">
+        {t("Trả một lần cho thiệp này, không gia hạn. Trước khi thanh toán, xem", "One payment for this invitation, no renewal. Before paying, see the")}{" "}
+        <Link href="/refund-policy" className="underline underline-offset-2 hover:text-stone-700">
+          {t("Chính sách hoàn tiền", "refund policy")}
+        </Link>{" "}
+        {t("và", "and")}{" "}
+        <Link href="/terms" className="underline underline-offset-2 hover:text-stone-700">
+          {t("Điều khoản sử dụng", "terms of use")}
+        </Link>
+        .
+      </p>
     </>
   );
 }

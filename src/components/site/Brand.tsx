@@ -228,6 +228,8 @@ const FOOTER_LINKS: [string, keyof (typeof SITE_TEXT)["vi"]][] = [
   ["/blog", "blog"],
   ["/about#bang-gia", "pricing"],
   [CREATE_HREF, "createFree"],
+  ["/terms", "termsShort"],
+  ["/refund-policy", "refundShort"],
   ["/privacy", "privacyShort"],
 ];
 

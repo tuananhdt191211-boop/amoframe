@@ -83,5 +83,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...feed.map((p) => ({ url: url(`/community/${p.id}`), lastModified: p.createdAt, changeFrequency: "monthly" as const, priority: 0.3 })),
     { url: url("/signup"), changeFrequency: "yearly", priority: 0.4 },
     { url: url("/privacy"), changeFrequency: "yearly", priority: 0.2 },
+    { url: url("/terms"), changeFrequency: "yearly", priority: 0.2 },
+    { url: url("/refund-policy"), changeFrequency: "yearly", priority: 0.2 },
   ];
 }

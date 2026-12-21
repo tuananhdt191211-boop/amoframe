@@ -52,12 +52,15 @@ export default async function AdminSettingsPage({ searchParams }: PageProps<"/ad
               FACEBOOK_APP_ID: settings.FACEBOOK_APP_ID,
               FACEBOOK_APP_SECRET: settings.FACEBOOK_APP_SECRET,
               SUPPORT_EMAIL: settings.SUPPORT_EMAIL,
+              BUSINESS_NAME: settings.BUSINESS_NAME,
+              BUSINESS_ADDRESS: settings.BUSINESS_ADDRESS,
+              BUSINESS_TAX_ID: settings.BUSINESS_TAX_ID,
             }}
           />
         </Section>
       )}
       {tab === "dang-nhap" && (
-        <Section id="email" title="Gửi email (quên mật khẩu)" hint="Gửi link đặt lại mật khẩu cho khách quên mật khẩu. Để trống thì trang Quên mật khẩu báo khách liên hệ hỗ trợ.">
+        <Section id="email" title="Gửi email (quên mật khẩu, tin cho chủ thiệp)" hint="Gửi link đặt lại mật khẩu, email tóm tắt khách xác nhận / lời chúc mỗi tối và nhắc chốt số khách trước ngày cưới cho chủ thiệp. Để trống thì không gửi email nào, trang Quên mật khẩu báo khách liên hệ hỗ trợ.">
           <EmailSettingsForm initial={{ RESEND_API_KEY: settings.RESEND_API_KEY, EMAIL_FROM: settings.EMAIL_FROM }} />
         </Section>
       )}

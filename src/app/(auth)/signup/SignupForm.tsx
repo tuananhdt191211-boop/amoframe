@@ -47,6 +47,10 @@ export function SignupForm({ social, lang = "vi" }: { social?: ReactNode; lang?:
       </p>
       <p className="text-center text-xs text-stone-400">
         {t.agree}{" "}
+        <Link href="/terms" className="underline underline-offset-2 hover:text-stone-600">
+          {ui.terms}
+        </Link>{" "}
+        {ui.and}{" "}
         <Link href="/privacy" className="underline underline-offset-2 hover:text-stone-600">
           {ui.privacy}
         </Link>

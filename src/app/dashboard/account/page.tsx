@@ -47,7 +47,7 @@ export default async function AccountPage() {
 
       <section id="thong-bao" className="scroll-mt-24 rounded-3xl border border-stone-200 bg-white/80 p-6 shadow-sm">
         <h2 className="font-bold text-stone-900"><Icon name="bell" /> {t("Thông báo trên điện thoại", "Phone notifications")}</h2>
-        <p className="mb-4 mt-1 text-sm text-stone-500">{t("Lịch chụp sắp tới, người theo dõi mới, lượt thích, bình luận và tác phẩm mới của Studio bạn theo dõi.", "Upcoming bookings, new followers, likes, comments and new work from Studios you follow.")}</p>
+        <p className="mb-4 mt-1 text-sm text-stone-500">{t("Khách xác nhận tham dự và lời chúc trên thiệp của bạn; lịch chụp, người theo dõi, lượt thích, bình luận và tác phẩm mới nếu bạn dùng Studio.", "Guests RSVPing and leaving wishes on your invitation; bookings, followers, likes, comments and new work if you use Studio.")}</p>
         <PushSettings
           publicKey={keys.publicKey}
           off={push?.pushOff ?? []}

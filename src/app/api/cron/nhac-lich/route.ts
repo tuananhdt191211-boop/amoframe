@@ -1,13 +1,15 @@
 import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { CRON_LAST_KEY, remindBookings } from "@/lib/push-events";
+import { remindWeddings } from "@/lib/wedding-notify";
 
 /**
  * Nhắc lịch chụp / lịch vẽ bằng thông báo đẩy. Gọi theo lịch:
  * - Vercel Cron (vercel.json): 20:00 giờ VN `?khi=mai` (lịch ngày mai), 06:00 `?khi=nay` (lịch hôm nay).
  *   Vercel tự gửi `Authorization: Bearer $CRON_SECRET` khi biến CRON_SECRET được đặt.
  * - Máy chủ riêng: crontab gọi curl với cùng header (DEPLOY.md).
- * Gọi lại nhiều lần không gửi trùng (PushLog). Kèm dọn PushLog cũ hơn 90 ngày.
+ * Lượt 20:00 còn gửi cho chủ thiệp cưới: nhắc chốt số khách 7 ngày / 1 ngày trước lễ và email tóm tắt trong ngày
+ * (src/lib/wedding-notify.ts). Gọi lại nhiều lần không gửi trùng (PushLog). Kèm dọn PushLog cũ hơn 90 ngày.
  */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET?.trim();
@@ -18,8 +20,9 @@ export async function GET(req: Request) {
   }
   const when = new URL(req.url).searchParams.get("khi") === "nay" ? "nay" : "mai";
   const result = await remindBookings(when);
+  const weddings = when === "mai" ? await remindWeddings().catch((e) => ({ error: (e as Error).message })) : undefined;
   const pruned = await db.pushLog.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 90 * 86400_000) } } });
-  const body = { ok: true, when, ...result, pruned: pruned.count };
+  const body = { ok: true, when, ...result, ...(weddings && { weddings }), pruned: pruned.count };
   // Lần chạy gần nhất, hiện ở /admin/system (lỗi ghi không làm hỏng lượt nhắc lịch)
   const value = JSON.stringify({ ...body, at: new Date().toISOString() });
   await db.setting.upsert({ where: { key: CRON_LAST_KEY }, create: { key: CRON_LAST_KEY, value }, update: { value } }).catch((e) => console.error("[cron] ghi lần chạy lỗi", e));
