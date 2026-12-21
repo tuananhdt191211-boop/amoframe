@@ -11,22 +11,39 @@ export type BudgetSide = "groom" | "bride" | "both";
 
 type Cat = { vi: string; en: string; icon: MenuIconName };
 
-/** Hạng mục chi, theo thứ tự thường gặp của một đám cưới Việt */
+/**
+ * Giai đoạn của một đám cưới Việt, theo thứ tự thời gian: hạng mục chi được xếp theo giai đoạn
+ * (sổ hiện "Chuẩn bị trước cưới" → "Lễ dạm ngõ & ăn hỏi" → "Ngày cưới" → "Sau cưới").
+ */
+export const BUDGET_PHASES = {
+  prep: { vi: "Chuẩn bị trước cưới", en: "Before the wedding", hint: { vi: "Nên chốt sớm 3–6 tháng: nhẫn, ảnh cưới, trang phục, thiệp", en: "Book 3–6 months ahead: rings, photos, outfits, invitations" } },
+  betrothal: { vi: "Lễ dạm ngõ & ăn hỏi", en: "Engagement ceremony", hint: { vi: "Tráp, sính lễ, lễ vật và tiệc nhà gái ngày ăn hỏi", en: "Trays, gifts and the bride's family meal" } },
+  day: { vi: "Ngày cưới", en: "Wedding day", hint: { vi: "Rước dâu, lễ gia tiên và tiệc cưới", en: "Bride pickup, family ceremony and reception" } },
+  after: { vi: "Sau cưới", en: "After the wedding", hint: { vi: "Trăng mật và các khoản sau tiệc", en: "Honeymoon and what comes after" } },
+  other: { vi: "Khoản khác", en: "Other", hint: { vi: "", en: "" } },
+} as const;
+export type BudgetPhase = keyof typeof BUDGET_PHASES;
+
+/**
+ * Hạng mục chi. Thứ tự khai báo là thứ tự hiển thị (theo giai đoạn, trong giai đoạn theo trình tự thường làm);
+ * đổi thứ tự thoải mái, nhưng khóa được lưu trong DB nên không bao giờ đổi tên khóa.
+ */
 export const BUDGET_CATEGORIES = {
-  venue: { vi: "Tiệc cưới & nhà hàng", en: "Reception & venue", icon: "dining" },
-  photo: { vi: "Chụp ảnh & quay phim", en: "Photo & video", icon: "camera" },
-  attire: { vi: "Váy cưới, áo dài & vest", en: "Dress, áo dài & suit", icon: "dress" },
-  makeup: { vi: "Trang điểm & làm tóc", en: "Makeup & hair", icon: "brush" },
-  rings: { vi: "Nhẫn cưới & trang sức", en: "Rings & jewellery", icon: "ring" },
-  betrothal: { vi: "Lễ ăn hỏi, sính lễ & tráp", en: "Engagement gifts & trays", icon: "gift" },
-  decor: { vi: "Trang trí, hoa & cổng", en: "Decor & flowers", icon: "flower" },
-  tent: { vi: "Rạp, bàn ghế tại nhà", en: "Tent & home setup", icon: "tent" },
-  music: { vi: "MC, ban nhạc & âm thanh", en: "MC, band & sound", icon: "mic" },
-  car: { vi: "Xe hoa & đưa đón", en: "Wedding car & transport", icon: "car" },
-  invite: { vi: "Thiệp cưới & quà cảm ơn", en: "Invitations & favors", icon: "invite" },
-  honeymoon: { vi: "Trăng mật", en: "Honeymoon", icon: "compass" },
-  other: { vi: "Khác", en: "Other", icon: "box" },
-} as const satisfies Record<string, Cat>;
+  rings: { vi: "Nhẫn cưới & trang sức", en: "Rings & jewellery", icon: "ring", phase: "prep" },
+  photo: { vi: "Chụp ảnh cưới", en: "Wedding photos", icon: "camera", phase: "prep" },
+  attire: { vi: "Váy cưới, áo dài & vest", en: "Dress, áo dài & suit", icon: "dress", phase: "prep" },
+  invite: { vi: "Thiệp cưới & quà cảm ơn", en: "Invitations & favors", icon: "invite", phase: "prep" },
+  betrothal: { vi: "Lễ ăn hỏi, sính lễ & tráp", en: "Engagement gifts & trays", icon: "gift", phase: "betrothal" },
+  venue: { vi: "Tiệc cưới & nhà hàng", en: "Reception & venue", icon: "dining", phase: "day" },
+  tent: { vi: "Rạp, bàn ghế tại nhà", en: "Tent & home setup", icon: "tent", phase: "day" },
+  decor: { vi: "Trang trí, hoa & cổng", en: "Decor & flowers", icon: "flower", phase: "day" },
+  makeup: { vi: "Trang điểm & làm tóc", en: "Makeup & hair", icon: "brush", phase: "day" },
+  video: { vi: "Quay phim & phóng sự ngày cưới", en: "Wedding day film & photos", icon: "video", phase: "day" },
+  music: { vi: "MC, ban nhạc & âm thanh", en: "MC, band & sound", icon: "mic", phase: "day" },
+  car: { vi: "Xe hoa & đưa đón", en: "Wedding car & transport", icon: "car", phase: "day" },
+  honeymoon: { vi: "Trăng mật", en: "Honeymoon", icon: "compass", phase: "after" },
+  other: { vi: "Khác", en: "Other", icon: "box", phase: "other" },
+} as const satisfies Record<string, Cat & { phase: BudgetPhase }>;
 export type BudgetCategory = keyof typeof BUDGET_CATEGORIES;
 
 /** Hạng mục thu */
@@ -204,19 +221,21 @@ export function budgetTotals(items: BudgetItemData[], funds = 0): BudgetTotals {
 
 /** Danh sách gợi ý khi sổ còn trống (chưa có giá, khách tự điền) */
 export const BUDGET_STARTER: { category: BudgetCategory; vi: string; en: string }[] = [
-  { category: "venue", vi: "Đặt tiệc nhà hàng", en: "Reception booking" },
+  { category: "rings", vi: "Nhẫn cưới", en: "Wedding rings" },
   { category: "photo", vi: "Chụp ảnh cưới (album)", en: "Wedding photo album" },
-  { category: "photo", vi: "Quay phim & chụp phóng sự ngày cưới", en: "Wedding day video & photos" },
   { category: "attire", vi: "Váy cưới & áo dài cô dâu", en: "Bride's dress & áo dài" },
   { category: "attire", vi: "Vest chú rể", en: "Groom's suit" },
-  { category: "makeup", vi: "Trang điểm cô dâu", en: "Bridal makeup" },
-  { category: "rings", vi: "Nhẫn cưới", en: "Wedding rings" },
+  { category: "invite", vi: "In thiệp cưới", en: "Printed invitations" },
+  { category: "betrothal", vi: "Lễ dạm ngõ", en: "Proposal visit" },
   { category: "betrothal", vi: "Tráp ăn hỏi & sính lễ", en: "Engagement trays & gifts" },
-  { category: "decor", vi: "Hoa cưới & trang trí", en: "Flowers & decor" },
+  { category: "venue", vi: "Đặt tiệc nhà hàng", en: "Reception booking" },
   { category: "tent", vi: "Rạp cưới tại nhà", en: "Home wedding tent" },
+  { category: "decor", vi: "Hoa cưới & trang trí", en: "Flowers & decor" },
+  { category: "makeup", vi: "Trang điểm cô dâu", en: "Bridal makeup" },
+  { category: "video", vi: "Quay phim & chụp phóng sự ngày cưới", en: "Wedding day video & photos" },
   { category: "music", vi: "MC & ban nhạc", en: "MC & band" },
   { category: "car", vi: "Xe hoa", en: "Wedding car" },
-  { category: "invite", vi: "In thiệp cưới", en: "Printed invitations" },
+  { category: "invite", vi: "Quà cảm ơn khách mời", en: "Guest favors" },
   { category: "honeymoon", vi: "Trăng mật", en: "Honeymoon" },
 ];
 

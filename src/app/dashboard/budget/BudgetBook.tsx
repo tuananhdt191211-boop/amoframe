@@ -7,6 +7,7 @@ import { useTr } from "@/components/useSiteLang";
 import { deleteBudgetItem, saveBudgetItem, seedBudget, setBudgetFunds, setBudgetTotal, type BudgetInput } from "@/app/actions/budget";
 import {
   BUDGET_CATEGORIES,
+  BUDGET_PHASES,
   BUDGET_SIDES,
   INCOME_CATEGORIES,
   MAX_PAYMENTS,
@@ -22,12 +23,15 @@ import {
   type BudgetItemData,
   type BudgetKind,
   type BudgetPayment,
+  type BudgetPhase,
   type BudgetSide,
   type PayStatus,
 } from "@/lib/budget";
 
 type Lang = "vi" | "en";
 type Filter = "all" | "todo" | "deposit" | "paid" | "unpriced";
+/** flow = theo trình tự đám cưới (giai đoạn → hạng mục), due = theo hạn trả, amount = theo số tiền */
+type Sort = "flow" | "due" | "amount";
 
 const money = (lang: Lang, n: number) => (lang === "en" ? `${n.toLocaleString("en-US")} ₫` : `${n.toLocaleString("vi-VN")}đ`);
 /** Gọn cho thẻ tổng: 1,25 tỷ · 350 tr */
@@ -65,6 +69,7 @@ export function BudgetBook({ initialItems, initialTotal, initialFunds, lang }: {
   const [total, setTotal] = useState(initialTotal);
   const [tab, setTab] = useState<BudgetKind>("EXPENSE");
   const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<Sort>("flow");
   const [editing, setEditing] = useState<BudgetInput | null>(null);
   const [funds, setFunds] = useState(initialFunds);
   const [editBudget, setEditBudget] = useState(false);
@@ -157,9 +162,26 @@ export function BudgetBook({ initialItems, initialTotal, initialFunds, lang }: {
     const st = payStatus(it);
     return filter === "all" || (filter === "todo" ? st === "unpaid" || st === "deposit" : st === filter);
   });
-  const groups = (Object.keys(BUDGET_CATEGORIES) as (keyof typeof BUDGET_CATEGORIES)[])
-    .map((k) => ({ key: k, items: shown.filter((it) => (BUDGET_CATEGORIES[it.category as keyof typeof BUDGET_CATEGORIES] ? it.category : "other") === k) }))
-    .filter((g) => g.items.length > 0);
+  const catKey = (it: BudgetItemData) => (BUDGET_CATEGORIES[it.category as keyof typeof BUDGET_CATEGORIES] ? (it.category as keyof typeof BUDGET_CATEGORIES) : "other");
+  // Trong một hạng mục: giữ thứ tự khách thêm (sortOrder), không nhảy chỗ khi tick
+  const phases = (Object.keys(BUDGET_PHASES) as BudgetPhase[])
+    .map((ph) => ({
+      key: ph,
+      groups: (Object.keys(BUDGET_CATEGORIES) as (keyof typeof BUDGET_CATEGORIES)[])
+        .filter((k) => BUDGET_CATEGORIES[k].phase === ph)
+        .map((k) => ({ key: k, items: shown.filter((it) => catKey(it) === k) }))
+        .filter((g) => g.items.length > 0),
+    }))
+    .filter((p) => p.groups.length > 0);
+  /** Theo hạn trả: còn nợ có hạn (sớm nhất trước) → còn nợ chưa hẹn → chưa có giá → đã trả đủ */
+  const rank = (it: BudgetItemData) => {
+    const st = payStatus(it);
+    return st === "paid" ? 3 : st === "unpriced" ? 2 : it.dueOn ? 0 : 1;
+  };
+  const flat =
+    sort === "due"
+      ? [...shown].sort((a, b) => rank(a) - rank(b) || (a.dueOn ?? "").localeCompare(b.dueOn ?? "") || remainingOf(b) - remainingOf(a))
+      : [...shown].sort((a, b) => Math.max(b.amount, paidOf(b)) - Math.max(a.amount, paidOf(a)) || a.sortOrder - b.sortOrder);
   const used = total ? Math.min(100, (t.expense / total) * 100) : 0;
   const over = !!total && t.expense > total;
 
@@ -373,38 +395,92 @@ export function BudgetBook({ initialItems, initialTotal, initialFunds, lang }: {
                 </button>
               ))}
             </div>
-            {groups.length === 0 ? (
+            <div className="flex items-center gap-2 text-xs">
+              <span className="shrink-0 font-semibold text-stone-500">{tr("Sắp xếp", "Sort")}</span>
+              <div className="flex min-w-0 rounded-full bg-stone-100 p-0.5" role="radiogroup" aria-label={tr("Sắp xếp", "Sort")}>
+                {(
+                  [
+                    ["flow", tr("Trình tự cưới", "Wedding order")],
+                    ["due", tr("Hạn trả", "Due date")],
+                    ["amount", tr("Số tiền", "Amount")],
+                  ] as [Sort, string][]
+                ).map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={sort === k}
+                    onClick={() => setSort(k)}
+                    className={`whitespace-nowrap rounded-full px-3 py-1 font-semibold transition ${sort === k ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {shown.length === 0 ? (
               <p className="py-8 text-center text-sm text-stone-500">{tr("Không có khoản nào ở mục này.", "Nothing here.")}</p>
-            ) : (
-              <div className="space-y-4">
-                {groups.map((g) => {
-                  const c = BUDGET_CATEGORIES[g.key];
-                  const gt = budgetTotals(g.items);
+            ) : sort === "flow" ? (
+              <div className="space-y-7">
+                {phases.map((ph, i) => {
+                  const P = BUDGET_PHASES[ph.key];
+                  const pt = budgetTotals(ph.groups.flatMap((g) => g.items));
                   return (
-                    <section key={g.key} className="card overflow-hidden border">
-                      <header className="flex items-center gap-3 border-b border-stone-100 bg-stone-50/60 px-4 py-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-lg text-rose-600 ring-1 ring-stone-200">
-                          <Icon name={c.icon} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-sm font-semibold">{tr(c.vi, c.en)}</h3>
-                          <p className="text-xs text-stone-500 tabular-nums">
-                            {tr("Đã trả", "Paid")} {short(lang, gt.paid)} / {short(lang, gt.expense)}
-                          </p>
+                    <div key={ph.key}>
+                      <div className="mb-3 flex items-end justify-between gap-3 px-1">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-stone-900 text-xs font-bold text-white">{ph.key === "other" ? "+" : i + 1}</span>
+                          <div className="min-w-0">
+                            <h3 className="text-base font-bold leading-tight">{tr(P.vi, P.en)}</h3>
+                            {P.hint.vi && <p className="truncate text-xs text-stone-500">{tr(P.hint.vi, P.hint.en)}</p>}
+                          </div>
                         </div>
-                        <button type="button" onClick={() => setEditing(newItem("EXPENSE", g.key))} className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50" aria-label={tr(`Thêm vào ${c.vi}`, `Add to ${c.en}`)}>
-                          <Icon name="plus" /> <span className="max-sm:hidden">{tr("Thêm", "Add")}</span>
-                        </button>
-                      </header>
-                      <ul className="divide-y divide-stone-100">
-                        {g.items.map((it) => (
-                          <ExpenseRow key={it.id} it={it} lang={lang} today={today} busy={pending} onToggle={() => toggleDone(it)} onOpen={() => setEditing(it)} />
-                        ))}
-                      </ul>
-                    </section>
+                        <p className="shrink-0 text-right text-xs tabular-nums text-stone-500">
+                          <b className="block text-sm text-stone-800">{short(lang, pt.expense)}</b>
+                          {pt.remaining > 0 ? tr(`còn ${short(lang, pt.remaining)}`, `${short(lang, pt.remaining)} left`) : pt.expense > 0 ? tr("đã trả xong", "all paid") : ""}
+                        </p>
+                      </div>
+                      <div className="space-y-3">
+                        {ph.groups.map((g) => {
+                          const c = BUDGET_CATEGORIES[g.key];
+                          const gt = budgetTotals(g.items);
+                          return (
+                            <section key={g.key} className="card overflow-hidden border">
+                              <header className="flex items-center gap-3 border-b border-stone-100 bg-stone-50/60 px-4 py-3">
+                                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-lg text-rose-600 ring-1 ring-stone-200">
+                                  <Icon name={c.icon} />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <h4 className="truncate text-sm font-semibold">{tr(c.vi, c.en)}</h4>
+                                  <p className="text-xs text-stone-500 tabular-nums">
+                                    {tr("Đã trả", "Paid")} {short(lang, gt.paid)} / {short(lang, gt.expense)}
+                                  </p>
+                                </div>
+                                <button type="button" onClick={() => setEditing(newItem("EXPENSE", g.key))} className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50" aria-label={tr(`Thêm vào ${c.vi}`, `Add to ${c.en}`)}>
+                                  <Icon name="plus" /> <span className="max-sm:hidden">{tr("Thêm", "Add")}</span>
+                                </button>
+                              </header>
+                              <ul className="divide-y divide-stone-100">
+                                {g.items.map((it) => (
+                                  <ExpenseRow key={it.id} it={it} lang={lang} today={today} busy={pending} onToggle={() => toggleDone(it)} onOpen={() => setEditing(it)} />
+                                ))}
+                              </ul>
+                            </section>
+                          );
+                        })}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
+            ) : (
+              <section className="card overflow-hidden border">
+                <ul className="divide-y divide-stone-100">
+                  {flat.map((it) => (
+                    <ExpenseRow key={it.id} it={it} lang={lang} today={today} busy={pending} showCategory onToggle={() => toggleDone(it)} onOpen={() => setEditing(it)} />
+                  ))}
+                </ul>
+              </section>
             )}
             <SideSplit lang={lang} t={t} />
           </>
@@ -563,7 +639,7 @@ function StatusCheck({ status, pct, onClick, busy, label }: { status: PayStatus;
   );
 }
 
-function ExpenseRow({ it, lang, today, busy, onToggle, onOpen }: { it: BudgetItemData; lang: Lang; today: string; busy: boolean; onToggle: () => void; onOpen: () => void }) {
+function ExpenseRow({ it, lang, today, busy, showCategory, onToggle, onOpen }: { it: BudgetItemData; lang: Lang; today: string; busy: boolean; showCategory?: boolean; onToggle: () => void; onOpen: () => void }) {
   const tr = useTr();
   const st = payStatus(it);
   const paid = paidOf(it);
@@ -581,6 +657,11 @@ function ExpenseRow({ it, lang, today, busy, onToggle, onOpen }: { it: BudgetIte
             <span className={`block text-sm font-semibold ${st === "paid" ? "text-stone-400 line-through decoration-stone-300" : ""}`}>{it.title}</span>
             <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px]">
               <span className={`rounded-full px-2 py-0.5 font-semibold ${STATUS[st].cls}`}>{tr(STATUS[st].vi, STATUS[st].en)}</span>
+              {showCategory && (
+                <span className="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600">
+                  <Icon name={catOf(it).icon} /> {tr(catOf(it).vi, catOf(it).en)}
+                </span>
+              )}
               {it.side !== "both" && <span className="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600">{tr(BUDGET_SIDES[it.side].vi, BUDGET_SIDES[it.side].en)}</span>}
               {it.vendor && <span className="truncate text-stone-500">{it.vendor}</span>}
               {it.dueOn && rest > 0 && (
