@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { budgetTotals, parseMoney, payStatus, remainingOf, type BudgetItemData } from "@/lib/budget";
-import { foldName, giftStats, type GiftData } from "@/lib/gifts";
+import { cleanGoldChi, foldName, formatChi, giftStats, type GiftData } from "@/lib/gifts";
 
 const cost = (amount: number, paid: number[], extra: Partial<BudgetItemData> = {}): BudgetItemData => ({
   id: Math.random().toString(36),
@@ -25,6 +25,8 @@ const gift = (amount: number, extra: Partial<GiftData> = {}): GiftData => ({
   side: "both",
   group: null,
   method: "cash",
+  goldChi: null,
+  item: null,
   note: null,
   returned: false,
   createdAt: "2026-12-21T00:00:00.000Z",
@@ -99,5 +101,29 @@ describe("giftStats: thống kê sổ tiền mừng", () => {
   });
   it("tìm tên không dấu", () => {
     expect(foldName("Cô Lan Đặng")).toBe("co lan dang");
+  });
+});
+
+describe("vàng và quà trong sổ tiền mừng", () => {
+  it("cộng số chỉ vàng, tách tiền thật khỏi giá trị ước tính, liệt kê món", () => {
+    const s = giftStats([
+      gift(500_000),
+      gift(1_000_000, { method: "transfer" }),
+      gift(8_000_000, { method: "gold", goldChi: 1, item: "Nhẫn 9999" }),
+      gift(0, { method: "gold", goldChi: 0.5 }),
+      gift(0, { method: "gift", item: "Bộ nồi" }),
+    ]);
+    expect(s.money).toBe(1_500_000);
+    expect(s.goldChi).toBe(1.5);
+    expect(s.total).toBe(9_500_000);
+    expect(s.items.map((i) => i.item || i.goldChi)).toEqual(["Nhẫn 9999", 0.5, "Bộ nồi"]);
+  });
+  it("làm sạch và hiện số chỉ", () => {
+    expect(cleanGoldChi(1.234)).toBe(1.23);
+    expect(cleanGoldChi(-1)).toBeNull();
+    expect(cleanGoldChi("2")).toBeNull();
+    expect(formatChi(1.5)).toBe("1,5 chỉ");
+    expect(formatChi(10)).toBe("1 cây");
+    expect(formatChi(12)).toBe("1 cây 2 chỉ");
   });
 });

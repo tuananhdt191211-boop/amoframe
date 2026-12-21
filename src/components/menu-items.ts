@@ -25,8 +25,8 @@ export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[
       items: [
         { href: "/dashboard", icon: "invite", label: { vi: "Thiệp của tôi", en: "My invitations" }, note: { vi: "Sửa thiệp, khách mời, lời chúc", en: "Edit, guests, wishes" }, match: (p) => p === "/dashboard" || /^\/dashboard\/(?!new|studio|blog|vendors|account|budget)[^/]+/.test(p) },
         { href: "/dashboard/new", icon: "plus", label: { vi: "Tạo thiệp mới", en: "New invitation" } },
-        { href: "/dashboard/budget", icon: "wallet", label: { vi: "Thu chi đám cưới", en: "Wedding budget" }, note: { vi: "Ngân sách, đặt cọc, còn phải trả", en: "Budget, deposits, what's still due" }, match: (p) => p === "/dashboard/budget" },
-        { href: "/dashboard/budget/gifts", icon: "gift", label: { vi: "Sổ tiền mừng", en: "Gift book" }, note: { vi: "Ai mừng bao nhiêu, thống kê, đi lại", en: "Who gave what, stats, returning the favour" } },
+        { href: "/dashboard/budget", icon: "wallet", label: { vi: "Thu chi & tiền mừng", en: "Budget & gifts" }, note: { vi: "Chi tiêu, đặt cọc, ai mừng bao nhiêu", en: "Costs, deposits, who gave what" }, match: (p) => p === "/dashboard/budget" },
+        { href: "/dashboard/budget?so=tien-mung", icon: "gift", label: { vi: "Ghi tiền mừng", en: "Record gifts" }, note: { vi: "Tiền, vàng, quà: ghi nhanh từng phong bì", en: "Money, gold, presents: one envelope at a time" }, match: () => false },
       ],
     },
     {
@@ -39,12 +39,13 @@ export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[
           note: u.studio
             ? { vi: "Album, hồ sơ, thống kê tuần", en: "Albums, profile, weekly stats" }
             : { vi: "Portfolio miễn phí cho thợ chụp, họa sĩ", en: "Free portfolio for photographers and artists" },
-          match: (p) => p === "/dashboard/studio" || /^\/dashboard\/studio\/(?!calendar|saved|contracts|domain)/.test(p),
+          match: (p) => p === "/dashboard/studio" || /^\/dashboard\/studio\/(?!calendar|saved|contracts|domain|reviews)/.test(p),
         },
         ...(creator
           ? ([
               { href: "/dashboard/studio/calendar", icon: "calendar", label: { vi: "Lịch làm việc", en: "Bookings calendar" } },
               { href: "/dashboard/studio/contracts", icon: "contract", label: { vi: "Hợp đồng & thanh toán", en: "Contracts & payments" }, note: { vi: "Báo giá, khách ký online, PDF, thu tiền nhiều đợt", en: "Quotes, online signing, PDF, installments" } },
+              { href: "/dashboard/studio/reviews", icon: "star", label: { vi: "Đánh giá từ khách", en: "Client reviews" }, note: { vi: "Gửi link mời, sao hiện trên trang Studio", en: "Invite links, stars on your Studio page" } },
               { href: "/dashboard/studio/domain", icon: "domain", label: { vi: "Tên miền riêng", en: "Custom domain" }, note: { vi: "album.tenstudio.vn mở thẳng Studio của bạn", en: "album.yourstudio.com opens your Studio" } },
             ] satisfies MenuItem[])
           : []),

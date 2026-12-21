@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useMemo, useState, useTransition, type ReactNode } from "react";
 import { Icon, type MenuIconName } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 import { deleteBudgetItem, saveBudgetItem, seedBudget, setBudgetFunds, setBudgetTotal, type BudgetInput } from "@/app/actions/budget";
@@ -25,6 +24,8 @@ import {
   type BudgetSide,
   type PayStatus,
 } from "@/lib/budget";
+import { BOOK_PARAM, GIFTS_BOOK, type Book, type GiftData } from "@/lib/gifts";
+import { GiftBook } from "./gifts/GiftBook";
 import { MoneyInput, Sheet, compact, money, short, type Lang } from "./ui";
 
 type Filter = "all" | "todo" | "deposit" | "paid" | "unpriced";
@@ -56,14 +57,16 @@ export function BudgetBook({
   initialItems,
   initialTotal,
   initialFunds,
-  gifts,
+  giftBook,
+  initialBook,
   lang,
 }: {
   initialItems: BudgetItemData[];
   initialTotal: number | null;
   initialFunds: number | null;
-  /** Sổ tiền mừng (trang riêng): tổng tiền và số phong bì, tính vào khoản thu */
-  gifts: { total: number; count: number };
+  /** Sổ tiền mừng: các phong bì và tên gợi ý từ danh sách khách mời; tổng tiền tính vào khoản thu */
+  giftBook: { initial: GiftData[]; suggestions: { name: string; side: BudgetSide; group: string | null }[] };
+  initialBook: Book;
   lang: Lang;
 }) {
   const tr = useTr();
@@ -79,6 +82,18 @@ export function BudgetBook({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const today = todayVN();
+  const [book, setBook] = useState<Book>(initialBook);
+  const [gifts, setGifts] = useState(() => ({ total: giftBook.initial.reduce((n, g) => n + g.amount, 0), count: giftBook.initial.length }));
+  const onGiftTotals = useCallback((total: number, count: number) => setGifts((g) => (g.total === total && g.count === count ? g : { total, count })), []);
+  /** Đổi sổ, giữ trên địa chỉ để tải lại trang vẫn ở đúng sổ */
+  const openBook = (b: Book) => {
+    setBook(b);
+    const url = new URL(window.location.href);
+    if (b === "gifts") url.searchParams.set(BOOK_PARAM, GIFTS_BOOK);
+    else url.searchParams.delete(BOOK_PARAM);
+    window.history.replaceState(window.history.state, "", url);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const t = useMemo(() => budgetTotals(items, funds ?? 0, gifts.total), [items, funds, gifts.total]);
   const expenses = items.filter((i) => i.kind === "EXPENSE");
@@ -189,7 +204,39 @@ export function BudgetBook({
   const over = !!total && t.expense > total;
 
   return (
-    <div className="mt-8 space-y-6">
+    <div className="mt-6">
+      {/* Hai cuốn sổ: chi tiêu và tiền mừng */}
+      <div className="grid grid-cols-2 gap-2 rounded-2xl bg-stone-100 p-1.5" role="tablist" aria-label={tr("Chọn sổ", "Choose a book")}>
+        {(
+          [
+            ["budget", "wallet", tr("Thu chi", "Budget"), tr(`Chi ${short(lang, t.expense)}`, `Costs ${short(lang, t.expense)}`)],
+            ["gifts", "gift", tr("Tiền mừng", "Gifts"), gifts.count ? tr(`${gifts.count} phong bì · ${short(lang, gifts.total)}`, `${gifts.count} · ${short(lang, gifts.total)}`) : tr("Ai mừng bao nhiêu", "Who gave what")],
+          ] as [Book, MenuIconName, string, string][]
+        ).map(([k, icon, label, sub]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={book === k}
+            onClick={() => openBook(k)}
+            className={`flex min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition sm:px-4 ${book === k ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
+          >
+            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg text-lg max-[380px]:hidden ${book === k ? (k === "gifts" ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-700") : "bg-white/60"}`}>
+              <Icon name={icon} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold">{label}</span>
+              <span className="block truncate text-[11px] tabular-nums text-stone-500">{sub}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className={book === "gifts" ? "mt-6" : "hidden"}>
+        <GiftBook initial={giftBook.initial} suggestions={giftBook.suggestions} lang={lang} onTotals={onGiftTotals} />
+      </div>
+
+    <div className={book === "budget" ? "mt-6 space-y-6" : "hidden"}>
       {error && (
         <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
           {error}
@@ -490,7 +537,7 @@ export function BudgetBook({
         )
       ) : (
         <div className="space-y-4">
-          <Link href="/dashboard/budget/gifts" className="br-lift group flex items-center gap-3 rounded-2xl bg-gradient-to-br from-rose-50 to-amber-50 p-4 ring-1 ring-rose-100">
+          <button type="button" onClick={() => openBook("gifts")} className="br-lift group flex w-full items-center gap-3 rounded-2xl bg-gradient-to-br from-rose-50 to-amber-50 p-4 text-left ring-1 ring-rose-100">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-xl text-rose-600 ring-1 ring-rose-100">
               <Icon name="gift" />
             </span>
@@ -508,11 +555,11 @@ export function BudgetBook({
                 {gifts.count ? tr("Mở sổ", "Open") : tr("Bắt đầu ghi", "Start")} <span className="br-arrow" aria-hidden>→</span>
               </span>
             </span>
-          </Link>
+          </button>
       {incomes.length === 0 ? (
         <Empty
           title={tr("Chưa có khoản thu nào", "No income yet")}
-          text={tr("Tiền mừng ghi ở Sổ tiền mừng bên trên. Ở đây ghi các khoản khác: gia đình hai bên hỗ trợ, tiền bán vàng cưới…", "Gifts go in the gift book above. Log anything else here: family support, other income…")}
+          text={tr("Tiền mừng ghi ở sổ Tiền mừng (bấm thẻ bên trên). Ở đây ghi các khoản khác: gia đình hai bên hỗ trợ, tiền bán vàng cưới…", "Gifts go in the gift book above. Log anything else here: family support, other income…")}
         >
           <button type="button" onClick={() => setEditing(newItem("INCOME"))} className="btn-primary">
             {tr("Thêm khoản thu", "Add income")}
@@ -629,6 +676,7 @@ export function BudgetBook({
           }
         />
       )}
+    </div>
     </div>
   );
 }

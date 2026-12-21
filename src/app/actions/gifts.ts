@@ -4,10 +4,10 @@ import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { tr } from "@/lib/site-lang-server";
 import { cleanAmount, isSide } from "@/lib/budget";
-import { GIFT_GROUP_MAX, GIFT_NAME_MAX, GIFT_NOTE_MAX, GIFT_SELECT, MAX_GIFTS, isGiftMethod, toGift, type GiftData } from "@/lib/gifts";
+import { GIFT_GROUP_MAX, GIFT_ITEM_MAX, GIFT_NAME_MAX, GIFT_NOTE_MAX, GIFT_SELECT, MAX_GIFTS, cleanGoldChi, isGiftMethod, toGift, type GiftData } from "@/lib/gifts";
 
 /**
- * Sổ tiền mừng cưới (/dashboard/budget/gifts). Server action là endpoint công khai: mỗi hàm tự kiểm tra đăng nhập
+ * Sổ tiền mừng cưới (tab Tiền mừng của /dashboard/budget). Server action là endpoint công khai: mỗi hàm tự kiểm tra đăng nhập
  * và chỉ đụng đến dòng của chính người đó (where có userId).
  */
 
@@ -20,12 +20,16 @@ export async function saveGift(input: GiftInput): Promise<{ gift?: GiftData; err
   const user = await requireUser();
   const name = text(input?.name, GIFT_NAME_MAX);
   if (!name) return { error: await tr("Vui lòng nhập tên người mừng.", "Please enter who gave it.") };
+  const method = isGiftMethod(input.method) ? input.method : "cash";
   const data = {
     name,
     amount: cleanAmount(input.amount),
     side: isSide(input.side) ? input.side : "both",
     group: text(input.group, GIFT_GROUP_MAX) || null,
-    method: isGiftMethod(input.method) ? input.method : "cash",
+    method,
+    // Số chỉ chỉ có nghĩa với vàng; tên món với vàng / quà
+    goldChi: method === "gold" ? cleanGoldChi(input.goldChi) : null,
+    item: method === "gold" || method === "gift" ? text(input.item, GIFT_ITEM_MAX) || null : null,
     note: text(input.note, GIFT_NOTE_MAX) || null,
     returned: input.returned === true,
   };

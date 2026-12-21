@@ -5,7 +5,7 @@ import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 import { deleteGift, saveGift, setGiftReturned, type GiftInput } from "@/app/actions/gifts";
 import { BUDGET_SIDES, todayVN, type BudgetSide } from "@/lib/budget";
-import { GIFT_GROUPS, GIFT_METHODS, GIFT_PRESETS, foldName, giftStats, type GiftData, type GiftMethod } from "@/lib/gifts";
+import { GIFT_GROUPS, GIFT_METHODS, GIFT_PRESETS, GOLD_PRESETS, foldName, formatChi, giftStats, type GiftData, type GiftMethod } from "@/lib/gifts";
 import { MoneyInput, Sheet, money, short, type Lang } from "../ui";
 
 type Suggestion = { name: string; side: BudgetSide; group: string | null };
@@ -21,11 +21,148 @@ function chip(lang: Lang, n: number) {
   return `${Math.round(n / 1000)}k`;
 }
 
+/** Giá trị hiện trên một dòng: tiền, hoặc số chỉ vàng, hoặc tên món quà */
+function valueOf(lang: Lang, g: Pick<GiftData, "amount" | "method" | "goldChi" | "item">) {
+  if (g.method === "gold" && g.goldChi) return formatChi(g.goldChi, lang);
+  if (g.amount) return money(lang, g.amount);
+  if (g.method === "gift") return g.item || "—";
+  return "—";
+}
+
+/** Ô số chỉ vàng: gõ "1,5" hay "1.5" đều được */
+function ChiInput({ value, onChange, onEnter }: { value: number | null; onChange: (v: number | null) => void; onEnter?: () => void }) {
+  const [text, setText] = useState(value ? String(value).replace(".", ",") : "");
+  const [last, setLast] = useState(value);
+  if (value !== last) {
+    setLast(value);
+    setText(value ? String(value).replace(".", ",") : "");
+  }
+  return (
+    <div className="relative mt-1">
+      <input
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        value={text}
+        placeholder="0"
+        onChange={(e) => {
+          const raw = e.target.value;
+          if (!/^[\d.,]*$/.test(raw)) return;
+          setText(raw);
+          const n = Number(raw.replace(",", "."));
+          const v = Number.isFinite(n) && n > 0 ? n : null;
+          setLast(v);
+          onChange(v);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && onEnter) {
+            e.preventDefault();
+            onEnter();
+          }
+        }}
+        className="field-input w-full pr-12 tabular-nums"
+      />
+      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-stone-400">chỉ</span>
+    </div>
+  );
+}
+
+/**
+ * Ô theo hình thức: tiền (số tiền + mức nhanh), vàng (số chỉ, loại vàng, giá trị ước tính), quà (tên món, giá trị ước tính).
+ * Dùng chung cho ô ghi nhanh và bảng sửa.
+ */
+function MethodFields({ g, set, lang, onEnter }: { g: GiftInput; set: (patch: Partial<GiftInput>) => void; lang: Lang; onEnter?: () => void }) {
+  const tr = useTr();
+  const label = "block text-xs font-semibold text-stone-600";
+  const chipCls = (on: boolean) => `whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${on ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-700 ring-stone-200 hover:ring-stone-400"}`;
+  if (g.method === "gold")
+    return (
+      <div data-fields className="grid gap-3 sm:grid-cols-3">
+        <div>
+          <span className={label}>{tr("Số chỉ vàng", "Gold (chỉ)")}</span>
+          <ChiInput value={g.goldChi} onChange={(goldChi) => set({ goldChi })} onEnter={onEnter} />
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {GOLD_PRESETS.map((n) => (
+              <button key={n} type="button" onClick={() => set({ goldChi: n })} className={chipCls(g.goldChi === n)}>
+                {n === 10 ? tr("1 cây", "10 chỉ") : `${String(n).replace(".", ",")}`}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="block">
+          <span className={label}>{tr("Loại vàng (không bắt buộc)", "Kind (optional)")}</span>
+          <input value={g.item ?? ""} onChange={(e) => set({ item: e.target.value || null })} onKeyDown={(e) => e.key === "Enter" && onEnter && (e.preventDefault(), onEnter())} maxLength={80} placeholder={tr("VD: Nhẫn tròn 9999, kiềng", "e.g. 24k ring, necklace")} className="field-input mt-1 w-full" />
+        </label>
+        <label className="block">
+          <span className={label}>{tr("Giá trị ước tính (không bắt buộc)", "Estimated value (optional)")}</span>
+          <MoneyInput value={g.amount} onChange={(amount) => set({ amount })} onEnter={onEnter} />
+        </label>
+      </div>
+    );
+  if (g.method === "gift")
+    return (
+      <div data-fields className="grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className={label}>{tr("Món quà", "Gift")}</span>
+          <input value={g.item ?? ""} onChange={(e) => set({ item: e.target.value || null })} onKeyDown={(e) => e.key === "Enter" && onEnter && (e.preventDefault(), onEnter())} maxLength={80} placeholder={tr("VD: Bộ nồi, tủ lạnh, bộ chăn ga", "e.g. Cookware, fridge")} className="field-input mt-1 w-full" />
+        </label>
+        <label className="block">
+          <span className={label}>{tr("Giá trị ước tính (không bắt buộc)", "Estimated value (optional)")}</span>
+          <MoneyInput value={g.amount} onChange={(amount) => set({ amount })} onEnter={onEnter} />
+        </label>
+      </div>
+    );
+  return (
+    <div data-fields>
+      <span className={label}>{tr("Số tiền", "Amount")}</span>
+      <MoneyInput value={g.amount} onChange={(amount) => set({ amount })} onEnter={onEnter} />
+      <div className="mt-2.5 flex flex-wrap gap-1.5">
+        {GIFT_PRESETS.map((n) => (
+          <button key={n} type="button" onClick={() => set({ amount: n })} className={chipCls(g.amount === n)}>
+            {chip(lang, n)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Chọn hình thức: tiền mặt / chuyển khoản / vàng / quà */
+function MethodPicker({ value, onChange }: { value: GiftMethod; onChange: (m: GiftMethod) => void }) {
+  const tr = useTr();
+  return (
+    <div className="mt-1 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+      {(Object.keys(GIFT_METHODS) as GiftMethod[]).map((k) => (
+        <button
+          key={k}
+          type="button"
+          aria-pressed={value === k}
+          onClick={() => onChange(k)}
+          className={`whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold ring-1 sm:py-1.5 ${value === k ? "bg-rose-50 text-rose-700 ring-rose-300" : "bg-white text-stone-600 ring-stone-200"}`}
+        >
+          <Icon name={GIFT_METHODS[k].icon} /> {tr(GIFT_METHODS[k].vi, GIFT_METHODS[k].en)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Sổ tiền mừng: ô ghi nhanh (tên → số tiền → Enter, giữ lại bên / quan hệ / hình thức cho phong bì tiếp theo),
  * danh sách tìm theo tên không dấu, lọc theo bên, sắp xếp, đánh dấu đã đi lại; tab Thống kê; xuất Excel.
  */
-export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; suggestions: Suggestion[]; lang: Lang }) {
+export function GiftBook({
+  initial,
+  suggestions,
+  lang,
+  onTotals,
+}: {
+  initial: GiftData[];
+  suggestions: Suggestion[];
+  lang: Lang;
+  /** Báo tổng tiền mừng / số phong bì cho sổ thu chi (tính vào khoản thu) */
+  onTotals?: (total: number, count: number) => void;
+}) {
   const tr = useTr();
   const [list, setList] = useState(initial);
   const [view, setView] = useState<View>("list");
@@ -37,7 +174,7 @@ export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; 
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   // Ô ghi nhanh: bên / quan hệ / hình thức giữ nguyên giữa các phong bì (thường ghi theo từng nhóm)
-  const [form, setForm] = useState<GiftInput>({ name: "", amount: 0, side: "both", group: null, method: "cash", note: null, returned: false });
+  const [form, setForm] = useState<GiftInput>({ name: "", amount: 0, side: "both", group: null, method: "cash", goldChi: null, item: null, note: null, returned: false });
   const nameRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLElement>(null);
 
@@ -49,6 +186,7 @@ export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; 
   }, [toast]);
 
   const s = useMemo(() => giftStats(list), [list]);
+  useEffect(() => onTotals?.(s.total, s.count), [s.total, s.count, onTotals]);
   const usedGroups = useMemo(() => [...new Set([...GIFT_GROUPS.map((g) => tr(g.vi, g.en)), ...list.map((g) => g.group).filter((g): g is string => !!g)])], [list, tr]);
   const byName = useMemo(() => {
     const m = new Map<string, Suggestion>();
@@ -71,7 +209,7 @@ export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; 
       if (r.gift) {
         setList((l) => [r.gift!, ...l]);
         setToast(r.gift);
-        setForm((f) => ({ ...f, name: "", amount: 0, note: null }));
+        setForm((f) => ({ ...f, name: "", amount: 0, goldChi: null, item: null, note: null }));
         // Chờ ô đã xóa xong mới chuyển con trỏ về ô tên
         requestAnimationFrame(() => nameRef.current?.focus());
       }
@@ -96,18 +234,20 @@ export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; 
 
   const needle = foldName(q);
   const shown = list
-    .filter((g) => (side === "all" || g.side === side) && (!needle || foldName(`${g.name} ${g.group ?? ""} ${g.note ?? ""}`).includes(needle)))
+    .filter((g) => (side === "all" || g.side === side) && (!needle || foldName(`${g.name} ${g.group ?? ""} ${g.item ?? ""} ${g.note ?? ""}`).includes(needle)))
     .sort((a, b) => (sort === "amount" ? b.amount - a.amount : sort === "name" ? a.name.localeCompare(b.name, "vi") : b.createdAt.localeCompare(a.createdAt)));
   const shownTotal = shown.reduce((n, g) => n + g.amount, 0);
 
   const exportCsv = () => {
-    const head = [tr("Tên", "Name"), tr("Số tiền", "Amount"), tr("Bên", "Side"), tr("Quan hệ", "Relationship"), tr("Hình thức", "Method"), tr("Đã đi lại", "Returned"), tr("Ghi chú", "Note")];
+    const head = [tr("Tên", "Name"), tr("Số tiền", "Amount"), tr("Bên", "Side"), tr("Quan hệ", "Relationship"), tr("Hình thức", "Method"), tr("Số chỉ vàng", "Gold (chỉ)"), tr("Món / loại vàng", "Item"), tr("Đã đi lại", "Returned"), tr("Ghi chú", "Note")];
     const rows = [...list]
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-      .map((g) => [g.name, String(g.amount), tr(BUDGET_SIDES[g.side].vi, BUDGET_SIDES[g.side].en), g.group ?? "", tr(GIFT_METHODS[g.method].vi, GIFT_METHODS[g.method].en), g.returned ? "x" : "", g.note ?? ""]);
+      .map((g) => [g.name, String(g.amount), tr(BUDGET_SIDES[g.side].vi, BUDGET_SIDES[g.side].en), g.group ?? "", tr(GIFT_METHODS[g.method].vi, GIFT_METHODS[g.method].en), g.goldChi ? String(g.goldChi).replace(".", ",") : "", g.item ?? "", g.returned ? "x" : "", g.note ?? ""]);
     const sum = [
       [],
       [tr("Tổng", "Total"), String(s.total), tr(`${s.count} phong bì`, `${s.count} gifts`)],
+      [tr("Tiền mặt + chuyển khoản", "Cash + transfer"), String(s.money)],
+      ...(s.goldChi ? [[tr("Vàng (chỉ)", "Gold (chỉ)"), String(s.goldChi).replace(".", ",")]] : []),
       ...SIDE_ORDER.map((k) => [tr(BUDGET_SIDES[k].vi, BUDGET_SIDES[k].en), String(s.bySide[k].amount), String(s.bySide[k].count)]),
     ];
     const csv = [head, ...rows, ...sum].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
@@ -119,7 +259,7 @@ export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; 
   };
 
   return (
-    <div className="mt-8 space-y-6">
+    <div className="space-y-6">
       {/* Tổng quan */}
       <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-rose-600 to-amber-600 p-5 text-white shadow-lg sm:p-7">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/80 sm:tracking-[0.2em]">{tr("Tổng tiền mừng", "Total gifts")}</p>
@@ -140,6 +280,23 @@ export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; 
             </b>
           </p>
         </div>
+        {(s.goldChi > 0 || s.byMethod.gift.count > 0) && (
+          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/90">
+            <span>
+              {tr("Tiền", "Money")} <b className="tabular-nums text-white">{money(lang, s.money)}</b>
+            </span>
+            {s.goldChi > 0 && (
+              <span>
+                {tr("Vàng", "Gold")} <b className="tabular-nums text-white">{formatChi(s.goldChi, lang)}</b>
+              </span>
+            )}
+            {s.byMethod.gift.count > 0 && (
+              <span>
+                {tr("Quà", "Gifts")} <b className="tabular-nums text-white">{tr(`${s.byMethod.gift.count} món`, `${s.byMethod.gift.count}`)}</b>
+              </span>
+            )}
+          </p>
+        )}
         {s.total > 0 && (
           <div className="mt-4">
             <div className="flex h-2 overflow-hidden rounded-full bg-white/20">
@@ -163,56 +320,44 @@ export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; 
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <Icon name="plus" /> {tr("Ghi phong bì", "Add a gift")}
         </h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <label className="block">
-            <span className="block text-xs font-semibold text-stone-600">{tr("Người mừng", "From")}</span>
-            <input
-              ref={nameRef}
-              value={form.name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  (e.currentTarget.closest("section")?.querySelector("input[inputmode=numeric]") as HTMLInputElement | null)?.focus();
-                }
-              }}
-              list="gift-names"
-              autoComplete="off"
-              enterKeyHint="next"
-              maxLength={120}
-              placeholder={tr("VD: Cô Lan (hàng xóm)", "e.g. Aunt Lan")}
-              className="field-input mt-1 w-full"
-            />
-            <datalist id="gift-names">
-              {suggestions.map((g) => (
-                <option key={g.name} value={g.name} />
-              ))}
-            </datalist>
-          </label>
-          <label className="block">
-            <span className="block text-xs font-semibold text-stone-600">{tr("Số tiền", "Amount")}</span>
-            <MoneyInput value={form.amount} onChange={(amount) => setForm((f) => ({ ...f, amount }))} onEnter={add} />
-          </label>
-        </div>
+        <label className="mt-3 block">
+          <span className="block text-xs font-semibold text-stone-600">{tr("Người mừng", "From")}</span>
+          <input
+            ref={nameRef}
+            value={form.name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                (e.currentTarget.closest("section")?.querySelector("[data-fields] input") as HTMLInputElement | null)?.focus();
+              }
+            }}
+            list="gift-names"
+            autoComplete="off"
+            enterKeyHint="next"
+            maxLength={120}
+            placeholder={tr("VD: Cô Lan (hàng xóm)", "e.g. Aunt Lan")}
+            className="field-input mt-1 w-full"
+          />
+          <datalist id="gift-names">
+            {suggestions.map((g) => (
+              <option key={g.name} value={g.name} />
+            ))}
+          </datalist>
+        </label>
         {dup && (
           <p className="mt-2 text-xs font-semibold text-amber-700">
-            <Icon name="warning" /> {tr(`Sổ đã có "${dup.name}" (${money(lang, dup.amount)}). Vẫn ghi thêm được nếu là người khác.`, `"${dup.name}" is already in the book (${money(lang, dup.amount)}).`)}
+            <Icon name="warning" /> {tr(`Sổ đã có "${dup.name}" (${valueOf(lang, dup)}). Vẫn ghi thêm được nếu là người khác.`, `"${dup.name}" is already in the book (${valueOf(lang, dup)}).`)}
           </p>
         )}
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {GIFT_PRESETS.map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => setForm((f) => ({ ...f, amount: n }))}
-              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${form.amount === n ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-700 ring-stone-200 hover:ring-stone-400"}`}
-            >
-              {chip(lang, n)}
-            </button>
-          ))}
+        <div className="mt-3">
+          <span className="block text-xs font-semibold text-stone-600">{tr("Mừng bằng", "Given as")}</span>
+          <MethodPicker value={form.method} onChange={(method) => setForm((f) => ({ ...f, method }))} />
         </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3">
+          <MethodFields g={form} set={(patch) => setForm((f) => ({ ...f, ...patch }))} lang={lang} onEnter={add} />
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <div>
             <span className="block text-xs font-semibold text-stone-600">{tr("Khách bên", "Side")}</span>
             <div className="mt-1 flex rounded-full bg-stone-100 p-0.5">
@@ -230,32 +375,10 @@ export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; 
             </div>
           </div>
           <div>
-            <span className="block text-xs font-semibold text-stone-600">{tr("Hình thức", "Method")}</span>
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {(Object.keys(GIFT_METHODS) as GiftMethod[]).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={form.method === k}
-                  onClick={() => setForm((f) => ({ ...f, method: k }))}
-                  className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold ring-1 ${form.method === k ? "bg-rose-50 text-rose-700 ring-rose-200" : "bg-white text-stone-600 ring-stone-200"}`}
-                >
-                  <Icon name={GIFT_METHODS[k].icon} /> {tr(GIFT_METHODS[k].vi, GIFT_METHODS[k].en)}
-                </button>
-              ))}
-            </div>
+            <span className="block text-xs font-semibold text-stone-600">{tr("Quan hệ", "Relationship")}</span>
+            <GroupPicker value={form.group} options={usedGroups} onChange={(group) => setForm((f) => ({ ...f, group }))} />
           </div>
         </div>
-        <div className="mt-3">
-          <span className="block text-xs font-semibold text-stone-600">{tr("Quan hệ", "Relationship")}</span>
-          <GroupPicker value={form.group} options={usedGroups} onChange={(group) => setForm((f) => ({ ...f, group }))} />
-        </div>
-        {form.method !== "cash" && form.method !== "transfer" && (
-          <label className="mt-3 block">
-            <span className="block text-xs font-semibold text-stone-600">{tr("Ghi chú (VD: 1 chỉ vàng, bộ chăn ga)", "Note (e.g. gold ring, bedding set)")}</span>
-            <input value={form.note ?? ""} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} maxLength={300} className="field-input mt-1 w-full" />
-          </label>
-        )}
         {error && (
           <p role="alert" className="mt-3 text-sm font-semibold text-red-600">
             {error}
@@ -270,7 +393,7 @@ export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; 
         <div className="above-tabbar fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 sm:bottom-6" role="status">
           <p className="flex max-w-md items-center gap-3 rounded-full bg-stone-900 py-2 pl-4 pr-2 text-sm text-white shadow-xl">
             <span className="min-w-0 truncate">
-              ✓ {toast.name} · <b className="tabular-nums">{money(lang, toast.amount)}</b>
+              ✓ {toast.name} · <b className="tabular-nums">{valueOf(lang, toast)}</b>
             </span>
             <button type="button" onClick={() => undo(toast)} className="shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold hover:bg-white/25">
               {tr("Hoàn tác", "Undo")}
@@ -363,7 +486,7 @@ export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; 
                     <button type="button" onClick={() => setEditing(g)} className="min-w-0 flex-1 text-left">
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="min-w-0 truncate text-sm font-semibold">{g.name}</span>
-                        <span className="shrink-0 text-sm font-bold tabular-nums text-emerald-700">{g.amount ? money(lang, g.amount) : "—"}</span>
+                        <span className={`shrink-0 text-sm font-bold tabular-nums ${g.method === "gold" ? "text-amber-700" : g.method === "gift" ? "text-violet-700" : "text-emerald-700"}`}>{valueOf(lang, g)}</span>
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500">
                         {g.side !== "both" && <span className={`rounded-full px-2 py-0.5 font-semibold ${g.side === "groom" ? "bg-sky-50 text-sky-700" : "bg-rose-50 text-rose-700"}`}>{tr(BUDGET_SIDES[g.side].vi, BUDGET_SIDES[g.side].en)}</span>}
@@ -373,6 +496,8 @@ export function GiftBook({ initial, suggestions, lang }: { initial: GiftData[]; 
                             <Icon name={GIFT_METHODS[g.method].icon} /> {tr(GIFT_METHODS[g.method].vi, GIFT_METHODS[g.method].en)}
                           </span>
                         )}
+                        {g.item && (g.method === "gold" || g.amount > 0) && <span className="truncate font-medium text-stone-700">{g.item}</span>}
+                        {g.method === "gold" && g.amount > 0 && <span className="tabular-nums">≈ {money(lang, g.amount)}</span>}
                         {g.note && <span className="truncate">{g.note}</span>}
                       </span>
                     </button>
@@ -500,7 +625,7 @@ function Bar({ label, amount, count, max, lang, cls = "bg-rose-400" }: { label: 
 
 function Stats({ s, list, lang }: { s: ReturnType<typeof giftStats>; list: GiftData[]; lang: Lang }) {
   const tr = useTr();
-  const top = [...list].sort((a, b) => b.amount - a.amount).slice(0, 10);
+  const top = list.filter((g) => g.amount > 0).sort((a, b) => b.amount - a.amount).slice(0, 10);
   const maxSide = Math.max(...SIDE_ORDER.map((k) => s.bySide[k].amount));
   const maxGroup = s.byGroup[0]?.amount ?? 0;
   const maxLevel = s.levels[0]?.count ?? 0;
@@ -549,12 +674,31 @@ function Stats({ s, list, lang }: { s: ReturnType<typeof giftStats>; list: GiftD
           ))}
         </ol>
       </section>
+      {s.items.length > 0 && (
+        <section className="card border p-4 sm:p-5 lg:col-span-2">
+          <h3 className="text-sm font-semibold">{tr("Vàng & quà đã nhận", "Gold & gifts received")}</h3>
+          <ul className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+            {s.items.map((it, i) => (
+              <li key={i} className="flex items-center gap-3 text-sm">
+                <span className={`shrink-0 ${it.method === "gold" ? "text-amber-600" : "text-violet-600"}`}>
+                  <Icon name={GIFT_METHODS[it.method].icon} />
+                </span>
+                <span className="min-w-0 flex-1 truncate">
+                  {[it.goldChi ? formatChi(it.goldChi, lang) : null, it.item].filter(Boolean).join(" · ")}
+                </span>
+                <span className="max-w-[45%] shrink-0 truncate text-xs text-stone-500">{it.name}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="card border p-4 sm:p-5 lg:col-span-2">
         <h3 className="text-sm font-semibold">{tr("Hình thức & đi lại", "Method & returned")}</h3>
         <div className="mt-3 flex flex-wrap gap-2">
           {methods.map((k) => (
             <span key={k} className="rounded-2xl bg-stone-50 px-3 py-2 text-sm ring-1 ring-stone-200">
-              <Icon name={GIFT_METHODS[k].icon} /> {tr(GIFT_METHODS[k].vi, GIFT_METHODS[k].en)} <b className="tabular-nums">{short(lang, s.byMethod[k].amount)}</b>{" "}
+              <Icon name={GIFT_METHODS[k].icon} /> {tr(GIFT_METHODS[k].vi, GIFT_METHODS[k].en)}{" "}
+              <b className="tabular-nums">{k === "gold" && s.goldChi ? formatChi(s.goldChi, lang) : k === "gift" && !s.byMethod.gift.amount ? tr(`${s.byMethod.gift.count} món`, `${s.byMethod.gift.count}`) : short(lang, s.byMethod[k].amount)}</b>{" "}
               <span className="text-xs text-stone-500">· {s.byMethod[k].count}</span>
             </span>
           ))}
@@ -618,17 +762,11 @@ function GiftEditor({
         <span className="block text-xs font-semibold text-stone-600">{tr("Người mừng", "From")}</span>
         <input value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} maxLength={120} className="field-input mt-1 w-full" />
       </label>
-      <label className="block">
-        <span className="block text-xs font-semibold text-stone-600">{tr("Số tiền", "Amount")}</span>
-        <MoneyInput value={g.amount} onChange={(amount) => setG((x) => ({ ...x, amount }))} />
-      </label>
-      <div className="flex flex-wrap gap-1.5">
-        {GIFT_PRESETS.map((n) => (
-          <button key={n} type="button" onClick={() => setG({ ...g, amount: n })} className="whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-600 ring-1 ring-stone-200">
-            {chip(lang, n)}
-          </button>
-        ))}
+      <div>
+        <span className="block text-xs font-semibold text-stone-600">{tr("Mừng bằng", "Given as")}</span>
+        <MethodPicker value={g.method} onChange={(method) => setG((x) => ({ ...x, method }))} />
       </div>
+      <MethodFields g={g} set={(patch) => setG((x) => ({ ...x, ...patch }))} lang={lang} />
       <div>
         <span className="block text-xs font-semibold text-stone-600">{tr("Khách bên", "Side")}</span>
         <div className="mt-1 flex rounded-full bg-stone-100 p-0.5">
@@ -642,16 +780,6 @@ function GiftEditor({
       <div>
         <span className="block text-xs font-semibold text-stone-600">{tr("Quan hệ", "Relationship")}</span>
         <GroupPicker value={g.group} options={groups} onChange={(group) => setG((x) => ({ ...x, group }))} />
-      </div>
-      <div>
-        <span className="block text-xs font-semibold text-stone-600">{tr("Hình thức", "Method")}</span>
-        <div className="mt-1 flex flex-wrap gap-1.5">
-          {(Object.keys(GIFT_METHODS) as GiftMethod[]).map((k) => (
-            <button key={k} type="button" onClick={() => setG({ ...g, method: k })} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold ring-1 ${g.method === k ? "bg-rose-50 text-rose-700 ring-rose-200" : "bg-white text-stone-600 ring-stone-200"}`}>
-              <Icon name={GIFT_METHODS[k].icon} /> {tr(GIFT_METHODS[k].vi, GIFT_METHODS[k].en)}
-            </button>
-          ))}
-        </div>
       </div>
       <label className="block">
         <span className="block text-xs font-semibold text-stone-600">{tr("Ghi chú", "Note")}</span>

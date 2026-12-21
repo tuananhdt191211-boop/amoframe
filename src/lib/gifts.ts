@@ -2,9 +2,15 @@ import type { MenuIconName } from "@/components/MenuIcon";
 import { MAX_AMOUNT, isSide, type BudgetSide } from "@/lib/budget";
 
 /**
- * Sổ tiền mừng cưới (/dashboard/budget/gifts): của tài khoản, không của từng thiệp.
+ * Sổ tiền mừng cưới (tab "Tiền mừng" của /dashboard/budget, `?so=tien-mung`): của tài khoản, không của từng thiệp.
+ * Vàng ghi số chỉ (`goldChi`) + loại (`item`), quà ghi tên món (`item`); `amount` của vàng / quà là giá trị ước tính, không bắt buộc.
  * Dùng chung cho server action (làm sạch) và giao diện (thống kê). Khóa hình thức được lưu trong DB: không đổi tên.
  */
+
+/** Hai cuốn sổ trong trang /dashboard/budget; `?so=tien-mung` mở thẳng sổ tiền mừng */
+export type Book = "budget" | "gifts";
+export const BOOK_PARAM = "so";
+export const GIFTS_BOOK = "tien-mung";
 
 export const GIFT_METHODS = {
   cash: { vi: "Tiền mặt", en: "Cash", icon: "wallet" },
@@ -32,6 +38,26 @@ export const MAX_GIFTS = 3000;
 export const GIFT_NAME_MAX = 120;
 export const GIFT_GROUP_MAX = 40;
 export const GIFT_NOTE_MAX = 300;
+export const GIFT_ITEM_MAX = 80;
+/** Số chỉ tối đa một dòng (100 cây) */
+export const GOLD_CHI_MAX = 1000;
+/** Nút chọn nhanh số chỉ vàng */
+export const GOLD_PRESETS = [0.5, 1, 2, 3, 5, 10];
+
+/** Số chỉ hợp lệ: số dương, làm tròn 2 chữ số (nửa chỉ, 1,25 chỉ); còn lại null */
+export const cleanGoldChi = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.min(GOLD_CHI_MAX, Math.round(v * 100) / 100) : null);
+
+/** "1,5 chỉ" · "1 cây 2 chỉ" (10 chỉ = 1 cây / lượng) */
+export function formatChi(chi: number, lang: "vi" | "en" = "vi") {
+  const n = (x: number) => x.toLocaleString(lang === "en" ? "en-US" : "vi-VN", { maximumFractionDigits: 2 });
+  if (lang === "en") return `${n(chi)} chỉ`;
+  if (chi >= 10) {
+    const cay = Math.floor(chi / 10);
+    const rest = Math.round((chi - cay * 10) * 100) / 100;
+    return rest ? `${cay} cây ${n(rest)} chỉ` : `${cay} cây`;
+  }
+  return `${n(chi)} chỉ`;
+}
 
 export type GiftData = {
   id: string;
@@ -40,15 +66,19 @@ export type GiftData = {
   side: BudgetSide;
   group: string | null;
   method: GiftMethod;
+  /** Số chỉ vàng (chỉ với method = gold) */
+  goldChi: number | null;
+  /** Loại vàng / tên món quà */
+  item: string | null;
   note: string | null;
   returned: boolean;
   /** ISO, để sắp xếp "mới ghi" */
   createdAt: string;
 };
 
-export const GIFT_SELECT = { id: true, name: true, amount: true, side: true, group: true, method: true, note: true, returned: true, createdAt: true } as const;
+export const GIFT_SELECT = { id: true, name: true, amount: true, side: true, group: true, method: true, goldChi: true, item: true, note: true, returned: true, createdAt: true } as const;
 
-export function toGift(row: { id: string; name: string; amount: number; side: string; group: string | null; method: string; note: string | null; returned: boolean; createdAt: Date }): GiftData {
+export function toGift(row: { id: string; name: string; amount: number; side: string; group: string | null; method: string; goldChi: number | null; item: string | null; note: string | null; returned: boolean; createdAt: Date }): GiftData {
   return {
     id: row.id,
     name: row.name,
@@ -56,6 +86,8 @@ export function toGift(row: { id: string; name: string; amount: number; side: st
     side: isSide(row.side) ? row.side : "both",
     group: row.group,
     method: isGiftMethod(row.method) ? row.method : "cash",
+    goldChi: row.goldChi,
+    item: row.item,
     note: row.note,
     returned: row.returned,
     createdAt: row.createdAt.toISOString(),
@@ -74,6 +106,12 @@ export type GiftStats = {
   /** Mức mừng phổ biến: số người mừng đúng mức đó, nhiều người nhất trước */
   levels: { amount: number; count: number }[];
   returned: number;
+  /** Tiền mặt + chuyển khoản (tiền thật nhận được) */
+  money: number;
+  /** Tổng số chỉ vàng */
+  goldChi: number;
+  /** Các món quà / loại vàng đã ghi (để liệt kê) */
+  items: { name: string; item: string; method: GiftMethod; goldChi: number | null }[];
 };
 
 export function giftStats(list: GiftData[]): GiftStats {
@@ -86,6 +124,9 @@ export function giftStats(list: GiftData[]): GiftStats {
     byMethod: { cash: { amount: 0, count: 0 }, transfer: { amount: 0, count: 0 }, gold: { amount: 0, count: 0 }, gift: { amount: 0, count: 0 } },
     levels: [],
     returned: 0,
+    money: 0,
+    goldChi: 0,
+    items: [],
   };
   const groups = new Map<string, { amount: number; count: number }>();
   const levels = new Map<number, number>();
@@ -104,7 +145,11 @@ export function giftStats(list: GiftData[]): GiftStats {
     const cur = groups.get(key) ?? { amount: 0, count: 0 };
     groups.set(key, { amount: cur.amount + g.amount, count: cur.count + 1 });
     if (g.returned) s.returned += 1;
+    if (g.method === "cash" || g.method === "transfer") s.money += g.amount;
+    if (g.method === "gold" && g.goldChi) s.goldChi += g.goldChi;
+    if ((g.method === "gold" || g.method === "gift") && (g.item || g.goldChi)) s.items.push({ name: g.name, item: g.item ?? "", method: g.method, goldChi: g.goldChi });
   }
+  s.goldChi = Math.round(s.goldChi * 100) / 100;
   s.average = priced ? Math.round(s.total / priced) : 0;
   s.byGroup = [...groups].map(([group, v]) => ({ group, ...v })).sort((a, b) => b.amount - a.amount || b.count - a.count);
   s.levels = [...levels].map(([amount, count]) => ({ amount, count })).sort((a, b) => b.count - a.count || b.amount - a.amount);

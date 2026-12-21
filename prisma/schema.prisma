@@ -1539,7 +1539,7 @@ model TemplateLike {
   @@index([createdAt])
 }
 
-/// Sổ tiền mừng cưới của tài khoản (/dashboard/budget/gifts, src/lib/gifts.ts): ai mừng bao nhiêu, để thống kê
+/// Sổ tiền mừng cưới của tài khoản (tab Tiền mừng của /dashboard/budget, src/lib/gifts.ts): ai mừng bao nhiêu, để thống kê
 /// và để sau này đi lại (trả lễ). Tổng tiền mừng được cộng vào khoản thu của sổ thu chi.
 model GiftEntry {
   id        String   @id @default(uuid())
@@ -1555,6 +1555,10 @@ model GiftEntry {
   group     String?
   /// cash | transfer | gold | gift (khóa trong GIFT_METHODS, không đổi tên)
   method    String   @default("cash")
+  /// Vàng: số chỉ (0.5 = nửa chỉ, 10 = 1 cây / lượng); null với tiền / quà
+  goldChi   Float?
+  /// Vàng: loại ("Nhẫn tròn 9999", "Kiềng"); quà: tên món ("Bộ nồi", "Tủ lạnh")
+  item      String?
   note      String?
   /// Đã đi lại (trả lễ khi nhà họ có việc)
   returned  Boolean  @default(false)
