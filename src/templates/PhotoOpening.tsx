@@ -9,6 +9,8 @@ import type { PhotoOpeningSpec } from "./photo-openings";
 const FADE = 900;
 /** Không có video: phóng vào con dấu, lóe sáng rồi rời đi */
 const ZOOM = 1250;
+/** Video có in chữ lên tấm thiệp: giữ khung cuối thêm chừng này (ms) cho khách đọc */
+const HOLD = 1500;
 
 /**
  * Màn mở thiệp bằng ảnh thật (photo-openings.ts): phong bì chụp / dựng thật trên nền vải,
@@ -41,6 +43,7 @@ export function PhotoOpening({
   const left = useRef(false);
   const [mode, setMode] = useState<"zoom" | "video" | null>(null);
 
+  const hold = spec.print?.card ? HOLD : 0;
   const exit = () => {
     if (left.current) return;
     left.current = true;
@@ -73,7 +76,7 @@ export function PhotoOpening({
         setTimeout(exit, ZOOM);
       });
       // Phòng khi video treo giữa chừng
-      setTimeout(exit, ((el.duration || 6) + 1.5) * 1000);
+      setTimeout(exit, ((el.duration || 6) + 1.5) * 1000 + hold);
     } else {
       setMode("zoom");
       setTimeout(exit, ZOOM);
@@ -90,7 +93,15 @@ export function PhotoOpening({
     "--ss": `${spec.seal.size}%`,
     "--po-bg": spec.backdrop,
     "--po-accent": spec.accent,
+    "--po-ink": spec.print?.color ?? spec.backdrop,
   } as CSSProperties;
+  const print = spec.print;
+  const guest = guestName || tx.dearGuest;
+  // Ô giấy hẹp: tên dài thì chữ nhỏ lại (tên khách tối đa 60 ký tự, tối đa hai dòng)
+  const n = guest.length;
+  const guestSize = n > 34 ? 0.031 : n > 22 ? 0.036 : n > 14 ? 0.044 : 0.05;
+  const cell = (c: { x: number; y: number; w: number }) =>
+    ({ left: `${c.x}%`, top: `${c.y}%`, width: `${c.w}%` }) as CSSProperties;
 
   return (
     <div
@@ -115,10 +126,45 @@ export function PhotoOpening({
             muted
             playsInline
             preload="none"
-            onEnded={exit}
+            onEnded={() => setTimeout(exit, hold)}
             onError={() => setMode((m) => (m === "video" ? "zoom" : m))}
             className="po-video"
           />
+        )}
+        {print && (
+          <div className="po-print" aria-hidden>
+            <div className="po-cell po-in" style={{ ...cell(print.guest), animationDelay: "1.2s" }}>
+              <p className={`${headingFont} po-cap`}>{tx.dear}</p>
+              <p className={`${nameFont} po-guest`} style={{ fontSize: `calc(var(--w) * ${guestSize})` }}>
+                {guest}
+              </p>
+            </div>
+            <div className="po-cell po-in" style={{ ...cell(print.date), animationDelay: "1.4s" }}>
+              <p className={`${headingFont} po-cap`}>{tx.weddingDayCaps}</p>
+              <p className={`${headingFont} po-date`}>{dateText}</p>
+            </div>
+          </div>
+        )}
+        {print?.card && spec.video && (
+          <div
+            className="po-card"
+            aria-hidden
+            style={{
+              left: `${print.card.x}%`,
+              top: `${print.card.y}%`,
+              width: `${print.card.w}%`,
+              height: `${print.card.h}%`,
+              animationDelay: `${print.card.at}s`,
+            }}
+          >
+            <p className={`${headingFont} po-cap`}>{tx.invitation}</p>
+            <p className={`${nameFont} po-card-names`}>
+              {groomName}
+              <span className="po-card-amp">&amp;</span>
+              {brideName}
+            </p>
+            <p className={`${headingFont} po-date`}>{dateText}</p>
+          </div>
         )}
         <span className="po-sheen" aria-hidden />
         <span className="po-seal" aria-hidden />
@@ -138,15 +184,24 @@ export function PhotoOpening({
 
       <div className="po-bottom op-fit">
         <span className="po-rule po-in" style={{ animationDelay: "1.1s" }} aria-hidden />
-        <p className="po-in mt-3 text-sm font-semibold tracking-[0.32em]" style={{ animationDelay: "1.2s" }}>
-          {dateText}
-        </p>
-        <p className="po-in mt-6 text-[11px] font-semibold uppercase tracking-[0.3em] opacity-90" style={{ animationDelay: "1.5s" }}>
-          {tx.invited}
-        </p>
-        <p className={`${nameFont} po-in mt-1 text-[1.65rem] leading-tight`} style={{ animationDelay: "1.6s" }}>
-          {guestName || tx.dearGuest}
-        </p>
+        {print ? (
+          // Ngày và tên khách đã in trên phong bì: phía dưới chỉ còn lời mời và lời nhắc
+          <p className="po-in mt-3 text-[11px] font-semibold uppercase tracking-[0.3em] opacity-90" style={{ animationDelay: "1.5s" }}>
+            {tx.invited}
+          </p>
+        ) : (
+          <>
+            <p className="po-in mt-3 text-sm font-semibold tracking-[0.32em]" style={{ animationDelay: "1.2s" }}>
+              {dateText}
+            </p>
+            <p className="po-in mt-6 text-[11px] font-semibold uppercase tracking-[0.3em] opacity-90" style={{ animationDelay: "1.5s" }}>
+              {tx.invited}
+            </p>
+            <p className={`${nameFont} po-in mt-1 text-[1.65rem] leading-tight`} style={{ animationDelay: "1.6s" }}>
+              {guest}
+            </p>
+          </>
+        )}
         <p className="po-in po-hint mt-6 text-[11px] font-semibold uppercase tracking-[0.3em]" style={{ animationDelay: "2s" }}>
           {spec.hint === "letter" ? tx.tapWaxLetter : tx.tapWaxSeal}
         </p>

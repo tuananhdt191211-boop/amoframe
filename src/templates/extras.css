@@ -1210,6 +1210,117 @@ html:not([data-inv-open]) .decor-frame {
   pointer-events: none;
 }
 
+/* Chữ in trên mặt giấy phong bì (spec.print): nằm trong po-stage nên trôi / phóng cùng ảnh.
+   Cỡ chữ theo bề rộng khung ảnh (--w); mực màu nền, nhân (multiply) vào vân giấy như in thật,
+   viền sáng 1px phía dưới cho cảm giác ép chìm. */
+.po-print {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--po-ink);
+  mix-blend-mode: multiply;
+  transition: opacity 0.4s ease;
+}
+.po-cell {
+  position: absolute;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.45);
+}
+.po-cell.po-in {
+  animation-name: po-ink;
+  animation-duration: 1.6s;
+}
+@keyframes po-ink {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+  to {
+    opacity: 0.88;
+    filter: none;
+  }
+}
+.po-cap {
+  font-size: max(8px, calc(var(--w) * 0.021));
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  margin-right: -0.3em;
+  opacity: 0.78;
+}
+.po-cap::after {
+  content: "";
+  display: block;
+  width: 2.2em;
+  height: 1px;
+  margin: 0.7em auto 0;
+  background: currentColor;
+  opacity: 0.55;
+}
+.po-guest {
+  margin-top: 0.25em;
+  line-height: 1.12;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  padding-inline: 0.1em;
+}
+.po-date {
+  margin-top: 0.55em;
+  font-size: calc(var(--w) * 0.036);
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+/* Chữ in lên tấm thiệp trắng lộ ra trong video (spec.print.card): chỉ hiện khi video chạy,
+   thấm dần lúc tấm thiệp đã nằm yên (animation-delay = print.card.at) */
+.po-card {
+  position: absolute;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4% 6%;
+  text-align: center;
+  color: var(--po-ink);
+  mix-blend-mode: multiply;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
+  pointer-events: none;
+  opacity: 0;
+}
+.po.is-video .po-card {
+  animation: po-ink 1.1s ease-out both;
+}
+.po-card-names {
+  margin-top: 0.35em;
+  font-size: calc(var(--w) * 0.062);
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.po-card-amp {
+  display: block;
+  font-size: 0.6em;
+  line-height: 1.3;
+  opacity: 0.8;
+}
+.po-card .po-date {
+  margin-top: 0.7em;
+  font-size: calc(var(--w) * 0.03);
+}
+
+/* Video không có chữ in: chữ tan đi khi dấu sáp bắt đầu vỡ */
+.po.is-video .po-print {
+  opacity: 0;
+  transition-duration: 0.7s;
+}
+
 /* Chữ: khoảng nền trống trên và dưới phong bì */
 .po-top,
 .po-bottom {
@@ -1354,5 +1465,13 @@ html:not([data-inv-open]) .decor-frame {
   .po-hint.po-in {
     animation: none;
     opacity: 1;
+  }
+  .po-cell.po-in {
+    animation: none;
+    opacity: 0.88;
+  }
+  .po.is-video .po-card {
+    animation: none;
+    opacity: 0.88;
   }
 }

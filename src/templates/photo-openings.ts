@@ -27,7 +27,25 @@ export type PhotoOpeningSpec = {
   hint?: "letter";
   /** Nền sáng (bàn kem, vải sáng): chữ màu mực sẫm có viền sáng thay cho chữ ngà có bóng tối */
   ink?: "dark";
+  /**
+   * In chữ lên phần giấy trống của phong bì (% ảnh): ô "Kính gửi" + tên khách và ô ngày cưới,
+   * mỗi ô có tâm ngang x, mép trên y, rộng w. Có print thì phía dưới phong bì chỉ còn lời mời
+   * và lời nhắc chạm. color: màu mực (mặc định màu nền backdrop), in kiểu nhân vào vân giấy.
+   */
+  print?: {
+    color?: string;
+    guest: PrintCell;
+    date: PrintCell;
+    /**
+     * Tấm thiệp trắng lộ ra trong video (% khung hình, mép trên y, cao h) và giây nó hiện rõ (at):
+     * in tên hai bạn + ngày cưới lên đó, rồi giữ khung cuối thêm một chút cho khách kịp đọc.
+     */
+    card?: PrintCell & { h: number; at: number };
+  };
+
 };
+
+type PrintCell = { x: number; y: number; w: number };
 
 const DIR = "/mo-thiep";
 
@@ -75,6 +93,14 @@ const hongDat: PhotoOpeningSpec = {
   backdrop: "#cdbdb3",
   accent: "#7a1f2c",
   ink: "dark",
+  // Nắp trên (giữa hai đường lượn, trên con dấu) và vòm nắp dưới (dưới con dấu)
+  // Thẻ trắng trong video: đứng yên từ giây thứ 2 (đo trên từng khung hình 2-5s)
+  print: {
+    color: "#4a111c",
+    guest: { x: 50, y: 38.3, w: 46 },
+    date: { x: 50, y: 56.6, w: 32 },
+    card: { x: 50.3, y: 39.8, w: 58, h: 22.9, at: 2.1 },
+  },
 };
 
 export const PHOTO_OPENINGS = {
