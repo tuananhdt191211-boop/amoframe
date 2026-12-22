@@ -2,8 +2,9 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { cancelMyOrder, startUpgrade } from "@/app/actions/payment";
 import type { Plan } from "@/generated/prisma/enums";
-import { getMyWedding } from "@/lib/dal";
+import { getMyWedding, requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { hasPermission } from "@/lib/permissions";
 import { isOrderExpired, paymentAccount } from "@/lib/payments";
 import { planFeatures, planLabel } from "@/lib/plan-features";
 import { getTr } from "@/lib/site-lang-server";
@@ -23,7 +24,9 @@ type Tr = Awaited<ReturnType<typeof getTr>>;
 export default async function UpgradePage({ params, searchParams }: PageProps<"/dashboard/[id]/upgrade">) {
   const { id } = await params;
   const { don } = await searchParams;
-  const [wedding, t] = await Promise.all([getMyWedding(id), getTr()]);
+  const [wedding, t, user] = await Promise.all([getMyWedding(id), getTr(), requireUser()]);
+  // Admin (wedding:grant_free) nâng gói không phải trả tiền, xem startUpgrade
+  const free = hasPermission(user, "wedding:grant_free");
   const back = `/dashboard/${wedding.id}`;
   const code = typeof don === "string" ? don.slice(0, 20) : null;
   const order = code
@@ -42,15 +45,17 @@ export default async function UpgradePage({ params, searchParams }: PageProps<"/
         <h1 className="mt-2 text-2xl font-bold">{t("Nâng cấp gói", "Upgrade your plan")}</h1>
         <p className="mt-1 text-sm text-stone-500">
           {t("Đang dùng gói", "Current plan:")} <b>{planLabel(wedding.plan, t.lang)}</b>.{" "}
-          {t("Trả một lần cho đám cưới này, không gia hạn.", "Pay once for this wedding, no renewals.")}
+          {free
+            ? t("Tài khoản quản trị được nâng gói miễn phí, không cần thanh toán.", "Admin accounts upgrade for free, no payment needed.")
+            : t("Trả một lần cho đám cưới này, không gia hạn.", "Pay once for this wedding, no renewals.")}
         </p>
       </div>
-      {order ? <OrderView order={order} weddingId={wedding.id} back={back} t={t} /> : <PlanPicker weddingId={wedding.id} plan={wedding.plan} t={t} />}
+      {order ? <OrderView order={order} weddingId={wedding.id} back={back} t={t} /> : <PlanPicker weddingId={wedding.id} plan={wedding.plan} free={free} t={t} />}
     </div>
   );
 }
 
-async function PlanPicker({ weddingId, plan, t }: { weddingId: string; plan: Plan; t: Tr }) {
+async function PlanPicker({ weddingId, plan, free, t }: { weddingId: string; plan: Plan; free: boolean; t: Tr }) {
   const L: SiteLang = t.lang;
   const options = upgradesFrom(plan);
   const account = await paymentAccount();
@@ -73,7 +78,7 @@ async function PlanPicker({ weddingId, plan, t }: { weddingId: string; plan: Pla
 
   return (
     <>
-      {!account && (
+      {!account && !free && (
         <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           {t("Thanh toán trực tuyến đang tạm dừng để bảo trì.", "Online payment is paused for maintenance.")}{" "}
           {zalo ? t(`Vui lòng nhắn Zalo ${zalo.phone} để được nâng cấp.`, `Message ${zalo.phone} on Zalo to upgrade.`) : t("Vui lòng quay lại sau.", "Please come back later.")}
@@ -81,7 +86,7 @@ async function PlanPicker({ weddingId, plan, t }: { weddingId: string; plan: Pla
       )}
       <div className={`grid gap-5 ${options.length > 1 ? "md:grid-cols-2" : ""}`}>
         {options.map((target) => {
-          const price = upgradePrice(prices, plan, target);
+          const price = free ? 0 : upgradePrice(prices, plan, target);
           const full = prices[target];
           return (
             <form
@@ -97,7 +102,7 @@ async function PlanPicker({ weddingId, plan, t }: { weddingId: string; plan: Pla
                 <span className="text-3xl font-bold">{moneyIn(L, price)}</span>
                 {price < full && <span className="ml-2 text-sm text-stone-400 line-through">{moneyIn(L, full)}</span>}
               </p>
-              {price < full && <p className="text-xs text-stone-500">{t("Chỉ trả phần chênh lệch so với gói hiện tại", "You only pay the difference from your current plan")}</p>}
+              {!free && price < full && <p className="text-xs text-stone-500">{t("Chỉ trả phần chênh lệch so với gói hiện tại", "You only pay the difference from your current plan")}</p>}
               <ul className="mt-4 flex-1 space-y-2 text-sm text-stone-700">
                 {planFeatures(target, L).map((f) => (
                   <li key={f} className="flex gap-2">
@@ -106,24 +111,26 @@ async function PlanPicker({ weddingId, plan, t }: { weddingId: string; plan: Pla
                   </li>
                 ))}
               </ul>
-              <button disabled={!account} className="btn-primary mt-6 w-full disabled:opacity-50">
-                {t("Thanh toán", "Pay")} {moneyIn(L, price)}
+              <button disabled={!account && !free} className="btn-primary mt-6 w-full disabled:opacity-50">
+                {free ? t("Mở miễn phí", "Unlock for free") : `${t("Thanh toán", "Pay")} ${moneyIn(L, price)}`}
               </button>
             </form>
           );
         })}
       </div>
-      <p className="mt-4 text-center text-xs text-stone-500">
-        {t("Trả một lần cho thiệp này, không gia hạn. Trước khi thanh toán, xem", "One payment for this invitation, no renewal. Before paying, see the")}{" "}
-        <Link href="/refund-policy" className="underline underline-offset-2 hover:text-stone-700">
-          {t("Chính sách hoàn tiền", "refund policy")}
-        </Link>{" "}
-        {t("và", "and")}{" "}
-        <Link href="/terms" className="underline underline-offset-2 hover:text-stone-700">
-          {t("Điều khoản sử dụng", "terms of use")}
-        </Link>
-        .
-      </p>
+      {!free && (
+        <p className="mt-4 text-center text-xs text-stone-500">
+          {t("Trả một lần cho thiệp này, không gia hạn. Trước khi thanh toán, xem", "One payment for this invitation, no renewal. Before paying, see the")}{" "}
+          <Link href="/refund-policy" className="underline underline-offset-2 hover:text-stone-700">
+            {t("Chính sách hoàn tiền", "refund policy")}
+          </Link>{" "}
+          {t("và", "and")}{" "}
+          <Link href="/terms" className="underline underline-offset-2 hover:text-stone-700">
+            {t("Điều khoản sử dụng", "terms of use")}
+          </Link>
+          .
+        </p>
+      )}
     </>
   );
 }

@@ -2,6 +2,7 @@ import "server-only";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import crypto from "node:crypto";
+import { type AuthUserLike, hasPermission } from "./permissions";
 
 const PASSCODE_COOKIE_PREFIX = "studio_pin_";
 const VISITOR_COOKIE = "vid"; // Tái sử dụng đúng tên cookie khách từ /moments
@@ -77,12 +78,14 @@ export const ACCESS_ALBUM_SELECT = {
 /**
  * Luật xem album Studio dùng chung cho route ảnh, bình luận, chọn ảnh và thả tim:
  * chủ luôn xem được; PRIVATE chỉ chủ; PASSCODE cần cookie PIN; PUBLIC cần Studio đang công khai.
+ * canManage: chủ, hoặc người quản trị có quyền studio:edit_any (xem được mọi album, thấy cả ảnh đang ẩn, không tính lượt xem / tải).
  */
-export async function albumAccess(album: AccessAlbum, userId: string | null): Promise<{ canView: boolean; isOwner: boolean }> {
-  if (album.profile.user.blockedAt) return { canView: false, isOwner: false };
-  const isOwner = !!userId && userId === album.profile.userId;
-  if (isOwner) return { canView: true, isOwner };
-  if (album.visibility === "PRIVATE") return { canView: false, isOwner };
-  if (album.visibility === "PASSCODE") return { canView: await hasAlbumPasscodeAccess(album.id), isOwner };
-  return { canView: album.profile.isPublic, isOwner };
+export async function albumAccess(album: AccessAlbum, user: AuthUserLike | null): Promise<{ canView: boolean; isOwner: boolean; canManage: boolean }> {
+  if (album.profile.user.blockedAt) return { canView: false, isOwner: false, canManage: false };
+  const isOwner = !!user && user.id === album.profile.userId;
+  const canManage = isOwner || hasPermission(user, "studio:edit_any");
+  if (canManage) return { canView: true, isOwner, canManage };
+  if (album.visibility === "PRIVATE") return { canView: false, isOwner, canManage };
+  if (album.visibility === "PASSCODE") return { canView: await hasAlbumPasscodeAccess(album.id), isOwner, canManage };
+  return { canView: album.profile.isPublic, isOwner, canManage };
 }

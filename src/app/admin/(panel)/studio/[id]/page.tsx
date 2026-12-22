@@ -24,6 +24,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
   const actor = await requirePermission("studio:read");
   const { id } = await params;
   const canManage = hasPermission(actor, "studio:manage");
+  const canEditAlbums = hasPermission(actor, "studio:edit_any");
   const p = await db.creatorProfile.findUnique({
     where: { id },
     select: {
@@ -201,6 +202,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
                 <th className="py-2 text-right">Ảnh</th>
                 <th className="py-2 text-right">Lượt xem</th>
                 <th className="py-2 text-right">Bán bản gốc</th>
+                {canEditAlbums && <th className="py-2" />}
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
@@ -220,6 +222,13 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
                   <td className="py-2 text-right text-xs">
                     {a.allowDownload ? "Tải tự do" : a.unlockPriceVnd ? `${formatVnd(a.unlockPriceVnd)} · ${a._count.orders} đơn` : "—"}
                   </td>
+                  {canEditAlbums && (
+                    <td className="py-2 pl-3 text-right">
+                      <Link href={`/dashboard/studio/${a.id}`} className="whitespace-nowrap text-xs font-semibold text-brand hover:underline">
+                        Quản lý →
+                      </Link>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

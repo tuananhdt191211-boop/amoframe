@@ -11,6 +11,7 @@ import { MAX_AI_FALLBACKS, aiTest, validAiBaseUrl } from "@/lib/ai";
 import { logAdminAction, requirePermission } from "@/lib/dal";
 import { type AdminPermission, hasPermission, isAdminPermission } from "@/lib/permissions";
 import { db } from "@/lib/db";
+import { upgradeAdminWeddings } from "@/lib/grant-plan";
 import { JamendoError, searchJamendoTracks } from "@/lib/jamendo";
 import { EmailError, emailLayout, isEmailFrom, sendEmail } from "@/lib/email";
 import { SITE_NAME } from "@/lib/site";
@@ -634,6 +635,10 @@ export async function updateStaffPermissions(input: {
       freeWeddingQuota: updated.freeWeddingQuota,
     },
   });
+  // Vừa thành admin: thiệp cũ cũng được gói cao nhất, như thiệp admin tạo mới
+  if (updated.role === "ADMIN" && target.role !== "ADMIN") {
+    for (const slug of await upgradeAdminWeddings(actor.id, updated.id)) updateTag(weddingTag(slug));
+  }
 
   refresh();
   return { ok: true };

@@ -21,7 +21,7 @@ export async function GET(request: Request, context: RouteContext<"/api/studio/v
   if (!v || v.provider !== "upload" || !v.storageKey) return new Response("Not Found", { status: 404 });
 
   const user = await getCurrentUser();
-  const access = await albumAccess(v.album, user?.id ?? null);
+  const access = await albumAccess(v.album, user);
   const moderator = !access.isOwner && !!user && hasPermission(user, "studio:read");
   const canView = access.canView || moderator;
   const isOwner = access.isOwner || moderator;

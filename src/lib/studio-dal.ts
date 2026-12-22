@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { getCurrentUser, requireUser } from "@/lib/dal";
+import { editableAlbumWhere } from "@/lib/permissions";
 import { readVisitorId } from "@/lib/studio-access";
 
 export async function getMyStudioProfile() {
@@ -20,12 +21,13 @@ export async function getMyStudioProfile() {
   });
 }
 
+/** Album của chính mình; người có quyền studio:edit_any mở được album của mọi Studio */
 export async function getMyStudioAlbum(albumId: string) {
   const user = await requireUser();
   return db.studioAlbum.findFirst({
     where: {
       id: albumId,
-      profile: { userId: user.id },
+      ...editableAlbumWhere(user),
     },
     include: {
       profile: true,
@@ -175,11 +177,11 @@ export async function getMySavedMedia() {
   return saves.map((s) => s.media);
 }
 
-/** Ảnh khách đã chọn trong một album của chính chủ, gom theo từng khách (trình duyệt) */
+/** Ảnh khách đã chọn trong một album mình quản lý được, gom theo từng khách (trình duyệt) */
 export async function getMyAlbumPicks(albumId: string) {
   const user = await requireUser();
   const picks = await db.studioPick.findMany({
-    where: { media: { albumId, album: { profile: { userId: user.id } } } },
+    where: { media: { albumId, album: editableAlbumWhere(user) } },
     orderBy: [{ updatedAt: "desc" }],
     select: {
       visitorId: true,
@@ -190,7 +192,7 @@ export async function getMyAlbumPicks(albumId: string) {
       media: { select: { id: true, fileName: true, sortOrder: true, createdAt: true } },
     },
   });
-  const submits = await db.studioPickSubmit.findMany({ where: { albumId, album: { profile: { userId: user.id } } }, select: { visitorId: true, guestName: true, submittedAt: true } });
+  const submits = await db.studioPickSubmit.findMany({ where: { albumId, album: editableAlbumWhere(user) }, select: { visitorId: true, guestName: true, submittedAt: true } });
   const submitOf = new Map(submits.map((s) => [s.visitorId, s]));
   const byGuest = new Map<string, { visitorId: string; guestName: string | null; updatedAt: Date; picks: typeof picks }>();
   for (const p of picks) {

@@ -20,6 +20,7 @@ import { HideButton, QualityCheck } from "./QualityCheck";
 import { QC_LABEL, QC_LABEL_EN, judge, shotOrder, unpackQc, type QcFlag } from "@/lib/photo-qc";
 import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
+import { requireUser } from "@/lib/dal";
 import { albumStats } from "@/lib/studio-stats";
 import { AlbumStatsSection } from "./AlbumStats";
 import { InviteForm } from "../reviews/ReviewForms";
@@ -28,9 +29,11 @@ import { BeforeButton } from "./BeforeButton";
 export const metadata = { title: "Quản lý album Studio" };
 
 export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashboard/studio/[albumId]">) {
-  const [{ albumId }, t] = await Promise.all([params, getTr()]);
+  const [{ albumId }, t, user] = await Promise.all([params, getTr(), requireUser()]);
   const album = await getMyStudioAlbum(albumId);
   if (!album) notFound();
+  // Admin (studio:edit_any) mở album của Studio khác: quay về trang quản trị, bỏ phần chỉ chủ Studio dùng được
+  const mine = album.profile.userId === user.id;
   const [guests, account, paidOrders, videos, ownHost, drive, stats, reviewCount] = await Promise.all([
     getMyAlbumPicks(album.id),
     paymentAccount(),
@@ -53,9 +56,17 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
 
   return (
     <>
-      <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← Creator Studio
+      <Link href={mine ? "/dashboard/studio" : `/admin/studio/${album.profileId}`} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
+        ← {mine ? "Creator Studio" : album.profile.displayName}
       </Link>
+      {!mine && (
+        <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {t(
+            `Bạn đang quản lý album của Studio ${album.profile.displayName} bằng quyền quản trị. Thay đổi có hiệu lực ngay với khách của họ.`,
+            `You are managing an album of ${album.profile.displayName} as an admin. Changes apply to their clients right away.`,
+          )}
+        </p>
+      )}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{album.title}</h1>
@@ -132,20 +143,22 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
 
       <AlbumStatsSection stats={stats} lang={t.lang} />
 
-      <section id="danh-gia" className="card mt-10 scroll-mt-24 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-bold">
-            <Icon name="star" /> {t("Mời khách đánh giá", "Ask for a review")}
-          </h2>
-          <Link href="/dashboard/studio/reviews" className="text-sm font-semibold text-rose-600 hover:underline">
-            {reviewCount > 0 ? t(`${reviewCount} đánh giá từ album này`, `${reviewCount} reviews from this album`) : t("Tất cả đánh giá", "All reviews")} →
-          </Link>
-        </div>
-        <p className="text-sm text-stone-500">
-          {t("Giao ảnh xong, tạo link gửi khách: khách chấm sao, viết cảm nhận, đánh giá hiện trên trang Studio của bạn.", "After delivery, send your client a link: they rate and write a few words, and the review shows on your Studio page.")}
-        </p>
-        <InviteForm albums={[]} base={siteUrl()} albumId={album.id} />
-      </section>
+      {mine && (
+        <section id="danh-gia" className="card mt-10 scroll-mt-24 space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold">
+              <Icon name="star" /> {t("Mời khách đánh giá", "Ask for a review")}
+            </h2>
+            <Link href="/dashboard/studio/reviews" className="text-sm font-semibold text-rose-600 hover:underline">
+              {reviewCount > 0 ? t(`${reviewCount} đánh giá từ album này`, `${reviewCount} reviews from this album`) : t("Tất cả đánh giá", "All reviews")} →
+            </Link>
+          </div>
+          <p className="text-sm text-stone-500">
+            {t("Giao ảnh xong, tạo link gửi khách: khách chấm sao, viết cảm nhận, đánh giá hiện trên trang Studio của bạn.", "After delivery, send your client a link: they rate and write a few words, and the review shows on your Studio page.")}
+          </p>
+          <InviteForm albums={[]} base={siteUrl()} albumId={album.id} />
+        </section>
+      )}
 
       <VideoManager albumId={album.id} videos={videos} />
 

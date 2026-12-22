@@ -78,6 +78,9 @@ export const PLANS: Record<Plan, PlanLimits> = {
 /** Các gói trả phí, thấp tới cao */
 export const PAID_PLANS = ["PREMIUM", "VIP"] as const satisfies readonly Plan[];
 
+/** Gói cao nhất: thiệp của admin luôn ở gói này */
+export const TOP_PLAN: Plan = "VIP";
+
 /** Giá VND của từng gói cho mỗi đám cưới (trả một lần) */
 export type PlanPrices = Record<Plan, number>;
 
@@ -132,7 +135,7 @@ export function isPaid(plan: Plan) {
  * (không tạo Order nên không tính vào doanh thu).
  */
 export function initialPlan(role: Role): Plan {
-  return role === "ADMIN" ? "VIP" : "FREE";
+  return role === "ADMIN" ? TOP_PLAN : "FREE";
 }
 
 export function formatVnd(amount: number) {

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { getCurrentUser } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { type AuthUserLike, editableAlbumWhere } from "@/lib/permissions";
 import { msgIn } from "@/lib/site-messages";
 import { getSiteLang } from "@/lib/site-lang-server";
 import { deleteFile, putFile } from "@/lib/storage";
@@ -18,9 +19,9 @@ import { STUDIO_FEED_TAG, storageLimitOf, studioAlbumTag, studioProfileTag } fro
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
-async function ownedMedia(itemId: string, userId: string) {
+async function ownedMedia(itemId: string, user: AuthUserLike) {
   return db.studioMedia.findFirst({
-    where: { id: itemId, album: { profile: { userId } } },
+    where: { id: itemId, album: editableAlbumWhere(user) },
     select: {
       id: true,
       beforeKey: true,
@@ -54,7 +55,7 @@ export async function POST(request: Request, context: RouteContext<"/api/studio/
   const user = await getCurrentUser();
   if (!user) return fail("Chưa đăng nhập", 401);
   const { itemId } = await context.params;
-  const m = await ownedMedia(itemId, user.id);
+  const m = await ownedMedia(itemId, user);
   if (!m) return fail("Không tìm thấy ảnh", 404);
 
   const form = await request.formData();
@@ -85,7 +86,7 @@ export async function DELETE(_request: Request, context: RouteContext<"/api/stud
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: msgIn(lang, "Chưa đăng nhập") }, { status: 401 });
   const { itemId } = await context.params;
-  const m = await ownedMedia(itemId, user.id);
+  const m = await ownedMedia(itemId, user);
   if (!m) return NextResponse.json({ error: msgIn(lang, "Không tìm thấy ảnh") }, { status: 404 });
   if (!m.beforeKey) return NextResponse.json({ ok: true });
   await setBefore(m, null, 0);
