@@ -877,13 +877,15 @@ export function StreetView(props: StreetViewProps) {
     return base;
   }, [isMobile, isShortScreen, slotWidth]);
 
-  useEffect(() => {
+  // Mặt tiền đã lưu thay đổi thì bản nháp quay về theo bản đã lưu
+  const [prevExterior, setPrevExterior] = useState(myShop.exterior);
+  if (prevExterior !== myShop.exterior) {
+    setPrevExterior(myShop.exterior);
     setDraftExt(normalizeExterior(myShop.exterior));
-  }, [myShop.exterior]);
+  }
 
-  useEffect(() => {
-    if (index >= slots.length) setIndex(Math.max(1, slots.length - 1));
-  }, [slots.length, index]);
+  // Danh sách phố ngắn lại thì kéo vị trí về lô cuối (slots luôn có ít nhất 2 lô nên không lặp vô hạn)
+  if (index >= slots.length) setIndex(Math.max(1, slots.length - 1));
 
   // Tự cuộn thanh chọn nhanh cho tab đang chọn nằm giữa màn hình
   useEffect(() => {
