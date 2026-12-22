@@ -25,6 +25,7 @@ Built so far: auth, invitation create/edit from 453 templates, the public invita
 - `npm run vendors:import -- <file.json> [--dry-run]`: import pre-filled vendor listings (see `docs/agents/vendors.md`).
 - `npm run db:migrate -- --name <name>`: create and apply a migration. Prisma 7 `migrate dev` does **not** run generate, so also run `npx prisma generate`. `postinstall` runs it as well.
 
+- CI: `.github/workflows/ci.yml` runs lint, typecheck and tests on pull requests and pushes to `main`. Lint errors that existed when CI was added are listed in `.github/eslint-suppressions.json` (CI only; `npm run lint` still shows them). Never add new ones there; after fixing some, run `npx eslint --prune-suppressions --suppressions-location .github/eslint-suppressions.json`.
 - `npm test`: Vitest (`vitest.config.mts`, tests in `tests/`, `@/` alias, `server-only` stubbed). One file: `npx vitest run tests/rsvp.test.ts`; watch mode: `npm run test:watch`. The tests cover the money and data rules (upgrade price difference, plan expiry, the SePay webhook end to end on an in-memory fake `db`, RSVP closing, order codes, VietQR CRC, `safeNext`, dates and lunar dates, analytics path groups, error grouping). Add a test when changing any of those.
 
 ## Feature notes (read the matching file before working on that area)
