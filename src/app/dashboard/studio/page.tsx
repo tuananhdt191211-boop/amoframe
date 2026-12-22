@@ -181,7 +181,10 @@ function AlbumTab({ profile, t }: { profile: Profile; t: Tr }) {
           <p className="mt-1 text-xs text-stone-500">
             {t("trên", "of")} {formatBytes(limit)}
           </p>
-          {usedPct > 80 && <p className="mt-1 text-xs font-semibold text-rose-600">{t("Sắp đầy: liên hệ hỗ trợ để mở thêm dung lượng.", "Almost full: contact support for more space.")}</p>}
+          {usedPct > 80 && <p className="mt-1 text-xs font-semibold text-rose-600">{t("Sắp đầy, tải thêm có thể bị chặn.", "Almost full, new uploads may be blocked.")}</p>}
+          <Link href="/dashboard/studio/plan" className="mt-1 inline-block py-1 text-xs font-semibold text-brand hover:underline">
+            {profile.studioPlan ? t("Gói dung lượng", "Storage plan") : t("Thêm dung lượng", "Get more storage")} →
+          </Link>
         </div>
       </div>
 

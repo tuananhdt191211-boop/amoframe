@@ -70,6 +70,8 @@ export default async function AdminStudioPage({ searchParams }: PageProps<"/admi
         adminHiddenAt: true,
         storageBytes: true,
         storageLimitGb: true,
+        studioPlan: true,
+        studioPlanUntil: true,
         bookingEnabled: true,
         createdAt: true,
         user: { select: { id: true, email: true, blockedAt: true } },

@@ -48,6 +48,8 @@ export const SETTING_KEYS = [
   // Giá gói thiệp (VND), sửa ở /admin/pricing, đọc qua src/lib/plan-prices.ts; trống = giá gốc DEFAULT_PLAN_PRICES
   "PRICE_PREMIUM",
   "PRICE_VIP",
+  "STUDIO_PRICE_PRO",
+  "STUDIO_PRICE_MAX",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];

@@ -90,7 +90,7 @@ export const DEFAULT_PLAN_PRICES: PlanPrices = { FREE: 0, PREMIUM: 89_000, VIP: 
 /** Khoảng giá admin được đặt (VND) và bước giá */
 export const PRICE_LIMITS = { MIN: 10_000, MAX: 10_000_000, STEP: 1_000 };
 
-function isPrice(n: number) {
+export function isPrice(n: number) {
   return Number.isInteger(n) && n >= PRICE_LIMITS.MIN && n <= PRICE_LIMITS.MAX && n % PRICE_LIMITS.STEP === 0;
 }
 

@@ -9,6 +9,8 @@ import { FREE_FOR_ALL } from "@/lib/plan-features";
 import { getPlanPrices } from "@/lib/plan-prices";
 import { PLANS, type PlanPrices, formatVnd } from "@/lib/plans";
 import { SITE_NAME } from "@/lib/site";
+import { STUDIO_PLANS } from "@/lib/studio-plans";
+import { DEFAULT_STORAGE_GB } from "@/lib/studio-tags";
 import { TEMPLATES } from "@/templates";
 import "../luxe.css";
 import "../landing.css";
@@ -353,6 +355,13 @@ const GROUPS: Group[] = [
         d: {
           vi: "Khách thêm album ra màn hình điện thoại như một ứng dụng. Bạn xem lượt xem, lượt tải từng ảnh.",
           en: "Clients add the album to their home screen like an app. You see views and downloads for each photo.",
+        },
+      },
+      {
+        t: { vi: `${DEFAULT_STORAGE_GB}GB miễn phí`, en: `${DEFAULT_STORAGE_GB}GB free` },
+        d: {
+          vi: `Mọi công cụ Studio đều miễn phí. Cần thêm chỗ chứa ảnh và video thì mở gói ${STUDIO_PLANS.PRO.gb}GB hoặc ${STUDIO_PLANS.MAX.gb}GB theo tháng hay theo năm.`,
+          en: `Every Studio tool is free. Need more room for photos and videos? Get ${STUDIO_PLANS.PRO.gb}GB or ${STUDIO_PLANS.MAX.gb}GB by the month or the year.`,
         },
       },
       {

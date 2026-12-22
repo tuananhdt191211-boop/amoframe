@@ -1,26 +1,30 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { currentPlanPrices } from "@/lib/plan-prices";
+import { currentPlanPrices, currentStudioPrices } from "@/lib/plan-prices";
 import { orderCutoff } from "@/lib/payments";
 import { PageHeader } from "../ui";
-import { PlanPricesForm } from "./PlanPricesForm";
+import { PlanPricesForm, StudioPricesForm } from "./PlanPricesForm";
 
 export const metadata = { title: "Giá gói" };
 
 export default async function AdminPricingPage() {
   await requirePermission("settings:manage");
-  const [prices, pending] = await Promise.all([
+  const [prices, studio, pending] = await Promise.all([
     currentPlanPrices(),
+    currentStudioPrices(),
     db.order.count({ where: { status: "PENDING", createdAt: { gt: orderCutoff() } } }),
   ]);
 
   return (
     <div className="max-w-3xl space-y-5">
-      <PageHeader title="Giá gói" sub="Giá trả một lần cho mỗi đám cưới. Lưu là trang chủ, trang nâng cấp, điều khoản và email nhắc đổi theo ngay." />
+      <PageHeader title="Giá gói" sub="Lưu là mọi trang có ghi giá đổi theo ngay." />
+      <h2 className="text-lg font-semibold">Gói thiệp cưới, trả một lần cho mỗi đám cưới</h2>
       <PlanPricesForm initial={{ PRICE_PREMIUM: String(prices.PREMIUM), PRICE_VIP: String(prices.VIP) }} />
+      <h2 className="text-lg font-semibold">Gói dung lượng Studio, trả theo tháng hoặc năm</h2>
+      <StudioPricesForm initial={{ STUDIO_PRICE_PRO: String(studio.PRO), STUDIO_PRICE_MAX: String(studio.MAX) }} />
       <ul className="list-disc space-y-1 pl-5 text-sm text-stone-500">
-        <li>Thiệp đã nâng gói không bị ảnh hưởng.</li>
+        <li>Thiệp đã nâng gói và gói Studio đang còn hạn không bị ảnh hưởng.</li>
         <li>
           Đơn đang chờ thanh toán giữ số tiền cũ, khách chuyển theo mã QR cũ vẫn được nâng gói
           {pending > 0 && (

@@ -2,9 +2,11 @@ import "server-only";
 import { cacheTag } from "next/cache";
 import { type PlanPrices, parsePlanPrices } from "./plans";
 import { getSettings } from "./settings";
+import { type StudioPlanPrices, parseStudioPrices } from "./studio-plans";
 
 /*
- * Giá gói thiệp đang bán. Admin sửa ở /admin/pricing, lưu ở bảng Setting (PRICE_PREMIUM, PRICE_VIP).
+ * Giá gói thiệp và gói dung lượng Studio đang bán. Admin sửa ở /admin/pricing, lưu ở bảng Setting
+ * (PRICE_PREMIUM, PRICE_VIP, STUDIO_PRICE_PRO, STUDIO_PRICE_MAX).
  */
 
 export const PLAN_PRICES_TAG = "plan-prices";
@@ -20,4 +22,17 @@ export async function getPlanPrices(): Promise<PlanPrices> {
   "use cache";
   cacheTag(PLAN_PRICES_TAG);
   return currentPlanPrices();
+}
+
+/** Giá gói Studio mỗi tháng, đọc thẳng DB */
+export async function currentStudioPrices(): Promise<StudioPlanPrices> {
+  const s = await getSettings();
+  return parseStudioPrices({ PRO: s.STUDIO_PRICE_PRO, MAX: s.STUDIO_PRICE_MAX });
+}
+
+/** Giá gói Studio có cache, cho trang tĩnh */
+export async function getStudioPrices(): Promise<StudioPlanPrices> {
+  "use cache";
+  cacheTag(PLAN_PRICES_TAG);
+  return currentStudioPrices();
 }
