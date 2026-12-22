@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Push mới lên cùng một PR thì hủy lượt chạy cũ; trên main thì chạy đủ từng commit
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, typecheck, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22 # cùng bản với Dockerfile
+          cache: npm
+      # postinstall chạy luôn prisma generate, không cần database
+      - id: install
+        run: npm ci
+      # Lỗi lint cũ được ghi trong eslint-suppressions.json; lỗi mới vẫn làm bước này đỏ
+      - name: Lint
+        run: npm run lint -- --suppressions-location .github/eslint-suppressions.json --pass-on-unpruned-suppressions
+      # Một bước hỏng thì các bước sau vẫn chạy, để thấy hết lỗi trong một lượt
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - name: Test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
