@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-/** Kho khóa bảo mật của máy (Keychain / Keystore); bản web chỉ để chạy thử nên dùng localStorage */
+/** Kho khóa bảo mật của máy (Keychain / Keystore); bản web dùng localStorage và không cất khóa phiên ở đây (session.tsx) */
 export const storage = {
   async get(key: string): Promise<string | null> {
     try {

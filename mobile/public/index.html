@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Amoframe Studio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Lịch chụp, album khách và công nợ của studio, gọn trong điện thoại." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#151012" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Amoframe Studio" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="/studio-app/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/studio-app/pwa/icon-180.png" />
+    <style>
+      html, body { height: 100%; margin: 0; background: #fff; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+      body { overflow: hidden; }
+      #root { display: flex; height: 100%; flex: 1; }
+      @media (prefers-color-scheme: dark) { html, body { background: #151012; } }
+    </style>
+    <script>
+      // Chrome có thể mời cài trước khi app tải xong: giữ lại để src/lib/install.ts dùng
+      addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        window.__installPrompt = e;
+        dispatchEvent(new Event("installready"));
+      });
+      // Dùng chung service worker với web: mất mạng thì hiện trang báo thay cho lỗi của trình duyệt
+      if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(function () {});
+    </script>
+  </head>
+  <body>
+    <noscript>Hãy bật JavaScript để dùng Amoframe Studio.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

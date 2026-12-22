@@ -20,7 +20,7 @@ import { storageLimitOf } from "./studio-tags";
 
 type Studio = { id: string; username: string };
 
-export async function readMe(user: { id: string; name: string | null; email: string }): Promise<AppMe> {
+export async function readMe(user: { id: string; name: string | null; email: string }, withToken: boolean): Promise<AppMe> {
   const p = await db.creatorProfile.findUnique({
     where: { userId: user.id },
     select: { id: true, username: true, displayName: true, role: true, isPublic: true, avatarKey: true, storageBytes: true, storageLimitGb: true, studioPlan: true, studioPlanUntil: true },
@@ -36,7 +36,7 @@ export async function readMe(user: { id: string; name: string | null; email: str
     storage: { used: Number(p.storageBytes), limit: Number(storageLimitOf(p)) },
   };
   // Mỗi lần mở app đổi khóa mới 30 ngày: dùng đều thì không phải đăng nhập lại
-  return { token: await signSession(user.id), name: user.name || user.email.split("@")[0], email: user.email, studio };
+  return { ...(withToken && { token: await signSession(user.id) }), name: user.name || user.email.split("@")[0], email: user.email, studio };
 }
 
 /* ───────── Lịch ───────── */
@@ -254,6 +254,7 @@ const toDebt = (d: Debt): AppDebt => ({
   clientName: d.clientName,
   contractId: d.source === "payment" ? (d.href.split("/").pop() ?? null) : null,
   bookingId: d.source === "booking" ? d.id : null,
+  printId: d.source === "print" ? (d.href.split("/").pop() ?? null) : null,
 });
 
 const CATEGORIES: AppFinance["categories"] = {

@@ -20,9 +20,13 @@ export function useActions() {
     zalo: (phone: string) => open(`https://zalo.me/${phone.replace(/\D/g, "").replace(/^84/, "0")}`),
     map: (place: string) => open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`),
     web: (url: string) => WebBrowser.openBrowserAsync(url).catch(() => open(url)),
-    /** Bảng chia sẻ của máy; bản web chạy thử thì chép vào bộ nhớ tạm */
+    /** Bảng chia sẻ của máy; trình duyệt không có thì chép vào bộ nhớ tạm */
     share: async (message: string) => {
-      if (Platform.OS === "web") return copy(message);
+      if (Platform.OS === "web") {
+        if (!navigator.share) return copy(message);
+        // Đóng bảng chia sẻ giữa chừng cũng báo lỗi (AbortError): không coi là hỏng
+        return navigator.share({ text: message }).catch((e: Error) => (e.name === "AbortError" ? undefined : copy(message)));
+      }
       await Share.share({ message }).catch(() => copy(message));
     },
     /** Chạy một việc gọi máy chủ, lỗi thì báo; trả true nếu xong */

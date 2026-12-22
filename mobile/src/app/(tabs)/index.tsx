@@ -3,7 +3,9 @@ import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { Avatar } from "@/components/avatar";
 import { bookingName, BookingRow, useBookingText } from "@/components/booking";
+import { InstallCard } from "@/components/install";
 import { BigTitle, Btn, Mute, Photo, Row, Screen, Section, Shade, Tag, Thumb, Txt, Waiting } from "@/components/ui";
+import { useDebtLink } from "@/lib/debt-link";
 import { useData } from "@/lib/data";
 import { today } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n";
@@ -11,6 +13,7 @@ import { useColors } from "@/lib/theme";
 
 export default function Today() {
   const { t, longDay, lunar, dm, short } = useI18n();
+  const debtLink = useDebtLink();
   const { data, error, refreshing, refresh, load } = useData<AppOverview>("overview");
   const day = data?.today ?? today();
   const jobs = data?.todayBookings.filter((b) => !b.isBlock) ?? [];
@@ -21,7 +24,7 @@ export default function Today() {
     ? [
         ...data.requests.map((b) => ({ key: b.id, cover: b.coverId, title: bookingName(b), sub: <Mute>{t("Xin đặt lịch ", "Wants to book ") + dm(b.day)}</Mute>, href: `/booking/${b.id}` as const })),
         ...data.picks.map((p) => ({ key: p.albumId + p.guest, cover: p.coverId, title: p.title, sub: <Mute>{t(`${p.guest} đã gửi ${p.count} ảnh chọn`, `${p.guest} sent ${p.count} picks`)}</Mute>, href: `/album/${p.albumId}?tab=picks` as const })),
-        ...data.overdue.map((d) => ({ key: d.id, cover: null, icon: "money" as const, title: d.clientName, sub: <Tag tone="redText">{t(`Quá hạn ${short(d.amount)}`, `Overdue ${short(d.amount)}`)}</Tag>, href: d.contractId ? (`/contract/${d.contractId}` as const) : (`/booking/${d.bookingId}` as const) })),
+        ...data.overdue.map((d) => ({ key: d.id, cover: null, icon: "money" as const, title: d.clientName, sub: <Tag tone="redText">{t(`Quá hạn ${short(d.amount)}`, `Overdue ${short(d.amount)}`)}</Tag>, ...debtLink(d) })),
         ...data.unsigned.map((c) => ({ key: c.id, cover: null, icon: "doc" as const, title: c.clientName, sub: <Mute>{c.viewed ? t("Khách đã xem hợp đồng, chưa ký", "Has seen the contract, not signed yet") : t("Hợp đồng chờ khách ký", "Contract waiting for signature")}</Mute>, href: `/contract/${c.id}` as const })),
       ]
     : [];
@@ -60,9 +63,12 @@ export default function Today() {
             </Section>
           )}
           <Section title={t("Cần bạn xử lý", "Needs you")} right={todo.length > 0 && <Tag>{todo.length}</Tag>}>
-            {todo.length ? todo.map(({ key, cover, ...r }, i) => <Row key={key} first={!i} left={<Thumb id={cover} icon={"icon" in r ? r.icon : "cal"} />} title={r.title} sub={r.sub} href={r.href} />) : <Txt color="mute">{t("Không còn việc nào chờ bạn.", "Nothing is waiting for you.")}</Txt>}
+            {todo.length ? todo.map(({ key, cover, ...r }, i) => <Row key={key} first={!i} left={<Thumb id={cover} icon={"icon" in r ? r.icon : "cal"} />} title={r.title} sub={r.sub} href={"href" in r ? r.href : undefined} onPress={"onPress" in r ? r.onPress : undefined} />) : <Txt color="mute">{t("Không còn việc nào chờ bạn.", "Nothing is waiting for you.")}</Txt>}
           </Section>
           <MoneyCard m={data.money} />
+          <View style={{ paddingHorizontal: 12, paddingTop: 16 }}>
+            <InstallCard />
+          </View>
         </>
       )}
     </Screen>

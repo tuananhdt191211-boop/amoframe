@@ -1,15 +1,16 @@
 import type { MetadataRoute } from "next";
-import { SITE_NAME } from "@/lib/site";
+import { APP_NAME } from "@/lib/site";
 
 /**
+ * App thứ hai, Amoframe Studio, có manifest riêng (mobile/public/manifest.webmanifest, chạy ở /studio-app); trang tải cả hai: /apps.
  * Khai báo web app (PWA): cài lên màn hình chính điện thoại (Android: nút "Cài ứng dụng";
  * iPhone: Safari → Chia sẻ → Thêm vào MH chính). Mở thẳng vào khu quản lý, toàn màn hình.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/dashboard",
-    name: `${SITE_NAME} – Thiệp cưới, Studio & cộng đồng cưới`,
-    short_name: SITE_NAME,
+    name: APP_NAME,
+    short_name: APP_NAME,
     description: "Tạo thiệp cưới online, album ảnh, Studio cho nhiếp ảnh gia và cộng đồng cưới.",
     lang: "vi",
     dir: "ltr",

@@ -1,0 +1,24 @@
+{
+  "id": "/studio-app",
+  "name": "Amoframe Studio",
+  "short_name": "Amoframe Studio",
+  "description": "Lịch chụp, album khách và công nợ của studio, gọn trong điện thoại.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "/studio-app",
+  "scope": "/studio-app",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#5b0d1e",
+  "theme_color": "#ffffff",
+  "categories": ["business", "photo", "productivity"],
+  "icons": [
+    { "src": "/studio-app/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/studio-app/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/studio-app/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Thêm lịch", "url": "/studio-app/booking/edit" },
+    { "name": "Thu chi", "url": "/studio-app/money" }
+  ]
+}

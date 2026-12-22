@@ -20,6 +20,10 @@ Trong Expo Go, nút "Dùng Google hoặc Facebook" không dùng được với w
 
 Muốn nối tới máy chủ ở nhà: chạy `npm run dev` ở thư mục gốc, rồi `cp .env.example .env` và điền `EXPO_PUBLIC_API_URL`.
 
+## Bản cài thẳng từ web
+
+`npm run build:web-app` đóng gói app vào `public/studio-app` của web; commit thư mục đó cùng thay đổi. Người dùng mở `/apps` hoặc `/studio-app` rồi thêm vào màn hình chính.
+
 ## Đóng gói bản cài
 
 Chưa thiết lập vì chưa đưa lên store. Khi cần: `npx eas-cli@latest build` (cần tài khoản Expo, Apple Developer cho iPhone, Google Play cho Android). Mã app là `com.amoframe.studio`, đổi trong `app.json` trước lần đóng gói đầu tiên nếu muốn.

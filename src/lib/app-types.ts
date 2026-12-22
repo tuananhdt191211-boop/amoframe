@@ -14,7 +14,8 @@ export type AppProfile = {
   publicUrl: string;
   storage: { used: number; limit: number };
 };
-export type AppMe = { token: string; name: string; email: string; studio: AppProfile | null };
+/** `token` chỉ có với app iOS / Android; bản web dùng cookie phiên httpOnly nên không bao giờ nhận khóa */
+export type AppMe = { token?: string; name: string; email: string; studio: AppProfile | null };
 
 export type AppBooking = {
   id: string;
@@ -73,7 +74,7 @@ export type AppAlbumDetail = AppAlbum & {
   groups: { ids: string[]; keep: string }[];
 };
 
-export type AppDebt = { id: string; source: "payment" | "booking"; amount: number; label: string; due: string | null; clientName: string; contractId: string | null; bookingId: string | null };
+export type AppDebt = { id: string; source: "payment" | "booking" | "print"; amount: number; label: string; due: string | null; clientName: string; contractId: string | null; bookingId: string | null; /** Đơn in ảnh: app chưa có màn riêng, mở trang web */ printId: string | null };
 export type AppContract = {
   id: string;
   number: string;

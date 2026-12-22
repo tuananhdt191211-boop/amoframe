@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Avatar } from "@/components/avatar";
 import { confirm } from "@/components/confirm";
+import { InstallCard } from "@/components/install";
 import { Bar, Btn, Label, Mute, Row, RoundBtn, Screen, Section, Seg, Toggle, Txt } from "@/components/ui";
 import { useActions } from "@/lib/actions";
 import { BASE } from "@/lib/api";
@@ -37,6 +38,9 @@ export default function Studio() {
           </Txt>
           <Mute>{me?.email}</Mute>
         </View>
+      </View>
+      <View style={{ paddingHorizontal: 20, paddingTop: 18 }}>
+        <InstallCard />
       </View>
       <Section>
         <Row first icon="money" title={t("Thu chi và công nợ", "Money and debts")} href="/money" />

@@ -53,6 +53,7 @@ export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[
               { href: "/dashboard/studio/domain", icon: "domain", label: { vi: "Tên miền riêng", en: "Custom domain" }, note: { vi: "album.tenstudio.vn mở thẳng Studio của bạn", en: "album.yourstudio.com opens your Studio" } },
             ] satisfies MenuItem[])
           : []),
+        ...(u.studio?.role !== "CLIENT" ? ([{ href: "/apps#studio", icon: "install", label: { vi: "Tải app Amoframe Studio", en: "Get the Amoframe Studio app" }, note: { vi: "App riêng cho studio, thợ ảnh, họa sĩ", en: "For studios, photographers, artists" }, match: () => false }] satisfies MenuItem[]) : []),
         { href: "/dashboard/studio/saved", icon: "bookmark", label: { vi: "Tác phẩm đã lưu", en: "Saved works" } },
         ...(u.studio?.isPublic ? ([{ href: `/studio/${u.studio.username}`, icon: "external", label: { vi: "Trang Studio công khai", en: "Public Studio page" } }] satisfies MenuItem[]) : []),
       ],

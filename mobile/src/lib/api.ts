@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 
 /**
  * Gọi API của Amoframe (src/app/api/app trên web). Mặc định là web thật; EXPO_PUBLIC_API_URL để trỏ sang máy chủ khác khi thử.
- * Bản chạy thử trong trình duyệt gọi cùng địa chỉ với trang (web không mở CORS).
+ * Bản web (/studio-app) đăng nhập bằng cookie, gọi cùng địa chỉ với trang (web không mở CORS).
  */
 const SITE = "https://thiepxinh.vercel.app";
 export const BASE = (process.env.EXPO_PUBLIC_API_URL || (Platform.OS === "web" ? "" : SITE)).replace(/\/$/, "");
@@ -17,7 +17,7 @@ export const setOnExpired = (fn: () => void) => void (onExpired = fn);
 
 export const authHeaders = (): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {});
 /** Ảnh Studio cần khóa đăng nhập: truyền thẳng vào expo-image */
-export const photoSource = (id: string, variant: "thumb" | "preview" = "thumb") => ({ uri: `${BASE}/api/studio/media/${id}?variant=${variant}`, headers: authHeaders() });
+export const photoSource = (id: string, variant: "thumb" | "preview" = "thumb") => ({ uri: `${BASE}/api/studio/media/${id}?variant=${variant}`, ...(token && { headers: authHeaders() }) });
 export const avatarUrl = (profileId: string) => `${BASE}/api/studio/profile/${profileId}/avatar`;
 
 export class ApiError extends Error {
@@ -56,7 +56,7 @@ export async function request<T>(method: string, path: string, body?: object, ti
     clearTimeout(timer);
   }
   if (status >= 200 && status < 300 && data !== null) return data as T;
-  if (status === 401 && token) onExpired();
+  if (status === 401 && (token || (Platform.OS === "web" && !/\/(login|logout|me)$/.test(path)))) onExpired();
   const err = data as AppError | null;
   throw new ApiError(err?.error ?? say("Máy chủ gặp lỗi. Hãy thử lại sau.", "The server had a problem. Please try again later."), status, err?.fields, err?.conflict);
 }

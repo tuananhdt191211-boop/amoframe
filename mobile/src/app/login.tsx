@@ -3,6 +3,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Mark } from "@/components/icon";
+import { InstallCard } from "@/components/install";
 import { Btn, Field, Hint, Txt } from "@/components/ui";
 import { BASE, errorText } from "@/lib/api";
 import { useActions } from "@/lib/actions";
@@ -67,6 +68,7 @@ export default function Login() {
               </Txt>
             </Txt>
           </Pressable>
+          <InstallCard />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

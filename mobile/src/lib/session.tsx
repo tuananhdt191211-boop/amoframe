@@ -3,6 +3,7 @@ import * as Crypto from "expo-crypto";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { Platform } from "react-native";
 import { ApiError, BASE, request, setApiToken, setOnExpired } from "./api";
 import { clearCache } from "./data";
 import { storage } from "./storage";
@@ -20,6 +21,8 @@ type Session = {
 };
 const Ctx = createContext<Session | null>(null);
 const KEY = "session";
+/** Bản web dùng cookie phiên httpOnly chung với trang Amoframe: đã đăng nhập web là vào thẳng app, không có khóa nào nằm trong JavaScript */
+const WEB = Platform.OS === "web";
 
 const base64url = (s: string) => s.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -28,13 +31,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [offline, setOffline] = useState<string | null>(null);
 
   const accept = useCallback(async (next: AppMe) => {
-    setApiToken(next.token);
-    await storage.set(KEY, next.token);
+    if (!WEB && next.token) {
+      setApiToken(next.token);
+      await storage.set(KEY, next.token);
+    }
     setOffline(null);
     setMe(next);
   }, []);
 
   const logout = useCallback(async () => {
+    if (WEB) await request("POST", "/api/app/logout").catch(() => {});
     setApiToken(null);
     clearCache();
     await storage.set(KEY, null);
@@ -42,9 +48,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const retry = useCallback(async () => {
-    const token = await storage.get(KEY);
-    if (!token) return setMe(null);
-    setApiToken(token);
+    if (!WEB) {
+      const token = await storage.get(KEY);
+      if (!token) return setMe(null);
+      setApiToken(token);
+    }
     try {
       await accept(await request<AppMe>("GET", "/api/app/me"));
     } catch (e) {
@@ -60,10 +68,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void retry();
   }, [retry, logout]);
 
-  const login = async (email: string, password: string) => accept(await request<AppMe>("POST", "/api/app/login", { email, password }));
+  const login = async (email: string, password: string) => accept(await request<AppMe>("POST", "/api/app/login", { email, password, ...(WEB && { web: true }) }));
 
   // Giao thức ở src/lib/app-login.ts trên web: verifier chỉ nằm trong app, mã bị bắt được cũng không dùng được
   const loginWithBrowser = async () => {
+    if (WEB) {
+      window.location.assign("/login?next=/studio-app");
+      return true;
+    }
     const verifier = Array.from(await Crypto.getRandomBytesAsync(32), (b) => b.toString(16).padStart(2, "0")).join("");
     const challenge = base64url(await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, { encoding: Crypto.CryptoEncoding.BASE64 }));
     const back = Linking.createURL("auth").replace(/^amoframestudio:\/{2,3}auth$/, "amoframestudio://auth");

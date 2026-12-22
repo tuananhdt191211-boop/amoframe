@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // App điện thoại có package.json và eslint riêng
     "mobile/**",
+    // Bản đóng gói của app Studio (mobile/scripts/build-web-app.mjs)
+    "public/studio-app/**",
   ]),
 ]);
 

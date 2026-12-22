@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
-import { SITE_NAME } from "@/lib/site";
+import { APP_NAME } from "@/lib/site";
 import { promptInstall, useInstallState } from "./install";
 import { Icon } from "@/components/MenuIcon";
 import { T } from "@/components/T";
@@ -86,7 +87,7 @@ function Guide({ kind, brand, onClose }: { kind: "ios" | "inapp" | "manual"; bra
           <img src={brand?.icon ?? "/app/icon-192.png"} alt="" className="h-12 w-12 rounded-2xl object-cover shadow-md" />
           <div>
             <p className="font-semibold text-stone-900">
-              <T vi={`Cài ${brand?.name ?? SITE_NAME} lên điện thoại`} en={`Install ${brand?.name ?? SITE_NAME} on your phone`} />
+              <T vi={`Cài ${brand?.name ?? APP_NAME} lên điện thoại`} en={`Install ${brand?.name ?? APP_NAME} on your phone`} />
             </p>
             <p className="text-xs text-stone-500">
               <T vi="Miễn phí, không cần tải từ cửa hàng ứng dụng" en="Free, no app store needed" />
@@ -143,8 +144,8 @@ function Guide({ kind, brand, onClose }: { kind: "ios" | "inapp" | "manual"; bra
         <p className="mt-5 rounded-2xl bg-rose-50 px-4 py-3 text-xs leading-relaxed text-rose-800">
           {brand?.note ?? (
             <T
-              vi={`Biểu tượng ${SITE_NAME} sẽ nằm trên màn hình chính, mở ra toàn màn hình như app thật. Web cập nhật là app cập nhật theo.`}
-              en={`The ${SITE_NAME} icon sits on your home screen and opens full screen like a real app. It updates with the website.`}
+              vi={`Biểu tượng ${APP_NAME} sẽ nằm trên màn hình chính, mở ra toàn màn hình như app thật. Web cập nhật là app cập nhật theo.`}
+              en={`The ${APP_NAME} icon sits on your home screen and opens full screen like a real app. It updates with the website.`}
             />
           )}
         </p>
@@ -156,15 +157,11 @@ function Guide({ kind, brand, onClose }: { kind: "ios" | "inapp" | "manual"; bra
   );
 }
 
-/** Liên kết "📲 Cài app" dạng chữ (chân trang); dùng được trong server component */
+/** Liên kết "Tải app" ở chân trang: tới /apps, nơi chọn một trong hai app */
 export function InstallLink({ className = "" }: { className?: string }) {
   return (
-    <InstallApp
-      render={(open) => (
-        <button type="button" onClick={open} className={className}>
-          <Icon name="install" /> <T vi="Cài app" en="Get the app" />
-        </button>
-      )}
-    />
+    <Link href="/apps" prefetch={false} className={className}>
+      <Icon name="install" /> <T vi="Tải app" en="Get the apps" />
+    </Link>
   );
 }
