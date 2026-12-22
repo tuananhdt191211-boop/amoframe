@@ -103,7 +103,52 @@ export default async function AdminStudioPage({ searchParams }: PageProps<"/admi
         <span className="ml-auto text-stone-500">{total.toLocaleString("vi-VN")} hồ sơ</span>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
+      {/* Điện thoại: thẻ thay cho bảng 6 cột */}
+      <ul className="divide-y divide-stone-100 rounded-2xl bg-white shadow-sm sm:hidden">
+        {list.map((p) => {
+          const own = Number(storageLimitOf(p));
+          const pct = Math.min(100, Math.round((Number(p.storageBytes) / own) * 100));
+          return (
+            <li key={p.id} className="space-y-2 px-4 py-3 text-sm">
+              <div className="min-w-0">
+                <Link href={`/admin/studio/${p.id}`} className="font-semibold hover:underline">
+                  {p.displayName}
+                </Link>
+                <span className="ml-2 text-xs text-stone-500">{ROLE_LABEL[p.role]}</span>
+                <p className="truncate text-xs text-stone-500">
+                  @{p.username} · {p.user.email}
+                </p>
+                {p.domain && (
+                  <p className="truncate text-xs text-stone-500">
+                    {p.domain.host} {p.domain.verifiedAt ? "✓" : "(chưa xác minh)"}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {p.adminHiddenAt ? <Pill tone="red">Admin ẩn</Pill> : p.isPublic ? <Pill tone="green">Công khai</Pill> : <Pill tone="stone">Riêng tư</Pill>}
+                {p.user.blockedAt && <Pill tone="red">Chủ bị khóa</Pill>}
+                {p.bookingEnabled && <Pill tone="amber">Nhận lịch</Pill>}
+              </div>
+              <div className="flex items-center gap-3 text-xs text-stone-500">
+                <span className="tabular-nums">
+                  {p._count.albums} album · {p._count.followers} theo dõi · tạo {dateFmt.format(p.createdAt)}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-stone-500">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-100">
+                  <div className={`h-full rounded-full ${pct >= 90 ? "bg-rose-500" : "bg-stone-500"}`} style={{ width: `${pct}%` }} />
+                </div>
+                <span className="shrink-0">
+                  {bytesLabel(p.storageBytes)} / {bytesLabel(own)}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+        {list.length === 0 && <li className="px-4 py-10 text-center text-sm text-stone-500">Không tìm thấy hồ sơ nào</li>}
+      </ul>
+
+      <div className="hidden overflow-x-auto rounded-2xl bg-white shadow-sm sm:block">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="border-b border-stone-200 text-xs uppercase text-stone-500">
             <tr>

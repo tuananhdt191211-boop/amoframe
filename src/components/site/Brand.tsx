@@ -105,7 +105,7 @@ export function SiteHeader({ active }: { active?: Section }) {
   ];
   return (
     <header className="ui-header sticky top-0 z-40">
-      <div className="mx-auto flex h-[68px] w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-5 lg:gap-8 lg:px-8">
+      <div className="mx-auto flex h-[68px] w-full max-w-7xl items-center justify-between gap-2 px-3.5 sm:gap-3 sm:px-5 lg:gap-8 lg:px-8">
         <div className="flex min-w-0 shrink-0 items-center gap-1">
           <AppBack />
           <Logo />

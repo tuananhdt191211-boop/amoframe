@@ -9,10 +9,10 @@ import { S } from "@/components/T";
 function GuestLinks({ lang }: { lang?: SiteLang }) {
   return (
     <>
-      <Link href={hrefIn(lang ?? "vi", "/login")} className="whitespace-nowrap font-medium text-stone-600 transition-colors hover:text-stone-900">
+      <Link href={hrefIn(lang ?? "vi", "/login")} className="whitespace-nowrap text-[13px] font-medium text-stone-600 transition-colors hover:text-stone-900 sm:text-sm">
         <S k="login" lang={lang} />
       </Link>
-      <Link href={createHrefIn(lang ?? "vi")} className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
+      <Link href={createHrefIn(lang ?? "vi")} className="btn-primary whitespace-nowrap px-3.5 py-2 text-[13px] sm:px-4 sm:text-sm">
         <S k="create" lang={lang} />
       </Link>
     </>
@@ -41,7 +41,7 @@ async function AccountLinks({ lang }: { lang?: SiteLang }) {
 /** `lang`: trang /en cố định ngôn ngữ; bỏ trống = theo nút VI / EN */
 export function HeaderAccount({ lang }: { lang?: SiteLang }) {
   return (
-    <div className="web-only flex items-center gap-3 text-sm">
+    <div className="web-only flex items-center gap-2.5 text-sm sm:gap-3">
       <Suspense fallback={<GuestLinks lang={lang} />}>
         <AccountLinks lang={lang} />
       </Suspense>

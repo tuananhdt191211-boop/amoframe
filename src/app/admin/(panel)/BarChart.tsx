@@ -48,22 +48,26 @@ export function BarChart({
       </div>
       <div className="mt-1 flex gap-[2px] text-[10px] text-stone-400" aria-hidden>
         {series.map((s, i) => (
-          <span key={s.key} className="flex min-w-0 flex-1 justify-center overflow-visible whitespace-nowrap">
+          // Điện thoại: chỉ ghi một nửa số nhãn để chữ trục dưới không chồng lên nhau
+          <span key={s.key} className={`flex min-w-0 flex-1 justify-center overflow-visible whitespace-nowrap ${(i / labelEvery) % 2 === 1 ? "max-sm:invisible" : ""}`}>
             {i % labelEvery === 0 ? s.label : ""}
           </span>
         ))}
       </div>
-      <table className="sr-only">
-        <caption>{caption}</caption>
-        <tbody>
-          {series.map((s) => (
-            <tr key={s.key}>
-              <th>{s.label}</th>
-              <td>{format(s.value)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* Bảng cho trình đọc màn hình: bọc trong div sr-only vì bảng không co về 1px, làm trang trượt ngang trên điện thoại */}
+      <div className="sr-only">
+        <table>
+          <caption>{caption}</caption>
+          <tbody>
+            {series.map((s) => (
+              <tr key={s.key}>
+                <th>{s.label}</th>
+                <td>{format(s.value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

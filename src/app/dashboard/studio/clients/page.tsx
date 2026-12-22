@@ -91,7 +91,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/dashboar
         </Link>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
         {[
           [t("Khách", "Clients"), String(clients.length), ""],
           [t("Mới tháng này", "New this month"), String(newThisMonth), ""],
@@ -100,11 +100,11 @@ export default async function ClientsPage({ searchParams }: PageProps<"/dashboar
           const inner = (
             <>
               <p className="text-[10px] font-semibold uppercase leading-tight tracking-wider text-stone-500 sm:text-[11px]">{label}</p>
-              <p className="mt-1 break-words text-lg font-bold tabular-nums text-stone-900 sm:text-xl">{value}</p>
+              <p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums text-stone-900 sm:text-xl">{value}</p>
             </>
           );
           return href ? (
-            <Link key={label} href={href} className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200/70 hover:ring-rose-300 sm:p-4">
+            <Link key={label} href={href} className="col-span-2 rounded-2xl bg-white p-3 shadow-sm sm:col-span-1 ring-1 ring-stone-200/70 hover:ring-rose-300 sm:p-4">
               {inner}
             </Link>
           ) : (

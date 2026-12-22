@@ -1141,7 +1141,11 @@ function WeddingFormInner({
             )}
             {step < last && (
               <button type="button" onClick={next} className="btn-secondary min-w-0 flex-1 truncate px-3 sm:flex-none sm:px-5">
-                <span className="truncate">{tr("Tiếp:", "Next:")} {tr(STEPS[step + 1].title)} →</span>
+                <span className="truncate">
+                  {/* Điện thoại hẹp: bỏ chữ "Tiếp:" để tên bước kế tiếp không bị cắt */}
+                  <span className="max-[419px]:hidden">{tr("Tiếp:", "Next:")} </span>
+                  {tr(STEPS[step + 1].title)} →
+                </span>
               </button>
             )}
             {draftSavedAt && !state.ok && (

@@ -48,6 +48,32 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
     db.user.count({ where }),
   ]);
   const users = rows.slice(0, PAGE);
+  const canManage = hasPermission(actor, "user:manage");
+  type Row = (typeof users)[number];
+  const statusPill = (u: Row) =>
+    u.role === "ADMIN" ? (
+      <Pill tone="amber">Admin</Pill>
+    ) : u.role === "STAFF" ? (
+      <Pill tone="stone">Nhân viên</Pill>
+    ) : u.blockedAt ? (
+      <Pill tone="red">Bị khóa</Pill>
+    ) : (
+      <Pill tone="green">Hoạt động</Pill>
+    );
+  const action = (u: Row) =>
+    canManage &&
+    u.role === "USER" &&
+    (u.blockedAt ? (
+      <ActionButton action={setUserBlocked.bind(null, u.id, false)}>Mở khóa</ActionButton>
+    ) : (
+      <ActionButton
+        tone="danger"
+        confirm={`Khóa tài khoản ${u.email}? Người này sẽ không đăng nhập được, ảnh công khai của họ bị ẩn.`}
+        action={setUserBlocked.bind(null, u.id, true)}
+      >
+        Khóa
+      </ActionButton>
+    ));
   const href = (p: number) => `/admin/users?${new URLSearchParams({ q, loc: status, trang: String(p) })}`;
 
   return (
@@ -78,7 +104,36 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
+      {/* Điện thoại: thẻ thay cho bảng 5 cột */}
+      <ul className="divide-y divide-stone-100 rounded-2xl bg-white shadow-sm sm:hidden">
+        {users.map((u) => (
+          <li key={u.id} className="space-y-2 px-4 py-3 text-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <Link href={`/admin/users/${u.id}`} className="font-semibold hover:underline">
+                  {u.name}
+                </Link>
+                <p className="truncate text-xs text-stone-500">{u.email}</p>
+                {u.creatorProfile && (
+                  <Link href={`/admin/studio/${u.creatorProfile.id}`} className="text-xs text-brand hover:underline">
+                    Studio @{u.creatorProfile.username}
+                  </Link>
+                )}
+              </div>
+              <span className="shrink-0">{statusPill(u)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 text-xs text-stone-500">
+              <span>
+                <span className="tabular-nums text-stone-700">{u._count.weddings}</span> thiệp · tạo {date.format(u.createdAt)}
+              </span>
+              {action(u)}
+            </div>
+          </li>
+        ))}
+        {users.length === 0 && <li className="px-4 py-10 text-center text-sm text-stone-500">Không tìm thấy tài khoản nào</li>}
+      </ul>
+
+      <div className="hidden overflow-x-auto rounded-2xl bg-white shadow-sm sm:block">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-stone-200 text-xs uppercase text-stone-500">
             <tr>
@@ -108,29 +163,10 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                 <td className="px-4 py-3 tabular-nums">{u._count.weddings}</td>
                 <td className="px-4 py-3 text-stone-600">{date.format(u.createdAt)}</td>
                 <td className="px-4 py-3">
-                  {u.role === "ADMIN" ? (
-                    <Pill tone="amber">Admin</Pill>
-                  ) : u.role === "STAFF" ? (
-                    <Pill tone="stone">Nhân viên</Pill>
-                  ) : u.blockedAt ? (
-                    <Pill tone="red">Bị khóa</Pill>
-                  ) : (
-                    <Pill tone="green">Hoạt động</Pill>
-                  )}
+                  {statusPill(u)}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  {hasPermission(actor, "user:manage") && u.role === "USER" &&
-                    (u.blockedAt ? (
-                      <ActionButton action={setUserBlocked.bind(null, u.id, false)}>Mở khóa</ActionButton>
-                    ) : (
-                      <ActionButton
-                        tone="danger"
-                        confirm={`Khóa tài khoản ${u.email}? Người này sẽ không đăng nhập được, ảnh công khai của họ bị ẩn.`}
-                        action={setUserBlocked.bind(null, u.id, true)}
-                      >
-                        Khóa
-                      </ActionButton>
-                    ))}
+                  {action(u)}
                 </td>
               </tr>
             ))}

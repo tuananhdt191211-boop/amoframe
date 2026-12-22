@@ -81,7 +81,7 @@ export function PushPrompt({ publicKey, className = "mb-6" }: { publicKey: strin
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xl text-rose-500 shadow-sm" aria-hidden>
         <Icon name="bell" />
       </span>
-      <div className="min-w-0 flex-1 leading-snug">
+      <div className="min-w-0 flex-1 basis-56 leading-snug">
         <p className="text-sm font-semibold text-stone-900">{tr("Bật thông báo để không bỏ lỡ tin nào", "Turn on notifications so you never miss a thing")}</p>
         <p className="text-xs text-stone-600">
           {tr(
@@ -95,7 +95,7 @@ export function PushPrompt({ publicKey, className = "mb-6" }: { publicKey: strin
         </p>
         {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1 max-sm:ml-[52px]">
         <button type="button" onClick={enable} disabled={busy} className="btn-primary px-4 py-2 text-sm">
           {busy ? tr("Đang bật…", "Turning on…") : tr("Bật", "Turn on")}
         </button>
