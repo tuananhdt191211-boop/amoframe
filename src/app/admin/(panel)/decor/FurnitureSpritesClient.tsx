@@ -1196,9 +1196,9 @@ function PromptBox({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(prompt);
-  const lastBase = useRef(prompt);
-  if (lastBase.current !== prompt) {
-    lastBase.current = prompt;
+  const [lastBase, setLastBase] = useState(prompt);
+  if (lastBase !== prompt) {
+    setLastBase(prompt);
     setDraft(prompt);
   }
 
