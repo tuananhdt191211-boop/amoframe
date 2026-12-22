@@ -21,7 +21,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/studio/album-app
 
   const src =
     (a.avatarKey && (await getFile(a.avatarKey))) ||
-    (await readFile(path.join(/* turbopackIgnore: true */ process.cwd(), "public/app/icon-512.png")));
+    (await readFile(path.join(/* turbopackIgnore: true */ process.cwd(), "public/app/thiep-512.png")));
   const inner = maskable ? Math.round(size * 0.72) : size;
   let img = sharp(src).resize(inner, inner, { fit: "cover", position: "attention" });
   if (maskable) {

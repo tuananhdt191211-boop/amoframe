@@ -25,7 +25,7 @@ export default function OfflinePage() {
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng đã lưu sẵn trong service worker */}
-      <img src="/app/icon-192.png" alt="" width={72} height={72} style={{ borderRadius: 20, boxShadow: "0 10px 30px rgb(60 40 30 / .28)" }} />
+      <img src="/app/thiep-192.png" alt="" width={72} height={72} style={{ borderRadius: 20, boxShadow: "0 10px 30px rgb(60 40 30 / .28)" }} />
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Bạn đang mất kết nối mạng</h1>
       <p style={{ margin: 0, maxWidth: 320, lineHeight: 1.6, color: "#57534e" }}>
         {SITE_NAME} cần Internet để tải thiệp và ảnh. Kiểm tra Wi‑Fi hoặc 4G rồi thử lại nhé.

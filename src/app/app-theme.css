@@ -1,0 +1,166 @@
+/*
+ * Màu của app Amoframe Thiệp, lấy theo Amoframe Studio (mobile/src/lib/theme.ts), yêu cầu của chủ web tháng 12/2026:
+ * nền trắng, đỏ lụa áo dài #a5122d cho nút và chữ nhấn, đỏ rượu #5b0d1e cho mảng tối, hồng nhạt #f8efee cho nền phụ.
+ * Chỉ có tác dụng khi chạy như app (html[data-app]); web trong trình duyệt giữ màu cũ.
+ * Biến màu đặt trên gốc từng trang (.br-theme, .lx-page), không đặt trên <html>: thiệp cưới, mẫu thiệp, quản trị và trò chơi giữ màu riêng.
+ */
+html[data-app] {
+  --app-red: #a5122d;
+  --app-red-dark: #870d23;
+  --app-deep: #5b0d1e;
+  --app-ink: #1d1216;
+  --app-mute: #6d5a60;
+  --app-line: #ece2e3;
+  --app-soft: #f8efee;
+}
+
+html[data-app] :is(.br-theme, .lx-page) {
+  color: var(--app-ink);
+  background: #fff;
+  --color-brand: var(--app-red);
+  --color-brand-dark: var(--app-red-dark);
+  --color-rose-50: var(--app-soft);
+  --color-rose-100: #f3e1e2;
+  --color-rose-200: #e9c9cd;
+  --color-rose-300: #dcb7bb;
+  --color-rose-400: #c8566a;
+  --color-rose-500: var(--app-red);
+  --color-rose-600: var(--app-red);
+  --color-rose-700: var(--app-red-dark);
+  --color-rose-800: var(--app-deep);
+  --color-rose-900: #3f0a17;
+  /* Các dải "rose → orange" thành một màu đỏ, nền cam nhạt thành hồng nhạt */
+  --color-orange-50: var(--app-soft);
+  --color-orange-100: #f3e1e2;
+  --color-orange-200: #e9c9cd;
+  --color-orange-300: #dcb7bb;
+  --color-orange-400: var(--app-red-dark);
+  --color-orange-500: var(--app-red-dark);
+  --color-stone-900: var(--app-ink);
+  --color-stone-500: var(--app-mute);
+  --color-stone-200: var(--app-line);
+  --color-stone-100: #f6eeee;
+  --color-stone-50: #fcf8f8;
+  --ui-blush: var(--app-soft);
+  --ui-rose: var(--app-red);
+  --ui-rose-deep: var(--app-red-dark);
+  --ui-plum: var(--app-deep);
+  --ui-gold: #c8566a;
+  --ui-cream: #fff;
+  --ui-ink: var(--app-ink);
+  --ui-line: var(--app-line);
+  --lx-bg: #fff;
+  --lx-ink: var(--app-ink);
+  --lx-dim: var(--app-mute);
+  --lx-gold: var(--app-red);
+  --lx-gold-hi: var(--app-red-dark);
+  --lx-line: var(--app-line);
+  --hm-accent: var(--app-red);
+  --rose: var(--app-red);
+  --rose-deep: var(--app-red-dark);
+  --blush: var(--app-soft);
+  --plum: var(--app-red);
+  --gold: #c8566a;
+}
+
+/* Nền trắng phẳng như Studio: bỏ quầng sáng hồng / vàng */
+html[data-app] :is(.br-theme, .lx-page)::before,
+html[data-app] .br-theme [class*="radial-gradient(closest-side"],
+html[data-app] :is(.br-theme, .lx-page) :is(.ui-blob, .ui-dots) {
+  display: none;
+}
+html[data-app] .hm-blush {
+  background: var(--app-soft);
+}
+html[data-app] :is(.ui-header, .lx-header) {
+  background: #fff;
+  border-color: var(--app-line);
+}
+html[data-app] .ui-logo-mark stop {
+  stop-color: var(--app-red);
+}
+
+/* Nút chính, chip đang chọn: đỏ thay cho mực đen */
+html[data-app] :is(.br-theme, .lx-page) :is(.btn-primary, .lx-btn-gold, .hm-btn-primary),
+html[data-app] .hm .lx-account a.btn-primary {
+  background: var(--app-red);
+  box-shadow: none;
+}
+html[data-app] :is(.br-theme, .lx-page) :is(.btn-primary, .lx-btn-gold, .hm-btn-primary):is(:hover, :active),
+html[data-app] .hm .lx-account a.btn-primary:hover {
+  background: var(--app-red-dark);
+}
+html[data-app] .br-chip[aria-current="page"],
+html[data-app] .lx-chip:is([aria-pressed="true"], [aria-current="page"]) {
+  border-color: var(--app-red);
+  background: var(--app-red);
+}
+html[data-app] .br-theme :is(a, button, span, label).bg-stone-900.text-white {
+  background: var(--app-red);
+}
+html[data-app] .br-theme .field-input {
+  border-color: var(--app-line);
+  background: var(--app-soft);
+}
+html[data-app] .br-theme .field-input:focus {
+  border-color: var(--app-red);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(165 18 45 / 0.12);
+}
+
+html[data-app] .lx-badge-premium {
+  background: var(--app-red);
+  box-shadow: none;
+}
+
+/* Mảng tối */
+html[data-app] :is(.br-noir, .hm-dark) {
+  background: var(--app-deep);
+}
+html[data-app] :is(.br-noir::before, .br-noir::after, section.hm-dark::before) {
+  display: none;
+}
+
+/* Chữ nhấn: một màu, không chuyển màu */
+html[data-app] .br-eyebrow {
+  color: var(--app-red);
+}
+html[data-app] :is(.br-grad-text, .hm-grad, .lx-gold-text, .ui-shimmer) {
+  background: none;
+  color: var(--app-red);
+  -webkit-text-fill-color: currentColor;
+  animation: none;
+}
+
+/* Thanh tab và nút quay lại */
+html[data-app] .app-tabbar {
+  box-shadow: none;
+}
+html[data-app] .app-tabbar::before {
+  background: var(--app-line);
+}
+html[data-app] .app-tab {
+  color: var(--app-mute);
+}
+html[data-app] .app-tab[aria-current="page"] {
+  color: var(--app-red);
+}
+html[data-app] .app-tab-ico::before {
+  background: var(--app-soft);
+}
+html[data-app] .app-tab-pending {
+  background: rgb(165 18 45 / 0.15);
+}
+html[data-app] .app-tab-pending::after {
+  background: var(--app-red);
+}
+html[data-app] .app-plus {
+  background: var(--app-red);
+  box-shadow: none;
+}
+html[data-app] .app-plus::after {
+  border-color: rgb(165 18 45 / 0.4);
+}
+html[data-app] .app-back:active {
+  background: var(--app-soft);
+}

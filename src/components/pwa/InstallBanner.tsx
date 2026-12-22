@@ -23,7 +23,7 @@ export function InstallBanner() {
       render={(open) => (
         <div className="mb-6 flex items-center gap-3 rounded-2xl bg-white/90 p-3 shadow-sm ring-1 ring-rose-100 md:hidden">
           {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng app tĩnh */}
-          <img src="/app/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl shadow" />
+          <img src="/app/thiep-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl shadow" />
           <div className="min-w-0 flex-1 leading-tight">
             <p className="text-sm font-semibold text-stone-900"><T vi={`Cài app ${APP_NAME}`} en={`Get the ${APP_NAME} app`} /></p>
             <p className="text-xs text-stone-500"><T vi="Mở nhanh từ màn hình chính, miễn phí" en="Opens fast from your home screen, free" /></p>

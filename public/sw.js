@@ -6,7 +6,7 @@
  * - Thông báo đẩy (src/lib/push.ts): hiện thông báo kể cả khi app đã đóng; bấm vào thì mở đúng trang.
  * Đổi VERSION khi sửa file này để xóa bộ nhớ cũ.
  */
-const VERSION = "v4";
+const VERSION = "v5";
 const SHELL = `amo-shell-${VERSION}`;
 const STATIC = `amo-static-${VERSION}`;
 const OFFLINE = "/offline";
@@ -15,7 +15,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL)
-      .then((c) => c.addAll([OFFLINE, "/app/icon-192.png"]))
+      .then((c) => c.addAll([OFFLINE, "/app/thiep-192.png"]))
       .then(() => self.skipWaiting()),
   );
 });
@@ -69,7 +69,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",
-      icon: "/app/icon-192.png",
+      icon: "/app/thiep-192.png",
       badge: "/app/badge-96.png",
       image: data.image || undefined,
       tag: data.tag || undefined,

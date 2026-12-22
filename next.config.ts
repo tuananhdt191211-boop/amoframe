@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
     // Ảnh xem trước khi chia sẻ link thiệp
     "/invite/*/opengraph-image": ["./src/assets/fonts/*.ttf"],
     // Biểu tượng dự phòng khi studio chưa có ảnh đại diện (album thành app)
-    "/api/studio/album-app/*/icon": ["./public/app/icon-512.png"],
+    "/api/studio/album-app/*/icon": ["./public/app/thiep-512.png"],
   },
   turbopack: {
     rules: {

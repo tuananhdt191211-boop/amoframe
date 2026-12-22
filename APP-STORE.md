@@ -42,7 +42,7 @@ Web nhận ra đang chạy như app khi có một trong các dấu hiệu (xem `
    appendUserAgent: "AmoframeApp",
    ios: { contentInset: "never" },
    ```
-4. `npx cap add ios && npx cap open ios`, đặt biểu tượng (dùng `public/app/icon-512.png`), rồi Archive và tải lên App Store Connect.
+4. `npx cap add ios && npx cap open ios`, đặt biểu tượng (dùng `public/app/thiep-512.png`), rồi Archive và tải lên App Store Connect.
 5. Apple thường từ chối app chỉ là trang web. Nên bổ sung trước khi gửi duyệt: thông báo đẩy, chia sẻ ảnh/thiệp bằng hộp chia sẻ của máy, đăng nhập bằng Apple
    (bắt buộc nếu app có đăng nhập Google/Facebook).
 
