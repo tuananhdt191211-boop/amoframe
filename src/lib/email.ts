@@ -7,7 +7,18 @@ import { SITE_NAME } from "./site";
  * Khóa và địa chỉ gửi nhập ở /admin/settings (tab Đăng nhập & hỗ trợ) hoặc biến môi trường RESEND_API_KEY, EMAIL_FROM.
  */
 
-export class EmailError extends Error {}
+export class EmailError extends Error {
+  constructor(
+    message: string,
+    /** Mã HTTP và tên lỗi Resend trả về (vd 429 "rate_limit_exceeded", "daily_quota_exceeded") */
+    readonly status?: number,
+    readonly code?: string,
+    /** Header retry-after (giây) */
+    readonly retryAfter?: number,
+  ) {
+    super(message);
+  }
+}
 
 /** Địa chỉ gửi: "Tên <a@b.c>" hoặc "a@b.c" */
 export const isEmailFrom = (v: string) => /^(?:[^<>]{1,80}<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+)$/.test(v.trim());
@@ -17,18 +28,18 @@ export async function emailConfig() {
   return s.RESEND_API_KEY && isEmailFrom(s.EMAIL_FROM) ? { key: s.RESEND_API_KEY, from: s.EMAIL_FROM } : null;
 }
 
-export async function sendEmail(msg: { to: string; subject: string; html: string; text: string }, config?: { key: string; from: string }) {
+export async function sendEmail(msg: { to: string; subject: string; html: string; text: string; /** Resend không gửi lại nếu trùng khóa trong 24 giờ */ idempotencyKey?: string }, config?: { key: string; from: string }) {
   const cfg = config ?? (await emailConfig());
   if (!cfg) throw new EmailError("Chưa cấu hình gửi email");
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { Authorization: `Bearer ${cfg.key}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${cfg.key}`, "Content-Type": "application/json", ...(msg.idempotencyKey && { "Idempotency-Key": msg.idempotencyKey }) },
     body: JSON.stringify({ from: cfg.from, to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text }),
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new EmailError(body?.message ? `Resend: ${body.message}` : `Resend trả lỗi ${res.status}`);
+    const body = (await res.json().catch(() => null)) as { message?: string; name?: string } | null;
+    throw new EmailError(body?.message ? `Resend: ${body.message}` : `Resend trả lỗi ${res.status}`, res.status, body?.name, Number(res.headers.get("retry-after")) || undefined);
   }
 }
 
