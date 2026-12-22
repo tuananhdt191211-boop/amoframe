@@ -63,6 +63,8 @@ type Props = {
   proofingAlbumId?: string;
   /** Mỗi khách chọn tối đa bao nhiêu ảnh (null = không giới hạn) */
   pickLimit?: number | null;
+  /** Trang đặt in của album (album bật allowPrints): Lightbox hiện "Đặt in ảnh này" → `${printHref}?anh=id` */
+  printHref?: string;
   emptyText?: ReactNode;
 };
 
@@ -103,7 +105,7 @@ const toggleIn = (set: Set<string>, id: string, on: boolean) => {
  * Bấm ảnh mở Lightbox: bản preview, EXIF hoặc thông số tranh, tim, lưu, bình luận, chọn ảnh + ghi chú (proofing),
  * tải bản gốc khi được phép.
  */
-export function MasonryGallery({ items: allItems, viewer, allowDownload = false, canLike = true, showAuthor = false, proofingAlbumId, pickLimit = null, emptyText }: Props) {
+export function MasonryGallery({ items: allItems, viewer, allowDownload = false, canLike = true, showAuthor = false, proofingAlbumId, pickLimit = null, printHref, emptyText }: Props) {
   const tr = useTr();
   const [liked, setLiked] = useState(() => new Set(viewer?.likedIds));
   const [saved, setSaved] = useState(() => new Set(viewer?.savedIds));
@@ -369,6 +371,7 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
           saved={saved.has(items[open].id)}
           onSave={viewer?.loggedIn ? () => save(items[open].id) : undefined}
           allowDownload={allowDownload}
+          printHref={printHref}
           proofing={
             proofing
               ? {
@@ -401,6 +404,7 @@ type LightboxProps = {
   /** undefined = chưa đăng nhập: nút Lưu dẫn tới trang đăng nhập */
   onSave?: () => void;
   allowDownload: boolean;
+  printHref?: string;
   proofing?: {
     picked: boolean;
     note: string;
@@ -413,7 +417,7 @@ type LightboxProps = {
   };
 };
 
-function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLike, saved, onSave, allowDownload, proofing }: LightboxProps) {
+function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLike, saved, onSave, allowDownload, printHref, proofing }: LightboxProps) {
   const item = items[index];
   const rows = metaRows(item.metadata);
   const prev = index > 0 ? index - 1 : null;
@@ -554,6 +558,11 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
             <a href={studioMediaUrl(item.id, "original")} download className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-900 transition hover:bg-white/90">
               <Icon name="download" /> {tr("Tải bản gốc", "Download original")}
             </a>
+          )}
+          {printHref && (
+            <Link href={`${printHref}?anh=${item.id}`} className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25">
+              <Icon name="printer" /> {tr("Đặt in ảnh này", "Print this photo")}
+            </Link>
           )}
         </div>
 

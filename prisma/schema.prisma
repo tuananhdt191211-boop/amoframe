@@ -515,6 +515,14 @@ model CreatorProfile {
   contractAddress String?
   /// Điều khoản mặc định của thợ cho hợp đồng mới (trống = mẫu theo vai trò)
   contractTerms   String?
+  /// Đặt in ảnh: phí giao tận nơi (VND); null = không giao, khách nhận tại studio; 0 = giao miễn phí
+  printShipVnd    Int?
+  /// Đặt in ảnh: cho khách tới nhận tại studio
+  printPickup     Boolean          @default(true)
+  /// Lưu ý hiện trên trang đặt in, vd "In giấy lụa Fuji, giao sau 3-5 ngày"
+  printNote       String?
+  printProducts   StudioPrintProduct[]
+  printOrders     StudioPrintOrder[]
   packages        StudioPackage[]
   contracts       StudioContract[]
   reviews         StudioReview[]
@@ -552,6 +560,9 @@ model StudioAlbum {
   items            StudioMedia[]
   orders           StudioOrder[]
   reviews          StudioReview[]
+  /// Khách đặt in ảnh trong album theo bảng giá in của thợ (StudioPrintProduct)
+  allowPrints      Boolean         @default(false)
+  printOrders      StudioPrintOrder[]
   /// Khách của album (Quản lý khách hàng)
   clientId         String?
   client           StudioClient?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
@@ -1319,6 +1330,7 @@ model StudioClient {
   albums    StudioAlbum[]
   reviews   StudioReview[]
   ledger    StudioLedger[]
+  printOrders StudioPrintOrder[]
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
 
@@ -1777,4 +1789,83 @@ model PlanTask {
   createdAt DateTime  @default(now())
 
   @@index([userId, sortOrder])
+}
+
+/// Bảng giá in của thợ (src/lib/studio-print-rules.ts): ảnh lẻ, khung, album in. Khách đặt trong album bật allowPrints.
+model StudioPrintProduct {
+  id        String         @id @default(cuid())
+  profileId String
+  profile   CreatorProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  /// PRINT_KINDS: "print" (ảnh lẻ) | "frame" (khung) | "album" (album in, nhiều ảnh một cuốn)
+  kind      String
+  name      String
+  /// Kích thước / chất liệu ghi tự do, vd "13x18 cm"
+  size      String?
+  priceVnd  Int
+  /// Album in: số ảnh khách chọn cho một cuốn (ảnh lẻ / khung luôn 1)
+  minPhotos Int            @default(1)
+  maxPhotos Int            @default(1)
+  note      String?
+  active    Boolean        @default(true)
+  sortOrder Int            @default(0)
+  items     StudioPrintItem[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([profileId, sortOrder])
+}
+
+/// Đơn in ảnh khách đặt trong album (không cần đăng nhập, theo cookie vid). Tiền chuyển thẳng cho thợ (VietQR tài khoản của thợ),
+/// thợ bấm "Đã nhận tiền" (paidAt). Đơn đã nhận tiền tính vào Thu chi, đơn đã xác nhận chưa trả tính vào công nợ.
+model StudioPrintOrder {
+  id           String         @id @default(cuid())
+  profileId    String
+  profile      CreatorProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  albumId      String?
+  album        StudioAlbum?   @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  clientId     String?
+  client       StudioClient?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  visitorId    String
+  /// Mã đơn, cũng là nội dung chuyển khoản, vd "IN7K2Q9X"
+  code         String         @unique
+  /// Khóa trong link xem đơn của khách
+  token        String         @unique
+  customerName String
+  phone        String
+  /// "ship" (giao tận nơi) | "pickup" (nhận tại studio)
+  delivery     String
+  address      String?
+  note         String?
+  /// PRINT_STATUS: NEW → CONFIRMED → PRINTING → READY → DONE, hoặc CANCELLED
+  status       String         @default("NEW")
+  subtotalVnd  Int
+  shipVnd      Int            @default(0)
+  totalVnd     Int
+  paidAt       DateTime?
+  items        StudioPrintItem[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([profileId, createdAt])
+  @@index([albumId, visitorId])
+}
+
+/// Một dòng của đơn in: giá và tên lưu lại lúc đặt (thợ đổi bảng giá sau đó không làm đổi đơn cũ)
+model StudioPrintItem {
+  id           String              @id @default(cuid())
+  orderId      String
+  order        StudioPrintOrder    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      StudioPrintProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  kind         String
+  name         String
+  unitPriceVnd Int
+  qty          Int
+  /// Ảnh của dòng này (ảnh lẻ / khung: 1 ảnh; album in: nhiều ảnh), id StudioMedia
+  mediaIds     String[]
+  /// Tên file gốc lúc đặt, để thợ lọc ảnh gửi lab dù ảnh sau đó bị xóa
+  fileNames    String[]
+  sortOrder    Int                 @default(0)
+
+  @@index([orderId])
 }

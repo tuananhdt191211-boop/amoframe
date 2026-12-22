@@ -303,6 +303,7 @@ async function updateAlbumVisibilityIn(
   const watermarkPreview = formData.get("watermarkPreview") === "on";
   const allowDownload = formData.get("allowDownload") === "on";
   const allowProofing = formData.get("allowProofing") === "on";
+  const allowPrints = formData.get("allowPrints") === "on";
   const rawLimit = String(formData.get("pickLimit") ?? "").replace(/[^\d]/g, "");
   const pickLimit = rawLimit && Number(rawLimit) > 0 ? Math.min(Number(rawLimit), PICK_LIMIT_MAX) : null;
   const rawPrice = String(formData.get("unlockPriceVnd") ?? "").replace(/[^\d]/g, "");
@@ -329,7 +330,7 @@ async function updateAlbumVisibilityIn(
 
   await db.studioAlbum.update({
     where: { id: album.id },
-    data: { visibility, passcodeHash, watermarkPreview, allowDownload, allowProofing, pickLimit, unlockPriceVnd },
+    data: { visibility, passcodeHash, watermarkPreview, allowDownload, allowProofing, allowPrints, pickLimit, unlockPriceVnd },
   });
 
   updateTag(studioAlbumTag(album.id));

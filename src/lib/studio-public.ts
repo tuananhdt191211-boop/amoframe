@@ -193,6 +193,7 @@ export async function getAlbumMetaBySlug(username: string, slug: string) {
       visibility: true,
       allowDownload: true,
       allowProofing: true,
+      allowPrints: true,
       pickLimit: true,
       unlockPriceVnd: true,
       profile: {

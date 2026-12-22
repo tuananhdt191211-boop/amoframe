@@ -11,9 +11,11 @@ import { siteUrl } from "@/lib/site";
 import { getTr } from "@/lib/site-lang-server";
 import { loadStudioMoney } from "@/lib/studio-finance";
 import { CLIENT_SOURCES, categoryOf, type LedgerKind } from "@/lib/studio-finance-rules";
+import { printStatusOf } from "@/lib/studio-print-rules";
 import { InviteForm } from "../../reviews/ReviewForms";
 import { ClientForm, CollectButton, LedgerForm } from "../ClientForms";
 import { PaidToggle } from "../../contracts/ContractActions";
+import { PrintPaidButton } from "../../prints/PrintActions";
 
 export const metadata: Metadata = { title: "Hồ sơ khách" };
 
@@ -29,6 +31,7 @@ export default async function ClientPage({ params }: PageProps<"/dashboard/studi
       },
       albums: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, visibility: true, _count: { select: { items: true } } } },
       reviews: { orderBy: { createdAt: "desc" }, select: { id: true, rating: true, body: true, submittedAt: true } },
+      printOrders: { orderBy: { createdAt: "desc" }, take: 30, select: { id: true, code: true, status: true, totalVnd: true, paidAt: true, createdAt: true } },
     },
   });
   if (!client) notFound();
@@ -110,7 +113,7 @@ export default async function ClientPage({ params }: PageProps<"/dashboard/studi
                     </Link>
                     <div className="flex shrink-0 flex-col items-end gap-1.5">
                       <span className="font-semibold tabular-nums">{formatVnd(d.amount)}</span>
-                      {d.source === "payment" ? <PaidToggle id={d.id} paid={false} /> : <CollectButton bookingId={d.id} />}
+                      {d.source === "payment" ? <PaidToggle id={d.id} paid={false} /> : d.source === "print" ? <PrintPaidButton id={d.id} paid={false} /> : <CollectButton bookingId={d.id} />}
                     </div>
                   </li>
                 ))}
@@ -222,6 +225,33 @@ export default async function ClientPage({ params }: PageProps<"/dashboard/studi
               client.albums.length === 0 && <p className="text-sm text-stone-500">{t("Chưa có album nào để gắn.", "No albums to attach.")}</p>
             )}
           </section>
+
+          {client.printOrders.length > 0 && (
+            <section className="card space-y-3">
+              <h2 className="text-lg font-bold">
+                <Icon name="printer" /> {t("Đơn in ảnh", "Print orders")}
+              </h2>
+              <ul className="space-y-2 text-sm">
+                {client.printOrders.map((o) => {
+                  const st = printStatusOf(o.status);
+                  return (
+                    <li key={o.id}>
+                      <Link href={`/dashboard/studio/prints/${o.id}`} className="flex items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2 hover:bg-stone-100">
+                        <span className="min-w-0">
+                          <span className="font-mono font-semibold">{o.code}</span>
+                          <span className="block text-xs text-stone-500">{date(o.createdAt)}</span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.chip}`}>{t(st.label, st.en)}</span>
+                          <span className="font-semibold tabular-nums">{formatVnd(o.totalVnd)}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
         </div>
 
         <div className="space-y-6">

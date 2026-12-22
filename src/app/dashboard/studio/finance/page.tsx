@@ -11,6 +11,7 @@ import { loadStudioMoney, todayMonth } from "@/lib/studio-finance";
 import { byCategory, byMonth, categoryOf } from "@/lib/studio-finance-rules";
 import { CollectButton, LedgerForm } from "../clients/ClientForms";
 import { PaidToggle } from "../contracts/ContractActions";
+import { PrintPaidButton } from "../prints/PrintActions";
 
 export const metadata: Metadata = { title: "Thu chi & công nợ" };
 
@@ -203,7 +204,7 @@ export default async function FinancePage({ searchParams }: PageProps<"/dashboar
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
                         <span className="font-semibold tabular-nums">{formatVnd(d.amount)}</span>
-                        {d.source === "payment" ? <PaidToggle id={d.id} paid={false} /> : <CollectButton bookingId={d.id} />}
+                        {d.source === "payment" ? <PaidToggle id={d.id} paid={false} /> : d.source === "print" ? <PrintPaidButton id={d.id} paid={false} /> : <CollectButton bookingId={d.id} />}
                       </div>
                     </li>
                   );

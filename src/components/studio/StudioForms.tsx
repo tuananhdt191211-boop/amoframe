@@ -433,6 +433,7 @@ type AlbumSettings = {
   watermarkPreview: boolean;
   allowDownload: boolean;
   allowProofing: boolean;
+  allowPrints: boolean;
   pickLimit: number | null;
   unlockPriceVnd: number | null;
 };
@@ -470,6 +471,12 @@ export function AlbumSettingsForm({ album, paymentReady }: { album: AlbumSetting
           label={tr("Cho khách chọn ảnh", "Let clients pick photos")}
           hint={tr("Khách bấm chọn ảnh và ghi chú chỉnh sửa, bạn xem danh sách bên dưới", "Clients pick photos and add retouch notes; you see the list below")}
           defaultChecked={album.allowProofing}
+        />
+        <Toggle
+          name="allowPrints"
+          label={tr("Cho khách đặt in ảnh", "Let clients order prints")}
+          hint={tr("Khách chọn ảnh đặt in lẻ, khung, album theo bảng giá in của bạn (Đơn in ảnh)", "Clients order prints, frames and photo books from your print price list (Print orders)")}
+          defaultChecked={album.allowPrints}
         />
       </div>
       <Field

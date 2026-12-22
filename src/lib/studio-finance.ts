@@ -2,6 +2,7 @@ import "server-only";
 import { dayKey } from "./booking";
 import { db } from "./db";
 import { bookingDue, depositMonth, monthOf, type LedgerKind } from "./studio-finance-rules";
+import { printOwes, printPaid } from "./studio-print-rules";
 
 /**
  * Thu chi & công nợ của Studio (luật tính ở studio-finance-rules.ts). Tải một lần toàn bộ tiền của Studio
@@ -11,7 +12,7 @@ import { bookingDue, depositMonth, monthOf, type LedgerKind } from "./studio-fin
 
 export type MoneyEntry = {
   id: string;
-  source: "payment" | "deposit" | "ledger";
+  source: "payment" | "deposit" | "ledger" | "print";
   kind: LedgerKind;
   amount: number;
   day: string;
@@ -25,7 +26,7 @@ export type MoneyEntry = {
 
 export type Debt = {
   id: string;
-  source: "payment" | "booking";
+  source: "payment" | "booking" | "print";
   amount: number;
   label: string;
   /** Hạn trả ("YYYY-MM-DD"), lịch chưa có hợp đồng lấy ngày chụp */
@@ -36,7 +37,7 @@ export type Debt = {
 };
 
 export async function loadStudioMoney(profileId: string) {
-  const [payments, bookings, ledger] = await Promise.all([
+  const [payments, bookings, ledger, prints] = await Promise.all([
     db.studioPayment.findMany({
       where: { contract: { profileId } },
       select: {
@@ -68,6 +69,12 @@ export async function loadStudioMoney(profileId: string) {
       orderBy: [{ day: "desc" }, { createdAt: "desc" }],
       take: 5000,
       select: { id: true, kind: true, amountVnd: true, category: true, note: true, day: true, bookingId: true, client: { select: { id: true, name: true } } },
+    }),
+    // Đơn in ảnh: đã nhận tiền (thu), đã nhận làm mà chưa trả (công nợ); đơn mới / đã hủy không tính
+    db.studioPrintOrder.findMany({
+      where: { profileId, status: { notIn: ["NEW", "CANCELLED"] } },
+      take: 5000,
+      select: { id: true, code: true, status: true, totalVnd: true, paidAt: true, customerName: true, client: { select: { id: true, name: true } } },
     }),
   ]);
 
@@ -122,6 +129,22 @@ export async function loadStudioMoney(profileId: string) {
       client: l.client,
     });
   }
+  for (const o of prints) {
+    if (!printPaid(o)) continue;
+    const day = dayKey(o.paidAt!);
+    entries.push({
+      id: `i:${o.id}`,
+      source: "print",
+      kind: "in",
+      amount: o.totalVnd,
+      day,
+      month: day.slice(0, 7),
+      label: `Đơn in ${o.code}`,
+      category: "extra",
+      client: o.client,
+      href: `/dashboard/studio/prints/${o.id}`,
+    });
+  }
   entries.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
 
   const debts: Debt[] = [];
@@ -150,6 +173,20 @@ export async function loadStudioMoney(profileId: string) {
       client: b.client,
       clientName: b.client?.name ?? b.clientName ?? "",
       href: `/dashboard/studio/calendar/${b.id}`,
+    });
+  }
+  for (const o of prints) {
+    if (!printOwes(o)) continue;
+    debts.push({
+      id: o.id,
+      source: "print",
+      amount: o.totalVnd,
+      label: `Đơn in ${o.code}`,
+      // Đơn in không có hạn trả: không bao giờ hiện "quá hạn"
+      due: null,
+      client: o.client,
+      clientName: o.client?.name ?? o.customerName,
+      href: `/dashboard/studio/prints/${o.id}`,
     });
   }
   // Chưa có hạn xuống cuối, còn lại hạn gần trước

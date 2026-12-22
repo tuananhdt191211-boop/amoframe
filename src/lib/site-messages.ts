@@ -9,6 +9,23 @@ import type { SiteLang } from "./site-lang";
  */
 
 const EN: Record<string, string> = {
+  // Đặt in ảnh (src/app/actions/prints.ts)
+  "Chọn loại sản phẩm in": "Choose a print product type",
+  "Nhập tên sản phẩm (vd Ảnh in 13x18)": "Enter a product name (e.g. 13x18 print)",
+  "Số ảnh tối đa phải lớn hơn hoặc bằng số ảnh tối thiểu": "The maximum number of photos must be at least the minimum",
+  "Không tìm thấy sản phẩm": "Product not found",
+  "Nhập phí giao hàng (vd 30k), hoặc chọn giao miễn phí": "Enter the delivery fee (e.g. 30k), or choose free delivery",
+  "Bật ít nhất một cách nhận ảnh: giao tận nơi hoặc nhận tại studio": "Turn on at least one option: delivery or pick-up at the studio",
+  "Không gửi được đơn, thử lại sau": "Could not send the order, try again later",
+  "Bạn đặt quá nhiều đơn, thử lại sau ít phút": "Too many orders, try again in a few minutes",
+  "Album này không nhận đặt in": "This album does not take print orders",
+  "Nhập tên người nhận": "Enter the recipient's name",
+  "Số điện thoại chưa đúng": "The phone number looks wrong",
+  "Studio không giao tận nơi, chọn nhận tại studio": "The studio does not deliver, choose pick-up",
+  "Studio chỉ giao tận nơi, nhập địa chỉ nhận": "The studio only delivers, enter an address",
+  "Nhập địa chỉ giao hàng đầy đủ": "Enter the full delivery address",
+  "Chỉ trình duyệt đã đặt đơn mới hủy được": "Only the browser that placed the order can cancel it",
+  "Studio đã nhận đơn này, nhắn studio nếu cần đổi": "The studio has accepted this order, message them to change it",
   // Chung
   "Vui lòng kiểm tra lại các ô báo lỗi.": "Please check the highlighted fields.",
   "Có lỗi xảy ra, vui lòng thử lại": "Something went wrong, please try again",

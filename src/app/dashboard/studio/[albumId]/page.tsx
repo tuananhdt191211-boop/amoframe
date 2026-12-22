@@ -31,7 +31,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
   const [{ albumId }, t] = await Promise.all([params, getTr()]);
   const album = await getMyStudioAlbum(albumId);
   if (!album) notFound();
-  const [guests, account, paidOrders, videos, ownHost, drive, stats, reviewCount] = await Promise.all([
+  const [guests, account, paidOrders, videos, ownHost, drive, stats, reviewCount, printOrders, printProducts] = await Promise.all([
     getMyAlbumPicks(album.id),
     paymentAccount(),
     db.studioOrder.aggregate({ where: { albumId: album.id, status: "PAID" }, _count: { _all: true }, _sum: { amount: true } }),
@@ -40,7 +40,11 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
     driveConfig(),
     albumStats(album.id),
     db.studioReview.count({ where: { albumId: album.id, submittedAt: { not: null } } }),
+    db.studioPrintOrder.groupBy({ by: ["status"], where: { albumId: album.id }, _count: { _all: true } }),
+    db.studioPrintProduct.count({ where: { profileId: album.profileId, active: true } }),
   ]);
+  const printCount = printOrders.reduce((n, g) => n + g._count._all, 0);
+  const printNew = printOrders.find((g) => g.status === "NEW")?._count._all ?? 0;
 
   const path = `/studio/${album.profile.username}/${album.slug}`;
   // Có tên miền riêng đã xác minh thì gửi khách link trên tên miền đó
@@ -109,11 +113,28 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
               watermarkPreview: album.watermarkPreview,
               allowDownload: album.allowDownload,
               allowProofing: album.allowProofing,
+              allowPrints: album.allowPrints,
               pickLimit: album.pickLimit,
               unlockPriceVnd: album.unlockPriceVnd,
             }}
             paymentReady={!!account}
           />
+          {album.allowPrints && printProducts === 0 && (
+            <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200">
+              {t("Đã bật đặt in nhưng bảng giá in còn trống nên khách chưa thấy nút đặt in.", "Prints are on, but your print price list is empty, so clients don't see the order button yet.")}{" "}
+              <Link href="/dashboard/studio/prints?tab=gia" className="font-semibold underline">
+                {t("Lập bảng giá in", "Set up print prices")}
+              </Link>
+            </p>
+          )}
+          {printCount > 0 && (
+            <Link href={`/dashboard/studio/prints?album=${album.id}`} className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-sm ring-1 ring-stone-200 hover:ring-stone-300">
+              <span>
+                <Icon name="printer" /> {printCount} {t("đơn in ảnh từ album này", "print orders from this album")}
+              </span>
+              {printNew > 0 && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">{printNew} {t("mới", "new")}</span>}
+            </Link>
+          )}
           {paidOrders._count._all > 0 && (
             <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
               {paidOrders._count._all} {t("lượt mua mở khóa", "unlock purchases")} · {(paidOrders._sum.amount ?? 0).toLocaleString("vi-VN")}đ

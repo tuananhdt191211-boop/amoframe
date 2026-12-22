@@ -8,6 +8,8 @@ import { PasscodeGate } from "@/components/studio/PasscodeGate";
 import { GallerySkeleton, LikedGallery, OwnerOnly, toMeta, zaloLink } from "@/components/studio/StudioServer";
 import { startStudioUnlock } from "@/app/actions/studio";
 import { getCurrentUser } from "@/lib/dal";
+import { db } from "@/lib/db";
+import { printPath } from "@/lib/studio-prints";
 import { paymentAccount } from "@/lib/payments";
 import { formatVnd } from "@/lib/plans";
 import { canDownloadOriginal } from "@/lib/studio-payments";
@@ -63,12 +65,15 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
 /** Ảnh của album + phần theo người xem (tải bản gốc, chọn ảnh, mua mở khóa). Luôn nằm trong <Suspense>. */
 async function Gallery({ album }: { album: Album }) {
   const forSale = !!album.unlockPriceVnd && !album.allowDownload && album.visibility !== "PRIVATE";
-  const [rows, videos, download, account] = await Promise.all([
+  const printsOn = album.allowPrints && album.visibility !== "PRIVATE";
+  const [rows, videos, download, account, printProducts] = await Promise.all([
     getCachedPublicAlbumItems(album.id),
     getCachedAlbumVideos(album.id),
     canDownloadOriginal(album),
     forSale ? paymentAccount() : null,
+    printsOn ? db.studioPrintProduct.findMany({ where: { profileId: album.profile.id, active: true }, orderBy: { priceVnd: "asc" }, take: 1, select: { priceVnd: true } }) : [],
   ]);
+  const printHref = printsOn && printProducts.length > 0 && rows.length > 0 ? printPath(album.profile.username, album.slug) : undefined;
   const showUnlock = forSale && !download && !!account && rows.some((r) => r.originalKey);
   const items: GalleryItem[] = rows.map((m) => ({
     id: m.id,
@@ -104,6 +109,24 @@ async function Gallery({ album }: { album: Album }) {
           </button>
         </form>
       )}
+      {printHref && (
+        <Link
+          href={printHref}
+          className="mx-auto mb-8 flex max-w-2xl items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200/70 transition hover:ring-rose-300"
+        >
+          <span className="min-w-0 text-sm text-stone-700">
+            <b>
+              <Icon name="printer" /> <T vi="Đặt in ảnh, khung, album" en="Order prints, frames, photo books" />
+            </b>
+            <span className="block text-xs text-stone-500">
+              <T vi={`Chọn ảnh trong album, ${album.profile.displayName} in và giao cho bạn. Từ ${formatVnd(printProducts[0].priceVnd)}.`} en={`Pick photos from the album; ${album.profile.displayName} prints and delivers them. From ${formatVnd(printProducts[0].priceVnd)}.`} />
+            </span>
+          </span>
+          <span className="btn-primary shrink-0 px-5 py-2 text-sm">
+            <T vi="Đặt in" en="Order" /> →
+          </span>
+        </Link>
+      )}
       <AlbumVideos videos={videos} />
       {download && <SaveAlbum items={items.map((i) => ({ id: i.id, hasOriginal: i.hasOriginal }))} title={album.title} slug={album.slug} />}
       <ViewBeacon albumId={album.id} />
@@ -113,6 +136,7 @@ async function Gallery({ album }: { album: Album }) {
         canLike={album.visibility !== "PRIVATE"}
         proofingAlbumId={album.allowProofing && album.visibility !== "PRIVATE" ? album.id : undefined}
         pickLimit={album.pickLimit}
+        printHref={printHref}
         emptyText={<T vi="Album chưa có ảnh nào." en="No photos in this album yet." />}
       />
     </>

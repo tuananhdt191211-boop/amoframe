@@ -71,9 +71,9 @@ async function customDomain(request: NextRequest, host: string) {
     url.pathname = own;
     return NextResponse.rewrite(url);
   }
-  const album = pathname.match(/^\/([a-z0-9][a-z0-9-]{0,80})(\/unlock|\/mo-khoa)?\/?$/);
+  const album = pathname.match(/^\/([a-z0-9][a-z0-9-]{0,80})(\/unlock|\/mo-khoa|\/print|\/dat-in)?\/?$/);
   if (album && !SITE_PATHS.has(album[1])) {
-    url.pathname = `${own}/${album[1]}${album[2] ? "/unlock" : ""}`;
+    url.pathname = `${own}/${album[1]}${album[2] === "/print" || album[2] === "/dat-in" ? "/print" : album[2] ? "/unlock" : ""}`;
     return NextResponse.rewrite(url);
   }
   // Phần còn lại của web (đăng nhập, Khám phá, Studio khác…) mở ở tên miền chính
