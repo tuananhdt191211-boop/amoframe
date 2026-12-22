@@ -14,7 +14,7 @@ export type MenuUser = {
   studio: { username: string; role: "PHOTOGRAPHER" | "ARTIST" | "CLIENT"; isPublic: boolean } | null;
 };
 
-export type MenuItem = { href: string; icon: MenuIconName; label: MenuText; note?: MenuText; match?: (p: string) => boolean };
+export type MenuItem = { href: string; icon: MenuIconName; label: MenuText; note?: MenuText; match?: (p: string) => boolean; /** Việc của thợ: app Amoframe Thiệp ẩn đi (đã có app Amoframe Studio), web vẫn hiện */ studioWork?: boolean };
 
 /** Các nhóm chức năng cá nhân: dùng cho menu ảnh đại diện (web) và tab "Tôi" (app) */
 export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[] {
@@ -35,6 +35,8 @@ export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[
       items: [
         {
           href: "/dashboard/studio",
+          // Hồ sơ khách tìm thợ là của cặp đôi nên app Thiệp vẫn giữ
+          studioWork: u.studio?.role !== "CLIENT",
           icon: "camera",
           label: u.studio ? { vi: "Studio của tôi", en: "My Studio" } : { vi: "Tạo Studio", en: "Create a Studio" },
           note: u.studio
@@ -44,13 +46,13 @@ export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[
         },
         ...(creator
           ? ([
-              { href: "/dashboard/studio/calendar", icon: "calendar", label: { vi: "Lịch làm việc", en: "Bookings calendar" } },
-              { href: "/dashboard/studio/contracts", icon: "contract", label: { vi: "Hợp đồng & thanh toán", en: "Contracts & payments" }, note: { vi: "Báo giá, khách ký online, PDF, thu tiền nhiều đợt", en: "Quotes, online signing, PDF, installments" } },
-              { href: "/dashboard/studio/clients", icon: "users", label: { vi: "Khách hàng", en: "Clients" }, note: { vi: "Hồ sơ khách: lịch, hợp đồng, album, tiền", en: "Client records: bookings, contracts, albums, money" } },
-              { href: "/dashboard/studio/finance", icon: "wallet", label: { vi: "Thu chi & công nợ", en: "Income & debts" }, note: { vi: "Lãi từng tháng, khách còn nợ", en: "Monthly profit, money owed" } },
-              { href: "/dashboard/studio/prints", icon: "printer", label: { vi: "Đơn in ảnh", en: "Print orders" }, note: { vi: "Khách đặt in ảnh, khung, album trong album", en: "Clients order prints, frames, photo books" } },
-              { href: "/dashboard/studio/reviews", icon: "star", label: { vi: "Đánh giá từ khách", en: "Client reviews" }, note: { vi: "Gửi link mời, sao hiện trên trang Studio", en: "Invite links, stars on your Studio page" } },
-              { href: "/dashboard/studio/domain", icon: "domain", label: { vi: "Tên miền riêng", en: "Custom domain" }, note: { vi: "album.tenstudio.vn mở thẳng Studio của bạn", en: "album.yourstudio.com opens your Studio" } },
+              { href: "/dashboard/studio/calendar", studioWork: true, icon: "calendar", label: { vi: "Lịch làm việc", en: "Bookings calendar" } },
+              { href: "/dashboard/studio/contracts", studioWork: true, icon: "contract", label: { vi: "Hợp đồng & thanh toán", en: "Contracts & payments" }, note: { vi: "Báo giá, khách ký online, PDF, thu tiền nhiều đợt", en: "Quotes, online signing, PDF, installments" } },
+              { href: "/dashboard/studio/clients", studioWork: true, icon: "users", label: { vi: "Khách hàng", en: "Clients" }, note: { vi: "Hồ sơ khách: lịch, hợp đồng, album, tiền", en: "Client records: bookings, contracts, albums, money" } },
+              { href: "/dashboard/studio/finance", studioWork: true, icon: "wallet", label: { vi: "Thu chi & công nợ", en: "Income & debts" }, note: { vi: "Lãi từng tháng, khách còn nợ", en: "Monthly profit, money owed" } },
+              { href: "/dashboard/studio/prints", studioWork: true, icon: "printer", label: { vi: "Đơn in ảnh", en: "Print orders" }, note: { vi: "Khách đặt in ảnh, khung, album trong album", en: "Clients order prints, frames, photo books" } },
+              { href: "/dashboard/studio/reviews", studioWork: true, icon: "star", label: { vi: "Đánh giá từ khách", en: "Client reviews" }, note: { vi: "Gửi link mời, sao hiện trên trang Studio", en: "Invite links, stars on your Studio page" } },
+              { href: "/dashboard/studio/domain", studioWork: true, icon: "domain", label: { vi: "Tên miền riêng", en: "Custom domain" }, note: { vi: "album.tenstudio.vn mở thẳng Studio của bạn", en: "album.yourstudio.com opens your Studio" } },
             ] satisfies MenuItem[])
           : []),
         ...(u.studio?.role !== "CLIENT" ? ([{ href: "/apps#studio", icon: "install", label: { vi: "Tải app Amoframe Studio", en: "Get the Amoframe Studio app" }, note: { vi: "App riêng cho studio, thợ ảnh, họa sĩ", en: "For studios, photographers, artists" }, match: () => false }] satisfies MenuItem[]) : []),

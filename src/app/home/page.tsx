@@ -84,11 +84,12 @@ export default async function PersonalHome() {
           className="-mx-5 mt-8 flex overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:rounded-[1.25rem] sm:bg-white sm:px-2 sm:py-2 sm:shadow-[0_16px_36px_-30px_rgb(28_25_23/0.3)] sm:ring-1 sm:ring-stone-900/[0.06]"
           aria-label={t("Lối tắt", "Shortcuts")}
         >
+          {/* web-only: việc của thợ ẩn trong app Amoframe Thiệp vì đã có app Amoframe Studio, web vẫn đủ */}
           {actions.map(([href, icon, label], i) => (
             <Link
               key={href}
               href={href}
-              className={`br-tile group flex min-w-[5.75rem] flex-1 flex-col items-center gap-2.5 rounded-2xl px-2 py-3.5 text-center text-[12.5px] font-medium text-stone-600 transition-colors duration-300 hover:text-stone-900 sm:min-w-0 ${i > 0 ? "sm:border-l sm:border-stone-900/[0.06] sm:rounded-none" : ""}`}
+              className={`${href.startsWith("/dashboard/studio") ? "web-only " : ""}br-tile group flex min-w-[5.75rem] flex-1 flex-col items-center gap-2.5 rounded-2xl px-2 py-3.5 text-center text-[12.5px] font-medium text-stone-600 transition-colors duration-300 hover:text-stone-900 sm:min-w-0 ${i > 0 ? "sm:border-l sm:border-stone-900/[0.06] sm:rounded-none" : ""}`}
             >
               <span className="br-tile-ico grid h-11 w-11 place-content-center rounded-full border border-stone-900/10 bg-white text-[1.15rem] text-stone-800 sm:bg-[#faf7f3]">
                 <Icon name={icon} />
@@ -101,7 +102,25 @@ export default async function PersonalHome() {
         <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div className="space-y-6">
             {wedding ? <WeddingCard data={wedding} t={t} /> : !creator && <Welcome hasStudio={!!studio} t={t} />}
-            {creator && studio && <StudioCard profile={studio.profile} data={creator} t={t} />}
+            {creator && !wedding && (
+              <div className="app-only">
+                <Welcome hasStudio t={t} />
+              </div>
+            )}
+            {creator && studio && (
+              <>
+                <div className="web-only space-y-6">
+                  <StudioCard profile={studio.profile} data={creator} t={t} />
+                </div>
+                <div className="app-only">
+                  <Card title={t("Công việc của studio", "Your studio work")} href="/apps#studio" more={t("Mở app", "Open the app")}>
+                    <p className="text-sm leading-relaxed text-stone-600">
+                      {t("Lịch chụp, album, hợp đồng và khách hàng nằm trong app riêng Amoframe Studio, dùng chung tài khoản này.", "Shoots, albums, contracts and clients live in the separate Amoframe Studio app, with this same account.")}
+                    </p>
+                  </Card>
+                </div>
+              </>
+            )}
             {studio && !creator && (
               <Card title={t("Hồ sơ tìm thợ", "Your request profile")} href="/dashboard/studio" more={t("Sửa hồ sơ", "Edit profile")}>
                 <p className="text-sm leading-relaxed text-stone-600">
@@ -115,17 +134,19 @@ export default async function PersonalHome() {
           </div>
           <div className="space-y-6">
             {creator && !wedding && (
-              <Card title={t("Thiệp cưới online", "Online wedding invitations")}>
-                <p className="text-sm leading-relaxed text-stone-600">
-                  {t(
-                    "Làm thiệp cho chính bạn hoặc tặng khách hàng: 200+ mẫu, gửi qua Zalo, khách xác nhận dự tiệc ngay trên thiệp.",
-                    "Make one for yourself or as a gift for clients: 200+ templates, sent over Zalo, guests RSVP right on the invitation.",
-                  )}
-                </p>
-                <Link href="/dashboard/new" className="btn-secondary mt-4 inline-flex text-sm">
-                  {t("Tạo thiệp miễn phí", "Create one for free")} <span className="br-arrow" aria-hidden>→</span>
-                </Link>
-              </Card>
+              <div className="web-only">
+                <Card title={t("Thiệp cưới online", "Online wedding invitations")}>
+                  <p className="text-sm leading-relaxed text-stone-600">
+                    {t(
+                      "Làm thiệp cho chính bạn hoặc tặng khách hàng: 200+ mẫu, gửi qua Zalo, khách xác nhận dự tiệc ngay trên thiệp.",
+                      "Make one for yourself or as a gift for clients: 200+ templates, sent over Zalo, guests RSVP right on the invitation.",
+                    )}
+                  </p>
+                  <Link href="/dashboard/new" className="btn-secondary mt-4 inline-flex text-sm">
+                    {t("Tạo thiệp miễn phí", "Create one for free")} <span className="br-arrow" aria-hidden>→</span>
+                  </Link>
+                </Card>
+              </div>
             )}
             {/* Chuẩn bị cưới: đếm ngược, việc cần làm, tiền và những gì sắp đến hạn (thợ chụp chưa có thiệp thì ẩn khi trống) */}
             <Suspense fallback={<div className="h-64 animate-pulse rounded-[1.25rem] bg-stone-200/50" />}>
@@ -214,8 +235,11 @@ function Welcome({ hasStudio, t }: { hasStudio: boolean; t: Tr }) {
       {!hasStudio && (
         <p className="mt-7 border-t border-white/10 pt-5 text-sm text-white/65">
           {t("Bạn là thợ chụp hoặc họa sĩ?", "Are you a photographer or an artist?")}{" "}
-          <Link href="/dashboard/studio" className="font-medium text-white underline decoration-white/30 underline-offset-4 transition hover:decoration-white">
+          <Link href="/dashboard/studio" className="web-only font-medium text-white underline decoration-white/30 underline-offset-4 transition hover:decoration-white">
             {t("Tạo Studio miễn phí", "Create a free Studio")}
+          </Link>
+          <Link href="/apps#studio" className="app-only font-medium text-white underline decoration-white/30 underline-offset-4">
+            {t("Dùng app Amoframe Studio", "Use the Amoframe Studio app")}
           </Link>
         </p>
       )}
