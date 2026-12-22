@@ -53,8 +53,11 @@ export type SectionPhotosMap = Record<string, SectionPhotoSlot | SectionPhotoSlo
  */
 export const FIXED_PHOTO_SLOTS = {
   hero: { vi: "Ảnh bìa đầu thiệp", en: "Cover photo", hint: { vi: "Ảnh lớn đầu tiên khách thấy, cạnh tên hai bạn", en: "The first big photo guests see, next to your names" } },
-  hero2: { vi: "Ảnh phụ đầu thiệp 2", en: "Opening photo 2", hint: { vi: "Mẫu xếp nhiều ảnh ở đầu thiệp (polaroid, đôi ảnh, màn mở bằng ảnh) dùng thêm ảnh này", en: "Used by templates with several opening photos (polaroids, diptych, photo openings)" } },
+  hero2: { vi: "Ảnh phụ đầu thiệp 2", en: "Opening photo 2", hint: { vi: "Mẫu xếp nhiều ảnh ở đầu thiệp (polaroid, đôi ảnh, lưới ảnh, màn mở bằng ảnh) dùng thêm ảnh này", en: "Used by templates with several opening photos (polaroids, diptych, photo grids, photo openings)" } },
   hero3: { vi: "Ảnh phụ đầu thiệp 3", en: "Opening photo 3", hint: { vi: "Tấm thứ ba của các mẫu xếp nhiều ảnh ở đầu thiệp", en: "The third photo of templates with several opening photos" } },
+  hero4: { vi: "Ảnh phụ đầu thiệp 4", en: "Opening photo 4", hint: { vi: "Chỉ các mẫu nhiều ảnh (lưới ảnh, ba khung, dây kẹp ảnh, lưới 6 ô, ảnh chồng lớp) dùng ảnh này", en: "Only for multi-photo templates (photo grid, triptych, clothesline, 6-photo grid, layered)" } },
+  hero5: { vi: "Ảnh phụ đầu thiệp 5", en: "Opening photo 5", hint: { vi: "Tấm thứ năm của các mẫu nhiều ảnh", en: "The fifth photo of multi-photo templates" } },
+  hero6: { vi: "Ảnh phụ đầu thiệp 6", en: "Opening photo 6", hint: { vi: "Tấm thứ sáu của các mẫu nhiều ảnh", en: "The sixth photo of multi-photo templates" } },
   groomPortrait: { vi: "Ảnh chân dung Chú rể", en: "Groom portrait", hint: { vi: "Mục giới thiệu Cô dâu & Chú rể", en: "The bride & groom section" } },
   bridePortrait: { vi: "Ảnh chân dung Cô dâu", en: "Bride portrait", hint: { vi: "Mục giới thiệu Cô dâu & Chú rể", en: "The bride & groom section" } },
   couple: { vi: "Ảnh chung Cô dâu & Chú rể", en: "Couple feature photo", hint: { vi: "Ảnh lớn trong mục giới thiệu hai bạn", en: "The big photo in the couple section" } },
@@ -73,6 +76,10 @@ export function autoPhotoIndex(slotKey: string, count: number): number | null {
   if (slotKey === "groomPortrait" || slotKey === "bridePortrait") return null;
   if (slotKey === "hero2") return count > 1 ? 1 : 0;
   if (slotKey === "hero3") return count > 2 ? 2 : 0;
+  // Mẫu nhiều ảnh lặp lại các ảnh đã có khi thư viện ít ảnh (fillPhotos trong HeroesCollage.tsx)
+  if (slotKey === "hero4") return 3 % count;
+  if (slotKey === "hero5") return 4 % count;
+  if (slotKey === "hero6") return 5 % count;
   if (slotKey === "interlude2") return count > 2 ? 2 : null;
   return 0;
 }

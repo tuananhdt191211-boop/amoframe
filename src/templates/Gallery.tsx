@@ -37,9 +37,9 @@ export function Gallery({ photos, layout, captionFont, kind = "auto", seconds = 
         <Coverflow photos={photos} onOpen={show} seconds={seconds} />
       ) : layout === "cinema" || layout === "filmcal" ? (
         <Filmstrip photos={photos} onOpen={show} />
-      ) : layout === "polaroid" || layout === "vintage" || layout === "scrapbook" || layout === "boarding" ? (
+      ) : layout === "polaroid" || layout === "vintage" || layout === "scrapbook" || layout === "boarding" || layout === "clothesline" ? (
         <Polaroids photos={photos} onOpen={show} captionFont={captionFont} />
-      ) : layout === "magazine" || layout === "deco" || layout === "split" || layout === "minimal" || layout === "seoul" ? (
+      ) : layout === "magazine" || layout === "deco" || layout === "split" || layout === "minimal" || layout === "seoul" || layout === "grid6" || layout === "layered" ? (
         <Editorial photos={photos} onOpen={show} />
       ) : (
         <Masonry photos={photos} onOpen={show} />

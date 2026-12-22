@@ -37,9 +37,12 @@ import "./bodies.css";
 import "./story.css";
 import "./modern.css";
 import "./photo.css";
+import "./collage.css";
 
 /** Bố cục tự vẽ hoa hoặc lấy ảnh tràn màn hình: không rải hoa trang trí lên phần mở đầu */
-const NO_HERO_DECOR = new Set<Template["layout"]>(["floral", "cover", "songhy", "ribbon", "glass", "hyred"]);
+const NO_HERO_DECOR = new Set<Template["layout"]>(["floral", "cover", "songhy", "ribbon", "glass", "hyred", "mosaic", "grid6", "layered", "clothesline"]);
+/** Tên ô của từng ảnh đầu thiệp, theo thứ tự `images` của Hero */
+const HERO_SLOTS = ["hero", "hero2", "hero3", "hero4", "hero5", "hero6"] as const;
 
 export type InvitationData = {
   groomName: string;
@@ -267,19 +270,22 @@ export function Invitation({
   const usePlaceholders = !!placeholders && data.photos.length === 0;
   // Khung xem trước của form: mỗi ảnh mang tên ô của nó để bấm vào là đổi đúng ô (withSlot); thiệp thật thì không
   const tag = (url: string | null | undefined, slot: string) => (preview ? withSlot(url, slot) : (url ?? null));
-  const baseHero = data.photos.slice(0, 3).map((p) => photoUrl(p.storageKey, "lg"));
+  const baseHero: (string | null)[] = data.photos.slice(0, 3).map((p) => photoUrl(p.storageKey, "lg"));
   if (heroSlot) {
     const heroUrl = withFit(photoUrl(heroSlot.photo.storageKey, "lg"), heroSlot);
     baseHero[0] = heroUrl;
   }
   // Ảnh phụ đầu thiệp 2, 3 (mẫu polaroid, đôi ảnh, màn mở bằng ảnh): ảnh chọn riêng, không thì ảnh thứ 2, 3 của thư viện
-  for (const [i, key] of [[1, "hero2"], [2, "hero3"]] as const) {
+  // Ảnh 4-6 chỉ các bố cục nhiều ảnh dùng (HeroesCollage.tsx): ảnh chọn riêng, không thì ảnh thứ 4-6 của thư viện;
+  // thiếu ảnh thì bố cục tự lặp lại các ảnh đã có (fillPhotos), nên ở đây để null
+  for (const i of [3, 4, 5]) if (data.photos[i] && baseHero.length >= i) baseHero[i] = photoUrl(data.photos[i].storageKey, "lg");
+  for (const [i, key] of [[1, "hero2"], [2, "hero3"], [3, "hero4"], [4, "hero5"], [5, "hero6"]] as const) {
     const chosen = chosenSectionPhoto(data.sectionPhotos, key, data.photos);
     if (chosen) baseHero[i] = withFit(photoUrl(chosen.photo.storageKey, "lg"), chosen);
   }
   const heroImages: (string | null)[] = usePlaceholders
-    ? [null, null, null]
-    : baseHero.map((u, i) => tag(u, (["hero", "hero2", "hero3"] as const)[i]));
+    ? Array(HERO_SLOTS.length).fill(null)
+    : Array.from(baseHero, (u, i) => tag(u ?? null, HERO_SLOTS[i]));
   const albumList = resolveSectionPhotoList(data.sectionPhotos, "album", data.photos);
   const gallery: GalleryPhoto[] = usePlaceholders
     ? Array(7).fill(null)
@@ -364,7 +370,7 @@ export function Invitation({
               dateText={shortDate}
               guestName={guestName}
               coverUrl={heroImages[0] ?? undefined}
-              photoUrls={heroImages.filter((u): u is string => !!u)}
+              photoUrls={heroImages.slice(0, 3).filter((u): u is string => !!u)}
               flowers={template.decor?.flowers}
               sealDesign={template.sealDesign}
               sealFinish={template.sealFinish}

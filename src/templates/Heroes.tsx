@@ -6,6 +6,7 @@ import { AtelierHero } from "./HeroesEurope";
 import { ArchHero, CoverHero, SongHyHero } from "./HeroesVN";
 import { BoardingHero, FilmCalHero, ScrapbookHero, SeoulHero } from "./HeroesStyle";
 import { DiptychHero, GlassHero, HeartFrameHero, HyRedHero, RibbonHero, StampHero } from "./HeroesPhoto";
+import { ClotheslineHero, Grid6Hero, LayeredHero, MosaicHero, TriptychHero } from "./HeroesCollage";
 import { parseFit, type PhotoFit } from "@/lib/section-photos";
 import { SmartPhoto } from "./SmartPhoto";
 import type { Template } from "./index";
@@ -15,7 +16,7 @@ export type HeroProps = {
   groomName: string;
   brideName: string;
   shortDate: string;
-  /** URL ảnh lớn: [0] là ảnh bìa. null = ô minh họa (xem trước mẫu) */
+  /** URL ảnh lớn: [0] là ảnh bìa, tới 6 ảnh (ô hero … hero6). null = ô minh họa (xem trước mẫu) */
   images: (string | null)[];
   ornament: ReactNode;
   /** Giờ lễ chính "10:30" (bìa vé máy bay, tạp chí) */
@@ -91,6 +92,16 @@ export function Hero(props: HeroProps) {
       return <GlassHero {...props} />;
     case "diptych":
       return <DiptychHero {...props} />;
+    case "mosaic":
+      return <MosaicHero {...props} />;
+    case "triptych":
+      return <TriptychHero {...props} />;
+    case "clothesline":
+      return <ClotheslineHero {...props} />;
+    case "grid6":
+      return <Grid6Hero {...props} />;
+    case "layered":
+      return <LayeredHero {...props} />;
     default:
       return <ClassicHero {...props} />;
   }

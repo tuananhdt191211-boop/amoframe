@@ -84,12 +84,19 @@ const SAMPLE_PHOTOS: InvitationPhoto[] = (
   ] as const
 ).map(([id, width, height]) => ({ id, storageKey: `/mau/${id}`, width, height }));
 
+const MULTI_PHOTO = new Set<Template["layout"]>(["mosaic", "triptych", "clothesline", "grid6", "layered"]);
+
 /** Ảnh bìa = ảnh của mẫu (samplePhotoOf, khớp ảnh thu nhỏ trong bộ sưu tập), rồi tới các ảnh còn lại cho album */
 function samplePhotos(t: Template) {
   const byId = new Map(SAMPLE_PHOTOS.map((p) => [p.id, p]));
   // Đôi ảnh: hai ảnh chân dung chú rể, cô dâu đứng cạnh nhau
   if (t.layout === "diptych") return [byId.get("groom")!, byId.get("bride")!, ...SAMPLE_PHOTOS.slice(0, 7)];
   const cover = samplePhotoOf(t);
+  // Bìa nhiều ảnh: ảnh bìa, rồi chân dung chú rể, cô dâu, rồi các ảnh chi tiết, để 6 ô không lặp ảnh
+  if (MULTI_PHOTO.has(t.layout)) {
+    const first: string[] = [cover, "groom", "bride"];
+    return [...first.map((id) => byId.get(id)!), ...SAMPLE_PHOTOS.filter((p) => !first.includes(p.id))];
+  }
   return [byId.get(cover)!, ...SAMPLE_PHOTOS.filter((p) => p.id !== cover)];
 }
 

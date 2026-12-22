@@ -7,6 +7,7 @@ import "./europe.css";
 import "./bodies.css";
 import "./modern.css";
 import "./photo.css";
+import "./collage.css";
 
 /**
  * Ảnh minh họa thu nhỏ (3:4) của một mẫu, vẽ bằng HTML/CSS theo màu và bố cục của mẫu.
@@ -661,6 +662,113 @@ function Body({ t }: { t: Template }) {
             <span>Thu Hà</span>
           </p>
         </Center>
+      );
+    case "mosaic":
+      return (
+        <Center className="gap-[3px] px-2.5">
+          <p className="mb-0.5 flex w-full justify-between text-[4px] font-semibold uppercase tracking-[0.35em] text-[var(--accent)]">
+            <span>The wedding of</span>
+            <span>2027</span>
+          </p>
+          <div className="grid w-full grid-cols-3 grid-rows-2 gap-[3px]" style={{ aspectRatio: "3 / 2.2" }}>
+            <Pic className="col-span-2 row-span-2 rounded-tl-lg" />
+            <Pic className="rounded-tr-lg" style={{ backgroundImage: "url(/mau/groom-sm.webp)" }} />
+            <Pic style={{ backgroundImage: "url(/mau/bouquet-sm.webp)" }} />
+          </div>
+          <div className="w-full rounded-[2px_10px_2px_10px] bg-[var(--surface)] py-1.5 shadow-sm">
+            <Names t={t} className="text-base" />
+            <p className="text-[5px] tracking-[0.25em] text-[var(--accent)]">20 . 12 . 2027</p>
+          </div>
+          <div className="grid w-full grid-cols-3 gap-[3px]" style={{ aspectRatio: "3 / 1.15" }}>
+            <Pic className="rounded-bl-lg" style={{ backgroundImage: "url(/mau/bride-sm.webp)" }} />
+            <Pic style={{ backgroundImage: "url(/mau/rings-sm.webp)" }} />
+            <Pic className="rounded-br-lg" style={{ backgroundImage: "url(/mau/roses-sm.webp)" }} />
+          </div>
+        </Center>
+      );
+    case "triptych":
+      return (
+        <Center className="gap-1 px-3">
+          <p className={`${t.nameFont} text-[10px] text-[var(--accent)]`}>Save the date</p>
+          <div className="grid w-full grid-cols-[1fr_1.25fr_1fr] items-end gap-1">
+            <Pic className="mb-2 aspect-[2/3.3] w-full rounded-t-full" style={{ backgroundImage: "url(/mau/groom-sm.webp)" }} />
+            <Pic className="aspect-[2/3.3] w-full rounded-t-full" />
+            <Pic className="mb-2 aspect-[2/3.3] w-full rounded-t-full" style={{ backgroundImage: "url(/mau/bride-sm.webp)" }} />
+          </div>
+          <Names t={t} className="mt-1 text-lg" />
+          <p className="text-[5px] tracking-[0.25em] text-[var(--accent)]">20 . 12 . 2027</p>
+          <div className="flex gap-1">
+            {["rings", "bouquet", "roses"].map((id) => (
+              <Pic key={id} className="h-3.5 w-3.5 rounded-full" style={{ backgroundImage: `url(/mau/${id}-sm.webp)` }} />
+            ))}
+          </div>
+        </Center>
+      );
+    case "clothesline":
+      return (
+        <div className="cl-line absolute inset-0">
+          <Center className="gap-1 px-2">
+            <p className={`${t.nameFont} text-[10px] text-[var(--accent)]`}>Our little moments</p>
+            {[
+              ["white", "groom", "bouquet"],
+              ["bride", "rings", "roses"],
+            ].map((row, r) => (
+              <div key={r} className="relative w-full pt-1">
+                <svg viewBox="0 0 100 14" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-3 w-full text-[var(--muted)]">
+                  <path d="M0 2 Q 50 18 100 2" fill="none" stroke="currentColor" strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
+                </svg>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {row.map((id, i) => (
+                    <div key={id} className="bg-white p-[2px] pb-1.5 shadow-sm" style={{ marginTop: i === 1 ? 4 : 0, rotate: `${[-5, 3, -3][i] * (r ? -1 : 1)}deg` }}>
+                      <Pic className="aspect-square w-full" style={{ backgroundImage: `url(/mau/${id}-sm.webp)` }} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <Names t={t} className="mt-1 text-base" />
+            <p className="text-[5px] tracking-[0.25em]">♥ 20.12.2027 ♥</p>
+          </Center>
+        </div>
+      );
+    case "grid6":
+      return (
+        <Center className="gap-1 px-2.5">
+          <p className="text-[4px] font-semibold uppercase tracking-[0.45em] text-[var(--muted)]">— Save the date —</p>
+          <div className="grid w-full grid-cols-3 gap-[2px]">
+            {["white", "groom", "bouquet"].map((id) => (
+              <Pic key={id} className="aspect-square" style={{ backgroundImage: `url(/mau/${id}-sm.webp)` }} />
+            ))}
+          </div>
+          <Names t={t} className="my-1 text-lg" />
+          <p className="-mt-1 mb-1 text-[5px] uppercase tracking-[0.3em]">Thứ 2 · 20.12.2027</p>
+          <div className="grid w-full grid-cols-3 gap-[2px]">
+            {["bride", "rings", "roses"].map((id) => (
+              <Pic key={id} className="aspect-square" style={{ backgroundImage: `url(/mau/${id}-sm.webp)` }} />
+            ))}
+          </div>
+        </Center>
+      );
+    case "layered":
+      return (
+        <>
+          <Pic className="absolute inset-x-0 top-0 h-[58%]" />
+          <div className="absolute inset-x-0 top-[38%] h-[20%] bg-gradient-to-t from-[var(--bg)] to-transparent" />
+          <p className="absolute inset-x-2.5 top-2 flex justify-between text-[4px] font-semibold uppercase tracking-[0.35em] text-white">
+            <span>The wedding of</span>
+            <span>2027</span>
+          </p>
+          <div className="absolute left-[8%] top-[44%] w-[36%] -rotate-6 border-2 border-[var(--surface)] shadow">
+            <Pic className="aspect-[3/4] w-full" style={{ backgroundImage: "url(/mau/groom-sm.webp)" }} />
+          </div>
+          <div className="absolute right-[8%] top-[50%] w-[36%] rotate-[4deg] border-2 border-[var(--surface)] shadow">
+            <Pic className="aspect-[3/4] w-full" style={{ backgroundImage: "url(/mau/bride-sm.webp)" }} />
+          </div>
+          <div className="absolute inset-x-0 bottom-[5%] text-center">
+            <Names t={t} className="text-lg" />
+            <p className="text-[5px] tracking-[0.25em] text-[var(--accent)]">20 . 12 . 2027</p>
+          </div>
+        </>
       );
     default:
       return (

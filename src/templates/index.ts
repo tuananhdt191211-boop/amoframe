@@ -58,7 +58,13 @@ export type Layout =
   | "hyred"
   | "stamp"
   | "glass"
-  | "diptych";
+  | "diptych"
+  // HeroesCollage.tsx: bìa nhiều ảnh (tới 6 ảnh): lưới bento, ba khung vòm, dây kẹp ảnh, lưới 6 ô, ảnh chồng lớp
+  | "mosaic"
+  | "triptych"
+  | "clothesline"
+  | "grid6"
+  | "layered";
 
 /**
  * Kiểu thân thiệp (các mục sau phần mở đầu), Invitation.tsx + bodies.css:
@@ -337,6 +343,11 @@ export const LAYOUT_LABEL: Record<Layout, string> = {
   glass: "Kính mờ",
   diptych: "Đôi ảnh",
 };
+  mosaic: "Lưới ảnh",
+  triptych: "Ba khung vòm",
+  clothesline: "Dây kẹp ảnh",
+  grid6: "Lưới 6 ô",
+  layered: "Ảnh chồng lớp",
 
 const LAYOUT_CATEGORY: Record<Layout, Category> = {
   classic: "co-dien",
@@ -370,6 +381,11 @@ const LAYOUT_CATEGORY: Record<Layout, Category> = {
   glass: "hien-dai",
   diptych: "han-quoc",
 };
+  mosaic: "hien-dai",
+  triptych: "lang-man",
+  clothesline: "vui-tuoi",
+  grid6: "han-quoc",
+  layered: "hien-dai",
 
 export function categoryOf(t: Template): Category {
   return t.category ?? LAYOUT_CATEGORY[t.layout];
@@ -408,6 +424,11 @@ const LAYOUT_BODY: Record<Layout, Body> = {
   glass: "editorial",
   diptych: "editorial",
 };
+  mosaic: "editorial",
+  triptych: "story",
+  clothesline: "journal",
+  grid6: "seoul",
+  layered: "editorial",
 
 export const BODY_LABEL: Record<Body, string> = {
   cards: "Khung thẻ",
