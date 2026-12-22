@@ -9,3 +9,4 @@ src/generated
 deploy/prod.env
 *.tsbuildinfo
 npm-debug.log*
+mobile

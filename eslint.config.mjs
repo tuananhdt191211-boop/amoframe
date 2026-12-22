@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // App điện thoại có package.json và eslint riêng
+    "mobile/**",
   ]),
 ]);
 
