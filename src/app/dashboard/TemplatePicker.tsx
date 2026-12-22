@@ -7,7 +7,7 @@ import { PLANS } from "@/lib/plans";
 import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryLabel, categoryOf, openingLabel, type Category, type Opening, type Template } from "@/templates";
 import { COLOR_FAMILIES, colorFamily, type ColorFamily } from "@/templates/palette";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
-import { TemplateThumb } from "@/templates/TemplateThumb";
+import { TemplateCover } from "@/templates/TemplateCover";
 import { Icon } from "@/components/MenuIcon";
 
 /**
@@ -167,7 +167,7 @@ export function TemplatePicker({
           className="group relative w-24 shrink-0 overflow-hidden rounded-xl shadow-md ring-1 ring-black/5 sm:w-28"
           aria-label={tr(`Xem thử mẫu ${current.name}`, `Preview ${current.name}`)}
         >
-          <TemplateThumb template={current} photo={thumbPhoto} />
+          <TemplateCover template={current} photo={thumbPhoto} />
           <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">
             <Icon name="eye" />
           </span>
@@ -206,7 +206,7 @@ export function TemplatePicker({
             {suggestions.map((t) => (
               <button key={t.id} type="button" onClick={() => pick(t.id)} className="group w-24 shrink-0 text-left">
                 <span className="block overflow-hidden rounded-lg ring-1 ring-stone-200 transition group-hover:ring-2 group-hover:ring-rose-400">
-                  <TemplateThumb template={t} photo={thumbPhoto} />
+                  <TemplateCover template={t} photo={thumbPhoto} />
                 </span>
                 <span className="mt-1 block truncate text-xs font-medium">{t.name}</span>
               </button>
@@ -333,7 +333,7 @@ export function TemplatePicker({
             <label key={t.id} className={`${visible ? "block" : "hidden"} group ${isLocked ? "cursor-not-allowed" : "cursor-pointer"}`}>
               <input type="radio" name="templateId" value={t.id} defaultChecked={value === t.id} disabled={isLocked} className="peer sr-only" />
               <div className="relative overflow-hidden rounded-2xl shadow-sm ring-1 ring-stone-200 transition group-hover:shadow-md peer-checked:ring-[3px] peer-checked:ring-rose-500 peer-focus-visible:ring-2 peer-focus-visible:ring-rose-400">
-                {visible ? <TemplateThumb template={t} photo={thumbPhoto} /> : <div className="aspect-[3/4]" />}
+                {visible ? <TemplateCover template={t} photo={thumbPhoto} /> : <div className="aspect-[3/4]" />}
                 {isLocked && (
                   <span className="absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/55 via-black/10 to-transparent pb-3 text-[11px] font-semibold text-white">
                     <Icon name="lock" /> {tr("Cần gói Premium", "Needs Premium")}

@@ -5,6 +5,7 @@ import { PushPrompt } from "@/components/pwa/PushPrompt";
 import { vapidKeys } from "@/lib/push";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { Landing } from "../Landing";
+import { TEMPLATES } from "@/templates";
 import { SiteFooter, SiteHeader } from "@/components/site/Brand";
 import { dayKey, formatDay, rangeLabel } from "@/lib/booking";
 import { moneyIn } from "@/lib/site-lang";
@@ -513,7 +514,7 @@ function Inspiration({ t }: { t: Tr }) {
         ))}
       </Link>
       <p className="mt-3 text-xs leading-relaxed text-stone-500">
-        {t("238 mẫu thiệp: hiện đại, cổ điển, châu Âu và truyền thống Việt.", "238 templates: modern, classic, European and traditional Vietnamese.")}
+        {t(`${TEMPLATES.length} mẫu thiệp: hiện đại, cổ điển, châu Âu và truyền thống Việt.`, `${TEMPLATES.length} templates: modern, classic, European and traditional Vietnamese.`)}
       </p>
     </Card>
   );

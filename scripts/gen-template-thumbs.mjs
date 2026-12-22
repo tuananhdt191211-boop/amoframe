@@ -1,0 +1,148 @@
+#!/usr/bin/env node
+/*
+ * Chụp ảnh đại diện cho từng mẫu thiệp: màn đầu thiệp thật (đã mở, ảnh cưới mẫu) thay cho ảnh vẽ CSS (TemplateThumb).
+ * Cần dev server đang chạy (`npm run dev`, trang /templates/[id]/cover chỉ có ở dev) và Google Chrome.
+ *
+ *   node scripts/gen-template-thumbs.mjs              # chỉ mẫu chưa có ảnh
+ *   node scripts/gen-template-thumbs.mjs --all        # chụp lại tất cả
+ *   node scripts/gen-template-thumbs.mjs thu-nga ...  # chỉ các mẫu này
+ *
+ * Ghi public/thiep-mau/{id}.webp (450×600) và src/templates/covers.ts (id → mã phiên bản, để trình duyệt lấy ảnh mới).
+ * Biến môi trường: BASE (mặc định http://localhost:3000), CHROME (đường dẫn Chrome), JOBS (số tab song song, mặc định 4).
+ */
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import sharp from "sharp";
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const OUT = path.join(ROOT, "public/thiep-mau");
+const MANIFEST = path.join(ROOT, "src/templates/covers.ts");
+const BASE = process.env.BASE ?? "http://localhost:3000";
+const JOBS = Number(process.env.JOBS ?? 4);
+const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const PORT = Number(process.env.PORT ?? 9533); // cổng riêng, tránh Chrome khác đang chạy
+const W = 390;
+const H = 520; // 3:4 như thẻ trong bộ sưu tập
+const WAIT = Number(process.env.WAIT ?? 4500); // chờ phông chữ, ảnh và hiệu ứng mở đầu chạy xong
+
+const args = process.argv.slice(2);
+const all = args.includes("--all");
+const only = args.filter((a) => !a.startsWith("--"));
+
+/** Lấy danh sách id từ dev server (trang sitemap liệt kê mọi mẫu) */
+async function templateIds() {
+  const xml = await (await fetch(`${BASE}/sitemap.xml`)).text();
+  const ids = [...xml.matchAll(/\/templates\/([a-z0-9-]+)<\/loc>/g)].map((m) => m[1]);
+  return [...new Set(ids)];
+}
+
+function readManifest() {
+  if (!fs.existsSync(MANIFEST)) return {};
+  const m = fs.readFileSync(MANIFEST, "utf8").match(/= (\{[\s\S]*\});/);
+  return m ? JSON.parse(m[1]) : {};
+}
+
+function writeManifest(map) {
+  const sorted = Object.fromEntries(Object.entries(map).sort(([a], [b]) => a.localeCompare(b)));
+  fs.writeFileSync(
+    MANIFEST,
+    `/**\n * Ảnh đại diện chụp từ thiệp thật (public/thiep-mau/{id}.webp): id mẫu → mã phiên bản (đổi khi chụp lại).\n * File sinh bởi scripts/gen-template-thumbs.mjs, không sửa tay. Mẫu chưa có ở đây thì dùng ảnh vẽ CSS (TemplateThumb).\n */\nexport const TEMPLATE_COVERS: Record<string, string> = ${JSON.stringify(sorted, null, 2)};\n`,
+  );
+}
+
+async function cdp(wsUrl) {
+  const ws = new WebSocket(wsUrl);
+  let id = 0;
+  const pend = new Map();
+  const events = new Map();
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id && pend.has(d.id)) {
+      pend.get(d.id)(d);
+      pend.delete(d.id);
+    } else if (d.method && events.has(d.method)) events.get(d.method)();
+  };
+  await new Promise((r) => (ws.onopen = r));
+  const send = (method, params = {}) =>
+    new Promise((r) => {
+      const i = ++id;
+      pend.set(i, r);
+      ws.send(JSON.stringify({ id: i, method, params }));
+    });
+  const once = (method) => new Promise((r) => events.set(method, r));
+  return { send, once, close: () => ws.close() };
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function shoot(page, id) {
+  const loaded = page.once("Page.loadEventFired");
+  await page.send("Page.navigate", { url: `${BASE}/templates/${id}/cover` });
+  await Promise.race([loaded, sleep(20000)]);
+  await sleep(WAIT);
+  // Ẩn nút báo lỗi của Next dev
+  await page.send("Runtime.evaluate", { expression: "document.querySelectorAll('nextjs-portal').forEach(e=>e.remove())" });
+  const r = await page.send("Page.captureScreenshot", { format: "png" });
+  const buf = await sharp(Buffer.from(r.result.data, "base64")).resize(450, 600).webp({ quality: 70 }).toBuffer();
+  fs.writeFileSync(path.join(OUT, `${id}.webp`), buf);
+  return createHash("sha1").update(buf).digest("hex").slice(0, 8);
+}
+
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const manifest = readManifest();
+  const ids = only.length ? only : (await templateIds()).filter((id) => all || !manifest[id] || !fs.existsSync(path.join(OUT, `${id}.webp`)));
+  if (!ids.length) return console.log("Mọi mẫu đã có ảnh đại diện.");
+  console.log(`Chụp ${ids.length} mẫu…`);
+
+  // Cổng đã có Chrome khác (phiên khác đang dùng) thì dừng, không mở tab vào trình duyệt của người khác
+  if (await fetch(`http://127.0.0.1:${PORT}/json/version`).then(() => true, () => false)) throw new Error(`Cổng ${PORT} đang bận, đặt PORT=… khác`);
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "thumbs-"));
+  const chrome = spawn(CHROME, [`--headless=new`, `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "--hide-scrollbars", "--mute-audio", "--no-first-run", "--disable-crash-reporter", "--disable-breakpad", "about:blank"], { stdio: "ignore" });
+  try {
+    let ready = false;
+    for (let i = 0; i < 480 && !ready; i++) {
+      ready = await fetch(`http://127.0.0.1:${PORT}/json/version`).then(() => true, () => false);
+      if (!ready) await sleep(250);
+    }
+    if (!ready) throw new Error(`Chrome không mở được cổng ${PORT}`);
+    const queue = [...ids];
+    let done = 0;
+    const worker = async () => {
+      const tab = await (await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" })).json();
+      const page = await cdp(tab.webSocketDebuggerUrl);
+      await page.send("Page.enable");
+      await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 2, mobile: true });
+      for (let id = queue.shift(); id; id = queue.shift()) {
+        try {
+          manifest[id] = await shoot(page, id);
+        } catch (e) {
+          console.error(`  ${id}: ${e.message}`);
+        }
+        done += 1;
+        if (done % 10 === 0 || done === ids.length) {
+          console.log(`  ${done}/${ids.length}`);
+          writeManifest(manifest);
+        }
+      }
+      page.close();
+      await fetch(`http://127.0.0.1:${PORT}/json/close/${tab.id}`).catch(() => {});
+    };
+    await Promise.all(Array.from({ length: Math.min(JOBS, ids.length) }, worker));
+    writeManifest(manifest);
+    console.log("Xong.");
+  } finally {
+    const exited = new Promise((r) => chrome.once("exit", r));
+    chrome.kill();
+    await Promise.race([exited, sleep(5000)]);
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

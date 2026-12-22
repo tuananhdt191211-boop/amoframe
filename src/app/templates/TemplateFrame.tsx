@@ -126,7 +126,8 @@ const SAMPLE_EN: InvitationData = {
 };
 
 /** Thiệp mẫu trần (không thanh điều hướng): /templates/[id]/frame, chạy trong khung điện thoại của trang xem thử */
-export async function TemplateFrame({ params, lang }: { params: Promise<{ id: string }>; lang: SiteLang }) {
+/** `preview`: không có màn mở đầu, thiệp hiện như đã mở (trang chụp ảnh đại diện /templates/[id]/cover) */
+export async function TemplateFrame({ params, lang, preview }: { params: Promise<{ id: string }>; lang: SiteLang; preview?: boolean }) {
   const { id } = await params;
   if (!isTemplateId(id)) notFound();
   const template = getTemplate(id);
@@ -137,6 +138,7 @@ export async function TemplateFrame({ params, lang }: { params: Promise<{ id: st
       lang={lang}
       guestName={lang === "en" ? undefined : "Bạn"}
       showBranding={false}
+      preview={preview}
       showGiftBox
       songRequestForm={<SongRequestForm />}
     />

@@ -15,6 +15,7 @@ import {
   playfair,
 } from "./fonts";
 import { CATALOG } from "./catalog";
+import { CATALOG_MORE } from "./catalog-more";
 import type { Flower } from "./flowers";
 import type { SealDesign, SealFinish } from "./Europe";
 
@@ -342,12 +343,12 @@ export const LAYOUT_LABEL: Record<Layout, string> = {
   stamp: "Tem thư",
   glass: "Kính mờ",
   diptych: "Đôi ảnh",
-};
   mosaic: "Lưới ảnh",
   triptych: "Ba khung vòm",
   clothesline: "Dây kẹp ảnh",
   grid6: "Lưới 6 ô",
   layered: "Ảnh chồng lớp",
+};
 
 const LAYOUT_CATEGORY: Record<Layout, Category> = {
   classic: "co-dien",
@@ -380,12 +381,12 @@ const LAYOUT_CATEGORY: Record<Layout, Category> = {
   stamp: "vui-tuoi",
   glass: "hien-dai",
   diptych: "han-quoc",
-};
   mosaic: "hien-dai",
   triptych: "lang-man",
   clothesline: "vui-tuoi",
   grid6: "han-quoc",
   layered: "hien-dai",
+};
 
 export function categoryOf(t: Template): Category {
   return t.category ?? LAYOUT_CATEGORY[t.layout];
@@ -423,12 +424,12 @@ const LAYOUT_BODY: Record<Layout, Body> = {
   stamp: "journal",
   glass: "editorial",
   diptych: "editorial",
-};
   mosaic: "editorial",
   triptych: "story",
   clothesline: "journal",
   grid6: "seoul",
   layered: "editorial",
+};
 
 export const BODY_LABEL: Record<Body, string> = {
   cards: "Khung thẻ",
@@ -966,7 +967,7 @@ const BASE: Template[] = [
   },
 ];
 
-export const TEMPLATES: Template[] = [...BASE, ...CATALOG];
+export const TEMPLATES: Template[] = [...BASE, ...CATALOG, ...CATALOG_MORE];
 
 export const DEFAULT_TEMPLATE_ID = "polaroid";
 

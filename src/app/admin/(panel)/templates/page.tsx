@@ -4,7 +4,7 @@ import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { PAID_PLANS } from "@/lib/plans";
 import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryOf, type Category } from "@/templates";
-import { TemplateThumb } from "@/templates/TemplateThumb";
+import { TemplateCover } from "@/templates/TemplateCover";
 import { Card, Empty, FilterPills, PageHeader, Pill, Stat, strParam } from "../ui";
 
 export const metadata = { title: "Mẫu thiệp" };
@@ -166,7 +166,7 @@ export default async function AdminTemplatesPage({ searchParams }: PageProps<"/a
               <li key={t.id} className="flex items-center gap-3 py-3">
                 <span className={`w-7 shrink-0 text-center text-sm font-bold tabular-nums ${i < 3 ? "text-brand" : "text-stone-400"}`}>{i + 1}</span>
                 <Link href={`/templates/${t.id}`} target="_blank" className="block w-12 shrink-0 overflow-hidden rounded-lg shadow-sm" title="Xem mẫu">
-                  <TemplateThumb template={t} />
+                  <TemplateCover template={t} />
                 </Link>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
