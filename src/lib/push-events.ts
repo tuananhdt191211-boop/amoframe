@@ -43,6 +43,8 @@ export const pushBookingRequest = (bookingId: string) =>
  */
 /** Khóa Setting lưu kết quả lần chạy gần nhất của cron nhắc lịch (JSON), đọc ở /admin/system */
 export const CRON_LAST_KEY = "CRON_LAST_NHAC_LICH";
+/** Như trên, riêng lượt 20:00 nhắc hạn dùng thử / hạn hiển thị thiệp (lượt 06:00 không ghi đè) */
+export const CRON_EXPIRY_KEY = "CRON_LAST_NHAC_HAN";
 
 export async function remindBookings(when: "mai" | "nay") {
   const today = dayKey(new Date());

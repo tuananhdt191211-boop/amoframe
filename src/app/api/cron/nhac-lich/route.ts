@@ -1,11 +1,14 @@
 import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
-import { CRON_LAST_KEY, remindBookings } from "@/lib/push-events";
+import { CRON_EXPIRY_KEY, CRON_LAST_KEY, remindBookings } from "@/lib/push-events";
 import { remindWeddings } from "@/lib/wedding-notify";
 import { remindExpiring } from "@/lib/trial-notify";
 import { pruneAnalytics } from "@/lib/analytics";
 import { pruneErrors } from "@/lib/error-log";
 import { pruneRateLimits } from "@/lib/rate-limit";
+
+/** Lượt 20:00 gửi email lần lượt cho nhiều chủ thiệp (giây) */
+export const maxDuration = 300;
 
 /**
  * Nhắc lịch chụp / lịch vẽ bằng thông báo đẩy. Gọi theo lịch:
@@ -23,9 +26,15 @@ export async function GET(req: Request) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   const when = new URL(req.url).searchParams.get("khi") === "nay" ? "nay" : "mai";
-  const result = await remindBookings(when);
+  const result = await remindBookings(when).catch((e) => ({ bookingsError: (e as Error).message }));
   const weddings = when === "mai" ? await remindWeddings().catch((e) => ({ error: (e as Error).message })) : undefined;
   const expiry = when === "mai" ? await remindExpiring().catch((e) => ({ expiryError: (e as Error).message })) : undefined;
+  if (expiry) {
+    if ("expiryError" in expiry) console.error("[cron] nhắc hạn thiệp lỗi", expiry.expiryError);
+    // Ghi ngay, để bước dọn dữ liệu phía sau có lỗi thì admin vẫn thấy kết quả
+    const value = JSON.stringify({ ...expiry, at: new Date().toISOString() });
+    await db.setting.upsert({ where: { key: CRON_EXPIRY_KEY }, create: { key: CRON_EXPIRY_KEY, value }, update: { value } }).catch((e) => console.error("[cron] ghi lần nhắc hạn lỗi", e));
+  }
   const pruned = await db.pushLog.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 90 * 86400_000) } } });
   await Promise.all([pruneRateLimits(), pruneErrors(), pruneAnalytics()]).catch((e) => console.error("[cron] dọn dữ liệu lỗi", e));
   const body = { ok: true, when, ...result, ...(weddings && { weddings }), ...(expiry && { expiry }), pruned: pruned.count };
