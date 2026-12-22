@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalSection, LegalShell, Li, P, SellerInfo, type Toc } from "@/components/site/LegalPage";
+import { getPlanPrices } from "@/lib/plan-prices";
 import { PLANS } from "@/lib/plans";
 import { SITE_NAME } from "@/lib/site";
 import "../luxe.css";
@@ -28,9 +29,10 @@ const TOC: Toc = [
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
 const link = "text-[var(--lx-gold-hi)] underline underline-offset-4";
 
-export default function TermsPage() {
-  const premium = vnd(PLANS.PREMIUM.price);
-  const vip = vnd(PLANS.VIP.price);
+export default async function TermsPage() {
+  const prices = await getPlanPrices();
+  const premium = vnd(prices.PREMIUM);
+  const vip = vnd(prices.VIP);
   const trial = PLANS.FREE.trialDays ?? 7;
   const keepYears = Math.round((PLANS.PREMIUM.keepDaysAfterWedding ?? 365) / 365);
   return (

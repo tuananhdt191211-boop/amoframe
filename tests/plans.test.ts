@@ -1,26 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { PLANS, isPaid, nextPlanFor, upgradePrice, upgradesFrom } from "@/lib/plans";
+import { DEFAULT_PLAN_PRICES as P, PLANS, isPaid, limitMessage, nextPlanFor, parsePlanPrices, planPriceErrors, upgradePrice, upgradesFrom } from "@/lib/plans";
 
 describe("upgradePrice: nâng gói chỉ trả phần chênh lệch", () => {
   it("từ dùng thử trả đủ giá gói mới", () => {
-    expect(upgradePrice("FREE", "PREMIUM")).toBe(PLANS.PREMIUM.price);
-    expect(upgradePrice("FREE", "VIP")).toBe(PLANS.VIP.price);
+    expect(upgradePrice(P, "FREE", "PREMIUM")).toBe(P.PREMIUM);
+    expect(upgradePrice(P, "FREE", "VIP")).toBe(P.VIP);
   });
 
   it("Premium lên VIP trả đúng hiệu hai giá", () => {
-    expect(upgradePrice("PREMIUM", "VIP")).toBe(PLANS.VIP.price - PLANS.PREMIUM.price);
-    expect(upgradePrice("PREMIUM", "VIP")).toBe(110_000);
+    expect(upgradePrice(P, "PREMIUM", "VIP")).toBe(P.VIP - P.PREMIUM);
+    expect(upgradePrice(P, "PREMIUM", "VIP")).toBe(110_000);
   });
 
   it("không bao giờ ra số âm (hạ gói hoặc cùng gói)", () => {
-    expect(upgradePrice("VIP", "PREMIUM")).toBe(0);
-    expect(upgradePrice("VIP", "VIP")).toBe(0);
+    expect(upgradePrice(P, "VIP", "PREMIUM")).toBe(0);
+    expect(upgradePrice(P, "VIP", "VIP")).toBe(0);
   });
 
   it("giá các gói đúng bảng giá đã công bố", () => {
-    expect(PLANS.FREE.price).toBe(0);
-    expect(PLANS.PREMIUM.price).toBe(89_000);
-    expect(PLANS.VIP.price).toBe(199_000);
+    expect(P.FREE).toBe(0);
+    expect(P.PREMIUM).toBe(89_000);
+    expect(P.VIP).toBe(199_000);
   });
 });
 
@@ -48,5 +48,33 @@ describe("upgradesFrom / nextPlanFor / isPaid", () => {
     expect(isPaid("FREE")).toBe(false);
     expect(isPaid("PREMIUM")).toBe(true);
     expect(isPaid("VIP")).toBe(true);
+  });
+});
+
+describe("giá gói do admin đặt", () => {
+  it("nâng gói tính theo giá đang bán", () => {
+    const prices = { FREE: 0, PREMIUM: 129_000, VIP: 299_000 };
+    expect(upgradePrice(prices, "FREE", "PREMIUM")).toBe(129_000);
+    expect(upgradePrice(prices, "PREMIUM", "VIP")).toBe(170_000);
+    expect(limitMessage(prices, "FREE", "maxPhotos", "photos")).toContain("129.000đ");
+  });
+
+  it("chưa đặt thì dùng giá gốc", () => {
+    expect(parsePlanPrices({ PREMIUM: "", VIP: "" })).toEqual(P);
+    expect(parsePlanPrices({ PREMIUM: "99000", VIP: "" })).toEqual({ FREE: 0, PREMIUM: 99_000, VIP: 199_000 });
+  });
+
+  it("giá lưu bị hỏng thì quay về cả bộ giá gốc", () => {
+    expect(parsePlanPrices({ PREMIUM: "abc", VIP: "299000" })).toEqual(P);
+    expect(parsePlanPrices({ PREMIUM: "299000", VIP: "199000" })).toEqual(P);
+  });
+
+  it("từ chối giá ngoài khoảng, lẻ nghìn, VIP không cao hơn Premium", () => {
+    expect(planPriceErrors({ PREMIUM: 99_000, VIP: 249_000 })).toEqual({});
+    expect(planPriceErrors({ PREMIUM: 0, VIP: 249_000 }).PREMIUM).toBeTruthy();
+    expect(planPriceErrors({ PREMIUM: NaN, VIP: 249_000 }).PREMIUM).toBeTruthy();
+    expect(planPriceErrors({ PREMIUM: 99_500, VIP: 249_000 }).PREMIUM).toBeTruthy();
+    expect(planPriceErrors({ PREMIUM: 99_000, VIP: 20_000_000 }).VIP).toBeTruthy();
+    expect(planPriceErrors({ PREMIUM: 199_000, VIP: 199_000 }).VIP).toBeTruthy();
   });
 });

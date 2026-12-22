@@ -30,6 +30,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     label: "Kinh doanh",
     items: [
       { href: "/admin/orders", label: "Đơn hàng", icon: "card", perm: "order:read", queues: ["orders", "studioOrders"] },
+      { href: "/admin/pricing", label: "Giá gói", icon: "tag", perm: "settings:manage" },
       { href: "/admin/revenue", label: "Doanh thu", icon: "trend", perm: "report:read" },
       { href: "/admin/analytics", label: "Truy cập", icon: "chart", perm: "report:read" },
     ],

@@ -2,6 +2,7 @@ import "server-only";
 import type { Plan } from "@/generated/prisma/enums";
 import { db } from "./db";
 import { mediaUrl } from "./media";
+import { currentPlanPrices } from "./plan-prices";
 import { PLANS, limitMessage } from "./plans";
 import type { PickerTrack, PlayerTrack } from "./tracks";
 
@@ -88,7 +89,7 @@ export async function resolvePlaylist(
   const max = PLANS[plan].maxTracks;
   if (ids.length > max) {
     return {
-      error: limitMessage(plan, "maxTracks", "playlist"),
+      error: limitMessage(await currentPlanPrices(), plan, "maxTracks", "playlist"),
     };
   }
   const allowed = await db.track.findMany({

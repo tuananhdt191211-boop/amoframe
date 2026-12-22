@@ -1,0 +1,23 @@
+import "server-only";
+import { cacheTag } from "next/cache";
+import { type PlanPrices, parsePlanPrices } from "./plans";
+import { getSettings } from "./settings";
+
+/*
+ * Giá gói thiệp đang bán. Admin sửa ở /admin/pricing, lưu ở bảng Setting (PRICE_PREMIUM, PRICE_VIP).
+ */
+
+export const PLAN_PRICES_TAG = "plan-prices";
+
+/** Đọc thẳng DB: dùng khi tạo đơn, ghi doanh thu, để số tiền luôn theo giá mới nhất */
+export async function currentPlanPrices(): Promise<PlanPrices> {
+  const s = await getSettings();
+  return parsePlanPrices({ PREMIUM: s.PRICE_PREMIUM, VIP: s.PRICE_VIP });
+}
+
+/** Bản có cache cho phần hiển thị (trang chủ, mẫu thiệp… vẫn là trang tĩnh). Đổi giá thì updateTag(PLAN_PRICES_TAG). */
+export async function getPlanPrices(): Promise<PlanPrices> {
+  "use cache";
+  cacheTag(PLAN_PRICES_TAG);
+  return currentPlanPrices();
+}

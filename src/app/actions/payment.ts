@@ -6,18 +6,19 @@ import type { Plan } from "@/generated/prisma/enums";
 import { getMyWedding, requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { newOrderCode, orderCutoff, paymentAccount } from "@/lib/payments";
+import { currentPlanPrices } from "@/lib/plan-prices";
 import { upgradePrice, upgradesFrom } from "@/lib/plans";
 
 /**
  * Chủ thiệp chọn gói để nâng cấp: tạo đơn chờ thanh toán (hoặc dùng lại đơn đang chờ còn hạn, cùng gói, cùng giá)
- * rồi chuyển sang màn hình mã QR. Giá tính ở server từ PLANS, không tin dữ liệu gửi lên.
+ * rồi chuyển sang màn hình mã QR. Giá tính ở server từ currentPlanPrices, không tin dữ liệu gửi lên.
  */
 export async function startUpgrade(weddingId: string, target: Plan) {
   const user = await requireUser();
   const wedding = await getMyWedding(weddingId);
   const base = `/dashboard/${wedding.id}/upgrade`;
   if (!upgradesFrom(wedding.plan).includes(target) || !(await paymentAccount())) redirect(base);
-  const amount = upgradePrice(wedding.plan, target);
+  const amount = upgradePrice(await currentPlanPrices(), wedding.plan, target);
 
   const existing = await db.order.findFirst({
     where: {

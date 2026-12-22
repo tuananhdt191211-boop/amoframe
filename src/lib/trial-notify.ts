@@ -2,7 +2,8 @@ import "server-only";
 import type { Plan } from "@/generated/prisma/enums";
 import { db } from "./db";
 import { emailConfig, emailLayout, sendEmail } from "./email";
-import { PLANS, formatVnd, upgradePrice, upgradesFrom } from "./plans";
+import { currentPlanPrices } from "./plan-prices";
+import { PLANS, type PlanPrices, formatVnd, upgradePrice, upgradesFrom } from "./plans";
 import { notify } from "./push";
 import { SITE_NAME } from "./site";
 import { TRIAL_FROM, onlineUntil } from "./wedding-access";
@@ -51,10 +52,10 @@ type W = {
   owner: { email: string; pushOff: string[] };
 };
 
-function textsFor(w: W, stage: string, until: Date, trial: boolean) {
+function textsFor(prices: PlanPrices, w: W, stage: string, until: Date, trial: boolean) {
   const couple = `${w.groomName} & ${w.brideName}`;
   const next = upgradesFrom(w.plan)[0];
-  const offer = next ? `Nâng cấp ${PLANS[next].label} ${formatVnd(upgradePrice(w.plan, next))}` : "Nâng cấp";
+  const offer = next ? `Nâng cấp ${PLANS[next].label} ${formatVnd(upgradePrice(prices, w.plan, next))}` : "Nâng cấp";
   if (trial) {
     if (stage === "off")
       return {
@@ -99,6 +100,7 @@ export async function remindExpiring() {
   const now = Date.now();
   const cfg = await emailConfig();
   const base = siteUrl();
+  const prices = await currentPlanPrices();
   let reminders = 0;
   let emails = 0;
   const owner = { select: { email: true, pushOff: true } } as const;
@@ -151,7 +153,7 @@ export async function remindExpiring() {
     const inDays = (until.getTime() - now) / DAY;
     const stage = (trial ? TRIAL_STAGES : KEEP_STAGES).find((s) => inDays > s.from && inDays <= s.to);
     if (!stage) continue;
-    const t = textsFor(w, stage.key, until, trial);
+    const t = textsFor(prices, w, stage.key, until, trial);
     const key = `expire:${w.id}:${trial ? "trial" : "keep"}:${stage.key}`;
     await notify([w.ownerId], "plan", { title: t.title, body: t.body, url: `/dashboard/${w.id}/upgrade`, tag: `expire-${w.id}` }, { once: key });
     reminders++;

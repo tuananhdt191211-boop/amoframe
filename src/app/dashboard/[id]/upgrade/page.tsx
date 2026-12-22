@@ -8,7 +8,8 @@ import { isOrderExpired, paymentAccount } from "@/lib/payments";
 import { planFeatures, planLabel } from "@/lib/plan-features";
 import { getTr } from "@/lib/site-lang-server";
 import { moneyIn, type SiteLang } from "@/lib/site-lang";
-import { PLANS, upgradePrice, upgradesFrom } from "@/lib/plans";
+import { currentPlanPrices } from "@/lib/plan-prices";
+import { upgradePrice, upgradesFrom } from "@/lib/plans";
 import { supportZalo } from "@/lib/settings";
 import { vietQrPayload } from "@/lib/vietqr";
 import { CopyButton } from "@/templates/CopyButton";
@@ -53,6 +54,7 @@ async function PlanPicker({ weddingId, plan, t }: { weddingId: string; plan: Pla
   const L: SiteLang = t.lang;
   const options = upgradesFrom(plan);
   const account = await paymentAccount();
+  const prices = await currentPlanPrices();
   const zalo = await supportZalo();
   if (!options.length)
     return (
@@ -79,8 +81,8 @@ async function PlanPicker({ weddingId, plan, t }: { weddingId: string; plan: Pla
       )}
       <div className={`grid gap-5 ${options.length > 1 ? "md:grid-cols-2" : ""}`}>
         {options.map((target) => {
-          const price = upgradePrice(plan, target);
-          const full = PLANS[target].price;
+          const price = upgradePrice(prices, plan, target);
+          const full = prices[target];
           return (
             <form
               key={target}

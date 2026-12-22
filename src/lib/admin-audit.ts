@@ -70,6 +70,7 @@ export const ACTION_LABEL: Record<string, string> = {
   COMMENT_SHOW: "Hiện lại bình luận",
   COMMENT_DELETE: "Xóa bình luận",
   SETTINGS_UPDATE: "Sửa cài đặt",
+  PLAN_PRICE: "Đổi giá gói",
   ERROR_RESOLVE: "Đánh dấu lỗi đã xử lý",
 };
 
