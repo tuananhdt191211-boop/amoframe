@@ -3,28 +3,9 @@
 import { startTransition, useActionState, useState, type ReactNode } from "react";
 import { saveContract } from "@/app/actions/contracts";
 import { formatVnd, parseMoney } from "@/lib/booking";
-import { CONTRACT_LIMITS, PAYMENT_PRESETS, splitPayments, subtotalOf, vndInWords } from "@/lib/contracts";
+import { CONTRACT_LIMITS, PAYMENT_PRESETS, splitPayments, subtotalOf, vndInWords, type ContractInitial, type PackageOption } from "@/lib/contracts";
 import type { FormState } from "@/lib/validation";
 import { useTr } from "@/components/useSiteLang";
-
-export type ContractInitial = {
-  id?: string;
-  bookingId?: string;
-  title: string;
-  clientName: string;
-  clientPhone: string;
-  clientEmail: string;
-  clientAddress: string;
-  workDateText: string;
-  location: string;
-  items: { name: string; details?: string; qty: number; priceVnd: number }[];
-  discountVnd: number;
-  payments: { id?: string; label: string; amountVnd: number; dueDate?: string; paid?: boolean }[];
-  terms: string;
-  signed?: boolean;
-};
-
-export type PackageOption = { id: string; name: string; priceVnd: number; details: string | null; showPublic?: boolean };
 
 type ItemRow = { key: number; name: string; details: string; qty: string; price: string };
 type PayRow = { key: number; id?: string; label: string; amount: string; dueDate: string; paid?: boolean };

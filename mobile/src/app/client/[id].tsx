@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { BookingRow } from "@/components/booking";
 import { ContractRow } from "@/components/contract";
 import { Icon } from "@/components/icon";
-import { Btn, Cover, LinkBtn, Money, Row, Screen, Section, Thumb, Txt, Waiting } from "@/components/ui";
+import { Btn, Cover, LinkBtn, Money, RoundBtn, Row, Screen, Section, Thumb, Txt, Waiting } from "@/components/ui";
 import { useActions } from "@/lib/actions";
 import { BASE } from "@/lib/api";
 import { useData } from "@/lib/data";
@@ -34,7 +34,9 @@ export default function Client() {
   };
   return (
     <Screen top={false} refreshing={refreshing} onRefresh={refresh}>
-      <Cover id={x.coverId} title={x.name} sub={x.phone ?? undefined} />
+      <Cover id={x.coverId} title={x.name} sub={x.phone ?? undefined}>
+        <RoundBtn solid icon="note" label={t("Sửa thông tin khách", "Edit client")} onPress={() => router.push(`/client/edit?id=${x.id}`)} />
+      </Cover>
       <Section style={{ paddingTop: 18 }}>
         <Progress x={x} />
         {!!x.phone && (
@@ -54,17 +56,22 @@ export default function Client() {
       <Section title="Album" right={<LinkBtn onPress={() => router.push({ pathname: "/album/new", params: { clientId: x.id, title: x.name } })}>{t("Tạo album", "New album")}</LinkBtn>}>
         {x.albums.length ? x.albums.map((a, i) => <Row key={a.id} first={!i} left={<Thumb id={a.coverIds[0]} />} title={a.title} sub={`${num(a.count)} ${t("ảnh", "photos")}`} href={`/album/${a.id}`} />) : <Txt color="mute">{t("Chưa có album nào.", "No albums yet.")}</Txt>}
       </Section>
-      {(x.contracts.length > 0 || x.paid > 0 || x.owed > 0) && (
-        <Section title={t("Hợp đồng và tiền", "Contracts and money")}>
+      <Section title={t("Hợp đồng và tiền", "Contracts and money")} right={<LinkBtn onPress={() => router.push(`/contract/edit?client=${x.id}`)}>{t("Soạn hợp đồng", "New contract")}</LinkBtn>}>
+        {x.contracts.length > 0 || x.paid > 0 || x.owed > 0 ? (
+          <>
           {x.contracts.map((c, i) => (
             <ContractRow key={c.id} c={c} first={!i} />
           ))}
           <Row first={!x.contracts.length} icon="money" title={t("Đã nhận", "Received")} right={<Money>{vnd(x.paid)}</Money>} />
           {x.owed > 0 && <Row icon="money" title={t("Còn phải thu", "Still to collect")} right={<Money color="warn">{vnd(x.owed)}</Money>} />}
-        </Section>
-      )}
+          </>
+        ) : (
+          <Txt color="mute">{t("Chưa có hợp đồng nào.", "No contracts yet.")}</Txt>
+        )}
+      </Section>
       <Section>
-        <Row first icon="heart" title={t("Tặng thiệp cưới", "Gift a wedding invitation")} sub={t("Gửi cặp đôi link làm thiệp online trên Amoframe", "Send the couple a link to make one on Amoframe")} right={<Icon name="share" color="mute" size={20} />} onPress={() => void gift()} />
+        <Row first icon="star" title={t("Xin đánh giá", "Ask for a review")} sub={t("Gửi khách link chấm sao và viết cảm nhận", "Send a link to rate and write a few words")} onPress={() => router.push({ pathname: "/reviews", params: { clientId: x.id, clientName: x.name } })} />
+        <Row icon="heart" title={t("Tặng thiệp cưới", "Gift a wedding invitation")} sub={t("Gửi cặp đôi link làm thiệp online trên Amoframe", "Send the couple a link to make one on Amoframe")} right={<Icon name="share" color="mute" size={20} />} onPress={() => void gift()} />
       </Section>
       {(x.source || x.email || x.address || x.note) && (
         <Section title={t("Thông tin thêm", "Details")}>

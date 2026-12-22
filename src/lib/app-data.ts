@@ -20,6 +20,9 @@ import { storageLimitOf } from "./studio-tags";
 
 type Studio = { id: string; username: string };
 
+/** Địa chỉ ảnh hồ sơ kèm đuôi này để app không hiện bản cũ trong bộ nhớ đệm */
+export const fileVersion = (key: string) => key.replace(/\.[a-z]+$/, "").slice(-8);
+
 export async function readMe(user: { id: string; name: string | null; email: string }, withToken: boolean): Promise<AppMe> {
   const p = await db.creatorProfile.findUnique({
     where: { userId: user.id },
@@ -31,7 +34,7 @@ export async function readMe(user: { id: string; name: string | null; email: str
     displayName: p.displayName,
     role: p.role,
     isPublic: p.isPublic,
-    hasAvatar: !!p.avatarKey,
+    avatarVersion: p.avatarKey && fileVersion(p.avatarKey),
     publicUrl: `${siteUrl()}/studio/${p.username}`,
     storage: { used: Number(p.storageBytes), limit: Number(storageLimitOf(p)) },
   };
@@ -112,6 +115,9 @@ export async function readAlbum(profile: Studio, id: string): Promise<AppAlbumDe
         ...ALBUM_SELECT,
         pickLimit: true,
         allowDownload: true,
+        watermarkPreview: true,
+        allowPrints: true,
+        unlockPriceVnd: true,
         items: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, width: true, height: true, fileName: true, hiddenAt: true, qcFlags: true, qcMetrics: true } },
       },
     }),
@@ -129,6 +135,9 @@ export async function readAlbum(profile: Studio, id: string): Promise<AppAlbumDe
     ...toAlbum({ ...a, items: visible.slice(0, 3) }, link),
     pickLimit: a.pickLimit,
     allowDownload: a.allowDownload,
+    watermarkPreview: a.watermarkPreview,
+    allowPrints: a.allowPrints,
+    unlockPriceVnd: a.unlockPriceVnd,
     photos: a.items.map((i) => ({ id: i.id, width: i.width, height: i.height, fileName: i.fileName, hidden: !!i.hiddenAt, flags: i.qcFlags })),
     guests: guests.map((g) => ({
       visitorId: g.visitorId,
@@ -233,6 +242,7 @@ export async function readClient(profile: Studio, id: string): Promise<AppClient
   return {
     ...c,
     source: source ? { vi: source.label, en: source.en } : null,
+    sourceKey: source?.key ?? null,
     coverId: albums.find((a) => a.coverIds.length)?.coverIds[0] ?? null,
     nextDay: bookings.find((b) => b.status === "CONFIRMED" && b.day >= today)?.day ?? null,
     owed: m?.owed ?? 0,
@@ -283,7 +293,7 @@ export async function readFinance(profile: Studio, month: string): Promise<AppFi
 
 export async function readOverview(profile: Studio): Promise<AppOverview> {
   const today = dayKey(new Date());
-  const [todayRows, next, requests, submits, unsigned, money] = await Promise.all([
+  const [todayRows, next, requests, submits, prints, unsigned, money] = await Promise.all([
     bookingsBetween(profile, today, today),
     readBookings(profile, { status: "CONFIRMED", isBlock: false, startAt: { gte: dayStart(addDays(today, 1)) } }, 1),
     readBookings(profile, { status: "REQUEST", endAt: { gt: dayStart(today) } }, 20),
@@ -293,6 +303,7 @@ export async function readOverview(profile: Studio): Promise<AppOverview> {
       take: 10,
       select: { guestName: true, count: true, album: { select: { id: true, title: true, items: FIRST_PHOTO } } },
     }),
+    db.studioPrintOrder.findMany({ where: { profileId: profile.id, status: "NEW" }, orderBy: { createdAt: "desc" }, take: 10, select: { id: true, customerName: true, totalVnd: true } }),
     readContracts(profile, { status: "SENT" }),
     loadStudioMoney(profile.id),
   ]);
@@ -306,6 +317,7 @@ export async function readOverview(profile: Studio): Promise<AppOverview> {
     next: next[0] ?? null,
     requests,
     picks: submits.map((s) => ({ albumId: s.album.id, title: s.album.title, guest: s.guestName, count: s.count, coverId: s.album.items[0]?.id ?? null })),
+    prints,
     unsigned: unsigned.slice(0, 10),
     overdue,
     money: { month: month.month, in: month.in, out: month.out, overdue: sum(overdue), upcoming: sum(debts) - sum(overdue) },

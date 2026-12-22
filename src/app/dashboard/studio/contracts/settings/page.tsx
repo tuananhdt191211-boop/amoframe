@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { readPackages } from "@/lib/contract-draft";
 import { defaultTerms } from "@/lib/contracts";
 import { myContractProfile } from "@/lib/contracts-server";
-import { db } from "@/lib/db";
 import { ContractSettingsForm, PackageList } from "../SettingsForms";
 import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
@@ -11,11 +11,7 @@ export const metadata: Metadata = { title: "Gói & cài đặt hợp đồng" };
 
 export default async function ContractSettingsPage() {
   const [profile, t] = await Promise.all([myContractProfile(), getTr()]);
-  const packages = await db.studioPackage.findMany({
-    where: { profileId: profile.id },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    select: { id: true, name: true, priceVnd: true, details: true, showPublic: true },
-  });
+  const packages = await readPackages(profile);
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>

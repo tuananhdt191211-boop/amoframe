@@ -3,14 +3,15 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { dayKey } from "@/lib/booking";
+import { deleteClientFor, saveClientFor } from "@/lib/client-save";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { saveLedgerFor } from "@/lib/ledger-save";
 import { both, stateIn } from "@/lib/site-messages";
 import { getSiteLang } from "@/lib/site-lang-server";
-import { LEDGER_LIMITS, bookingDue, isClientSource, phoneKey } from "@/lib/studio-finance-rules";
+import { LEDGER_LIMITS, bookingDue } from "@/lib/studio-finance-rules";
 import { isCreatorRole } from "@/lib/studio-tags";
-import { formToObject, invalid, type FormState } from "@/lib/validation";
+import { formToObject, type FormState } from "@/lib/validation";
 
 /**
  * Quản lý khách hàng + Thu chi & công nợ của Studio. Server action là endpoint công khai nên mỗi hàm
@@ -24,58 +25,21 @@ async function myProfile() {
   return profile;
 }
 
-const line = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
-const text = (v: unknown, max: number) => String(v ?? "").replace(/\r\n/g, "\n").trim().slice(0, max);
-
 /* ───────── Khách hàng ───────── */
 
 export async function saveClient(_prev: FormState, formData: FormData): Promise<FormState> {
-  return stateIn(await getSiteLang(), await saveClientIn(formData));
-}
-
-async function saveClientIn(formData: FormData): Promise<FormState> {
-  const profile = await myProfile();
-  const raw = formToObject(formData);
-  const name = line(raw.name, 120);
-  const phone = line(raw.phone, 30);
-  const email = line(raw.email, 160);
-  const errors: Record<string, string[]> = {};
-  if (name.length < 2) errors.name = ["Nhập tên khách"];
-  if (phone && !/^[0-9 +().-]{8,20}$/.test(phone)) errors.phone = ["Số điện thoại không hợp lệ"];
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = ["Email không hợp lệ"];
-  if (Object.keys(errors).length) return invalid(errors, raw);
-  const data = {
-    name,
-    phone: phone || null,
-    phoneKey: phoneKey(phone),
-    email: email || null,
-    address: line(raw.address, 300) || null,
-    source: isClientSource(raw.source) ? raw.source : null,
-    note: text(raw.note, 3000) || null,
-  };
-  const id = raw.id?.trim();
-  // Một số điện thoại là một khách: trùng số thì báo để thợ gộp thay vì tạo hai hồ sơ
-  if (data.phoneKey) {
-    const same = await db.studioClient.findFirst({ where: { profileId: profile.id, phoneKey: data.phoneKey, ...(id && { id: { not: id } }) }, select: { name: true } });
-    if (same) return invalid({ phone: [both(`Số này đã có ở khách “${same.name}”. Mở hồ sơ đó hoặc gộp hai khách.`, `This number already belongs to “${same.name}”. Open that record or merge the two.`)] }, raw);
-  }
-  if (id) {
-    const r = await db.studioClient.updateMany({ where: { id, profileId: profile.id }, data });
-    if (!r.count) return { message: "Không tìm thấy khách này" };
+  const r = await saveClientFor(await myProfile(), formToObject(formData));
+  if ("savedId" in r) {
+    if (r.created) redirect(`/dashboard/studio/clients/${r.savedId}`);
     refresh();
-    return { ok: true, message: "Đã lưu" };
+    return stateIn(await getSiteLang(), { ok: true, message: "Đã lưu" });
   }
-  const created = await db.studioClient.create({ data: { ...data, profileId: profile.id }, select: { id: true } });
-  redirect(`/dashboard/studio/clients/${created.id}`);
+  return stateIn(await getSiteLang(), r.state);
 }
 
-/**
- * Xóa khách chưa có lịch / hợp đồng (album, đánh giá, khoản tiền vẫn giữ, chỉ bỏ gắn khách).
- * Khách đã có lịch / hợp đồng thì không xóa: trang Khách hàng sẽ gom lại từ chính các lịch đó; trùng người thì gộp.
- */
+/** Xóa khách chưa có lịch / hợp đồng */
 export async function deleteClient(id: string) {
-  const profile = await myProfile();
-  await db.studioClient.deleteMany({ where: { id, profileId: profile.id, bookings: { none: {} }, contracts: { none: {} } } });
+  await deleteClientFor(await myProfile(), id);
   redirect("/dashboard/studio/clients");
 }
 

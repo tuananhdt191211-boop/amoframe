@@ -183,6 +183,8 @@ const EN: Record<string, string> = {
   "Ảnh vượt quá giới hạn 4MB": "The photo is over the 4MB limit",
   // Khách hàng, thu chi Studio
   "Không tìm thấy khách này": "Client not found",
+  "Khách đã có lịch hoặc hợp đồng nên không xóa được": "This client has bookings or contracts, so they cannot be deleted",
+  "Không tìm thấy đơn in": "Print order not found",
   "Chọn thu hoặc chi": "Choose income or expense",
   "Nhập số tiền, gõ kiểu 500000, 500k hoặc 2tr": "Enter an amount, e.g. 500000, 500k or 2tr",
   "Chọn hạng mục": "Choose a category",

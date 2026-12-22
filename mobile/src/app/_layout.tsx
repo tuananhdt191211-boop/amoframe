@@ -77,12 +77,27 @@ function Navigator() {
           <Stack.Screen name="contracts" />
           <Stack.Screen name="money/index" />
           <Stack.Screen name="studio" />
+          <Stack.Screen name="notifications" />
+          <Stack.Screen name="contract/edit" options={modal} />
+          <Stack.Screen name="contract/settings" options={modal} />
+          <Stack.Screen name="packages" />
+          <Stack.Screen name="client/edit" options={modal} />
+          <Stack.Screen name="album/settings" options={modal} />
+          <Stack.Screen name="prints" />
+          <Stack.Screen name="print/[id]" />
+          <Stack.Screen name="print/product" options={modal} />
+          <Stack.Screen name="print/delivery" options={modal} />
+          <Stack.Screen name="reviews" />
         </Stack.Protected>
         <Stack.Protected guard={!me}>
           <Stack.Screen name="login" options={{ animation: "fade" }} />
         </Stack.Protected>
         <Stack.Protected guard={!!me && !inStudio}>
           <Stack.Screen name="no-studio" />
+        </Stack.Protected>
+        {/* Tạo hồ sơ (chưa có Studio) và sửa hồ sơ dùng chung một màn */}
+        <Stack.Protected guard={!!me}>
+          <Stack.Screen name="profile" options={modal} />
         </Stack.Protected>
         <Stack.Screen name="auth" options={{ animation: "none" }} />
       </Stack>

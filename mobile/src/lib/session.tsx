@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { Platform } from "react-native";
 import { ApiError, BASE, request, setApiToken, setOnExpired } from "./api";
 import { clearCache } from "./data";
+import { disablePush } from "./push";
 import { storage } from "./storage";
 
 type Session = {
@@ -40,6 +41,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    await disablePush().catch(() => {});
     if (WEB) await request("POST", "/api/app/logout").catch(() => {});
     setApiToken(null);
     clearCache();

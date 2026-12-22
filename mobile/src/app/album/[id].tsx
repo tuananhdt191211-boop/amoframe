@@ -72,6 +72,7 @@ export default function Album() {
   const head = (
     <>
       <Cover id={photos[0]?.id} title={a.title} sub={t(`${num(a.count)} ảnh, ${num(a.viewCount)} lượt xem`, `${num(a.count)} photos, ${num(a.viewCount)} views`)}>
+        <RoundBtn solid icon="note" label={t("Cài đặt album", "Album settings")} onPress={() => router.push(`/album/settings?id=${a.id}`)} />
         <RoundBtn solid icon="share" label={t("Gửi album cho khách", "Send album to client")} onPress={share} />
       </Cover>
       <View style={{ padding: 16, gap: 14 }}>

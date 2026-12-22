@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { Pressable } from "react-native";
-import { avatarUrl } from "@/lib/api";
+import { fileSource } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useStudio } from "@/lib/session";
 import { useColors } from "@/lib/theme";
@@ -16,7 +16,7 @@ export function Avatar({ size = 46, onPress }: { size?: number; onPress?: () => 
       <Txt size={size * 0.43} weight="display" color="#ffffff">
         {studio.displayName.trim()[0]?.toUpperCase()}
       </Txt>
-      {studio.hasAvatar && <Image source={avatarUrl(studio.id)} style={[box, { position: "absolute" }]} contentFit="cover" alt="" />}
+      {studio.avatarVersion && <Image source={fileSource(`/api/studio/profile/${studio.id}/avatar?v=${studio.avatarVersion}`)} style={[box, { position: "absolute" }]} contentFit="cover" alt="" />}
     </Pressable>
   );
 }

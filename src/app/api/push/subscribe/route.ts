@@ -9,6 +9,8 @@ import { msgIn } from "@/lib/site-messages";
 const subSchema = z.object({
   endpoint: z.url({ protocol: /^https$/ }).max(1000),
   keys: z.object({ p256dh: z.string().min(20).max(200), auth: z.string().min(8).max(100) }),
+  /** App Amoframe Studio gửi "studio" */
+  app: z.literal("studio").optional(),
 });
 
 /**
@@ -22,11 +24,12 @@ export async function POST(req: Request) {
   const parsed = subSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: msgIn(await getSiteLang(), "Dữ liệu thông báo không hợp lệ") }, { status: 400 });
   const { endpoint, keys } = parsed.data;
+  const app = parsed.data.app ?? null;
   const device = deviceName(req.headers.get("user-agent") ?? "");
   await db.pushSubscription.upsert({
     where: { endpoint },
-    create: { userId: user.id, endpoint, p256dh: keys.p256dh, auth: keys.auth, device },
-    update: { userId: user.id, p256dh: keys.p256dh, auth: keys.auth, device },
+    create: { userId: user.id, endpoint, p256dh: keys.p256dh, auth: keys.auth, device, app },
+    update: { userId: user.id, p256dh: keys.p256dh, auth: keys.auth, device, app },
   });
   return Response.json({ ok: true });
 }

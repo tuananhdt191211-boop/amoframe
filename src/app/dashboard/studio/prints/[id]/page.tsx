@@ -10,7 +10,7 @@ import { formatVnd } from "@/lib/plans";
 import { lightroomFilter } from "@/lib/proofing";
 import { siteUrl } from "@/lib/site";
 import { getTr } from "@/lib/site-lang-server";
-import { PRINT_FLOW, PRINT_STATUS, labList, printKindOf, printStatusOf, type PrintStatus } from "@/lib/studio-print-rules";
+import { PRINT_FLOW, PRINT_STATUS, labList, printKindOf, printOrderMessage, printStatusOf, type PrintStatus } from "@/lib/studio-print-rules";
 import { printPath } from "@/lib/studio-prints";
 import { studioMediaUrl } from "@/lib/studio-tags";
 import { CopyButton } from "@/templates/CopyButton";
@@ -40,13 +40,7 @@ export default async function PrintOrderPage({ params }: PageProps<"/dashboard/s
   const uniqueFiles = [...new Map(files.map((f) => [f.fileName ?? f.fallback, f])).values()];
   const customerLink = o.album ? `${siteUrl()}${printPath(profile.username, o.album.slug, o.token)}` : null;
   const step = PRINT_FLOW.indexOf(status);
-  const confirmText = [
-    `${profile.displayName} xác nhận đơn in ${o.code}:`,
-    ...o.items.map((i) => `• ${i.name} × ${i.qty}${i.kind === "album" ? ` (${i.mediaIds.length} ảnh)` : ""}: ${formatVnd(i.unitPriceVnd * i.qty)}`),
-    ...(o.shipVnd ? [`• Phí giao: ${formatVnd(o.shipVnd)}`] : []),
-    `Tổng: ${formatVnd(o.totalVnd)}${o.paidAt ? " (đã thanh toán)" : ""}`,
-    ...(customerLink && !o.paidAt ? [`Thanh toán & xem đơn: ${customerLink}`] : []),
-  ].join("\n");
+  const confirmText = printOrderMessage(profile.displayName, o, customerLink);
 
   return (
     <div className="space-y-6">

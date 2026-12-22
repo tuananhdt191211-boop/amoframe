@@ -18,7 +18,8 @@ export const setOnExpired = (fn: () => void) => void (onExpired = fn);
 export const authHeaders = (): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {});
 /** Ảnh Studio cần khóa đăng nhập: truyền thẳng vào expo-image */
 export const photoSource = (id: string, variant: "thumb" | "preview" = "thumb") => ({ uri: `${BASE}/api/studio/media/${id}?variant=${variant}`, ...(token && { headers: authHeaders() }) });
-export const avatarUrl = (profileId: string) => `${BASE}/api/studio/profile/${profileId}/avatar`;
+/** Ảnh hồ sơ Studio; hồ sơ đang ẩn và logo đóng dấu chỉ chủ mới xem được */
+export const fileSource = (path: string) => ({ uri: BASE + path, ...(token && { headers: authHeaders() }) });
 
 export class ApiError extends Error {
   constructor(

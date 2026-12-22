@@ -71,6 +71,30 @@ export function formError(state: FormState, lang: SiteLang): ApiError {
   return new ApiError(Object.values(fields)[0] ?? message ?? "Có lỗi xảy ra, vui lòng thử lại", conflict ? 409 : 400, { fields, ...(conflict && { conflict }) });
 }
 
+/** Các ô dạng chữ của body, như form trên web gửi lên */
+export const textFields = (body: Record<string, unknown>) => Object.fromEntries(Object.entries(body).filter((e): e is [string, string] => typeof e[1] === "string"));
+
+/** Body JSON → FormData cho các hàm lưu dùng chung với form web: true → "on", mảng → nhiều giá trị cùng tên */
+export function toForm(body: Record<string, unknown>) {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(body)) {
+    for (const x of Array.isArray(v) ? v : [v]) {
+      if (typeof x === "string" || typeof x === "number") form.append(k, String(x));
+      else if (x === true) form.append(k, "on");
+    }
+  }
+  return form;
+}
+
+/** Lỗi dạng { error, fieldErrors } của các hàm Studio → lỗi API */
+export function checkState(state: { error?: string; fieldErrors?: Record<string, string[] | undefined> }, lang: SiteLang) {
+  if (!state.error) return;
+  const s = stateIn(lang, state);
+  throw new ApiError(s.error!, 400, { fields: Object.fromEntries(Object.entries(s.fieldErrors ?? {}).flatMap(([k, v]) => (v?.[0] ? [[k, v[0]]] : []))) });
+}
+
+export const refreshTags = (...tags: string[]) => tags.forEach((tag) => revalidateTag(tag, { expire: 0 }));
+
 /** Lịch đổi: làm mới lịch trống và trang Studio công khai (route handler không dùng được updateTag) */
 export function refreshBookings(profile: { id: string; username: string }) {
   revalidateTag(bookingTag(profile.id), { expire: 0 });

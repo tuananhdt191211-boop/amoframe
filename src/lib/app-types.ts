@@ -4,13 +4,16 @@
  * Ngày là "YYYY-MM-DD", giờ là "HH:MM", đều theo giờ Việt Nam: app chỉ việc hiện, không đổi múi giờ.
  */
 
+import type { ContractInitial, PackageOption } from "./contracts";
+
 export type AppProfile = {
   id: string;
   username: string;
   displayName: string;
   role: "PHOTOGRAPHER" | "ARTIST" | "CLIENT";
   isPublic: boolean;
-  hasAvatar: boolean;
+  /** Đuôi khóa file ảnh đại diện, đổi ảnh là đổi; null = chưa có ảnh */
+  avatarVersion: string | null;
   publicUrl: string;
   storage: { used: number; limit: number };
 };
@@ -68,13 +71,16 @@ export type AppPickGuest = {
 export type AppAlbumDetail = AppAlbum & {
   pickLimit: number | null;
   allowDownload: boolean;
+  watermarkPreview: boolean;
+  allowPrints: boolean;
+  unlockPriceVnd: number | null;
   photos: AppPhoto[];
   guests: AppPickGuest[];
   /** Nhóm ảnh giống nhau (từ số đo của bộ lọc trên web) */
   groups: { ids: string[]; keep: string }[];
 };
 
-export type AppDebt = { id: string; source: "payment" | "booking" | "print"; amount: number; label: string; due: string | null; clientName: string; contractId: string | null; bookingId: string | null; /** Đơn in ảnh: app chưa có màn riêng, mở trang web */ printId: string | null };
+export type AppDebt = { id: string; source: "payment" | "booking" | "print"; amount: number; label: string; due: string | null; clientName: string; contractId: string | null; bookingId: string | null; printId: string | null };
 export type AppContract = {
   id: string;
   number: string;
@@ -104,6 +110,8 @@ export type AppClientDetail = Omit<AppClient, "bookings" | "contracts"> & {
   email: string | null;
   address: string | null;
   source: { vi: string; en: string } | null;
+  /** Khóa trong CLIENT_SOURCES, để điền lại form sửa */
+  sourceKey: string | null;
   note: string | null;
   paid: number;
   bookings: AppBooking[];
@@ -122,10 +130,57 @@ export type AppOverview = {
   requests: AppBooking[];
   /** Khách đã gửi lựa chọn trong 30 ngày qua */
   picks: { albumId: string; title: string; guest: string; count: number; coverId: string | null }[];
+  /** Đơn in khách vừa đặt, chưa xác nhận */
+  prints: { id: string; customerName: string; totalVnd: number }[];
   unsigned: AppContract[];
   overdue: AppDebt[];
   money: AppMonth & { overdue: number; upcoming: number };
 };
+
+export type AppPush = { publicKey: string; types: { key: string; on: boolean; vi: string; en: string; hintVi: string; hintEn: string }[] };
+
+/** Form hợp đồng; `existingId` = lịch này đã có hợp đồng, mở hợp đồng đó thay vì tạo thêm */
+export type AppContractForm = { existingId: string } | { existingId?: undefined; number: string | null; cancelled: boolean; hasBank: boolean; initial: ContractInitial; packages: PackageOption[] };
+export type AppPackage = { id: string; name: string; priceVnd: number; details: string | null; showPublic: boolean };
+export type AppContractSettings = { bankBin: string; bankAccountNo: string; bankAccountName: string; contractPhone: string; contractAddress: string; contractTerms: string; defaultTerms: string };
+
+type Option = { value: string; vi: string; en: string };
+export type AppProfileForm = {
+  isNew: boolean;
+  /** Quản trị viên đang ẩn trang: chủ hồ sơ không tự công khai lại được */
+  adminHidden: boolean;
+  images: { avatar: string | null; cover: string | null; watermark: string | null };
+  values: { username: string; displayName: string; role: AppProfile["role"]; bio: string; contactZalo: string; location: string; websiteUrl: string; instagramUrl: string; facebookUrl: string; tiktokUrl: string; specialties: string[]; isPublic: boolean };
+  specialties: Record<"PHOTOGRAPHER" | "ARTIST", Option[]>;
+};
+
+type Label = { vi: string; en: string };
+export type AppPrintOrder = { id: string; code: string; customerName: string; day: string; status: string; statusLabel: Label; totalVnd: number; paid: boolean; photos: number; albumTitle: string | null; coverId: string | null };
+export type AppPrintProduct = { id: string; kind: "print" | "frame" | "album"; name: string; size: string; priceVnd: number; minPhotos: number; maxPhotos: number; note: string; active: boolean };
+export type AppPrints = { orders: AppPrintOrder[]; products: AppPrintProduct[]; kinds: (Label & { key: AppPrintProduct["kind"] })[]; settings: { shipVnd: number | null; pickup: boolean; note: string }; /** Số album đang bật cho khách đặt in */ printAlbums: number };
+export type AppPrintDetail = AppPrintOrder & {
+  phone: string;
+  address: string | null;
+  ship: boolean;
+  shipVnd: number;
+  note: string | null;
+  paidDay: string | null;
+  clientId: string | null;
+  albumId: string | null;
+  /** `photoId` null = ảnh đã xóa khỏi album */
+  items: { id: string; name: string; qty: number; amountVnd: number; photos: { photoId: string | null; fileName: string }[] }[];
+  /** Bước kế tiếp trong luồng, null khi đã giao hoặc đã hủy */
+  next: (Label & { status: string }) | null;
+  flow: (Label & { status: string; reached: boolean })[];
+  /** Danh sách gửi lab in, và chuỗi lọc Lightroom */
+  lab: string;
+  lightroom: string;
+  message: string;
+  link: string | null;
+};
+
+export type AppReview = { id: string; clientName: string; albumTitle: string | null; day: string; link: string; /** null = lời mời chưa trả lời */ rating: number | null; body: string | null; hidden: boolean; reply: string | null };
+export type AppReviews = { average: number; count: number; invites: AppReview[]; reviews: AppReview[]; albums: { id: string; title: string }[] };
 
 /** Lỗi: `error` là câu để hiện; `conflict` = trùng lịch, gửi lại kèm force nếu vẫn muốn lưu */
 export type AppError = { error: string; fields?: Record<string, string>; conflict?: boolean };

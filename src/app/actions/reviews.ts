@@ -1,13 +1,13 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { clean, createReviewInviteFor, deleteReviewInviteFor, oneLine, replyReviewFor, setReviewHiddenFor, type InviteState } from "@/lib/review-save";
 import { clientIp, hit } from "@/lib/rate-limit";
-import { both, stateIn } from "@/lib/site-messages";
+import { stateIn } from "@/lib/site-messages";
 import { getSiteLang } from "@/lib/site-lang-server";
 import { REVIEW_LIMITS, REVIEW_TOKEN_RE, canEditReview, pushNewReview } from "@/lib/studio-reviews";
 import { isCreatorRole, studioProfileTag } from "@/lib/studio-tags";
@@ -25,65 +25,37 @@ async function myProfile() {
   return profile;
 }
 
-const clean = (v: unknown, max: number) => String(v ?? "").replace(/\r\n/g, "\n").trim().slice(0, max);
-const oneLine = (v: unknown, max: number) => clean(v, max).replace(/\s+/g, " ");
-
-export type InviteState = { ok?: boolean; error?: string; token?: string } | null;
-
 /** Thợ tạo link mời đánh giá cho một khách (tùy chọn gắn album đã giao) */
 export async function createReviewInvite(_prev: InviteState, formData: FormData): Promise<InviteState> {
-  return stateIn(await getSiteLang(), await createReviewInviteIn(formData));
-}
-
-async function createReviewInviteIn(formData: FormData): Promise<InviteState> {
-  const profile = await myProfile();
-  const clientName = oneLine(formData.get("clientName"), REVIEW_LIMITS.nameMax);
-  if (clientName.length < 2) return { error: "Nhập tên khách (vd Anh Tuấn & Chị Mai)" };
-  const albumId = String(formData.get("albumId") ?? "").trim() || null;
-  if (albumId && !(await db.studioAlbum.count({ where: { id: albumId, profileId: profile.id } }))) return { error: "Không tìm thấy album" };
-  const clientId = String(formData.get("clientId") ?? "").trim() || null;
-  if (clientId && !(await db.studioClient.count({ where: { id: clientId, profileId: profile.id } }))) return { error: "Không tìm thấy khách" };
-  const open = await db.studioReview.count({ where: { profileId: profile.id, submittedAt: null } });
-  if (open >= REVIEW_LIMITS.openInvitesMax) {
-    return { error: both(`Đã có ${open} lời mời chưa trả lời, xóa bớt lời mời cũ trước`, `${open} invites are still unanswered, delete some old ones first`) };
-  }
-  const token = randomBytes(18).toString("base64url");
-  await db.studioReview.create({ data: { profileId: profile.id, token, clientName, albumId, clientId } });
-  refresh();
-  return { ok: true, token };
+  const state = await createReviewInviteFor(await myProfile(), formData);
+  if (state.ok) refresh();
+  return stateIn(await getSiteLang(), state);
 }
 
 /** Xóa lời mời chưa trả lời (đánh giá khách đã gửi thì chỉ ẩn được, không xóa) */
 export async function deleteReviewInvite(id: string) {
   const profile = await myProfile();
-  await db.studioReview.deleteMany({ where: { id, profileId: profile.id, submittedAt: null } });
+  await deleteReviewInviteFor(profile, id);
   refresh();
 }
 
 /** Ẩn / hiện một đánh giá trên trang Studio */
 export async function setReviewHidden(id: string, hidden: boolean) {
   const profile = await myProfile();
-  await db.studioReview.updateMany({ where: { id, profileId: profile.id, submittedAt: { not: null } }, data: { hiddenAt: hidden ? new Date() : null } });
+  await setReviewHiddenFor(profile, id, hidden);
   updateTag(studioProfileTag(profile.username));
   refresh();
 }
 
 /** Thợ trả lời công khai (để trống = xóa câu trả lời) */
 export async function replyReview(id: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  return stateIn(await getSiteLang(), await replyReviewIn(id, formData));
-}
-
-async function replyReviewIn(id: string, formData: FormData): Promise<FormState> {
   const profile = await myProfile();
-  const reply = clean(formData.get("reply"), REVIEW_LIMITS.replyMax);
-  const r = await db.studioReview.updateMany({
-    where: { id, profileId: profile.id, submittedAt: { not: null } },
-    data: { reply: reply || null, repliedAt: reply ? new Date() : null },
-  });
-  if (!r.count) return { message: "Không tìm thấy đánh giá" };
-  updateTag(studioProfileTag(profile.username));
-  refresh();
-  return { ok: true, message: reply ? "Đã lưu câu trả lời" : "Đã xóa câu trả lời" };
+  const state = await replyReviewFor(profile, id, formData.get("reply"));
+  if (state?.ok) {
+    updateTag(studioProfileTag(profile.username));
+    refresh();
+  }
+  return stateIn(await getSiteLang(), state);
 }
 
 /** Khách gửi / sửa đánh giá qua link mời */

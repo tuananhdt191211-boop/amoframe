@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import { FlatList, Platform, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { confirm } from "@/components/confirm";
 import { Btn, goBack, Photo, RoundBtn, Txt } from "@/components/ui";
 import { useActions } from "@/lib/actions";
 import { request } from "@/lib/api";
@@ -28,6 +29,14 @@ export default function Viewer() {
   const p = a.photos[index];
   const picks = a.guests.flatMap((g) => g.picks.filter((x) => x.photoId === p.id).map((x) => ({ who: g.name ?? t("Khách", "Client"), text: [...x.tags.map((k) => pickTagLabel(k, lang)), x.note].filter(Boolean).join(", ") })));
   const toggle = () => run(async () => setCached(path, await request<AppAlbumDetail>("PATCH", `/api/app/${path}`, p.hidden ? { show: [p.id] } : { hide: [p.id] })), p.hidden ? t("Khách xem được ảnh này", "The client can see this photo") : t("Đã ẩn khỏi khách", "Hidden from the client"));
+  const remove = () =>
+    confirm({ title: t("Xóa hẳn ảnh này?", "Delete this photo?"), message: t("Ảnh mất khỏi album và không lấy lại được. Muốn khách không thấy thì chỉ cần ẩn.", "It is removed from the album for good. To keep it from the client, hide it instead."), ok: t("Xóa ảnh", "Delete"), cancel: t("Giữ lại", "Keep it"), danger: true }, () =>
+      void run(async () => {
+        const next = await request<AppAlbumDetail>("PATCH", `/api/app/${path}`, { remove: p.id });
+        setCached(path, next);
+        if (!next.photos.length) goBack();
+      }, t("Đã xóa ảnh", "Photo deleted")),
+    );
 
   return (
     <View style={{ flex: 1, backgroundColor: "#0b0708" }}>
@@ -63,9 +72,12 @@ export default function Viewer() {
             {x.text ? `: ${x.text}` : ""}
           </Txt>
         ))}
-        <Btn icon="eye" onPress={() => void toggle()}>
-          {p.hidden ? t("Hiện lại cho khách", "Show to the client") : t("Ẩn khỏi khách", "Hide from the client")}
-        </Btn>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Btn icon="eye" onPress={() => void toggle()} style={{ flex: 1 }}>
+            {p.hidden ? t("Hiện lại cho khách", "Show to the client") : t("Ẩn khỏi khách", "Hide from the client")}
+          </Btn>
+          <Btn onPress={remove}>{t("Xóa", "Delete")}</Btn>
+        </View>
       </View>
     </View>
   );

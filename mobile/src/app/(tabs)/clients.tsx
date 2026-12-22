@@ -1,8 +1,9 @@
 import type { AppClient } from "@web/app-types";
+import { router } from "expo-router";
 import { useDeferredValue, useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BigTitle, Field, Mute, Row, Tag, Thumb, Txt, Waiting } from "@/components/ui";
+import { BigTitle, Field, Mute, RoundBtn, Row, Tag, Thumb, Txt, Waiting } from "@/components/ui";
 import { useData } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { matches } from "@/lib/search";
@@ -28,7 +29,9 @@ export default function Clients() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.redText} colors={[c.red]} />}
       ListHeaderComponent={
         <>
-          <BigTitle title={t("Khách hàng", "Clients")} sub={data?.length ? t(`${num(data.length)} khách`, `${num(data.length)} ${data.length === 1 ? "client" : "clients"}`) : undefined} />
+          <BigTitle title={t("Khách hàng", "Clients")} sub={data?.length ? t(`${num(data.length)} khách`, `${num(data.length)} ${data.length === 1 ? "client" : "clients"}`) : undefined}>
+            <RoundBtn icon="plus" label={t("Thêm khách", "Add client")} onPress={() => router.push("/client/edit")} />
+          </BigTitle>
           {!!data?.length && (
             <View style={{ paddingHorizontal: 20, paddingBottom: 8 }}>
               <Field placeholder={t("Tìm tên hoặc số điện thoại", "Search name or phone")} value={q} onChangeText={setQ} autoCorrect={false} />

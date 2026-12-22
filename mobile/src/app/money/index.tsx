@@ -6,7 +6,7 @@ import { confirm } from "@/components/confirm";
 import { Bar, LinkBtn, Money, Mute, Row, RoundBtn, Screen, Section, Tag, Txt, Waiting } from "@/components/ui";
 import { useActions } from "@/lib/actions";
 import { request } from "@/lib/api";
-import { useDebtLink } from "@/lib/debt-link";
+import { debtHref } from "@/lib/debt-link";
 import { useData } from "@/lib/data";
 import { shiftMonth, today } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n";
@@ -19,7 +19,6 @@ export default function Finance() {
   const { t, lang, vnd, short, dm, month: monthName } = useI18n();
   const { run } = useActions();
   const cur = data?.months.at(-1);
-  const debtLink = useDebtLink();
   const owed = data?.debts.reduce((s, d) => s + d.amount, 0) ?? 0;
   const remove = (id: string) =>
     confirm({ title: t("Xóa khoản này?", "Delete this entry?"), ok: t("Xóa", "Delete"), cancel: t("Giữ lại", "Keep"), danger: true }, async () => {
@@ -60,7 +59,7 @@ export default function Finance() {
           {data.debts.length > 0 && (
             <Section title={t("Khách còn nợ", "Owed to you")} right={<Money>{short(owed)}</Money>}>
               {data.debts.map((d, i) => (
-                <Row key={d.id} first={!i} title={d.clientName} sub={<Mute>{d.label}{d.due && (d.due < now ? <Tag tone="redText">{t(`  Quá hạn từ ${dm(d.due)}`, `  Overdue since ${dm(d.due)}`)}</Tag> : t(`, hạn ${dm(d.due)}`, `, due ${dm(d.due)}`))}</Mute>} right={<Money>{short(d.amount)}</Money>} {...debtLink(d)} />
+                <Row key={d.id} first={!i} title={d.clientName} sub={<Mute>{d.label}{d.due && (d.due < now ? <Tag tone="redText">{t(`  Quá hạn từ ${dm(d.due)}`, `  Overdue since ${dm(d.due)}`)}</Tag> : t(`, hạn ${dm(d.due)}`, `, due ${dm(d.due)}`))}</Mute>} right={<Money>{short(d.amount)}</Money>} href={debtHref(d)} />
               ))}
             </Section>
           )}

@@ -5,7 +5,7 @@ import { deletePackage, saveContractSettings, savePackage } from "@/app/actions/
 import { formatVnd } from "@/lib/booking";
 import { CONTRACT_LIMITS } from "@/lib/contracts";
 import { BANKS } from "@/lib/vietqr";
-import type { PackageOption } from "./ContractForm";
+import type { PackageOption } from "@/lib/contracts";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 
