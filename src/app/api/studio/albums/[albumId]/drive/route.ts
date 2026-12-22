@@ -29,7 +29,7 @@ export async function POST(request: Request, context: { params: Promise<{ albumI
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: msgIn(lang, "Chưa đăng nhập") }, { status: 401 });
   const { albumId } = await context.params;
-  const album = await ownedStudioAlbum(albumId, user.id);
+  const album = await ownedStudioAlbum(albumId, user);
   if (!album) return NextResponse.json({ error: msgIn(lang, "Không tìm thấy album") }, { status: 404 });
   const body = (await request.json().catch(() => null)) as Body | null;
   const fileId = s(body?.fileId, 100);

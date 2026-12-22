@@ -7,6 +7,7 @@ import exifr from "exifr";
 import { db } from "@/lib/db";
 import { pushNewStudioMedia } from "@/lib/push-events";
 import { getFile, putFile } from "@/lib/storage";
+import { type AuthUserLike, editableAlbumWhere } from "@/lib/permissions";
 import { STUDIO_FEED_TAG, STUDIO_LIMITS, storageLimitOf, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
 
 /**
@@ -38,8 +39,8 @@ export type IngestOptions = {
 };
 
 /** Album của chính người dùng, kèm hồ sơ (watermark, dung lượng) */
-export function ownedStudioAlbum(albumId: string, userId: string) {
-  return db.studioAlbum.findFirst({ where: { id: albumId, profile: { userId } }, include: { profile: true } });
+export function ownedStudioAlbum(albumId: string, user: AuthUserLike) {
+  return db.studioAlbum.findFirst({ where: { id: albumId, ...editableAlbumWhere(user) }, include: { profile: true } });
 }
 export type IngestAlbum = NonNullable<Awaited<ReturnType<typeof ownedStudioAlbum>>>;
 

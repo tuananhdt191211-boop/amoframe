@@ -2,6 +2,7 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import { db } from "./db";
 import { getCurrentUser } from "./dal";
+import { hasPermission } from "./permissions";
 import { readVisitorId } from "./studio-access";
 
 /*
@@ -37,11 +38,11 @@ export async function hasPaidUnlock(albumId: string) {
   return !!paid;
 }
 
-/** Ai được tải bản gốc: chủ album, album cho tải miễn phí, hoặc trình duyệt đã trả tiền mở khóa */
+/** Ai được tải bản gốc: chủ album, admin (studio:edit_any), album cho tải miễn phí, hoặc trình duyệt đã trả tiền mở khóa */
 export async function canDownloadOriginal(album: { id: string; allowDownload: boolean; profile: { userId: string } }) {
   if (album.allowDownload) return true;
   const user = await getCurrentUser();
-  if (user?.id === album.profile.userId) return true;
+  if (user?.id === album.profile.userId || hasPermission(user, "studio:edit_any")) return true;
   return hasPaidUnlock(album.id);
 }
 
