@@ -77,6 +77,7 @@ function Navigator() {
           <Stack.Screen name="contracts" />
           <Stack.Screen name="money/index" />
           <Stack.Screen name="studio" />
+          <Stack.Screen name="notifications" />
         </Stack.Protected>
         <Stack.Protected guard={!me}>
           <Stack.Screen name="login" options={{ animation: "fade" }} />

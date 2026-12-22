@@ -127,5 +127,7 @@ export type AppOverview = {
   money: AppMonth & { overdue: number; upcoming: number };
 };
 
+export type AppPush = { publicKey: string; types: { key: string; on: boolean; vi: string; en: string; hintVi: string; hintEn: string }[] };
+
 /** Lỗi: `error` là câu để hiện; `conflict` = trùng lịch, gửi lại kèm force nếu vẫn muốn lưu */
 export type AppError = { error: string; fields?: Record<string, string>; conflict?: boolean };

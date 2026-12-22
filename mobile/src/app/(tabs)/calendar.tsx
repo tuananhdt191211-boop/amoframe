@@ -1,16 +1,23 @@
 import type { AppBooking } from "@web/app-types";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { BookingRow } from "@/components/booking";
 import { MonthGrid, type DayMark } from "@/components/month";
 import { BigTitle, LinkBtn, RoundBtn, Screen, Section, Txt, Waiting } from "@/components/ui";
 import { useData } from "@/lib/data";
-import { addDays, shiftMonth, today } from "@/lib/dates";
+import { addDays, isDayKey, shiftMonth, today } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n";
 
 export default function Calendar() {
   const { t, month: monthName, longDay } = useI18n();
+  // Mở từ thông báo: nhảy tới đúng ngày
+  const { day: wanted } = useLocalSearchParams<{ day?: string }>();
+  const [opened, setOpened] = useState<string>();
   const [day, setDay] = useState(today);
+  if (wanted !== opened) {
+    setOpened(wanted);
+    if (wanted && isDayKey(wanted)) setDay(wanted);
+  }
   const month = day.slice(0, 7);
   // Đọc luôn hai tuần đầu tháng sau cho mục Sắp tới
   const { data, error, refreshing, refresh, load } = useData<AppBooking[]>(`bookings?from=${month}-01&to=${addDays(`${shiftMonth(month, 1)}-01`, 13)}`);

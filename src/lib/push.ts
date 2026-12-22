@@ -2,6 +2,7 @@ import "server-only";
 import webpush from "web-push";
 import { db } from "./db";
 import { getSettings } from "./settings";
+import { routePush, studioAppUrl } from "./push-route";
 import type { PushType } from "./push-types";
 
 /*
@@ -81,10 +82,11 @@ export async function notify(userIds: string[], type: PushType, msg: PushMessage
   try {
     const ids = [...new Set(userIds)];
     if (!ids.length) return;
-    const subs = await db.pushSubscription.findMany({
+    const found = await db.pushSubscription.findMany({
       where: { userId: { in: ids }, user: { blockedAt: null, NOT: { pushOff: { has: type } } } },
-      select: { id: true, userId: true, endpoint: true, p256dh: true, auth: true },
+      select: { id: true, userId: true, endpoint: true, p256dh: true, auth: true, app: true, device: true },
     });
+    const subs = routePush(found, type, msg.url);
     if (!subs.length) return;
 
     const allowed = new Set<string>();
@@ -97,12 +99,13 @@ export async function notify(userIds: string[], type: PushType, msg: PushMessage
     const keys = await vapidKeys();
     const vapidDetails = { subject: await subject(), publicKey: keys.publicKey, privateKey: keys.privateKey };
     const payload = JSON.stringify({ ...msg, type });
+    const studioPayload = JSON.stringify({ ...msg, type, url: studioAppUrl(msg.url) });
     const gone: string[] = [];
     const sent: string[] = [];
     await Promise.all(
       targets.map(async (s) => {
         try {
-          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, {
+          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, s.app === "studio" ? studioPayload : payload, {
             vapidDetails,
             TTL: type === "booking" ? 12 * 3600 : 24 * 3600,
             urgency: type === "booking" ? "high" : "normal",

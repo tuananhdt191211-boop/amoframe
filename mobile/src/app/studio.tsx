@@ -45,6 +45,7 @@ export default function Studio() {
       <Section>
         <Row first icon="money" title={t("Thu chi và công nợ", "Money and debts")} href="/money" />
         <Row icon="doc" title={t("Hợp đồng", "Contracts")} href="/contracts" />
+        <Row icon="bell" title={t("Thông báo", "Notifications")} href="/notifications" />
         <Row icon="eye" title={t("Trang giới thiệu của tôi", "My public page")} sub={studio.publicUrl.replace(/^https?:\/\//, "")} onPress={() => web(studio.publicUrl)} />
         <Row icon="web" title={t("Mở bản web", "Open the web version")} sub={t("Soạn hợp đồng, sửa hồ sơ, bảng giá, tên miền", "Write contracts, edit your profile, packages and domain")} onPress={() => web(`${BASE}/dashboard/studio`)} />
       </Section>

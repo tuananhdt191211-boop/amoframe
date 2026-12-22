@@ -1226,6 +1226,8 @@ model PushSubscription {
   auth       String
   /// Tên thiết bị đoán từ user agent, để người dùng nhận ra trong danh sách
   device     String?
+  /// "studio" = app Amoframe Studio (/studio-app), chỉ nhận tin của Studio; null = web và app Amoframe Thiệp
+  app        String?
   createdAt  DateTime  @default(now())
   lastSentAt DateTime?
 

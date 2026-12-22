@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import { Avatar } from "@/components/avatar";
 import { bookingName, BookingRow, useBookingText } from "@/components/booking";
 import { InstallCard } from "@/components/install";
+import { PushCard } from "@/components/push";
 import { BigTitle, Btn, Mute, Photo, Row, Screen, Section, Shade, Tag, Thumb, Txt, Waiting } from "@/components/ui";
 import { useDebtLink } from "@/lib/debt-link";
 import { useData } from "@/lib/data";
@@ -43,6 +44,7 @@ export default function Today() {
         <Waiting error={error} onRetry={load} />
       ) : (
         <>
+          <PushCard />
           {hero ? (
             <Hero b={hero} today={day} />
           ) : (
