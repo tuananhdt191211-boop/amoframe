@@ -11,6 +11,7 @@ import { getTr } from "@/lib/site-lang-server";
 import { getTemplate } from "@/templates";
 import { Icon } from "@/components/MenuIcon";
 import { BudgetSummary } from "./budget/BudgetSummary";
+import { PlanSummary } from "./plan/PlanSummary";
 
 export const metadata = { title: "Thiệp của tôi · My invitations" };
 
@@ -31,6 +32,9 @@ export default async function DashboardPage() {
       <span className="br-rule mt-6 max-w-md" aria-hidden />
       <Suspense fallback={<div className="mt-8 h-[156px] animate-pulse rounded-[1.25rem] bg-stone-100" aria-hidden />}>
         <BudgetSummary />
+      </Suspense>
+      <Suspense fallback={<div className="mt-4 h-[124px] animate-pulse rounded-[1.25rem] bg-stone-100" aria-hidden />}>
+        <PlanSummary />
       </Suspense>
 
       {weddings.length === 0 ? (

@@ -99,6 +99,9 @@ model User {
   budgetFunds      Int?
   budgetItems      BudgetItem[]
   giftEntries      GiftEntry[]
+  /// Ngày cưới dùng cho Kế hoạch cưới ("YYYY-MM-DD"); null = lấy ngày của thiệp gần nhất
+  planDate         String?
+  planTasks        PlanTask[]
 }
 
 /// Tài khoản Google/Facebook liên kết với một User (đăng nhập không cần mật khẩu). Một User có thể có nhiều.
@@ -1680,4 +1683,29 @@ model DailyVisitor {
   hash String
 
   @@id([day, hash])
+}
+
+/// Một việc trong Kế hoạch cưới (/dashboard/plan), của tài khoản như sổ thu chi. Xem src/lib/wedding-plan.ts.
+model PlanTask {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Khóa giai đoạn trong PLAN_PHASES (m12, m6, m2, w4, w1, day, after)
+  phase     String
+  title     String
+  done      Boolean   @default(false)
+  doneAt    DateTime?
+  /// Hạn "YYYY-MM-DD" (giờ Việt Nam)
+  dueOn     String?
+  /// true = người dùng tự đặt hạn; đổi ngày cưới chỉ dời hạn của việc gợi ý chưa tự đặt
+  customDue Boolean   @default(false)
+  /// both, groom, bride, family
+  who       String    @default("both")
+  note      String?
+  /// Khóa việc gợi ý (PLAN_SUGGESTIONS) nếu thêm từ gợi ý: để hiện mẹo, link và ẩn khỏi danh sách gợi ý
+  key       String?
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  @@index([userId, sortOrder])
 }

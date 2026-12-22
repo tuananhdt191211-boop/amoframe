@@ -27,3 +27,26 @@ Part of the project notes for Claude Code; the overview is in `CLAUDE.md` at the
 - Category and side keys (`BUDGET_CATEGORIES`, `INCOME_CATEGORIES`, `BUDGET_SIDES`) are stored in rows: never rename a key, only add new ones. Limits: `MAX_ITEMS`, `MAX_PAYMENTS`, `MAX_AMOUNT`.
 - Actions live in `src/app/actions/budget.ts`, each checks `requireUser` and filters on `userId`. `seedBudget` adds `BUDGET_STARTER` only to an empty book. Money inputs accept "15tr", "500k", "1,2 tỷ" (`parseMoney`). The round check on a row pays the remainder today, and unchecking removes the last payment. CSV export happens client-side (UTF-8 BOM so Excel reads the accents).
 - **Gift book** (the "Tiền mừng" tab of `/dashboard/budget`, opened directly by `?so=tien-mung` (`BOOK_PARAM` / `GIFTS_BOOK` in `src/lib/gifts.ts`; the old `/dashboard/budget/gifts` redirects there), `GiftEntry`, `src/lib/gifts.ts`, actions in `src/app/actions/gifts.ts`): one row per envelope (name, amount, side, free-text relationship `group`, `method` cash / transfer / gold / gift, note, `returned` = "đã đi lại"). It belongs to the account like the budget. Quick entry: name → amount → Enter, and side / group / method stay set for the next envelope. Names are suggested from the guest lists of the user's weddings (picking one fills side and group). There is an undo toast and a duplicate-name warning. Search folds diacritics (`foldName`). Stats come from `giftStats`: by side, by relationship, common amounts, largest gifts, methods, returned. The gift total counts as budget income (`budgetTotals(items, funds, gifts)`; the budget page, `BudgetSummary` and the income tab's link card read it with `aggregate`). Shared budget UI (`Sheet`, `MoneyInput`, `money`, `short`) lives in `src/app/dashboard/budget/ui.tsx`. Method keys are stored: never rename them. The page has two books behind one switch at the top (`BudgetBook` keeps `GiftBook` mounted but hidden, so its state survives switching; `onTotals` feeds the gift total into the budget income live). Gold rows store `goldChi` (chỉ, decimals allowed, 10 chỉ = 1 cây, `formatChi`) and `item` (kind of gold); gift rows store `item` (what it is); for both `amount` is an optional estimated value. `giftStats` splits `money` (cash + transfer) from `goldChi` and lists `items`; the quick form changes its fields with the method (`MethodFields`).
+
+## Wedding plan (`/dashboard/plan`)
+
+- A to-do plan for the couple that replaces a spreadsheet. It belongs to the **account** (`PlanTask.userId`), like the budget. It is linked from the "Thiệp cưới" menu group (`menu-items.ts`), the `/home` quick actions and `PlanSummary` (`src/app/dashboard/plan/PlanSummary.tsx`, inside `<Suspense>`, on `/dashboard` and `/home`). `/home` hides the empty card for creators who have no invitation. The route is excluded from the per-wedding `DashNav` / menu regex.
+- Data and rules live in `src/lib/wedding-plan.ts`, which works on both server and client:
+  - `PLAN_PHASES` are the seven stages in time order: 6–12 months, 3–6 months, 1–2 months, 2–4 weeks, the final week, the day, after. Each has a `start` in days relative to the wedding, used by `currentPhase`.
+  - `PLAN_WHO` is who does the task: both, groom, bride, family.
+  - `PLAN_SUGGESTIONS` holds about 50 Vietnamese wedding tasks (dạm ngõ, ăn hỏi, đăng ký kết hôn, lại mặt…). Each has an `offset` in days from the wedding, a tip, and optionally a `link` to a site feature. In a link, `@w` means the user's nearest invitation, resolved by `resolveLink`; with no invitation it goes to `/dashboard/new`.
+  - Phase keys, who keys and suggestion keys are stored in rows: never rename them, only add.
+- The wedding date is `User.planDate` when the user set one. Otherwise it is the nearest upcoming invitation's `eventDate` (or the newest invitation's).
+- Due dates come from `suggestedDue`:
+  - normally the wedding date plus the offset;
+  - when the plan starts late, overdue suggestions are spread in order over the next days (at most 14, and at most a third of the time left) instead of all landing on today.
+  - `PlanTask.customDue` marks a date the user set by hand. `setPlanDate` moves only unfinished suggested tasks that do not have `customDue`.
+- Actions live in `src/app/actions/plan.ts`. Each checks `requireUser` and filters on `userId`. They are `savePlanTask`, `togglePlanTask`, `deletePlanTask` + `restorePlanTask` (the undo toast), `addSuggestions` (empty `keys` = the whole starter plan, skipping keys already present) and `setPlanDate`. The limit is `MAX_TASKS`.
+- The UI (`PlanBoard.tsx`) has:
+  - a countdown card with a progress ring, the overdue count, tasks due in the next 7 days and a stage strip (jumps to `#gd-<phase>`);
+  - a "Nên làm ngay" list (overdue, then due within 14 days);
+  - filter chips (to do, overdue, groom, bride, family, done) and a CSV export (UTF-8 BOM);
+  - collapsible stages, each with a quick-add input (type, Enter) and an "Ideas (n)" sheet of the suggestions not added yet;
+  - an edit sheet with the tip, the feature link, the stage, who, the due date (with a "use the suggested date" button) and notes.
+  - It reuses `Sheet` from `src/app/dashboard/budget/ui.tsx`.
+- Tests: `tests/wedding-plan.test.ts`.
