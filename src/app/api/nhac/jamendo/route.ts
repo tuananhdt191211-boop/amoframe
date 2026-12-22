@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { JAMENDO_TAGS, JamendoError, getJamendoTrack, searchJamendoTracks } from "@/lib/jamendo";
 import { PICKER_SELECT, slugsUsingTrack, toPicker } from "@/lib/music";
+import { currentPlanPrices } from "@/lib/plan-prices";
 import { limitMessage, PLANS } from "@/lib/plans";
 import { weddingTag } from "@/lib/public-data";
 import { hit } from "@/lib/rate-limit";
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
     });
     if (!row) {
       const ownCount = await db.track.count({ where: { weddingId: wedding.id } });
-      if (ownCount >= max) throw new UploadError(limitMessage(wedding.plan, "maxTracks", "ownMusic"));
+      if (ownCount >= max) throw new UploadError(limitMessage(await currentPlanPrices(), wedding.plan, "maxTracks", "ownMusic"));
       const info = await getJamendoTrack(jamendoId);
       if (!info) return json({ error: "Không tìm thấy bài này trên Jamendo" }, 404);
       row = await db.track.create({

@@ -81,6 +81,6 @@ function planFeaturesEn(plan: Plan): string[] {
 
 /** Dùng được với mọi tài khoản, không phụ thuộc gói của thiệp (dòng dưới bảng giá) */
 export const FREE_FOR_ALL = {
-  vi: "Miễn phí cho mọi tài khoản: sổ thu chi đám cưới, sổ tiền mừng, tìm studio và dịch vụ cưới, Khoảnh khắc, Cộng đồng, Blog và Creator Studio.",
-  en: "Free for every account: wedding budget, gift book, studio and vendor search, Moments, Community, Blog and Creator Studio.",
+  vi: "Miễn phí cho mọi tài khoản: sổ thu chi đám cưới, sổ tiền mừng, tìm studio và dịch vụ cưới, Khoảnh khắc, Cộng đồng, Blog và Creator Studio (20GB).",
+  en: "Free for every account: wedding budget, gift book, studio and vendor search, Moments, Community, Blog and Creator Studio (20GB).",
 } as const;

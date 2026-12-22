@@ -3,6 +3,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { getMyWedding } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { getPlanPrices } from "@/lib/plan-prices";
 import { PLANS, formatVnd, upgradePrice, upgradesFrom } from "@/lib/plans";
 import { planLabel } from "@/lib/plan-features";
 import { siteUrl } from "@/lib/site";
@@ -20,7 +21,7 @@ export const metadata = { title: "Slideshow tiệc cưới · Reception slidesho
 
 export default async function SlideshowAdminPage({ params }: PageProps<"/dashboard/[id]/slideshow">) {
   const { id } = await params;
-  const [wedding, t] = await Promise.all([getMyWedding(id), getTr()]);
+  const [wedding, t, prices] = await Promise.all([getMyWedding(id), getTr(), getPlanPrices()]);
   const plan = PLANS[wedding.plan];
   const [photoList, tracks, wishes] = await Promise.all([
     db.photo.findMany({
@@ -60,8 +61,8 @@ export default async function SlideshowAdminPage({ params }: PageProps<"/dashboa
             {upgrade && (
               <p className="mt-1 text-sm text-stone-600">
                 {t(
-                  `Nâng cấp ${PLANS[upgrade].label} chỉ ${formatVnd(upgradePrice(wedding.plan, upgrade))}, trả một lần cho cả đám cưới.`,
-                  `Upgrade to ${planLabel(upgrade, "en")} for ${moneyIn("en", upgradePrice(wedding.plan, upgrade))}, paid once for the whole wedding.`,
+                  `Nâng cấp ${PLANS[upgrade].label} chỉ ${formatVnd(upgradePrice(prices, wedding.plan, upgrade))}, trả một lần cho cả đám cưới.`,
+                  `Upgrade to ${planLabel(upgrade, "en")} for ${moneyIn("en", upgradePrice(prices, wedding.plan, upgrade))}, paid once for the whole wedding.`,
                 )}
               </p>
             )}

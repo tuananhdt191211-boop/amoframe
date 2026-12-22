@@ -1,5 +1,6 @@
 import Link from "next/link";
 import QRCode from "qrcode";
+import { getPlanPrices } from "@/lib/plan-prices";
 import { deleteSongRequest, toggleSongPlayed } from "@/app/actions/music";
 import { deleteWedding, toggleWishHidden, updateWedding } from "@/app/actions/wedding";
 import {
@@ -37,7 +38,7 @@ const ATTENDANCE_LABEL = {
 
 export default async function EditWeddingPage({ params }: PageProps<"/dashboard/[id]">) {
   const { id } = await params;
-  const [wedding, rsvps, wishes, photos, songRequests, library, t] = await Promise.all([
+  const [wedding, rsvps, wishes, photos, songRequests, library, t, prices] = await Promise.all([
     getMyWedding(id),
     getMyWeddingRsvps(id),
     getMyWeddingWishes(id),
@@ -45,6 +46,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
     getMyWeddingSongRequests(id),
     getLibraryTracks(),
     getTr(),
+    getPlanPrices(),
   ]);
   const L = t.lang;
   const num = (n: number) => n.toLocaleString(L === "en" ? "en-US" : "vi-VN");
@@ -100,7 +102,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
         </div>
       </header>
 
-      <AccessNotice wedding={wedding} lang={L} />
+      <AccessNotice wedding={wedding} prices={prices} lang={L} />
 
       <section className="card grid gap-6 sm:grid-cols-[1fr_auto]">
         <div>
@@ -158,7 +160,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
         <div className="card flex flex-wrap items-center justify-between gap-4 border-amber-200 bg-amber-50">
           <div>
             <p className="font-semibold">
-              {t(`Nâng cấp ${PLANS[next].label} chỉ`, `Upgrade to ${planLabel(next, "en")} for only`)} {moneyIn(L, upgradePrice(wedding.plan, next))}
+              {t(`Nâng cấp ${PLANS[next].label} chỉ`, `Upgrade to ${planLabel(next, "en")} for only`)} {moneyIn(L, upgradePrice(prices, wedding.plan, next))}
             </p>
             <p className="text-sm text-stone-600">
               {wedding.plan === "FREE"
@@ -195,8 +197,8 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
           upgradeHint={
             photoPlan
               ? t(
-                  `Nâng cấp ${PLANS[photoPlan].label} ${formatVnd(upgradePrice(wedding.plan, photoPlan))} để tải tới ${num(PLANS[photoPlan].maxPhotos)} ảnh.`,
-                  `Upgrade to ${planLabel(photoPlan, "en")} for ${moneyIn("en", upgradePrice(wedding.plan, photoPlan))} to upload up to ${num(PLANS[photoPlan].maxPhotos)} photos.`,
+                  `Nâng cấp ${PLANS[photoPlan].label} ${formatVnd(upgradePrice(prices, wedding.plan, photoPlan))} để tải tới ${num(PLANS[photoPlan].maxPhotos)} ảnh.`,
+                  `Upgrade to ${planLabel(photoPlan, "en")} for ${moneyIn("en", upgradePrice(prices, wedding.plan, photoPlan))} to upload up to ${num(PLANS[photoPlan].maxPhotos)} photos.`,
                 )
               : undefined
           }
@@ -217,8 +219,8 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
             videoPlan
               ? {
                   text: t(
-                    `Nâng cấp ${PLANS[videoPlan].label} ${formatVnd(upgradePrice(wedding.plan, videoPlan))} để dùng video mở thiệp.`,
-                    `Upgrade to ${planLabel(videoPlan, "en")} for ${moneyIn("en", upgradePrice(wedding.plan, videoPlan))} to use an opening video.`,
+                    `Nâng cấp ${PLANS[videoPlan].label} ${formatVnd(upgradePrice(prices, wedding.plan, videoPlan))} để dùng video mở thiệp.`,
+                    `Upgrade to ${planLabel(videoPlan, "en")} for ${moneyIn("en", upgradePrice(prices, wedding.plan, videoPlan))} to use an opening video.`,
                   ),
                   href: `/dashboard/${wedding.id}/upgrade`,
                 }
@@ -232,6 +234,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
         <WeddingForm
           action={updateWedding.bind(null, wedding.id)}
           plan={wedding.plan}
+          prices={prices}
           submitLabel={t("Lưu thay đổi", "Save changes")}
           defaults={weddingToForm(wedding, playlistIds)}
           weddingId={wedding.id}

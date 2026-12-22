@@ -2,6 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { revalidateTag } from "next/cache";
 import sharp from "sharp";
+import type { StudioPlan } from "@/generated/prisma/enums";
 import { AVATAR_KEY_RE } from "@/lib/avatar";
 import { db } from "@/lib/db";
 import { deleteFile, getFile, putFile } from "@/lib/storage";
@@ -30,13 +31,13 @@ export function processAvatar(input: Buffer) {
 type Owner = {
   id: string;
   avatarKey: string | null;
-  creatorProfile: { id: string; username: string; avatarKey: string | null; storageBytes: bigint; storageLimitGb: number | null } | null;
+  creatorProfile: { id: string; username: string; avatarKey: string | null; storageBytes: bigint; storageLimitGb: number | null; studioPlan: StudioPlan | null; studioPlanUntil: Date | null } | null;
 };
 
 const loadOwner = (userId: string): Promise<Owner | null> =>
   db.user.findUnique({
     where: { id: userId },
-    select: { id: true, avatarKey: true, creatorProfile: { select: { id: true, username: true, avatarKey: true, storageBytes: true, storageLimitGb: true } } },
+    select: { id: true, avatarKey: true, creatorProfile: { select: { id: true, username: true, avatarKey: true, storageBytes: true, storageLimitGb: true, studioPlan: true, studioPlanUntil: true } } },
   });
 
 /** true khi không cần đồng bộ: không có Studio, cả hai đều trống, hoặc hai file cùng mã */

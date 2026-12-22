@@ -17,6 +17,7 @@ export const ADMIN_PERMISSIONS = {
   "report:read": "Xem báo cáo doanh thu",
   "studio:read": "Xem hồ sơ Creator Studio",
   "studio:manage": "Ẩn hồ sơ Studio vi phạm, gỡ tên miền riêng",
+  "studio:edit_any": "Xem, sửa, xóa album Studio hộ khách (cả album riêng tư), tải ảnh gốc miễn phí",
   "media:moderate": "Kiểm duyệt ảnh Khoảnh khắc",
   "blog:moderate": "Duyệt bài Blog",
   "community:moderate": "Kiểm duyệt Cộng đồng",
@@ -33,7 +34,7 @@ export type AdminPermission = keyof typeof ADMIN_PERMISSIONS;
 /** Nhóm quyền theo khu vực, dùng cho form phân quyền */
 export const PERMISSION_GROUPS: readonly { label: string; perms: readonly AdminPermission[] }[] = [
   { label: "Kinh doanh", perms: ["order:read", "order:confirm", "payout:manage", "report:read"] },
-  { label: "Khách hàng", perms: ["user:read", "user:manage", "wedding:read", "wedding:edit_any", "wedding:grant_free", "wedding:hide", "studio:read", "studio:manage"] },
+  { label: "Khách hàng", perms: ["user:read", "user:manage", "wedding:read", "wedding:edit_any", "wedding:grant_free", "wedding:hide", "studio:read", "studio:manage", "studio:edit_any"] },
   { label: "Kiểm duyệt", perms: ["media:moderate", "community:moderate", "blog:moderate", "vendor:moderate"] },
   { label: "Nội dung", perms: ["music:manage", "decor:manage"] },
   { label: "Hệ thống", perms: ["settings:manage", "staff:manage", "audit:read"] },
@@ -72,6 +73,11 @@ export function hasPermission(user: AuthUserLike | null | undefined, perm: Admin
   if (user.role === "ADMIN") return true;
   if (user.role !== "STAFF") return false;
   return user.permissions.includes(perm);
+}
+
+/** Điều kiện Prisma trên StudioAlbum: album của chính mình, hoặc mọi album khi có quyền studio:edit_any */
+export function editableAlbumWhere(user: AuthUserLike): { profile?: { userId: string } } {
+  return hasPermission(user, "studio:edit_any") ? {} : { profile: { userId: user.id } };
 }
 
 export function canAccessAdminPanel(user: AuthUserLike | null | undefined): boolean {

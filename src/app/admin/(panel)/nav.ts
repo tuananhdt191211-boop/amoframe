@@ -23,13 +23,14 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     label: "Việc hôm nay",
     items: [
       { href: "/admin", label: "Tổng quan", icon: "chart" },
-      { href: "/admin/inbox", label: "Cần xử lý", icon: "inbox", queues: ["photos", "orders", "studioOrders", "payouts", "blog", "community", "vendors"] },
+      { href: "/admin/inbox", label: "Cần xử lý", icon: "inbox", queues: ["photos", "orders", "studioOrders", "studioPlanOrders", "payouts", "blog", "community", "vendors"] },
     ],
   },
   {
     label: "Kinh doanh",
     items: [
-      { href: "/admin/orders", label: "Đơn hàng", icon: "card", perm: "order:read", queues: ["orders", "studioOrders"] },
+      { href: "/admin/orders", label: "Đơn hàng", icon: "card", perm: "order:read", queues: ["orders", "studioOrders", "studioPlanOrders"] },
+      { href: "/admin/pricing", label: "Giá gói", icon: "tag", perm: "settings:manage" },
       { href: "/admin/revenue", label: "Doanh thu", icon: "trend", perm: "report:read" },
       { href: "/admin/analytics", label: "Truy cập", icon: "chart", perm: "report:read" },
     ],

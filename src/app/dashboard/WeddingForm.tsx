@@ -10,7 +10,7 @@ import { ALBUM_SECONDS, ALBUM_SECONDS_DEFAULT, ALBUM_STYLES, ALBUM_STYLE_LABEL }
 import { encodeDraft } from "@/lib/draft";
 import { SIDES, SIDES_EN } from "@/lib/events";
 import { formatLunarDate } from "@/lib/lunar";
-import { PLANS, limitMessage, nextPlanFor } from "@/lib/plans";
+import { PLANS, type PlanPrices, limitMessage, nextPlanFor } from "@/lib/plans";
 import type { PickerTrack } from "@/lib/tracks";
 import type { FormState } from "@/lib/validation";
 import { BANKS } from "@/lib/vietqr";
@@ -38,6 +38,8 @@ import type { L } from "@/components/T";
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   plan: Plan;
+  /** Giá gói đang bán, cho câu gợi ý nâng cấp */
+  prices: PlanPrices;
   defaults: WeddingFormValues;
   submitLabel: string;
   /** Có khi sửa thiệp: xem trước dùng ảnh/nhạc thật của thiệp, cho tải nhạc riêng */
@@ -297,6 +299,7 @@ function draftTime(at: number) {
 function WeddingFormInner({
   action,
   plan,
+  prices,
   defaults: initial,
   submitLabel,
   weddingId,
@@ -970,7 +973,7 @@ function WeddingFormInner({
                   ownTracks={ownTracks}
                   defaultValue={v.tracks}
                   maxTracks={limits.maxTracks}
-                  upgradeHint={nextPlanFor(plan, "maxTracks") ? limitMessage(plan, "maxTracks", "playlist", ui) : undefined}
+                  upgradeHint={nextPlanFor(plan, "maxTracks") ? limitMessage(prices, plan, "maxTracks", "playlist", ui) : undefined}
                   errors={e.tracks}
                   onChange={refresh}
                 />

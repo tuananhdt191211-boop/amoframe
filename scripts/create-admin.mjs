@@ -49,9 +49,9 @@ try {
       [randomUUID(), normalized, hash, name],
     );
     console.log(r.rows[0].created ? `Đã tạo admin ${normalized}` : `Đã nâng ${normalized} thành admin và đặt mật khẩu mới`);
-    // Thiệp của admin luôn là Premium (khớp với initialPlan trong src/lib/plans.ts)
-    const w = await pool.query(`UPDATE "Wedding" SET plan = 'PREMIUM' WHERE "ownerId" = $1 AND plan <> 'PREMIUM'`, [r.rows[0].id]);
-    if (w.rowCount) console.log(`Đã nâng ${w.rowCount} thiệp của admin lên Premium`);
+    // Thiệp của admin luôn ở gói cao nhất (khớp với initialPlan trong src/lib/plans.ts)
+    const w = await pool.query(`UPDATE "Wedding" SET plan = 'VIP', "publicBypassPayment" = true, "planGrantNote" = 'Thiệp của admin' WHERE "ownerId" = $1 AND plan <> 'VIP'`, [r.rows[0].id]);
+    if (w.rowCount) console.log(`Đã nâng ${w.rowCount} thiệp của admin lên VIP`);
     console.log("Đăng nhập tại /admin/login");
   }
 } finally {

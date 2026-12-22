@@ -6,8 +6,11 @@ import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import { T, type L } from "@/components/T";
 import { CREATE_HREF } from "@/lib/auth-redirect";
 import { FREE_FOR_ALL } from "@/lib/plan-features";
-import { PLANS, formatVnd } from "@/lib/plans";
+import { getPlanPrices } from "@/lib/plan-prices";
+import { PLANS, type PlanPrices, formatVnd } from "@/lib/plans";
 import { SITE_NAME } from "@/lib/site";
+import { STUDIO_PLANS } from "@/lib/studio-plans";
+import { DEFAULT_STORAGE_GB } from "@/lib/studio-tags";
 import { TEMPLATES } from "@/templates";
 import "../luxe.css";
 import "../landing.css";
@@ -16,7 +19,7 @@ import "../home.css";
 /*
  * /features: giới thiệu từng chức năng của web cho khách (không có trò chơi /restaurant /farm /pond).
  * Trang tĩnh, song ngữ bằng <T>. Phong cách như trang chủ (hm-*): ảnh thật, chữ có chân, kẻ mảnh, không emoji / biểu tượng.
- * Số liệu gói (giá, số ảnh, số bài, thời hạn) đọc từ PLANS để luôn khớp. Thêm chức năng mới thì thêm một dòng vào GROUPS.
+ * Số liệu gói (số ảnh, số bài, thời hạn) đọc từ PLANS, giá từ getPlanPrices để luôn khớp. Thêm chức năng mới thì thêm một dòng vào GROUPS.
  */
 
 export const metadata: Metadata = {
@@ -355,6 +358,13 @@ const GROUPS: Group[] = [
         },
       },
       {
+        t: { vi: `${DEFAULT_STORAGE_GB}GB miễn phí`, en: `${DEFAULT_STORAGE_GB}GB free` },
+        d: {
+          vi: `Mọi công cụ Studio đều miễn phí. Cần thêm chỗ chứa ảnh và video thì mở gói ${STUDIO_PLANS.PRO.gb}GB hoặc ${STUDIO_PLANS.MAX.gb}GB theo tháng hay theo năm.`,
+          en: `Every Studio tool is free. Need more room for photos and videos? Get ${STUDIO_PLANS.PRO.gb}GB or ${STUDIO_PLANS.MAX.gb}GB by the month or the year.`,
+        },
+      },
+      {
         t: { vi: "Tên miền riêng", en: "Your own domain" },
         d: {
           vi: "Gắn tên miền của studio, khách mở trang của bạn mà không thấy địa chỉ của chúng tôi.",
@@ -412,8 +422,8 @@ const years = (d: number | null, lang: "vi" | "en") =>
 const basic = TEMPLATES.filter((t) => !t.premium).length;
 
 /** Bảng so sánh gói: [tên dòng, Dùng thử, Premium, VIP] */
-const COMPARE: [L, L | string, L | string, L | string][] = [
-  [{ vi: "Giá, trả một lần", en: "Price, paid once" }, formatVnd(free.price), formatVnd(premium.price), formatVnd(vip.price)],
+const compareRows = (prices: PlanPrices): [L, L | string, L | string, L | string][] => [
+  [{ vi: "Giá, trả một lần", en: "Price, paid once" }, formatVnd(prices.FREE), formatVnd(prices.PREMIUM), formatVnd(prices.VIP)],
   [
     { vi: "Thiệp mở cho khách", en: "Invitation online" },
     { vi: `${free.trialDays} ngày dùng thử`, en: `${free.trialDays}-day trial` },
@@ -436,7 +446,8 @@ const COMPARE: [L, L | string, L | string, L | string][] = [
 
 const cell = (v: L | string) => (typeof v === "string" ? v : <T vi={v.vi} en={v.en} />);
 
-export default function FeaturesPage() {
+export default async function FeaturesPage() {
+  const rows = compareRows(await getPlanPrices());
   return (
     <div className="lx-page lp hm flex min-h-screen flex-col">
       <SiteHeader active="tinh-nang" />
@@ -550,7 +561,7 @@ export default function FeaturesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {COMPARE.map(([label, a, b, c]) => (
+                  {rows.map(([label, a, b, c]) => (
                     <tr key={label.vi} className="border-b border-[var(--lx-line)] last:border-0">
                       <th scope="row" className="px-3 py-3.5 font-normal sm:px-5">
                         <T vi={label.vi} en={label.en} />

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { HeaderAccount } from "@/components/HeaderAccount";
 import { LuxeDevice } from "@/components/site/LuxeDevice";
 import { Logo } from "@/components/site/Brand";
-import { PLANS } from "@/lib/plans";
+import { getPlanPrices } from "@/lib/plan-prices";
 import { FREE_FOR_ALL, planFeatures, planLabel } from "@/lib/plan-features";
 import { SITE_NAME } from "@/lib/site";
 import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
@@ -41,8 +41,9 @@ const SERVICES: { href: string; img: string }[] = [
 
 
 /** Trang chủ giới thiệu; bản tiếng Anh ở /en (src/app/en/page.tsx) */
-export function Landing({ lang }: { lang: SiteLang }) {
-  const c = landingCopy(lang);
+export async function Landing({ lang }: { lang: SiteLang }) {
+  const prices = await getPlanPrices();
+  const c = landingCopy(lang, prices);
   const ui = SITE_TEXT[lang];
   const create = createHrefIn(lang);
   const to = (href: string) => hrefIn(lang, href);
@@ -293,7 +294,7 @@ export function Landing({ lang }: { lang: SiteLang }) {
                   i={i}
                   highlight={plan === "PREMIUM"}
                   name={planLabel(plan, lang)}
-                  price={moneyIn(lang, PLANS[plan].price)}
+                  price={moneyIn(lang, prices[plan])}
                   features={planFeatures(plan, lang)}
                   cta={plan === "FREE" ? c.pricing.startFree : c.pricing.choose(planLabel(plan, lang))}
                   href={create}

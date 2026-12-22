@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import sharp, { type OutputInfo } from "sharp";
 import { db } from "./db";
 import { photoFileKey } from "./media";
+import { currentPlanPrices } from "./plan-prices";
 import { PLANS, limitMessage } from "./plans";
 import { getCurrentUser } from "./dal";
 import { hasPermission } from "./permissions";
@@ -79,7 +80,7 @@ export async function savePhoto(weddingId: string, file: File) {
   const limit = PLANS[wedding.plan].maxPhotos;
   if (wedding._count.photos >= limit) {
     throw new UploadError(
-      limitMessage(wedding.plan, "maxPhotos", "photos"),
+      limitMessage(await currentPlanPrices(), wedding.plan, "maxPhotos", "photos"),
     );
   }
   const { storageKey, width, height, sizeBytes } = await storePhotoFile(wedding.id, file);

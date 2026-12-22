@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Plan } from "@/generated/prisma/enums";
-import { PLANS, formatVnd, upgradePrice, upgradesFrom } from "@/lib/plans";
+import { PLANS, type PlanPrices, formatVnd, upgradePrice, upgradesFrom } from "@/lib/plans";
+import { timeOf } from "@/lib/booking";
 import { planLabel } from "@/lib/plan-features";
 import { daysLeft, onlineUntil } from "@/lib/wedding-access";
 import type { SiteLang } from "@/lib/site-lang";
@@ -14,9 +15,11 @@ const dateIn = (d: Date, lang: SiteLang) =>
  */
 export function AccessNotice({
   wedding,
+  prices,
   lang,
 }: {
   wedding: { id: string; plan: Plan; createdAt: Date; eventDate: Date };
+  prices: PlanPrices;
   lang: SiteLang;
 }) {
   const until = onlineUntil(wedding);
@@ -39,8 +42,8 @@ export function AccessNotice({
   } else if (trial) {
     title = t(`Dùng thử miễn phí: còn ${left} ngày`, `Free trial: ${left} day${left === 1 ? "" : "s"} left`);
     body = t(
-      `Khách xem được thiệp đến ngày ${dateIn(until, lang)}. Sau đó link tạm khóa cho tới khi bạn nâng cấp.`,
-      `Guests can view your invitation until ${dateIn(until, lang)}. After that the link is paused until you upgrade.`,
+      `Khách xem được thiệp đến ${timeOf(until)} ngày ${dateIn(until, lang)}. Sau đó link tạm khóa cho tới khi bạn nâng cấp.`,
+      `Guests can view your invitation until ${timeOf(until)} on ${dateIn(until, lang)} (Vietnam time). After that the link is paused until you upgrade.`,
     );
   } else if (locked) {
     title = t("Thiệp đã hết thời gian hiển thị", "Your invitation is no longer online");
@@ -72,7 +75,7 @@ export function AccessNotice({
           href={`/dashboard/${wedding.id}/upgrade`}
           className="shrink-0 rounded-full bg-rose-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-rose-700"
         >
-          {t("Nâng cấp", "Upgrade")} {planLabel(next, lang)} · {formatVnd(upgradePrice(wedding.plan, next))}
+          {t("Nâng cấp", "Upgrade")} {planLabel(next, lang)} · {formatVnd(upgradePrice(prices, wedding.plan, next))}
         </Link>
       )}
     </section>

@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { getCurrentUser } from "./dal";
+import { editableAlbumWhere } from "./permissions";
 import { both } from "./site-messages";
 import { STUDIO_LIMITS } from "./studio-tags";
 import { MAX_ALBUM_VIDEOS } from "./studio-video";
@@ -26,12 +27,12 @@ export const videoKeys = (profileId: string, albumId: string, videoId: string, e
   posterKey: `studio/${profileId}/${albumId}/v-${videoId}-poster.webp`,
 });
 
-/** Video tải lên của chính chủ đang đăng nhập (route handler / action) */
+/** Video tải lên trong album mình quản lý được (route handler / action) */
 export async function ownedUploadVideo(videoId: string) {
   const user = await getCurrentUser();
   if (!user) throw new VideoUploadError("Vui lòng đăng nhập lại", 401);
   const v = await db.studioAlbumVideo.findFirst({
-    where: { id: videoId, provider: "upload", album: { profile: { userId: user.id } } },
+    where: { id: videoId, provider: "upload", album: editableAlbumWhere(user) },
     select: { id: true, albumId: true, storageKey: true, posterKey: true, sizeBytes: true, ready: true, album: { select: { profileId: true } } },
   });
   if (!v || !v.storageKey) throw new VideoUploadError("Không tìm thấy video", 404);
@@ -44,7 +45,7 @@ export async function startVideoUpload(input: StartVideoInput) {
   const user = await getCurrentUser();
   if (!user) throw new VideoUploadError("Vui lòng đăng nhập lại", 401);
   const album = await db.studioAlbum.findFirst({
-    where: { id: String(input.albumId), profile: { userId: user.id } },
+    where: { id: String(input.albumId), ...editableAlbumWhere(user) },
     select: { id: true, profileId: true, _count: { select: { videos: true } } },
   });
   if (!album || !KEY_ID_RE.test(album.id) || !KEY_ID_RE.test(album.profileId)) throw new VideoUploadError("Không tìm thấy album", 404);
