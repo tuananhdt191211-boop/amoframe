@@ -113,6 +113,13 @@ function formatCountdown(targetMs: number, nowMs: number) {
   return d > 0 ? `${d} ngày ${h}g ${m}p` : `${h}g ${m}p`;
 }
 
+async function fetchFresh(url: string, fallbackError: string) {
+  const res = await fetch(url, { cache: "no-store" });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error || fallbackError);
+  return data;
+}
+
 export function GemTopUpModal({ game, isAdmin, initialTab, onClose, onLive }: GemTopUpModalProps) {
   const [tab, setTab] = useState<TopUpTab>(() => {
     if (!isAdmin && (initialTab === "admin" || initialTab === "orders")) return "weekly";
@@ -153,14 +160,18 @@ export function GemTopUpModal({ game, isAdmin, initialTab, onClose, onLive }: Ge
   const [adminPacks, setAdminPacks] = useState<GemPack[]>([]);
   const [adminOrders, setAdminOrders] = useState<GemOrder[]>([]);
 
-  useEffect(() => {
+  // Chỉ số của quán thay đổi thì nạp lại các ô nhập của Admin
+  const statsKey = [r.coins, r.gems, r.level, r.popularity, r.gridSize, r.floors].join("|");
+  const [prevStatsKey, setPrevStatsKey] = useState(statsKey);
+  if (prevStatsKey !== statsKey) {
+    setPrevStatsKey(statsKey);
     setCoinsInput(String(r.coins));
     setGemsInput(String(r.gems ?? 0));
     setLevelInput(String(r.level));
     setPopInput(String(r.popularity));
     setGridInput(String(r.gridSize));
     setFloorsInput(String(r.floors));
-  }, [r.coins, r.gems, r.level, r.popularity, r.gridSize, r.floors]);
+  }
 
   useEffect(() => {
     const t = window.setInterval(() => setNowMs(Date.now()), 30_000);
@@ -175,39 +186,35 @@ export function GemTopUpModal({ game, isAdmin, initialTab, onClose, onLive }: Ge
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const loadTopUpData = useCallback(async () => {
-    try {
-      const res = await fetch("/api/nha-hang/nap-gems", { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Không tải được dữ liệu nạp");
-      setPacks(data.packs ?? []);
-      setMyOrders(data.orders ?? []);
-      setBank(data.bank ?? null);
-      setZaloUrl(data.zaloUrl ?? null);
-      setPerks(data.perks ?? null);
-      setWeeklyTheme(data.weeklyTheme ?? null);
-      setMilestones(data.milestones ?? []);
-      setVipTiers(data.vipTiers ?? []);
-      setWeekKey(data.weekKey ?? "");
-      setTodayKey(data.todayKey ?? "");
-      setWeekEndsAt(data.weekEndsAt ?? 0);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Lỗi tải cổng nạp");
-    }
-  }, []);
+  const loadTopUpData = useCallback(
+    () =>
+      fetchFresh("/api/nha-hang/nap-gems", "Không tải được dữ liệu nạp")
+        .then((data) => {
+          setPacks(data.packs ?? []);
+          setMyOrders(data.orders ?? []);
+          setBank(data.bank ?? null);
+          setZaloUrl(data.zaloUrl ?? null);
+          setPerks(data.perks ?? null);
+          setWeeklyTheme(data.weeklyTheme ?? null);
+          setMilestones(data.milestones ?? []);
+          setVipTiers(data.vipTiers ?? []);
+          setWeekKey(data.weekKey ?? "");
+          setTodayKey(data.todayKey ?? "");
+          setWeekEndsAt(data.weekEndsAt ?? 0);
+        })
+        .catch((e) => setErr(e instanceof Error ? e.message : "Lỗi tải cổng nạp")),
+    [],
+  );
 
   const loadAdminData = useCallback(async () => {
     if (!isAdmin) return;
-    try {
-      const res = await fetch("/api/nha-hang/admin", { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Không tải được dữ liệu Admin");
-      setAdminPacks(data.packs ?? []);
-      setAdminOrders(data.orders ?? []);
-      if (data.perks) setPerks(data.perks);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Lỗi tải bảng quản trị");
-    }
+    await fetchFresh("/api/nha-hang/admin", "Không tải được dữ liệu Admin")
+      .then((data) => {
+        setAdminPacks(data.packs ?? []);
+        setAdminOrders(data.orders ?? []);
+        if (data.perks) setPerks(data.perks);
+      })
+      .catch((e) => setErr(e instanceof Error ? e.message : "Lỗi tải bảng quản trị"));
   }, [isAdmin]);
 
   useEffect(() => {
@@ -244,11 +251,12 @@ export function GemTopUpModal({ game, isAdmin, initialTab, onClose, onLive }: Ge
     return perks.weekly[weekKey] ?? { boughtPackIds: [], spentVnd: 0, claimedMilestones: [] };
   }, [perks, weekKey]);
 
+  const vipUntil = perks?.vipUntil;
   const vipActiveDays = useMemo(() => {
-    if (!perks?.vipUntil) return 0;
-    const diff = new Date(perks.vipUntil).getTime() - nowMs;
+    if (!vipUntil) return 0;
+    const diff = new Date(vipUntil).getTime() - nowMs;
     return diff > 0 ? Math.ceil(diff / 86_400_000) : 0;
-  }, [perks?.vipUntil, nowMs]);
+  }, [vipUntil, nowMs]);
 
   const vipClaimedToday = Boolean(perks?.vipClaimedDate && todayKey && perks.vipClaimedDate === todayKey);
 
