@@ -55,7 +55,7 @@ async function Body({ album, searchParams }: { album: Album; searchParams: PageP
   const sp = await searchParams;
   const token = one(sp.don);
   const [user, vid, t] = await Promise.all([getCurrentUser(), readVisitorId(), getTr()]);
-  const access = await albumAccess({ id: album.id, visibility: album.visibility, profile: { userId: album.profile.userId, isPublic: album.profile.isPublic, user: { blockedAt: null } } }, user?.id ?? null);
+  const access = await albumAccess({ id: album.id, visibility: album.visibility, profile: { userId: album.profile.userId, isPublic: album.profile.isPublic, user: { blockedAt: null } } }, user);
 
   // Link xem đơn: khóa trong link là đủ (khách vẫn xem được đơn khi mã PIN album đã hết hạn)
   if (token && PRINT_TOKEN_RE.test(token)) {

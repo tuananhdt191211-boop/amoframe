@@ -459,6 +459,34 @@ enum CreatorRole {
   CLIENT
 }
 
+/// Gói dung lượng của Creator Studio, thuê theo tháng / năm
+enum StudioPlan {
+  PRO
+  MAX
+}
+
+/// Đơn mua / gia hạn gói dung lượng Studio. Tiền là doanh thu của trang (khác StudioOrder là tiền thu hộ thợ).
+model StudioPlanOrder {
+  id         String         @id @default(cuid())
+  /// Mã ghi trong nội dung chuyển khoản, tiền tố WDP
+  code       String         @unique
+  profileId  String
+  profile    CreatorProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  plan       StudioPlan
+  /// Số tháng sử dụng được cộng khi trả đủ (1 hoặc 12)
+  months     Int
+  amount     Int
+  status     OrderStatus    @default(PENDING)
+  paidAmount Int?
+  paidAt     DateTime?
+  bankRef    String?        @unique
+  note       String?
+  createdAt  DateTime       @default(now())
+
+  @@index([profileId])
+  @@index([status, createdAt])
+}
+
 enum AlbumVisibility {
   PUBLIC
   PASSCODE
@@ -493,6 +521,10 @@ model CreatorProfile {
   storageBytes    BigInt           @default(0)
   /// Dung lượng admin mở cho Studio này (GB); null = mặc định STUDIO_LIMITS.MAX_STORAGE_BYTES (20GB). Đọc qua storageLimitOf
   storageLimitGb  Int?
+  /// Gói dung lượng trả phí (STUDIO_PLANS trong src/lib/studio-plans.ts), chỉ có hiệu lực khi studioPlanUntil còn ở tương lai
+  studioPlan      StudioPlan?
+  studioPlanUntil DateTime?
+  planOrders      StudioPlanOrder[]
   albums          StudioAlbum[]
   followers       StudioFollow[]
   feedPosts       FeedPost[]

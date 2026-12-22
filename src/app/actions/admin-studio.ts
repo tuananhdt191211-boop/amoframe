@@ -6,6 +6,8 @@ import { FEED_TAG } from "@/lib/community";
 import { forgetHost } from "@/lib/custom-domain";
 import { logAdminAction, requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { recordStudioPlanPayment } from "@/lib/studio-plan-orders";
+import { STUDIO_PLANS } from "@/lib/studio-plans";
 import { recordStudioPayment } from "@/lib/studio-payments";
 import { DEFAULT_STORAGE_GB, STORAGE_GB_MAX, STUDIO_FEED_TAG, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
 import { TRENDING_TAG } from "@/lib/trending";
@@ -40,6 +42,47 @@ export async function cancelStudioOrder(orderId: string) {
   const actor = await requirePermission("order:confirm");
   const { count } = await db.studioOrder.updateMany({ where: { id: orderId, status: "PENDING" }, data: { status: "CANCELLED" } });
   if (count) await logAdminAction({ actorId: actor.id, action: "STUDIO_ORDER_CANCEL", targetType: "STUDIO_ORDER", targetId: orderId });
+  refresh();
+}
+
+/* ---------------- Đơn gói dung lượng Studio ---------------- */
+
+/** Xác nhận đã nhận tiền gói Studio: đơn PAID, gói được mở hoặc cộng thêm hạn */
+export async function confirmStudioPlanOrder(orderId: string, rawNote = "") {
+  const actor = await requirePermission("order:confirm");
+  const order = await db.studioPlanOrder.findUnique({ where: { id: orderId }, select: { amount: true, paidAmount: true, status: true } });
+  if (!order || order.status === "PAID") return;
+  const note = clean(rawNote, 200);
+  await recordStudioPlanPayment(orderId, {
+    amount: Math.max(0, order.amount - (order.paidAmount ?? 0)),
+    force: true,
+    note: `Xác nhận tay bởi ${actor.email}${note ? `: ${note}` : ""}`,
+  });
+  await logAdminAction({ actorId: actor.id, action: "STUDIO_PLAN_CONFIRM", targetType: "STUDIO_PLAN_ORDER", targetId: orderId, note: note || null });
+  refresh();
+}
+
+export async function cancelStudioPlanOrder(orderId: string) {
+  const actor = await requirePermission("order:confirm");
+  const { count } = await db.studioPlanOrder.updateMany({ where: { id: orderId, status: "PENDING" }, data: { status: "CANCELLED" } });
+  if (count) await logAdminAction({ actorId: actor.id, action: "STUDIO_PLAN_CANCEL", targetType: "STUDIO_PLAN_ORDER", targetId: orderId });
+  refresh();
+}
+
+/** Kết thúc gói dung lượng ngay (dùng khi hoàn tiền). Ảnh của Studio không bị đụng tới. */
+export async function endStudioPlan(profileId: string, rawReason = "") {
+  const actor = await requirePermission("studio:manage");
+  const p = await db.creatorProfile.findUnique({ where: { id: profileId }, select: { studioPlan: true, studioPlanUntil: true } });
+  if (!p?.studioPlan) return;
+  await db.creatorProfile.update({ where: { id: profileId }, data: { studioPlan: null, studioPlanUntil: null } });
+  await logAdminAction({
+    actorId: actor.id,
+    action: "STUDIO_PLAN_END",
+    targetType: "STUDIO",
+    targetId: profileId,
+    note: clean(rawReason, 200) || null,
+    metadata: { plan: STUDIO_PLANS[p.studioPlan].label, until: p.studioPlanUntil?.toISOString() ?? null },
+  });
   refresh();
 }
 

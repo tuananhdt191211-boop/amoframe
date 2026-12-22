@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CREATE_HREF } from "@/lib/auth-redirect";
-import { PLANS } from "@/lib/plans";
+import { getPlanPrices } from "@/lib/plan-prices";
 import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
 import { display } from "@/components/site/Brand";
 import { LuxeDevice } from "@/components/site/LuxeDevice";
@@ -118,6 +118,7 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
   const base = hrefIn(lang, "/templates");
   if (!isTemplateId(id)) notFound();
   const template = getTemplate(id);
+  const prices = await getPlanPrices();
   const i = TEMPLATES.indexOf(template);
   const prev = TEMPLATES[(i - 1 + TEMPLATES.length) % TEMPLATES.length];
   const next = TEMPLATES[(i + 1) % TEMPLATES.length];
@@ -186,7 +187,7 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
 
             <p className="mt-5 flex flex-wrap items-center gap-2 text-sm">
               <span className={`lx-badge !static ${template.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{template.premium ? "✦ Premium" : t.free}</span>
-              <span className="text-[var(--lx-dim)]">{template.premium ? t.premium(moneyIn(lang, PLANS.PREMIUM.price)) : t.freeNote}</span>
+              <span className="text-[var(--lx-dim)]">{template.premium ? t.premium(moneyIn(lang, prices.PREMIUM)) : t.freeNote}</span>
             </p>
 
             <dl className="mt-7 grid max-w-md grid-cols-2 gap-x-6 gap-y-4 border-t border-[var(--lx-line)] pt-6 text-sm sm:grid-cols-3">

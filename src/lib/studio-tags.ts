@@ -1,4 +1,6 @@
 import { userAvatarUrl } from "./avatar";
+import type { StudioPlan } from "@/generated/prisma/enums";
+import { STUDIO_PLANS, activeStudioPlan } from "./studio-plans";
 import { type IconName } from "@/components/MenuIcon";
 export const STUDIO_FEED_TAG = "studio:feed";
 export const studioProfileTag = (username: string) => `studio:profile:${username}`;
@@ -74,10 +76,15 @@ export const STORAGE_GB_PRESETS = [20, 50, 100, 200, 500, 1000];
 export const STORAGE_GB_MAX = 10000;
 export const DEFAULT_STORAGE_GB = Number(STUDIO_LIMITS.MAX_STORAGE_BYTES / GB);
 
-/** Dung lượng tối đa của một Studio: mức admin mở (storageLimitGb) hoặc mặc định 20GB. Mọi chỗ kiểm tra dung lượng dùng hàm này. */
-export function storageLimitOf(p: { storageLimitGb?: number | null }): bigint {
-  const gb = p.storageLimitGb;
-  return gb && gb > 0 ? BigInt(Math.min(gb, STORAGE_GB_MAX)) * GB : STUDIO_LIMITS.MAX_STORAGE_BYTES;
+/**
+ * Dung lượng tối đa của một Studio: mức admin mở (storageLimitGb) hoặc mặc định 20GB, và gói trả phí còn hạn
+ * (studio-plans.ts), lấy mức lớn hơn. Mọi chỗ kiểm tra dung lượng dùng hàm này. Các trường đều bắt buộc
+ * để typecheck báo khi một câu select quên lấy gói.
+ */
+export function storageLimitOf(p: { storageLimitGb: number | null; studioPlan: StudioPlan | null; studioPlanUntil: Date | null }): bigint {
+  const base = p.storageLimitGb && p.storageLimitGb > 0 ? Math.min(p.storageLimitGb, STORAGE_GB_MAX) : DEFAULT_STORAGE_GB;
+  const plan = activeStudioPlan(p);
+  return BigInt(Math.max(base, plan ? STUDIO_PLANS[plan].gb : 0)) * GB;
 }
 
 export type StudioVariant = "thumb" | "preview" | "before" | "original";

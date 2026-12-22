@@ -1,3 +1,4 @@
+import { getPlanPrices } from "@/lib/plan-prices";
 import { createWedding } from "@/app/actions/wedding";
 import { getMyLatestWedding, requireUser } from "@/lib/dal";
 import { getLibraryTracks, getOwnTracks } from "@/lib/music";
@@ -11,7 +12,7 @@ export const instant = false;
 export const metadata = { title: "Tạo thiệp mới · New invitation" };
 
 export default async function NewWeddingPage({ searchParams }: PageProps<"/dashboard/new">) {
-  const [{ mau, lang }, user, library, t, latest] = await Promise.all([searchParams, requireUser(), getLibraryTracks(), getTr(), getMyLatestWedding()]);
+  const [{ mau, lang }, user, library, t, latest, prices] = await Promise.all([searchParams, requireUser(), getLibraryTracks(), getTr(), getMyLatestWedding(), getPlanPrices()]);
   // Người dùng thường bắt đầu ở FREE, admin ở PREMIUM
   const plan = initialPlan(user.role);
   const blank = emptyWeddingForm();
@@ -40,6 +41,7 @@ export default async function NewWeddingPage({ searchParams }: PageProps<"/dashb
         <WeddingForm
           action={createWedding}
           plan={plan}
+          prices={prices}
           submitLabel={t("Tạo thiệp", "Create invitation")}
           defaults={defaults}
           library={library}

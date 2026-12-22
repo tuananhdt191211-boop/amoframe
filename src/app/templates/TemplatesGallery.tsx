@@ -2,7 +2,8 @@ import { AppBack } from "@/components/app/AppBack";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { display, Logo } from "@/components/site/Brand";
-import { PLANS } from "@/lib/plans";
+import { getPlanPrices } from "@/lib/plan-prices";
+import type { PlanPrices } from "@/lib/plans";
 import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryLabel, categoryOf, openingLabel, type Category, type Opening, type Template } from "@/templates";
@@ -14,9 +15,9 @@ import { searchKey } from "./search";
 import "../luxe.css";
 
 /** Chữ của trang theo ngôn ngữ (bản tiếng Anh: /en/templates) */
-export function galleryCopy(lang: SiteLang) {
+export function galleryCopy(lang: SiteLang, prices: PlanPrices) {
   const n = TEMPLATES.length;
-  const price = moneyIn(lang, PLANS.PREMIUM.price);
+  const price = moneyIn(lang, prices.PREMIUM);
   return lang === "en"
     ? {
         metaTitle: "Wedding invitation templates",
@@ -51,8 +52,8 @@ function countBy<K extends string>(keyOf: (t: Template) => K) {
   return m;
 }
 
-export function TemplatesGallery({ lang }: { lang: SiteLang }) {
-  const c = galleryCopy(lang);
+export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
+  const c = galleryCopy(lang, await getPlanPrices());
   const ui = SITE_TEXT[lang];
   const here = hrefIn(lang, "/templates");
   const create = createHrefIn(lang);

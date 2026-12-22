@@ -189,7 +189,7 @@ async function placePrintOrderIn(albumId: string, input: PlaceOrderInput): Promi
     },
   });
   const user = await getCurrentUser();
-  if (!album || !album.allowPrints || !(await albumAccess(album, user?.id ?? null)).canView) return { ok: false, error: "Album này không nhận đặt in" };
+  if (!album || !album.allowPrints || !(await albumAccess(album, user)).canView) return { ok: false, error: "Album này không nhận đặt in" };
   const p = album.profile;
 
   const name = oneLine(input.name, 80);

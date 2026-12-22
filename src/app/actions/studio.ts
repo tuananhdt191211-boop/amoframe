@@ -12,8 +12,8 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { getCurrentUser, requireUser } from "@/lib/dal";
-import { hasPermission } from "@/lib/permissions";
+import { getCurrentUser, logAdminAction, requireUser } from "@/lib/dal";
+import { editableAlbumWhere, hasPermission } from "@/lib/permissions";
 import { deleteFile, deleteStudioFolder } from "@/lib/storage";
 import { orderCutoff, paymentAccount } from "@/lib/payments";
 import { clientIp, hit, hitShared } from "@/lib/rate-limit";
@@ -25,7 +25,7 @@ import {
   readVisitorId,
 } from "@/lib/studio-access";
 import { LINK_KINDS, LINK_META, normalizeLink } from "@/lib/studio-links";
-import { UNLOCK_PRICE, newStudioOrderCode } from "@/lib/studio-payments";
+import { UNLOCK_PRICE, canDownloadOriginal, newStudioOrderCode } from "@/lib/studio-payments";
 import {
   commenterAvatar,
   SPECIALTIES_BY_ROLE,
@@ -39,6 +39,20 @@ import { getSiteLang } from "@/lib/site-lang-server";
 import { packQc, unpackQc } from "@/lib/photo-qc";
 
 const VISIBILITIES = ["PUBLIC", "PASSCODE", "PRIVATE"] as const;
+
+/**
+ * Người có quyền studio:edit_any sửa album của Studio khác: ghi nhật ký (chủ album tự sửa thì không ghi).
+ * Tải ảnh / video lên và bộ lọc ảnh không ghi, vì mỗi ảnh là một request.
+ */
+async function logAlbumEdit(
+  user: { id: string },
+  album: { profileId: string; title: string; profile: { userId: string } },
+  action: "STUDIO_ALBUM_EDIT" | "STUDIO_ALBUM_DELETE" | "STUDIO_MEDIA_DELETE" | "STUDIO_VIDEO_REMOVE",
+  what?: string,
+) {
+  if (album.profile.userId === user.id) return;
+  await logAdminAction({ actorId: user.id, action, targetType: "STUDIO", targetId: album.profileId, note: [album.title, what].filter(Boolean).join(" · ") });
+}
 
 export type StudioActionState = {
   ok?: boolean;
@@ -291,7 +305,7 @@ async function updateAlbumVisibilityIn(
 ): Promise<StudioActionState> {
   const user = await requireUser();
   const album = await db.studioAlbum.findFirst({
-    where: { id: albumId, profile: { userId: user.id } },
+    where: { id: albumId, ...editableAlbumWhere(user) },
     include: { profile: true },
   });
   if (!album) return { error: "Không tìm thấy album" };
@@ -332,6 +346,7 @@ async function updateAlbumVisibilityIn(
     where: { id: album.id },
     data: { visibility, passcodeHash, watermarkPreview, allowDownload, allowProofing, allowPrints, pickLimit, unlockPriceVnd },
   });
+  await logAlbumEdit(user, album, "STUDIO_ALBUM_EDIT", `chế độ ${album.visibility} → ${visibility}`);
 
   updateTag(studioAlbumTag(album.id));
   updateTag(studioProfileTag(album.profile.username));
@@ -397,7 +412,7 @@ export async function toggleStudioLike(
   if (!media) return null;
 
   const user = await getCurrentUser();
-  const access = await albumAccess(media.album, user?.id ?? null);
+  const access = await albumAccess(media.album, user);
   // Album riêng tư không có tim (chỉ chủ xem)
   if (!access.canView || media.album.visibility === "PRIVATE") return null;
 
@@ -484,7 +499,7 @@ export async function toggleStudioFollow(profileId: string): Promise<{ following
 export async function deleteStudioMedia(mediaId: string) {
   const user = await requireUser();
   const media = await db.studioMedia.findFirst({
-    where: { id: mediaId, album: { profile: { userId: user.id } } },
+    where: { id: mediaId, album: editableAlbumWhere(user) },
     include: { album: { include: { profile: true } } },
   });
   if (!media) return;
@@ -508,6 +523,7 @@ export async function deleteStudioMedia(mediaId: string) {
     ...(media.originalKey ? [deleteFile(media.originalKey)] : []),
     ...(media.beforeKey ? [deleteFile(media.beforeKey)] : []),
   ]);
+  await logAlbumEdit(user, media.album, "STUDIO_MEDIA_DELETE", media.fileName ?? media.id);
 
   updateTag(studioAlbumTag(media.albumId));
   updateTag(studioProfileTag(media.album.profile.username));
@@ -515,12 +531,12 @@ export async function deleteStudioMedia(mediaId: string) {
   refresh();
 }
 
-/** Xóa cả album cùng mọi ảnh trong đó (chỉ chủ album) */
+/** Xóa cả album cùng mọi ảnh trong đó (chủ album, hoặc admin có quyền studio:edit_any) */
 export async function deleteStudioAlbum(albumId: string) {
   const user = await requireUser();
   const album = await db.studioAlbum.findFirst({
-    where: { id: albumId, profile: { userId: user.id } },
-    select: { id: true, profileId: true, visibility: true, profile: { select: { username: true } } },
+    where: { id: albumId, ...editableAlbumWhere(user) },
+    select: { id: true, title: true, profileId: true, visibility: true, profile: { select: { username: true, userId: true } } },
   });
   if (!album) return;
 
@@ -539,11 +555,12 @@ export async function deleteStudioAlbum(albumId: string) {
     });
   });
   await deleteStudioFolder(album.profileId, album.id).catch(() => undefined);
+  await logAlbumEdit(user, album, "STUDIO_ALBUM_DELETE");
 
   updateTag(studioAlbumTag(album.id));
   updateTag(studioProfileTag(album.profile.username));
   if (album.visibility === "PUBLIC") updateTag(STUDIO_FEED_TAG);
-  redirect("/dashboard/studio");
+  redirect(album.profile.userId === user.id ? "/dashboard/studio" : `/admin/studio/${album.profileId}`);
 }
 
 /* ───────────── Đợt 2: chọn ảnh (proofing), bình luận, lưu, mở khóa tải bản gốc ───────────── */
@@ -567,7 +584,7 @@ async function viewableMedia(mediaId: string) {
   });
   if (!media) return null;
   const user = await getCurrentUser();
-  const access = await albumAccess(media.album, user?.id ?? null);
+  const access = await albumAccess(media.album, user);
   return access.canView ? { media, user, isOwner: access.isOwner } : null;
 }
 
@@ -668,7 +685,7 @@ async function submitStudioPicksIn(albumId: string, guestName: string): Promise<
   const album = await db.studioAlbum.findUnique({ where: { id: albumId }, select: { ...ACCESS_ALBUM_SELECT, allowProofing: true } });
   if (!album?.allowProofing) return { ok: false, error: "Album không cho chọn ảnh." };
   const user = await getCurrentUser();
-  if (!(await albumAccess(album, user?.id ?? null)).canView) return { ok: false, error: "Không mở được album này." };
+  if (!(await albumAccess(album, user)).canView) return { ok: false, error: "Không mở được album này." };
   const visitorId = await readVisitorId();
   if (!visitorId) return { ok: false, error: "Bạn chưa chọn ảnh nào." };
   const count = await db.studioPick.count({ where: { visitorId, media: { albumId } } });
@@ -686,20 +703,22 @@ async function submitStudioPicksIn(albumId: string, guestName: string): Promise<
 
 /** Chủ album mở lại cho một khách sửa lựa chọn đã chốt */
 export async function reopenStudioPicks(albumId: string, visitorId: string) {
-  const user = await requireUser();
-  await db.studioPickSubmit.deleteMany({ where: { albumId, visitorId, album: { profile: { userId: user.id } } } });
+  const album = await myAlbum(albumId);
+  if (!album) return;
+  await db.studioPickSubmit.deleteMany({ where: { albumId: album.id, visitorId } });
+  await logAlbumEdit(album.user, album, "STUDIO_ALBUM_EDIT", "mở lại lựa chọn của khách");
   refresh();
 }
 
 /** Chủ album xóa toàn bộ lựa chọn của một khách (vd khách chọn thử, hoặc chọn nhầm album) */
 export async function clearStudioPicks(albumId: string, visitorId: string) {
-  const user = await requireUser();
-  const owned = await db.studioAlbum.count({ where: { id: albumId, profile: { userId: user.id } } });
-  if (!owned) return;
+  const album = await myAlbum(albumId);
+  if (!album) return;
   await db.$transaction([
     db.studioPick.deleteMany({ where: { visitorId, media: { albumId } } }),
     db.studioPickSubmit.deleteMany({ where: { albumId, visitorId } }),
   ]);
+  await logAlbumEdit(album.user, album, "STUDIO_ALBUM_EDIT", "xóa lựa chọn của khách");
   refresh();
 }
 
@@ -806,8 +825,10 @@ export async function startStudioUnlock(albumId: string) {
   if (!album) redirect("/explore");
   const back = `/studio/${album.profile.username}/${album.slug}`;
   const user = await getCurrentUser();
-  const { canView } = await albumAccess(album, user?.id ?? null);
+  const { canView } = await albumAccess(album, user);
   if (!canView || album.allowDownload || !album.unlockPriceVnd || !(await paymentAccount())) redirect(back);
+  // Chủ album, admin hoặc trình duyệt đã mua: tải được rồi, không tạo đơn
+  if (await canDownloadOriginal(album)) redirect(back);
   if (!hit(`studio-unlock:${await clientIp()}`, 20, 60 * 60_000)) redirect(back);
 
   const visitorId = await getOrCreateVisitorId();
@@ -844,10 +865,14 @@ export async function cancelStudioUnlock(code: string) {
 
 /* ───────────── Video trong album (link YouTube / Vimeo / Google Drive / mp4) ───────────── */
 
-/** Album của chính chủ đang đăng nhập */
+/** Album người đang đăng nhập quản lý được: của chính mình, hoặc mọi album khi có quyền studio:edit_any */
 async function myAlbum(albumId: string) {
   const user = await requireUser();
-  return db.studioAlbum.findFirst({ where: { id: albumId, profile: { userId: user.id } }, select: { id: true, profile: { select: { username: true } } } });
+  const album = await db.studioAlbum.findFirst({
+    where: { id: albumId, ...editableAlbumWhere(user) },
+    select: { id: true, title: true, profileId: true, profile: { select: { username: true, userId: true } } },
+  });
+  return album && { ...album, user };
 }
 
 /** Thêm video vào album bằng link (không tải file lên) */
@@ -865,6 +890,7 @@ async function addAlbumVideoIn(albumId: string, _prev: StudioActionState, formDa
   const count = await db.studioAlbumVideo.count({ where: { albumId } });
   if (count >= MAX_ALBUM_VIDEOS) return { error: both(`Mỗi album tối đa ${MAX_ALBUM_VIDEOS} video`, `At most ${MAX_ALBUM_VIDEOS} videos per album`) };
   await db.studioAlbumVideo.create({ data: { albumId, url, title, ...parsed, sortOrder: count } });
+  await logAlbumEdit(album.user, album, "STUDIO_ALBUM_EDIT", `thêm video ${title ?? url}`);
   updateTag(studioAlbumTag(albumId));
   updateTag(STUDIO_FEED_TAG);
   refresh();
@@ -902,13 +928,23 @@ function videoError(e: unknown) {
 export async function deleteAlbumVideo(videoId: string) {
   const user = await requireUser();
   const v = await db.studioAlbumVideo.findFirst({
-    where: { id: videoId, album: { profile: { userId: user.id } } },
-    select: { id: true, albumId: true, provider: true, storageKey: true, posterKey: true, sizeBytes: true, album: { select: { profileId: true } } },
+    where: { id: videoId, album: editableAlbumWhere(user) },
+    select: {
+      id: true,
+      albumId: true,
+      provider: true,
+      title: true,
+      storageKey: true,
+      posterKey: true,
+      sizeBytes: true,
+      album: { select: { profileId: true, title: true, profile: { select: { userId: true } } } },
+    },
   });
   if (!v) return;
   // Video tải lên: xóa cả file trên kho và trả lại dung lượng Studio
   if (v.provider === "upload") await removeUploadVideo(v);
   else await db.studioAlbumVideo.delete({ where: { id: v.id } });
+  await logAlbumEdit(user, v.album, "STUDIO_VIDEO_REMOVE", v.title ?? v.id);
   updateTag(studioAlbumTag(v.albumId));
   updateTag(STUDIO_FEED_TAG);
   refresh();
@@ -917,7 +953,7 @@ export async function deleteAlbumVideo(videoId: string) {
 /** Đưa video lên đầu / xuống cuối danh sách (dir = -1 lên, 1 xuống) */
 export async function moveAlbumVideo(videoId: string, dir: -1 | 1) {
   const user = await requireUser();
-  const v = await db.studioAlbumVideo.findFirst({ where: { id: videoId, album: { profile: { userId: user.id } } }, select: { id: true, albumId: true } });
+  const v = await db.studioAlbumVideo.findFirst({ where: { id: videoId, album: editableAlbumWhere(user) }, select: { id: true, albumId: true } });
   if (!v) return;
   const list = await db.studioAlbumVideo.findMany({ where: { albumId: v.albumId }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true } });
   const i = list.findIndex((x) => x.id === v.id);
@@ -961,6 +997,7 @@ export async function setMediaHidden(albumId: string, ids: string[], hidden: boo
   const album = await myAlbum(albumId);
   if (!album || !Array.isArray(ids) || ids.length === 0) return { ok: false };
   await db.studioMedia.updateMany({ where: { albumId, id: { in: ids.slice(0, 5000).map(String) } }, data: { hiddenAt: hidden ? new Date() : null } });
+  await logAlbumEdit(album.user, album, "STUDIO_ALBUM_EDIT", `${hidden ? "ẩn" : "hiện lại"} ${Math.min(ids.length, 5000)} ảnh`);
   updateTag(studioAlbumTag(albumId));
   updateTag(studioProfileTag(album.profile.username));
   updateTag(STUDIO_FEED_TAG);

@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { type AuthUserLike, hasPermission } from "@/lib/permissions";
 import { PLANS, formatVnd } from "@/lib/plans";
+import { STUDIO_PLANS } from "@/lib/studio-plans";
 
 /**
  * Tìm nhanh toàn khu quản trị (Ctrl+K và trang /admin/search). Mỗi nhóm chỉ chạy khi người xem có quyền
@@ -81,7 +82,13 @@ export async function adminSearch(user: AuthUserLike, raw: string, take = 5): Pr
           orderBy: { createdAt: "desc" },
           take,
         }),
-      ]).then(([orders, studio]) => ({
+        db.studioPlanOrder.findMany({
+          where: { OR: [{ code: { contains: code } }, { profile: { user: { email: ci } } }] },
+          select: { code: true, amount: true, status: true, plan: true },
+          orderBy: { createdAt: "desc" },
+          take,
+        }),
+      ]).then(([orders, studio, plans]) => ({
         key: "orders",
         label: "Đơn hàng",
         hits: [
@@ -94,6 +101,11 @@ export async function adminSearch(user: AuthUserLike, raw: string, take = 5): Pr
             title: o.code,
             sub: `Ảnh gốc Studio · ${formatVnd(o.amount)} · ${ORDER_STATUS[o.status]}`,
             href: `/admin/orders?${new URLSearchParams({ ds: "studio", q: o.code, loc: "tat-ca" })}`,
+          })),
+          ...plans.map((o) => ({
+            title: o.code,
+            sub: `Gói ${STUDIO_PLANS[o.plan].label} · ${formatVnd(o.amount)} · ${ORDER_STATUS[o.status]}`,
+            href: `/admin/orders?${new URLSearchParams({ ds: "goi-studio", q: o.code, loc: "tat-ca" })}`,
           })),
         ].slice(0, take),
       })),

@@ -3,6 +3,7 @@ import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
 import { findOrderCode, paymentAccount, recordPayment, sepayKey } from "@/lib/payments";
 import { weddingTag } from "@/lib/public-data";
+import { findStudioPlanCode, recordStudioPlanPayment } from "@/lib/studio-plan-orders";
 import { findStudioOrderCode, recordStudioPayment } from "@/lib/studio-payments";
 import { findGameGemOrderCode, recordGameGemPayment } from "@/game/server/gem-topup";
 
@@ -61,6 +62,20 @@ export async function POST(req: Request) {
     // Đơn mở khóa tải bản gốc của Creator Studio (mã WDS…)
     const studioCode = findStudioOrderCode(text);
     if (!studioCode) {
+      // Đơn gói dung lượng Studio (mã WDP…)
+      const planCode = findStudioPlanCode(text);
+      if (planCode) {
+        if (bankRef && (await db.studioPlanOrder.findUnique({ where: { bankRef }, select: { id: true } }))) return ok("đã ghi nhận trước đó");
+        const planOrder = await db.studioPlanOrder.findUnique({ where: { code: planCode }, select: { id: true, status: true } });
+        if (!planOrder) return ok("bỏ qua: không tìm thấy đơn");
+        if (planOrder.status === "PAID") return ok("đơn đã thanh toán");
+        const r = await recordStudioPlanPayment(planOrder.id, {
+          amount,
+          bankRef,
+          note: `SePay ${amount.toLocaleString("vi-VN")}đ${txn.referenceCode ? ` (${txn.referenceCode})` : ""}`,
+        });
+        return ok(r.paid ? "đã mở gói Studio" : "đã ghi nhận, chưa đủ tiền");
+      }
       // Đơn nạp Kim Cương cho mini game /restaurant (mã WDG…)
       const gemCode = findGameGemOrderCode(text);
       if (!gemCode) return ok("bỏ qua: không có mã đơn");

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { adminRemoveStudioDomain, setStudioHidden, setStudioNote } from "@/app/actions/admin-studio";
+import { adminRemoveStudioDomain, endStudioPlan, setStudioHidden, setStudioNote } from "@/app/actions/admin-studio";
 import { actionLabel } from "@/lib/admin-audit";
 import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { hasPermission } from "@/lib/permissions";
 import { formatVnd } from "@/lib/plans";
-import { ROLE_LABEL, storageLimitOf } from "@/lib/studio-tags";
+import { STUDIO_PLANS, activeStudioPlan } from "@/lib/studio-plans";
+import { DEFAULT_STORAGE_GB, ROLE_LABEL, storageLimitOf } from "@/lib/studio-tags";
 import { bankName } from "@/lib/vietqr";
 import { ActionButton } from "../../ActionButton";
 import { PromptButton } from "../../PromptButton";
@@ -23,6 +24,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
   const actor = await requirePermission("studio:read");
   const { id } = await params;
   const canManage = hasPermission(actor, "studio:manage");
+  const canEditAlbums = hasPermission(actor, "studio:edit_any");
   const p = await db.creatorProfile.findUnique({
     where: { id },
     select: {
@@ -38,6 +40,8 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
       adminNote: true,
       storageBytes: true,
       storageLimitGb: true,
+      studioPlan: true,
+      studioPlanUntil: true,
       bookingEnabled: true,
       bankBin: true,
       bankAccountNo: true,
@@ -78,6 +82,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
     db.studioAlbumVideo.findMany({ where: { album: { profileId: id } }, orderBy: { createdAt: "desc" }, take: 200, select: ADMIN_VIDEO_SELECT }),
   ]);
   const limit = Number(storageLimitOf(p));
+  const plan = activeStudioPlan(p);
   const pct = Math.min(100, Math.round((Number(p.storageBytes) / limit) * 100));
 
   return (
@@ -135,14 +140,24 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Album" value={String(p.albums.length)} sub={`${p.albums.reduce((s, a) => s + a._count.items, 0)} ảnh`} />
-        <Stat label="Dung lượng" value={bytesLabel(p.storageBytes)} sub={`${pct}% của ${bytesLabel(limit)}${p.storageLimitGb ? " (admin mở)" : ""}`} alert={pct >= 90} />
+        <Stat label="Dung lượng" value={bytesLabel(p.storageBytes)} sub={`${pct}% của ${bytesLabel(limit)}${plan ? ` · ${STUDIO_PLANS[plan].label} đến ${dateTimeFmt.format(p.studioPlanUntil!)}` : p.storageLimitGb ? " (admin mở)" : ""}`} alert={pct >= 90} />
         <Stat label="Bán ảnh gốc" value={formatVnd(sold._sum.amount ?? 0)} sub={`${sold._count} đơn · còn nợ thợ ${formatVnd(owed._sum.amount ?? 0)}`} href="/admin/orders?ds=studio" />
         <Stat label="Người theo dõi" value={String(p._count.followers)} sub={`${p._count.bookings} lịch · ${p._count.contracts} hợp đồng · ${p._count.feedPosts} bài`} />
       </div>
 
       {canManage && (
         <Card title="Dung lượng lưu trữ">
-          <StorageLimitForm profileId={p.id} currentGb={Math.round(limit / 1024 ** 3)} usedBytes={Number(p.storageBytes)} />
+          <StorageLimitForm profileId={p.id} currentGb={p.storageLimitGb ?? DEFAULT_STORAGE_GB} usedBytes={Number(p.storageBytes)} />
+          {plan && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4 text-sm">
+              <p>
+                Đang có gói <b>{STUDIO_PLANS[plan].label}</b> ({STUDIO_PLANS[plan].gb} GB) đến {dateTimeFmt.format(p.studioPlanUntil!)}. Studio được dùng mức cao hơn giữa gói và số ở trên.
+              </p>
+              <PromptButton tone="danger" question={`Kết thúc gói ${STUDIO_PLANS[plan].label} của ${p.displayName} ngay bây giờ (dùng khi hoàn tiền)? Ảnh vẫn giữ nguyên.\nLý do:`} action={endStudioPlan.bind(null, p.id)}>
+                Kết thúc gói
+              </PromptButton>
+            </div>
+          )}
         </Card>
       )}
 
@@ -187,6 +202,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
                 <th className="py-2 text-right">Ảnh</th>
                 <th className="py-2 text-right">Lượt xem</th>
                 <th className="py-2 text-right">Bán bản gốc</th>
+                {canEditAlbums && <th className="py-2" />}
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
@@ -206,6 +222,13 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
                   <td className="py-2 text-right text-xs">
                     {a.allowDownload ? "Tải tự do" : a.unlockPriceVnd ? `${formatVnd(a.unlockPriceVnd)} · ${a._count.orders} đơn` : "—"}
                   </td>
+                  {canEditAlbums && (
+                    <td className="py-2 pl-3 text-right">
+                      <Link href={`/dashboard/studio/${a.id}`} className="whitespace-nowrap text-xs font-semibold text-brand hover:underline">
+                        Quản lý →
+                      </Link>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

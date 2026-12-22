@@ -10,6 +10,7 @@ import { startStudioUnlock } from "@/app/actions/studio";
 import { getCurrentUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { printPath } from "@/lib/studio-prints";
+import { hasPermission } from "@/lib/permissions";
 import { paymentAccount } from "@/lib/payments";
 import { formatVnd } from "@/lib/plans";
 import { canDownloadOriginal } from "@/lib/studio-payments";
@@ -143,10 +144,10 @@ async function Gallery({ album }: { album: Album }) {
   );
 }
 
-/** Album PASSCODE: chủ album hoặc người đã nhập đúng PIN thấy ảnh, người khác thấy màn nhập PIN. */
+/** Album PASSCODE: chủ album, admin (studio:edit_any) hoặc người đã nhập đúng PIN thấy ảnh, người khác thấy màn nhập PIN. */
 async function PasscodeAccess({ album }: { album: Album }) {
   const [user, unlocked] = await Promise.all([getCurrentUser(), hasAlbumPasscodeAccess(album.id)]);
-  if (user?.id !== album.profile.userId && !unlocked) {
+  if (user?.id !== album.profile.userId && !unlocked && !hasPermission(user, "studio:edit_any")) {
     return (
       <div className="py-10">
         <PasscodeGate albumId={album.id} title={album.title} studioName={album.profile.displayName} />

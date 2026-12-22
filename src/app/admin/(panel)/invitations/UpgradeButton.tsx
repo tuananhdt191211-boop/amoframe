@@ -3,10 +3,10 @@
 import { useTransition } from "react";
 import { setWeddingPlan } from "@/app/actions/admin";
 import type { Plan } from "@/generated/prisma/enums";
-import { PLANS, formatVnd, upgradePrice } from "@/lib/plans";
+import { PLANS, formatVnd } from "@/lib/plans";
 
 /** Nâng gói thủ công (khách đã chuyển khoản ngoài hệ thống): hỏi ghi chú rồi ghi đơn đã thanh toán. */
-export function UpgradeButton({ weddingId, label, from, to }: { weddingId: string; label: string; from: Plan; to: Plan }) {
+export function UpgradeButton({ weddingId, label, to, amount }: { weddingId: string; label: string; to: Plan; amount: number }) {
   const [pending, start] = useTransition();
   return (
     <button
@@ -14,7 +14,7 @@ export function UpgradeButton({ weddingId, label, from, to }: { weddingId: strin
       disabled={pending}
       onClick={() => {
         const note = window.prompt(
-          `Nâng "${label}" lên ${PLANS[to].label} và ghi nhận ${formatVnd(upgradePrice(from, to))} đã thanh toán.\nGhi chú (VD: mã giao dịch ngân hàng):`,
+          `Nâng "${label}" lên ${PLANS[to].label} và ghi nhận ${formatVnd(amount)} đã thanh toán.\nGhi chú (VD: mã giao dịch ngân hàng):`,
           "",
         );
         if (note === null) return;

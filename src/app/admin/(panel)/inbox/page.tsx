@@ -2,7 +2,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { moderatePhoto } from "@/app/actions/admin";
-import { cancelStudioOrder, confirmStudioOrder } from "@/app/actions/admin-studio";
+import { cancelStudioOrder, cancelStudioPlanOrder, confirmStudioOrder, confirmStudioPlanOrder } from "@/app/actions/admin-studio";
 import { moderateBlogPost } from "@/app/actions/blog";
 import { adminDismissFeedReports, adminSetFeedHidden } from "@/app/actions/community";
 import { moderateVendor } from "@/app/actions/vendors";
@@ -14,6 +14,7 @@ import { photoUrl } from "@/lib/media";
 import { orderCutoff } from "@/lib/payments";
 import { hasPermission } from "@/lib/permissions";
 import { PLANS, formatVnd } from "@/lib/plans";
+import { STUDIO_PLANS } from "@/lib/studio-plans";
 import { ActionButton } from "../ActionButton";
 import { RejectButton } from "../blog/RejectButton";
 import { ConfirmButton } from "../orders/ConfirmButton";
@@ -35,7 +36,7 @@ export default async function InboxPage() {
   const total = totalQueued(counts);
   const cutoff = orderCutoff();
 
-  const [photos, orders, studioOrders, blog, feed, vendors, claims, owed] = await Promise.all([
+  const [photos, orders, studioOrders, studioPlanOrders, blog, feed, vendors, claims, owed] = await Promise.all([
     can("photos")
       ? db.photo.findMany({
           where: { shareStatus: "PENDING" },
@@ -58,6 +59,14 @@ export default async function InboxPage() {
           orderBy: { createdAt: "desc" },
           take: SHOW,
           select: { id: true, code: true, amount: true, paidAmount: true, createdAt: true, album: { select: { title: true, profile: { select: { displayName: true } } } } },
+        })
+      : [],
+    can("studioPlanOrders")
+      ? db.studioPlanOrder.findMany({
+          where: { status: "PENDING", createdAt: { gt: cutoff } },
+          orderBy: { createdAt: "desc" },
+          take: SHOW,
+          select: { id: true, code: true, plan: true, months: true, amount: true, paidAmount: true, createdAt: true, profile: { select: { displayName: true } } },
         })
       : [],
     can("blog")
@@ -162,6 +171,37 @@ export default async function InboxPage() {
                         ✓ Đã nhận
                       </PromptButton>
                       <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelStudioOrder.bind(null, o.id)}>
+                        Hủy
+                      </ActionButton>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Queue>
+        )}
+
+        {studioPlanOrders.length > 0 && (
+          <Queue k="studioPlanOrders" count={counts.studioPlanOrders}>
+            <ul className="divide-y divide-stone-100 text-sm">
+              {studioPlanOrders.map((o) => (
+                <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <div className="min-w-0">
+                    <span className="font-mono font-semibold">{o.code}</span> · {STUDIO_PLANS[o.plan].label} {o.months} tháng · <b>{formatVnd(o.amount)}</b>
+                    <p className="truncate text-xs text-stone-500">
+                      {o.profile.displayName} · {dateTimeFmt.format(o.createdAt)}
+                    </p>
+                  </div>
+                  {canConfirm && (
+                    <div className="flex gap-2">
+                      <PromptButton
+                        tone="primary"
+                        question={`Xác nhận đã nhận ${formatVnd(o.amount - (o.paidAmount ?? 0))} cho đơn ${o.code}?\nGhi chú:`}
+                        action={confirmStudioPlanOrder.bind(null, o.id)}
+                      >
+                        ✓ Đã nhận
+                      </PromptButton>
+                      <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelStudioPlanOrder.bind(null, o.id)}>
                         Hủy
                       </ActionButton>
                     </div>

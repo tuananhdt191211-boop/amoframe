@@ -81,7 +81,7 @@ const EN: Record<string, string> = {
   "Chỉ nhận video MP4, MOV hoặc WebM": "Only MP4, MOV or WebM videos",
   "File video không hợp lệ": "Invalid video file",
   "Video quá lớn (tối đa 1GB). Hãy xuất bản nhẹ hơn, VD 1080p H.264.": "The video is too large (1GB max). Export a lighter version, e.g. 1080p H.264.",
-  "Studio đã gần hết dung lượng. Xóa bớt ảnh / video cũ, hoặc liên hệ hỗ trợ để mở thêm.": "Your Studio is nearly full. Delete some old photos / videos, or contact support for more space.",
+  "Studio đã gần hết dung lượng. Xóa bớt ảnh / video cũ, hoặc mở gói dung lượng lớn hơn trong Studio.": "Your Studio is nearly full. Delete some old photos / videos, or get a bigger storage plan in your Studio.",
   "Chưa thấy file video trên kho. Hãy tải lại.": "The video file did not reach storage. Please upload it again.",
   "Chưa tải được video, thử lại sau": "Could not upload the video, try again later",
   "Không tìm thấy video": "Video not found",
