@@ -513,7 +513,7 @@ function Inspiration({ t }: { t: Tr }) {
         ))}
       </Link>
       <p className="mt-3 text-xs leading-relaxed text-stone-500">
-        {t("236 mẫu thiệp: hiện đại, cổ điển, châu Âu và truyền thống Việt.", "236 templates: modern, classic, European and traditional Vietnamese.")}
+        {t("238 mẫu thiệp: hiện đại, cổ điển, châu Âu và truyền thống Việt.", "238 templates: modern, classic, European and traditional Vietnamese.")}
       </p>
     </Card>
   );

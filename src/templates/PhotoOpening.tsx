@@ -100,7 +100,7 @@ export function PhotoOpening({
       onClick={onOpen}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen()}
       style={vars}
-      className={`po fixed inset-0 z-50 cursor-pointer overflow-hidden ${stage !== "closed" ? "is-open" : ""} ${mode ? `is-${mode}` : ""} ${stage === "leaving" ? "is-leaving" : ""}`}
+      className={`po ${spec.ink === "dark" ? "po-ink-dark" : ""} fixed inset-0 z-50 cursor-pointer overflow-hidden ${stage !== "closed" ? "is-open" : ""} ${mode ? `is-${mode}` : ""} ${stage === "leaving" ? "is-leaving" : ""}`}
     >
       {/* Nền ngoài khung ảnh: chính ảnh đó, phóng to và làm mờ như vải ngoài tiêu cự */}
       {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh đã tối ưu sẵn */}
