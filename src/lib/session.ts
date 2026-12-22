@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 
 const COOKIE_NAME = "session";
@@ -15,12 +15,17 @@ export type SessionPayload = { userId: string };
 /** `issuedAt`: lúc tạo phiên (ms), so với `User.sessionsValidAfter` */
 export type Session = SessionPayload & { issuedAt: number };
 
-export async function createSession(userId: string) {
-  const token = await new SignJWT({ userId } satisfies SessionPayload)
+/** Khóa phiên đã ký: web cất trong cookie, app điện thoại cất trong kho khóa của máy và gửi `Authorization: Bearer` */
+export async function signSession(userId: string) {
+  return new SignJWT({ userId } satisfies SessionPayload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE_SECONDS}s`)
     .sign(getKey());
+}
+
+export async function createSession(userId: string) {
+  const token = await signSession(userId);
 
   (await cookies()).set(COOKIE_NAME, token, {
     httpOnly: true,
@@ -31,8 +36,11 @@ export async function createSession(userId: string) {
   });
 }
 
+const bearerToken = (h: string | null) => (h?.startsWith("Bearer ") ? h.slice(7).trim() : undefined);
+
 export async function getSession(): Promise<Session | null> {
-  const token = (await cookies()).get(COOKIE_NAME)?.value;
+  // App điện thoại không có cookie: gửi cùng loại khóa trong header Authorization
+  const token = (await cookies()).get(COOKIE_NAME)?.value ?? bearerToken((await headers()).get("authorization"));
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, getKey(), { algorithms: ["HS256"] });

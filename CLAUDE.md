@@ -44,6 +44,7 @@ This file holds the commands and the rules that apply everywhere. Each feature h
 - [docs/agents/vendors.md](docs/agents/vendors.md): Studio cưới / Dịch vụ cưới directory, Google Places, pre-filled listings and claims.
 - [docs/agents/ai.md](docs/agents/ai.md): the OpenAI-compatible AI client with failover, AI search, blog assistant, AI review, the Dịch button.
 - [docs/agents/admin.md](docs/agents/admin.md): the admin panel: permissions and staff, menu groups, the Cần xử lý queues, orders/payouts, Creator Studio moderation, revenue, audit log.
+- [docs/agents/app.md](docs/agents/app.md): the Amoframe Studio phone app (`mobile/`, Expo) and its JSON API (`src/app/api/app`).
 - [docs/agents/game.md](docs/agents/game.md): the `/restaurant` mini game (PixiJS, `src/game/`).
 - `DEPLOY.md` (Vietnamese): production setup; `APP-STORE.md`: store wrappers.
 

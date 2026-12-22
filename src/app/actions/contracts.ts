@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { isDayKey, dayStart, parseMoney } from "@/lib/booking";
 import { CONTRACT_LIMITS, totalOf, type ContractItem } from "@/lib/contracts";
+import { setPaymentPaidFor, syncBooking } from "@/lib/contract-payments";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { pushContractSigned } from "@/lib/push-events";
@@ -162,20 +163,6 @@ function parseJson<T>(raw: string | undefined, schema: z.ZodType<T>, max: number
   return { data: out };
 }
 
-/** Giá, cọc trên lịch hẹn đi theo hợp đồng: thống kê doanh thu ở Lịch làm việc khớp với hợp đồng */
-async function syncBooking(contractId: string) {
-  const c = await db.studioContract.findUnique({
-    where: { id: contractId },
-    select: { bookingId: true, totalVnd: true, status: true, payments: { orderBy: { sortOrder: "asc" }, select: { amountVnd: true, paidAt: true } } },
-  });
-  if (!c?.bookingId || c.status === "CANCELLED") return;
-  const first = c.payments[0];
-  await db.studioBooking.update({
-    where: { id: c.bookingId },
-    data: { priceVnd: c.totalVnd, depositVnd: first?.amountVnd ?? null, depositPaid: !!first?.paidAt },
-  });
-}
-
 /** Số hợp đồng theo năm: "2026-001", "2026-002"… (thử lại nếu hai hợp đồng tạo cùng lúc) */
 async function nextNumber(profileId: string) {
   const year = new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh", year: "numeric" });
@@ -311,11 +298,7 @@ export async function markContractSent(id: string) {
 
 /** Bấm một lần: đợt này đã nhận / chưa nhận tiền */
 export async function setPaymentPaid(paymentId: string, paid: boolean) {
-  const profile = await myProfile();
-  const p = await db.studioPayment.findFirst({ where: { id: paymentId, contract: { profileId: profile.id } }, select: { id: true, contractId: true } });
-  if (!p) return;
-  await db.studioPayment.update({ where: { id: p.id }, data: { paidAt: paid ? new Date() : null } });
-  await syncBooking(p.contractId);
+  if (!(await setPaymentPaidFor(await myProfile(), paymentId, paid))) return;
   refresh();
 }
 

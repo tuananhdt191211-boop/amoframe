@@ -14,6 +14,13 @@ const EN: Record<string, string> = {
   "Có lỗi xảy ra, vui lòng thử lại": "Something went wrong, please try again",
   "Vui lòng đăng nhập lại": "Please log in again",
   "Bạn thao tác quá nhiều, vui lòng thử lại sau.": "Too many attempts, please try again later.",
+  // App điện thoại (src/app/api/app)
+  "Vui lòng tạo hồ sơ Studio trước": "Please create your Studio profile first",
+  "Phiên đăng nhập đã hết hạn, hãy thử lại": "This login has expired, please try again",
+  "Không tìm thấy đợt thanh toán": "Payment not found",
+  "Email hoặc mật khẩu không đúng": "Incorrect email or password",
+  "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.": "Too many failed attempts. Please try again in 15 minutes.",
+  "Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ.": "This account has been locked. Please contact support.",
   // Tài khoản, ảnh đại diện, thông báo đẩy
   "Đăng nhập để đổi ảnh": "Log in to change your photo",
   "Bạn đổi ảnh nhiều quá, thử lại sau một giờ nhé": "Too many photo changes, try again in an hour",
