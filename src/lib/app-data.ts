@@ -23,7 +23,7 @@ type Studio = { id: string; username: string };
 export async function readMe(user: { id: string; name: string | null; email: string }): Promise<AppMe> {
   const p = await db.creatorProfile.findUnique({
     where: { userId: user.id },
-    select: { id: true, username: true, displayName: true, role: true, isPublic: true, avatarKey: true, storageBytes: true, storageLimitGb: true },
+    select: { id: true, username: true, displayName: true, role: true, isPublic: true, avatarKey: true, storageBytes: true, storageLimitGb: true, studioPlan: true, studioPlanUntil: true },
   });
   const studio: AppProfile | null = p && {
     id: p.id,
