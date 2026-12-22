@@ -4,21 +4,21 @@ App iPhone và Android cho nhiếp ảnh, studio cưới và artist. Dùng chung
 
 ## Xem thử trên điện thoại
 
+App nối sẵn tới web thật `https://thiepxinh.vercel.app`. Web phải có API của app (thư mục `src/app/api/app`), tức là sau khi pull request của app được hợp nhất và Vercel cập nhật xong.
+
 1. Cài app **Expo Go** (bản hỗ trợ SDK 58) trên điện thoại, nối cùng Wi-Fi với máy tính.
-2. Chạy web Amoframe ở thư mục gốc: `npm run dev`. Bản web phải có API của app (thư mục `src/app/api/app`).
-3. Trong thư mục này:
+2. Trên máy tính, trong thư mục này:
 
    ```bash
    npm install
-   cp .env.example .env      # điền EXPO_PUBLIC_API_URL, vd http://192.168.1.10:3000
    npx expo start
    ```
 
-4. Quét mã QR bằng Camera (iPhone) hoặc Expo Go (Android).
+3. Quét mã QR bằng Camera (iPhone) hoặc Expo Go (Android), đăng nhập bằng email và mật khẩu.
 
-Khi web thật đã có API này, đặt `EXPO_PUBLIC_API_URL` là địa chỉ web thật thì không cần bước 2.
+Trong Expo Go, nút "Dùng Google hoặc Facebook" không dùng được với web thật: web thật chỉ chuyển về app đã cài (`amoframestudio://auth`). Thử nút này với máy chủ chạy ở nhà, hoặc với bản cài đóng gói.
 
-Nút "Dùng Google hoặc Facebook" cần `SITE_URL` của web trỏ đúng địa chỉ mà điện thoại mở được.
+Muốn nối tới máy chủ ở nhà: chạy `npm run dev` ở thư mục gốc, rồi `cp .env.example .env` và điền `EXPO_PUBLIC_API_URL`.
 
 ## Đóng gói bản cài
 

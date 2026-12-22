@@ -1,7 +1,12 @@
 import type { AppError } from "@web/app-types";
+import { Platform } from "react-native";
 
-/** Gọi API của Amoframe (src/app/api/app trên web). Địa chỉ web đặt ở EXPO_PUBLIC_API_URL lúc build */
-export const BASE = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "");
+/**
+ * Gọi API của Amoframe (src/app/api/app trên web). Mặc định là web thật; EXPO_PUBLIC_API_URL để trỏ sang máy chủ khác khi thử.
+ * Bản chạy thử trong trình duyệt gọi cùng địa chỉ với trang (web không mở CORS).
+ */
+const SITE = "https://thiepxinh.vercel.app";
+export const BASE = (process.env.EXPO_PUBLIC_API_URL || (Platform.OS === "web" ? "" : SITE)).replace(/\/$/, "");
 
 let token: string | null = null;
 let lang = "vi";
@@ -31,7 +36,6 @@ const say = (vi: string, en: string) => (lang === "en" ? en : vi);
 
 /** Body là object thì gửi JSON, là byte / Blob thì gửi thẳng */
 export async function request<T>(method: string, path: string, body?: object, timeout = 20_000): Promise<T> {
-  if (!BASE && typeof document === "undefined") throw new ApiError(say("App chưa được đặt địa chỉ máy chủ (EXPO_PUBLIC_API_URL).", "The server address is not set (EXPO_PUBLIC_API_URL)."), 0);
   const raw = body instanceof Uint8Array || (typeof Blob !== "undefined" && body instanceof Blob);
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeout);
