@@ -533,6 +533,43 @@ function laceFlap(fw: number, fh: number): Flap {
 
 type FlapTex = { print: Print; alpha: HTMLCanvasElement };
 
+/**
+ * Nướng sẵn sáng / tối của khối nổi vào màu giấy: cạnh hướng về đèn (trên trái) sáng lên, cạnh khuất (dưới phải) tối đi.
+ * Giấy dập không mực cùng màu nền, chỉ nhờ đèn thì hoa văn chìm trên máy yếu / màn hình tối; lớp này giữ hoa văn luôn đọc được.
+ */
+function bakeRelief(g: CanvasRenderingContext2D, height: HTMLCanvasElement, w: number, h: number) {
+  const hd = height.getContext("2d")!.getImageData(0, 0, w, h).data;
+  const img = g.getImageData(0, 0, w, h);
+  const d = img.data;
+  const o = 3; // độ lệch (px) giữa hai phía của cạnh
+  const LIGHT = 0.95; // độ sáng thêm ở cạnh hướng đèn
+  const SHADE = 0.65; // độ tối ở cạnh khuất
+  for (let y = o; y < h - o; y++) {
+    for (let x = o; x < w - o; x++) {
+      const ia = ((y - o) * w + (x - o)) * 4;
+      const ib = ((y + o) * w + (x + o)) * 4;
+      // Canvas trong suốt: độ cao = độ sáng × độ phủ
+      const a = (hd[ia] * hd[ia + 3]) / 255;
+      const b = (hd[ib] * hd[ib + 3]) / 255;
+      const slope = (a - b) / 255; // > 0: cạnh hướng đèn, < 0: cạnh khuất
+      if (Math.abs(slope) < 0.01) continue;
+      const i = (y * w + x) * 4;
+      if (slope > 0) {
+        const k = Math.min(1, slope * LIGHT);
+        d[i] += (255 - d[i]) * k;
+        d[i + 1] += (255 - d[i + 1]) * k;
+        d[i + 2] += (255 - d[i + 2]) * k;
+      } else {
+        const k = 1 - Math.min(0.42, -slope * SHADE);
+        d[i] *= k;
+        d[i + 1] *= k;
+        d[i + 2] *= k * 0.97; // bóng hơi ấm như giấy thật
+      }
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+
 function buildFlap(ctx: Ctx, design: EmbossDesign, paper: string, ink: string, labels: [string, string]): FlapTex {
   const fw = Math.round(W * PX);
   const fh = Math.round(FH * PX);
@@ -596,6 +633,7 @@ function buildFlap(ctx: Ctx, design: EmbossDesign, paper: string, ink: string, l
   gi.drawImage(ao, 0, 0);
   p.g.drawImage(inv, 0, 0);
   p.g.restore();
+  bakeRelief(p.g, height, fw, fh);
 
   // Chữ: máy đánh chữ + chữ viết tay
   const { data } = ctx;
@@ -629,7 +667,10 @@ export const embossScene: Builder = (ctx) => {
   const labels: [string, string] = design === "lace" ? ["You are invited", "Forever starts here"] : ["A letter for you", "With love, always"];
 
   scene.background = null;
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), linenMaterial(ctx, mix(palette.env, "#ffffff", 0.05), 18));
+  // Khăn bàn: màu nền của mẫu, nhưng tối đi nếu quá gần màu giấy (phong bì không hòa vào nền khi lùi camera)
+  let tableC = mix(palette.env, "#ffffff", 0.05);
+  if (Math.abs(luminance(tableC) - luminance(paperC)) < 0.12) tableC = mix(tableC, "#000000", 0.16);
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), linenMaterial(ctx, tableC, 18));
   table.position.z = -0.05;
   table.receiveShadow = true;
   scene.add(table);
@@ -648,7 +689,8 @@ export const embossScene: Builder = (ctx) => {
   /* ---- Thân sau: nếp gấp đáy hình chữ V, miệng phong bì khoét chữ V phía trên ---- */
   const bw = Math.round(W * PX);
   const bh = Math.round(H * PX);
-  const body = new Print(bw, bh, paper, ctx.tex.paperImg, 0.7, 0.88);
+  // Thân sau tối hơn nắp một chút: hai lớp giấy tách nhau, nắp dập nổi không chìm vào thân
+  const body = new Print(bw, bh, rgbCss(mix(paperC, "#000000", 0.06)), ctx.tex.paperImg, 0.7, 0.88);
   const yL = bh * 0.76;
   const yA = bh * 0.55;
   // Nắp đáy chồng lên trên: nổi cao hơn một lớp giấy, viền sáng mảnh
@@ -770,13 +812,13 @@ export const embossScene: Builder = (ctx) => {
   // Bóng tiếp xúc nướng sẵn dưới mép cắt của nắp (bóng VSM quá mềm ở khe 0.07 nên không đọc được viền cắt)
   const contactMat = new THREE.MeshBasicMaterial({
     color: rgbCss(mix(paperC, "#000000", 0.55)),
-    alphaMap: new THREE.CanvasTexture(blur(flap.alpha, 5)),
+    alphaMap: new THREE.CanvasTexture(blur(flap.alpha, 6)),
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.6,
     depthWrite: false,
   });
   const contact = new THREE.Mesh(flapGeo, contactMat);
-  contact.position.set(0.07, H / 2 - FH / 2 - 0.1, Z_FLAP - 0.03);
+  contact.position.set(0.09, H / 2 - FH / 2 - 0.13, Z_FLAP - 0.03);
   env.add(contact);
 
   /* ---- Ánh sáng: đèn xiên từ trên trái cho hoa văn nổi khối ---- */
@@ -827,7 +869,7 @@ export const embossScene: Builder = (ctx) => {
     hinge.rotation.x = -(breathe + peel * 0.06 + swing * (Math.PI * 0.995 - 0.06));
     // Mở hẳn thì nắp nằm sát mặt bàn, dưới tấm thiệp trượt ra
     hinge.position.z = lerp(Z_FLAP, -0.035, easeInOut(phase(s, 0.7, 0.5)));
-    contactMat.opacity = 0.42 * (1 - Math.min(1, peel * 0.6 + swing * 1.6));
+    contactMat.opacity = 0.6 * (1 - Math.min(1, peel * 0.6 + swing * 1.6));
     contact.visible = contactMat.opacity > 0.005;
 
     // Thiệp trượt lên khỏi miệng phong bì
