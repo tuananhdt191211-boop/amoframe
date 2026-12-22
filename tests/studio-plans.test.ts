@@ -25,7 +25,7 @@ vi.mock("@/lib/settings", () => ({ getSettings: async () => ({ SEPAY_API_KEY: "k
 vi.mock("@/lib/studio-payments", () => ({ findStudioOrderCode: () => null, recordStudioPayment: vi.fn() }));
 vi.mock("@/game/server/gem-topup", () => ({ findGameGemOrderCode: () => null, recordGameGemPayment: vi.fn() }));
 vi.mock("@/lib/push", () => ({ notify: vi.fn() }));
-vi.mock("@/lib/email", () => ({ emailConfig: vi.fn(), emailLayout: vi.fn(), sendEmail: vi.fn() }));
+vi.mock("@/lib/email", () => ({ emailConfig: vi.fn(), emailLayout: vi.fn(), EmailError: class extends Error {}, sendEmail: vi.fn() }));
 vi.mock("@/lib/db", () => {
   const db = {
     order: { findUnique: async () => null },
@@ -106,9 +106,9 @@ describe("hạn dùng", () => {
     expect(activeStudioPlan({ studioPlan: "PRO", studioPlanUntil: now }, now.getTime())).toBeNull();
     expect(activeStudioPlan({ studioPlan: "PRO", studioPlanUntil: now }, now.getTime() - 1)).toBe("PRO");
   });
-  it("mốc nhắc: 7 ngày, 1 ngày, vừa hết; mỗi mốc rơi vào đúng một lượt cron hằng ngày", () => {
+  it("mốc nhắc: 7 ngày, 1 ngày, vừa hết; cron lỡ một tối vẫn báo, khóa PushLog chặn gửi trùng", () => {
     const at = (d: number) => studioPlanStage(new Date(now.getTime() + d * DAY), now.getTime());
-    expect([7.5, 6.5, 5.5, 1.5, 0.5, -0.5, -1.5].map(at)).toEqual([null, "d7", null, null, "d1", "off", null]);
+    expect([7.5, 7.03, 6.5, 5.5, 4.5, 1.5, 1.03, 0.5, -0.5, -1.5, -2.5].map(at)).toEqual([null, "d7", "d7", "d7", null, null, "d1", "d1", "off", "off", null]);
   });
 });
 

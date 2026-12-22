@@ -3,7 +3,8 @@ import { aiHealth, parseFallbacks } from "@/lib/ai";
 import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { errorSummary } from "@/lib/error-log";
-import { CRON_LAST_KEY } from "@/lib/push-events";
+import { CRON_EXPIRY_KEY, CRON_LAST_KEY } from "@/lib/push-events";
+import { isEmailFrom } from "@/lib/email";
 import { getSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/site";
 import { storageStatus } from "@/lib/storage";
@@ -74,6 +75,7 @@ async function load() {
     safe(db.setting.findUnique({ where: { key: CRON_LAST_KEY } }), null),
     safe(db.setting.count({ where: { key: { in: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"] } } }), 0),
     safe(errorSummary(24), null),
+    safe(db.setting.findUnique({ where: { key: CRON_EXPIRY_KEY } }), null),
   ]);
   return { now, rows, mem: process.memoryUsage().rss, uptimeH: process.uptime() / 3600 };
 }
@@ -86,7 +88,7 @@ async function load() {
 export default async function AdminSystemPage() {
   await requirePermission("settings:manage");
   const { now, rows, mem, uptimeH } = await load();
-  const [ping, settings, storage, dbSize, lastMig, failedMig, tables, subs, subUsers, push24h, push7d, lastPush, cronRow, vapidRows, errors] = rows;
+  const [ping, settings, storage, dbSize, lastMig, failedMig, tables, subs, subUsers, push24h, push7d, lastPush, cronRow, vapidRows, errors, expiryRow] = rows;
 
   // AI
   const chain = settings.AI_BASE_URL ? [{ baseUrl: settings.AI_BASE_URL, apiKey: settings.AI_API_KEY, model: settings.AI_MODEL }, ...parseFallbacks(settings.AI_FALLBACKS)] : [];
@@ -101,6 +103,18 @@ export default async function AdminSystemPage() {
   } catch {
     cron = null;
   }
+  let expiry: { at: string; expiryReminders?: number; expiryEmails?: number; expiryEmailsFailed?: number; expiryError?: string; emailOff?: string } | null = null;
+  try {
+    expiry = expiryRow ? JSON.parse(expiryRow.value) : null;
+  } catch {
+    expiry = null;
+  }
+  const expiryTone: Tone = !expiry ? "amber" : expiry.expiryError ? "red" : expiry.expiryEmailsFailed || expiry.emailOff || now - new Date(expiry.at).getTime() > 26 * HOUR ? "amber" : "green";
+  const expiryHint = !expiry
+    ? "chạy lúc 20:00 giờ VN mỗi ngày"
+    : expiry.expiryError
+      ? `lỗi: ${expiry.expiryError}`
+      : `${expiry.expiryReminders ?? 0} thiệp tới mốc nhắc · ${expiry.expiryEmails ?? 0} email đã gửi${expiry.expiryEmailsFailed ? ` · ${expiry.expiryEmailsFailed} email lỗi` : ""}${expiry.emailOff ? ` · email tắt: ${expiry.emailOff === "resend" ? "chưa cấu hình Resend" : "thiếu SITE_URL"}` : ""}`;
   const cronAt = cron?.at ? new Date(cron.at) : null;
   const hasCronSecret = !!process.env.CRON_SECRET?.trim();
   const cronTone: Tone = !hasCronSecret ? "red" : !cronAt ? "amber" : now - cronAt.getTime() > 26 * HOUR ? "amber" : "green";
@@ -114,6 +128,7 @@ export default async function AdminSystemPage() {
     { label: "Tài khoản nhận tiền (VietQR)", ok: !!(settings.PAYMENT_BANK_BIN && settings.PAYMENT_ACCOUNT_NO), tab: "thanh-toan" },
     { label: "SePay tự đối soát", ok: !!settings.SEPAY_API_KEY, tab: "thanh-toan", note: "trống = xác nhận đơn bằng tay" },
     { label: "Zalo hỗ trợ", ok: !!settings.SUPPORT_ZALO, tab: "thanh-toan" },
+    { label: "Gửi email (Resend)", ok: !!settings.RESEND_API_KEY && isEmailFrom(settings.EMAIL_FROM), tab: "dang-nhap", note: "trống = không có email nhắc hạn, quên mật khẩu" },
     { label: "Đăng nhập Google", ok: !!(settings.GOOGLE_CLIENT_ID && settings.GOOGLE_CLIENT_SECRET), tab: "dang-nhap" },
     { label: "Đăng nhập Facebook", ok: !!(settings.FACEBOOK_APP_ID && settings.FACEBOOK_APP_SECRET), tab: "dang-nhap" },
     { label: "Email quyền riêng tư", ok: !!settings.SUPPORT_EMAIL, tab: "dang-nhap" },
@@ -256,12 +271,15 @@ export default async function AdminSystemPage() {
                 {push24h.toLocaleString("vi-VN")} trong 24 giờ · {push7d.toLocaleString("vi-VN")} trong 7 ngày
               </span>
             </Row>
-            <Row label="CRON_SECRET">{hasCronSecret ? <Status tone="green">Đã đặt</Status> : <Status tone="red">Chưa đặt: không nhắc lịch chụp</Status>}</Row>
+            <Row label="CRON_SECRET">{hasCronSecret ? <Status tone="green">Đã đặt</Status> : <Status tone="red">Chưa đặt: không nhắc lịch chụp, không nhắc hạn thiệp</Status>}</Row>
             <Row
               label="Lần chạy nhắc lịch gần nhất"
               hint={cron ? `${cron.when === "nay" ? "lịch hôm nay" : "lịch ngày mai"}${cron.pruned != null ? ` · dọn ${cron.pruned} log cũ` : ""}` : "Vercel Cron 20:00 và 06:00 giờ VN, hoặc crontab trên máy chủ riêng"}
             >
               {cronAt ? <Status tone={cronTone}>{dateTimeFmt.format(cronAt)}</Status> : <Status tone="amber">Chưa ghi nhận</Status>}
+            </Row>
+            <Row label="Lần nhắc hạn thiệp gần nhất" hint={expiryHint}>
+              <Status tone={expiryTone}>{expiry ? dateTimeFmt.format(new Date(expiry.at)) : "Chưa ghi nhận"}</Status>
             </Row>
           </div>
         </Card>

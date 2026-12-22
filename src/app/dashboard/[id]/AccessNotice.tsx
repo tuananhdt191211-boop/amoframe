@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Plan } from "@/generated/prisma/enums";
 import { PLANS, type PlanPrices, formatVnd, upgradePrice, upgradesFrom } from "@/lib/plans";
+import { timeOf } from "@/lib/booking";
 import { planLabel } from "@/lib/plan-features";
 import { daysLeft, onlineUntil } from "@/lib/wedding-access";
 import type { SiteLang } from "@/lib/site-lang";
@@ -41,8 +42,8 @@ export function AccessNotice({
   } else if (trial) {
     title = t(`Dùng thử miễn phí: còn ${left} ngày`, `Free trial: ${left} day${left === 1 ? "" : "s"} left`);
     body = t(
-      `Khách xem được thiệp đến ngày ${dateIn(until, lang)}. Sau đó link tạm khóa cho tới khi bạn nâng cấp.`,
-      `Guests can view your invitation until ${dateIn(until, lang)}. After that the link is paused until you upgrade.`,
+      `Khách xem được thiệp đến ${timeOf(until)} ngày ${dateIn(until, lang)}. Sau đó link tạm khóa cho tới khi bạn nâng cấp.`,
+      `Guests can view your invitation until ${timeOf(until)} on ${dateIn(until, lang)} (Vietnam time). After that the link is paused until you upgrade.`,
     );
   } else if (locked) {
     title = t("Thiệp đã hết thời gian hiển thị", "Your invitation is no longer online");
