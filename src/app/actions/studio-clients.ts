@@ -2,12 +2,13 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { dayKey, isDayKey, parseMoney } from "@/lib/booking";
+import { dayKey } from "@/lib/booking";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { saveLedgerFor } from "@/lib/ledger-save";
 import { both, stateIn } from "@/lib/site-messages";
 import { getSiteLang } from "@/lib/site-lang-server";
-import { LEDGER_LIMITS, bookingDue, isCategory, isClientSource, isLedgerKind, phoneKey } from "@/lib/studio-finance-rules";
+import { LEDGER_LIMITS, bookingDue, isClientSource, phoneKey } from "@/lib/studio-finance-rules";
 import { isCreatorRole } from "@/lib/studio-tags";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
 
@@ -133,25 +134,9 @@ export async function saveLedger(_prev: FormState, formData: FormData): Promise<
 }
 
 async function saveLedgerIn(formData: FormData): Promise<FormState> {
-  const profile = await myProfile();
-  const raw = formToObject(formData);
-  const errors: Record<string, string[]> = {};
-  const kind = isLedgerKind(raw.kind) ? raw.kind : null;
-  if (!kind) errors.kind = ["Chọn thu hoặc chi"];
-  const amount = parseMoney(raw.amountVnd);
-  if (amount == null || Number.isNaN(amount) || amount <= 0) errors.amountVnd = ["Nhập số tiền, gõ kiểu 500000, 500k hoặc 2tr"];
-  else if (amount > LEDGER_LIMITS.maxAmount) errors.amountVnd = ["Số tiền quá lớn"];
-  if (kind && !isCategory(kind, raw.category)) errors.category = ["Chọn hạng mục"];
-  if (!isDayKey(raw.day)) errors.day = ["Chọn ngày"];
-  if (Object.keys(errors).length) return invalid(errors, raw);
-
-  const clientId = raw.clientId?.trim() || null;
-  if (clientId && !(await db.studioClient.count({ where: { id: clientId, profileId: profile.id } }))) return invalid({ clientId: ["Không tìm thấy khách"] }, raw);
-  await db.studioLedger.create({
-    data: { profileId: profile.id, kind: kind!, amountVnd: amount!, category: raw.category, day: raw.day, note: text(raw.note, LEDGER_LIMITS.note) || null, clientId },
-  });
-  refresh();
-  return { ok: true, message: kind === "in" ? "Đã ghi khoản thu" : "Đã ghi khoản chi" };
+  const res = await saveLedgerFor(await myProfile(), formToObject(formData));
+  if (res?.ok) refresh();
+  return res;
 }
 
 export async function deleteLedger(id: string) {

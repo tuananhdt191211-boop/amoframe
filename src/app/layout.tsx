@@ -5,7 +5,7 @@ import { ErrorReporter } from "@/components/ErrorReporter";
 import { PageBeacon } from "@/components/PageBeacon";
 import { UploadDock } from "@/components/studio/UploadDock";
 import { APP_MODE_SCRIPT } from "@/components/app/app-mode";
-import { SITE_NAME, siteUrl } from "@/lib/site";
+import { APP_NAME, SITE_NAME, siteUrl } from "@/lib/site";
 import { SITE_LANG_SCRIPT } from "@/lib/site-lang";
 import { beVietnam, display } from "./landing-fonts";
 import "./globals.css";
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   description: "Tạo thiệp cưới online đẹp từ mẫu có sẵn, lưu album ảnh cưới và chiếu slide tại tiệc cưới.",
   applicationName: SITE_NAME,
   // iPhone: "Thêm vào MH chính" mở toàn màn hình với tên ngắn này
-  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 

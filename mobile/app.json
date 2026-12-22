@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Amoframe Studio",
+    "slug": "amoframe-studio",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "amoframestudio",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.amoframe.studio",
+      "supportsTablet": false,
+      "infoPlist": { "CFBundleAllowMixedLocalizations": true }
+    },
+    "android": {
+      "package": "com.amoframe.studio",
+      "adaptiveIcon": { "foregroundImage": "./assets/icon-foreground.png", "backgroundColor": "#5b0d1e" }
+    },
+    "web": { "output": "single", "favicon": "./assets/icon.png" },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-localization",
+      "expo-web-browser",
+      ["expo-splash-screen", { "backgroundColor": "#5b0d1e", "image": "./assets/icon-foreground.png", "imageWidth": 200 }],
+      ["expo-image-picker", { "photosPermission": "Amoframe Studio cần mở thư viện ảnh để bạn chọn ảnh tải lên album.", "cameraPermission": false, "microphonePermission": false }]
+    ],
+    "experiments": { "typedRoutes": true, "reactCompiler": true }
+  }
+}

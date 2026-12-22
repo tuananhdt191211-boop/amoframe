@@ -12,10 +12,17 @@ const nextConfig: NextConfig = {
   },
   // Ảnh tĩnh trong public/ (hoa, ảnh mẫu, giấy) mặc định bị Vercel gửi "max-age=0": trình duyệt hỏi lại máy chủ mỗi lần.
   // Cho cache 30 ngày (+ dùng bản cũ trong lúc kiểm tra lại); đổi ảnh thì đặt tên file mới.
+  // App Studio cài từ web: file có thật trong public/studio-app được trả trước, mọi màn còn lại về index.html.
+  // Bỏ qua _expo / assets để file cũ đã xóa trả 404 thay vì trang HTML.
+  async rewrites() {
+    return ["/studio-app", "/studio-app/:path((?!_expo/|assets/|pwa/).*)"].map((source) => ({ source, destination: "/studio-app/index.html" }));
+  },
   async headers() {
     const cache = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }];
     return [
       ...["/hoa/:path*", "/mau/:path*", "/giay/:path*", "/app/:path*"].map((source) => ({ source, headers: cache })),
+      // Tên file có mã băm: không bao giờ đổi nội dung
+      ...["/studio-app/_expo/:path*", "/studio-app/assets/:path*"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] })),
       // Service worker của web app: trình duyệt luôn hỏi bản mới để cập nhật kịp
       {
         source: "/sw.js",

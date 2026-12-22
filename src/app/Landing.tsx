@@ -8,6 +8,7 @@ import { getPlanPrices } from "@/lib/plan-prices";
 import { FREE_FOR_ALL, planFeatures, planLabel } from "@/lib/plan-features";
 import { SITE_NAME } from "@/lib/site";
 import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
+import { InstallLink } from "@/components/pwa/InstallApp";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 import { landingCopy } from "./landing-copy";
 import { OPENING_LABEL, TEMPLATES, getTemplate, isTemplateId, openingLabel } from "@/templates";
@@ -359,6 +360,7 @@ export async function Landing({ lang }: { lang: SiteLang }) {
             <Logo href={hrefIn(lang, "/")} />
             <p className="mt-4 max-w-xs leading-relaxed">{c.footer.tagline}</p>
             <SiteLangSwitch lang={lang} className="mt-5" />
+            <InstallLink className="mt-5 block font-semibold text-rose-600 transition hover:text-rose-700" />
           </div>
           <FooterCol
             title={c.footer.invitations}

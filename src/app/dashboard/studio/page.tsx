@@ -333,6 +333,17 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
 
       <Checklist profile={profile} t={t} />
 
+      {creator && (
+        <Link href="/apps#studio" className="card mt-4 flex items-center gap-3 !p-4 transition hover:ring-rose-200">
+          <img src="/studio-app/pwa/icon-192.png" alt="" className="size-11 shrink-0 rounded-xl" />
+          <span className="min-w-0 flex-1 leading-snug">
+            <span className="block font-semibold">{t("Cài app Amoframe Studio", "Get the Amoframe Studio app")}</span>
+            <span className="block text-sm text-stone-500">{t("Lịch, album, khách và công nợ, gọn trên điện thoại", "Calendar, albums, clients and money on your phone")}</span>
+          </span>
+          <span aria-hidden className="text-stone-400">→</span>
+        </Link>
+      )}
+
       {creator && <WeekStats profileId={profile.id} t={t} />}
 
       {creator ? (

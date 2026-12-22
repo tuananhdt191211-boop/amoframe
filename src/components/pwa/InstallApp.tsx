@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
-import { SITE_NAME } from "@/lib/site";
+import { APP_NAME } from "@/lib/site";
 import { promptInstall, useInstallState } from "./install";
 import { Icon } from "@/components/MenuIcon";
 import { T } from "@/components/T";
@@ -11,6 +12,7 @@ import { useTr } from "@/components/useSiteLang";
 /**
  * Nút "Cài app trên điện thoại". Android/Chrome: mở hộp cài của trình duyệt.
  * iPhone/iPad: mở khung hướng dẫn 3 bước (Apple không cho web tự hiện hộp cài).
+ * Đang ở trong Zalo/Facebook…: hướng dẫn mở lại bằng trình duyệt thật.
  * Đang mở trong app rồi thì không hiện gì.
  */
 /** Cài một "app" khác app chính (vd album của studio): tên và biểu tượng hiện trong hướng dẫn */
@@ -29,7 +31,7 @@ export function InstallApp({ render, brand }: { render: (open: () => void, label
   return (
     <>
       {render(open, state === "prompt" ? tr("Cài app trên điện thoại", "Install the phone app") : tr("Cài app lên màn hình chính", "Add the app to your home screen"))}
-      {guide && createPortal(<Guide ios={state === "ios"} brand={brand} onClose={() => setGuide(false)} />, document.body)}
+      {guide && createPortal(<Guide kind={state === "ios" || state === "inapp" ? state : "manual"} brand={brand} onClose={() => setGuide(false)} />, document.body)}
     </>
   );
 }
@@ -53,7 +55,29 @@ function ShareIcon() {
   );
 }
 
-function Guide({ ios, brand, onClose }: { ios: boolean; brand?: InstallBrand; onClose: () => void }) {
+/** Chép địa chỉ trang để dán vào Safari / Chrome; trình duyệt trong app chặn chép thì hiện địa chỉ để tự chép */
+function CopyLink() {
+  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
+  if (state === "manual") return <span className="mt-2 block select-all break-all rounded-xl bg-stone-100 px-3 py-2 text-sm">{window.location.href}</span>;
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          setState("copied");
+        } catch {
+          setState("manual");
+        }
+      }}
+      className="btn-secondary mt-2 block px-4 py-1.5 text-sm"
+    >
+      {state === "copied" ? <T vi="✓ Đã chép" en="✓ Copied" /> : <T vi="Chép liên kết" en="Copy link" />}
+    </button>
+  );
+}
+
+function Guide({ kind, brand, onClose }: { kind: "ios" | "inapp" | "manual"; brand?: InstallBrand; onClose: () => void }) {
   const tr = useTr();
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-stone-900/50 p-3 backdrop-blur-sm sm:items-center" onClick={onClose} role="dialog" aria-modal="true" aria-label={tr("Cách cài app", "How to install the app")}>
@@ -63,22 +87,41 @@ function Guide({ ios, brand, onClose }: { ios: boolean; brand?: InstallBrand; on
           <img src={brand?.icon ?? "/app/icon-192.png"} alt="" className="h-12 w-12 rounded-2xl object-cover shadow-md" />
           <div>
             <p className="font-semibold text-stone-900">
-              <T vi={`Cài ${brand?.name ?? SITE_NAME} lên điện thoại`} en={`Install ${brand?.name ?? SITE_NAME} on your phone`} />
+              <T vi={`Cài ${brand?.name ?? APP_NAME} lên điện thoại`} en={`Install ${brand?.name ?? APP_NAME} on your phone`} />
             </p>
             <p className="text-xs text-stone-500">
               <T vi="Miễn phí, không cần tải từ cửa hàng ứng dụng" en="Free, no app store needed" />
             </p>
           </div>
         </div>
-        {ios ? (
+        {kind === "inapp" ? (
+          <ol className="mt-5 space-y-3">
+            <Step n={1}>
+              <T
+                vi={<>Bạn đang xem trong Zalo, Facebook hoặc app khác, nơi không cài app được. Bấm menu <b>⋯</b> ở góc màn hình, chọn <b>“Mở bằng trình duyệt”</b>.</>}
+                en={<>You are inside Zalo, Facebook or another app, which cannot install apps. Tap the <b>⋯</b> menu in the corner and choose <b>“Open in browser”</b>.</>}
+              />
+            </Step>
+            <Step n={2}>
+              <T
+                vi={<>Không thấy mục đó? Chép liên kết rồi dán vào <b>Safari</b> (iPhone) hoặc <b>Chrome</b> (Android).</>}
+                en={<>Not there? Copy the link and paste it into <b>Safari</b> (iPhone) or <b>Chrome</b> (Android).</>}
+              />
+              <CopyLink />
+            </Step>
+            <Step n={3}>
+              <T vi={<>Ở trình duyệt, bấm <b>“Cài app”</b> lần nữa.</>} en={<>In the browser, tap <b>“Get the app”</b> again.</>} />
+            </Step>
+          </ol>
+        ) : kind === "ios" ? (
           <ol className="mt-5 space-y-3">
             <Step n={1}>
               <T vi={<>Mở trang này bằng <b>Safari</b> (hoặc Chrome từ iOS 16.4).</>} en={<>Open this page in <b>Safari</b> (or Chrome on iOS 16.4+).</>} />
             </Step>
             <Step n={2}>
               <T
-                vi={<>Bấm nút <b>Chia sẻ</b> <ShareIcon /> ở thanh dưới cùng (iPad: góc trên bên phải).</>}
-                en={<>Tap <b>Share</b> <ShareIcon /> in the bottom bar (iPad: top right).</>}
+                vi={<>Bấm nút <b>Chia sẻ</b> <ShareIcon />. Không thấy nút này (iOS 26) thì bấm <b>⋯</b> cạnh thanh địa chỉ rồi chọn <b>Chia sẻ</b>.</>}
+                en={<>Tap <b>Share</b> <ShareIcon />. If you do not see it (iOS 26), tap <b>⋯</b> next to the address bar, then <b>Share</b>.</>}
               />
             </Step>
             <Step n={3}>
@@ -101,8 +144,8 @@ function Guide({ ios, brand, onClose }: { ios: boolean; brand?: InstallBrand; on
         <p className="mt-5 rounded-2xl bg-rose-50 px-4 py-3 text-xs leading-relaxed text-rose-800">
           {brand?.note ?? (
             <T
-              vi={`Biểu tượng ${SITE_NAME} sẽ nằm trên màn hình chính, mở ra toàn màn hình như app thật. Web cập nhật là app cập nhật theo.`}
-              en={`The ${SITE_NAME} icon sits on your home screen and opens full screen like a real app. It updates with the website.`}
+              vi={`Biểu tượng ${APP_NAME} sẽ nằm trên màn hình chính, mở ra toàn màn hình như app thật. Web cập nhật là app cập nhật theo.`}
+              en={`The ${APP_NAME} icon sits on your home screen and opens full screen like a real app. It updates with the website.`}
             />
           )}
         </p>
@@ -114,15 +157,11 @@ function Guide({ ios, brand, onClose }: { ios: boolean; brand?: InstallBrand; on
   );
 }
 
-/** Liên kết "📲 Cài app" dạng chữ (chân trang); dùng được trong server component */
+/** Liên kết "Tải app" ở chân trang: tới /apps, nơi chọn một trong hai app */
 export function InstallLink({ className = "" }: { className?: string }) {
   return (
-    <InstallApp
-      render={(open) => (
-        <button type="button" onClick={open} className={className}>
-          <Icon name="install" /> <T vi="Cài app" en="Get the app" />
-        </button>
-      )}
-    />
+    <Link href="/apps" prefetch={false} className={className}>
+      <Icon name="install" /> <T vi="Tải app" en="Get the apps" />
+    </Link>
   );
 }
