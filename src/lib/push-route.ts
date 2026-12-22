@@ -41,7 +41,7 @@ export function studioAppUrl(url = "/dashboard/studio"): string {
   if (a === "prints") return b ? `${APP}/print/${b}` : `${APP}/prints`;
   if (a === "finance") return `${APP}/money`;
   if (a === "reviews") return `${APP}/reviews`;
-  if (a === "plan") return `${APP}/storage`;
-  if (a === "domain" || a === "saved") return url;
+  // Mua dung lượng, tên miền và mục đã lưu nằm trên web
+  if (a === "plan" || a === "domain" || a === "saved") return url;
   return `${APP}/album/${a}${u.hash === "#anh-khach-chon" ? "?tab=picks" : ""}`;
 }

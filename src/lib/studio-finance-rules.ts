@@ -1,6 +1,8 @@
 import type { IconName } from "@/components/MenuIcon";
 import { dayKey } from "./booking";
 
+export { CLIENT_SOURCES, isClientSource } from "./client-sources";
+
 /**
  * Luật thu chi & khách hàng của Studio, dùng chung server, form và test (không import gì từ server).
  *
@@ -40,19 +42,6 @@ export type LedgerKind = keyof typeof LEDGER_CATEGORIES;
 export const isLedgerKind = (v: unknown): v is LedgerKind => v === "in" || v === "out";
 export const categoryOf = (kind: LedgerKind, key: string) => LEDGER_CATEGORIES[kind].find((c) => c.key === key) ?? LEDGER_CATEGORIES[kind].at(-1)!;
 export const isCategory = (kind: LedgerKind, key: unknown) => LEDGER_CATEGORIES[kind].some((c) => c.key === key);
-
-/** Khách biết Studio qua đâu */
-export const CLIENT_SOURCES = [
-  { key: "facebook", label: "Facebook", en: "Facebook" },
-  { key: "instagram", label: "Instagram", en: "Instagram" },
-  { key: "tiktok", label: "TikTok", en: "TikTok" },
-  { key: "zalo", label: "Zalo", en: "Zalo" },
-  { key: "website", label: "Trang Studio / web", en: "Studio page / web" },
-  { key: "referral", label: "Người quen giới thiệu", en: "Referral" },
-  { key: "returning", label: "Khách cũ quay lại", en: "Returning client" },
-  { key: "other", label: "Khác", en: "Other" },
-] as const;
-export const isClientSource = (v: unknown) => CLIENT_SOURCES.some((s) => s.key === v);
 
 /** Số điện thoại để so khớp: chỉ chữ số, "84…" / "+84…" đổi về "0…"; quá ngắn thì không dùng để so */
 export function phoneKey(phone: string | null | undefined): string | null {

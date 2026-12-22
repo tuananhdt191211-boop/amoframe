@@ -1,11 +1,17 @@
-import { revalidateTag } from "next/cache";
-import { ApiError, appRoute, appStudio, readBody } from "@/lib/app-api";
+import { ApiError, appRoute, appStudio, checkState, readBody, refreshTags, toForm } from "@/lib/app-api";
 import { albumLock } from "@/lib/app-album";
 import { readAlbum } from "@/lib/app-data";
 import { db } from "@/lib/db";
+import { removeStudioAlbum, removeStudioMedia, saveAlbumSettingsFor } from "@/lib/studio-album-save";
 import { STUDIO_FEED_TAG, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
 
 type Ctx = RouteContext<"/api/app/albums/[id]">;
+
+async function own(profileId: string, id: string) {
+  const album = await db.studioAlbum.findFirst({ where: { id, profileId }, select: { id: true, profileId: true, visibility: true, passcodeHash: true } });
+  if (!album) throw new ApiError("Không tìm thấy album", 404);
+  return album;
+}
 
 export async function GET(request: Request, { params }: Ctx) {
   return appRoute(request, async () => {
@@ -15,12 +21,12 @@ export async function GET(request: Request, { params }: Ctx) {
   });
 }
 
-/** { hide: [id ảnh] } | { show: [id ảnh] } | { reopen: visitorId } | { passcode }: đặt PIN mới để gửi khách */
+/** { hide: [id ảnh] } | { show: [id ảnh] } | { reopen: visitorId } | { passcode }: đặt PIN mới để gửi khách | { settings: {…} }: mọi ô của form cài đặt album trên web | { remove: id ảnh }: xóa hẳn */
 export async function PATCH(request: Request, { params }: Ctx) {
-  return appRoute(request, async () => {
+  return appRoute(request, async (lang) => {
     const profile = await appStudio();
     const { id } = await params;
-    if (!(await db.studioAlbum.count({ where: { id, profileId: profile.id } }))) throw new ApiError("Không tìm thấy album", 404);
+    const album = await own(profile.id, id);
     const body = await readBody(request);
     const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 5000) : []);
     for (const [list, hiddenAt] of [[ids(body.hide), new Date()], [ids(body.show), null]] as const) {
@@ -28,7 +34,23 @@ export async function PATCH(request: Request, { params }: Ctx) {
     }
     if (typeof body.reopen === "string") await db.studioPickSubmit.deleteMany({ where: { albumId: id, visitorId: body.reopen } });
     if (body.passcode !== undefined) await db.studioAlbum.update({ where: { id }, data: await albumLock(body.passcode) });
-    for (const tag of [studioAlbumTag(id), studioProfileTag(profile.username), STUDIO_FEED_TAG]) revalidateTag(tag, { expire: 0 });
+    if (body.settings && typeof body.settings === "object") checkState(await saveAlbumSettingsFor(album, toForm(body.settings as Record<string, unknown>)), lang);
+    if (typeof body.remove === "string") {
+      const media = await db.studioMedia.findFirst({ where: { id: body.remove, albumId: id }, include: { album: { select: { profileId: true, profile: { select: { storageBytes: true } } } } } });
+      if (media) await removeStudioMedia(media);
+    }
+    refreshTags(studioAlbumTag(id), studioProfileTag(profile.username), STUDIO_FEED_TAG);
     return readAlbum(profile, id);
+  });
+}
+
+/** Xóa cả album cùng ảnh, video bên trong */
+export async function DELETE(request: Request, { params }: Ctx) {
+  return appRoute(request, async () => {
+    const profile = await appStudio();
+    const album = await own(profile.id, (await params).id);
+    await removeStudioAlbum(album);
+    refreshTags(studioAlbumTag(album.id), studioProfileTag(profile.username), STUDIO_FEED_TAG);
+    return { ok: true };
   });
 }

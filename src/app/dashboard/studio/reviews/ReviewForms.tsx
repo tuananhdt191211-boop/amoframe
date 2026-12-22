@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { createReviewInvite, replyReview, type InviteState } from "@/app/actions/reviews";
+import { createReviewInvite, replyReview } from "@/app/actions/reviews";
+import type { InviteState } from "@/lib/review-save";
 import { useTr } from "@/components/useSiteLang";
 import { REVIEW_LIMITS, reviewPath } from "@/lib/studio-review-rules";
 import type { FormState } from "@/lib/validation";

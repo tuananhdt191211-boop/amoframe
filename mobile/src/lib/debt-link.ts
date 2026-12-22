@@ -1,9 +1,5 @@
 import type { AppDebt } from "@web/app-types";
-import { useActions } from "./actions";
-import { BASE } from "./api";
+import type { Href } from "expo-router";
 
-/** Chạm vào một khoản nợ thì mở đâu: hợp đồng và lịch có màn trong app, đơn in ảnh mở trang web */
-export function useDebtLink() {
-  const { web } = useActions();
-  return (d: AppDebt) => (d.printId ? { onPress: () => void web(`${BASE}/dashboard/studio/prints/${d.printId}`) } : { href: d.contractId ? (`/contract/${d.contractId}` as const) : (`/booking/${d.bookingId}` as const) });
-}
+/** Chạm vào một khoản nợ thì mở đơn in, hợp đồng hoặc lịch của khoản đó */
+export const debtHref = (d: AppDebt): Href => (d.printId ? `/print/${d.printId}` : d.contractId ? `/contract/${d.contractId}` : `/booking/${d.bookingId}`);

@@ -114,7 +114,11 @@ export default function Booking() {
               }
             />
           )}
-          {b.contractId && <Row icon="doc" title={t("Hợp đồng", "Contract")} href={`/contract/${b.contractId}`} />}
+          {b.contractId ? (
+            <Row icon="doc" title={t("Hợp đồng", "Contract")} href={`/contract/${b.contractId}`} />
+          ) : (
+            b.status !== "CANCELLED" && <Row icon="doc" title={t("Lập hợp đồng", "Write a contract")} sub={t("Điền sẵn khách, ngày và giá của lịch này", "Filled in with this booking's client, date and price")} href={`/contract/edit?booking=${b.id}`} />
+          )}
           {b.clientId && <Row icon="users" title={t("Hồ sơ khách", "Client profile")} sub={t("Lịch, album, hợp đồng của khách này", "This client's bookings, albums and contracts")} href={`/client/${b.clientId}`} />}
         </Section>
       )}

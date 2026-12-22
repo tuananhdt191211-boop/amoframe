@@ -29,7 +29,7 @@ describe("đổi đường dẫn web sang màn trong app", () => {
     ["/dashboard/studio/a1#thong-ke", "/studio-app/album/a1"],
     ["/dashboard/studio/prints/p1", "/studio-app/print/p1"],
     ["/dashboard/studio/reviews#r-1", "/studio-app/reviews"],
-    ["/dashboard/studio/plan", "/studio-app/storage"],
+    ["/dashboard/studio/plan", "/dashboard/studio/plan"],
     ["/studio/may", "/studio/may"],
   ])("%s", (from, to) => expect(studioAppUrl(from)).toBe(to));
 });

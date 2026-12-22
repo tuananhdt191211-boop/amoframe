@@ -111,9 +111,9 @@ export const LinkBtn = ({ children, onPress }: { children: ReactNode; onPress: (
 );
 
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
-export function BackBtn({ solid, icon = "back" }: { solid?: boolean; icon?: "back" | "x" }) {
+export function BackBtn({ solid, icon = "back", onPress = goBack }: { solid?: boolean; icon?: "back" | "x"; onPress?: () => void }) {
   const { t } = useI18n();
-  return <RoundBtn icon={icon} label={icon === "x" ? t("Đóng", "Close") : t("Quay lại", "Back")} onPress={goBack} solid={solid} />;
+  return <RoundBtn icon={icon} label={icon === "x" ? t("Đóng", "Close") : t("Quay lại", "Back")} onPress={onPress} solid={solid} />;
 }
 
 /* ───────── Khung màn ───────── */
@@ -159,10 +159,10 @@ export function BigTitle({ title, sub, children }: { title: string; sub?: string
 }
 
 /** Đầu màn con: nút quay lại và tên */
-export function Bar({ title, close, children }: { title: string; close?: boolean; children?: ReactNode }) {
+export function Bar({ title, close, onBack, children }: { title: string; close?: boolean; /** Form mở ngay trong màn: quay lại danh sách thay vì rời màn */ onBack?: () => void; children?: ReactNode }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 }}>
-      <BackBtn icon={close ? "x" : "back"} />
+      <BackBtn icon={close ? "x" : "back"} onPress={onBack} />
       <Txt size={18} weight="semibold" heading lines={2} style={{ flex: 1 }}>
         {title}
       </Txt>

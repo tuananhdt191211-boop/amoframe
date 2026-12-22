@@ -1,4 +1,5 @@
 import type { IconName } from "@/components/MenuIcon";
+import { formatVnd } from "./booking";
 
 /**
  * Luật đặt in ảnh của Studio, dùng chung server, form và test (không import gì từ server).
@@ -147,4 +148,17 @@ export const PRINT_TOKEN_RE = /^[A-Za-z0-9_-]{20,40}$/;
 /** Danh sách tên file gửi lab: mỗi dòng "Sản phẩm × SL: tên1, tên2" */
 export function labList(items: { name: string; qty: number; fileNames: string[] }[]) {
   return items.map((i) => `${i.name} × ${i.qty}: ${i.fileNames.join(", ")}`).join("\n");
+}
+
+type MessageOrder = { code: string; totalVnd: number; shipVnd: number; paidAt: Date | null; items: { name: string; qty: number; kind: string; unitPriceVnd: number; mediaIds: string[] }[] };
+
+/** Tin nhắn xác nhận đơn in gửi khách (web và app Studio dùng chung) */
+export function printOrderMessage(studio: string, o: MessageOrder, link: string | null) {
+  return [
+    `${studio} xác nhận đơn in ${o.code}:`,
+    ...o.items.map((i) => `• ${i.name} × ${i.qty}${i.kind === "album" ? ` (${i.mediaIds.length} ảnh)` : ""}: ${formatVnd(i.unitPriceVnd * i.qty)}`),
+    ...(o.shipVnd ? [`• Phí giao: ${formatVnd(o.shipVnd)}`] : []),
+    `Tổng: ${formatVnd(o.totalVnd)}${o.paidAt ? " (đã thanh toán)" : ""}`,
+    ...(link && !o.paidAt ? [`Thanh toán & xem đơn: ${link}`] : []),
+  ].join("\n");
 }

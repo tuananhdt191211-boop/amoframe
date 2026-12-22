@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { deletePrintProduct, movePrintProduct, savePrintProduct, savePrintSettings, setPrintPaid, setPrintStatus, type PrintState } from "@/app/actions/prints";
+import { deletePrintProduct, movePrintProduct, savePrintProduct, savePrintSettings, setPrintPaid, setPrintStatus } from "@/app/actions/prints";
+import type { PrintState } from "@/lib/print-save";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 import { parseMoney } from "@/lib/booking";

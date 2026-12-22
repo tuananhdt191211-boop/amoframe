@@ -5,10 +5,10 @@ import { useState } from "react";
 import { View } from "react-native";
 import { confirm } from "@/components/confirm";
 import { useContractStatus } from "@/components/contract";
-import { Bar, Btn, LinkBtn, Money, Mute, Row, Screen, Section, Tag, Txt, Waiting } from "@/components/ui";
+import { Bar, Btn, LinkBtn, Money, Mute, RoundBtn, Row, Screen, Section, Tag, Txt, Waiting, goBack } from "@/components/ui";
 import { useActions } from "@/lib/actions";
 import { request } from "@/lib/api";
-import { useData } from "@/lib/data";
+import { setCached, useData } from "@/lib/data";
 import { today } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n";
 import { useColors } from "@/lib/theme";
@@ -45,6 +45,9 @@ export default function Contract() {
     await then();
     await load();
   };
+  const patch = (body: object, done: string) => run(async () => setCached(`contracts/${k.id}`, await request<AppContractDetail>("PATCH", `/api/app/contracts/${k.id}`, body)), done);
+  const cancel = () => confirm({ title: t("Hủy hợp đồng này?", "Cancel this contract?"), message: t("Khách mở link sẽ thấy hợp đồng đã hủy. Bạn mở lại được.", "The client will see it as cancelled. You can reopen it."), ok: t("Hủy hợp đồng", "Cancel contract"), cancel: t("Giữ lại", "Keep it"), danger: true }, () => void patch({ cancelled: true }, t("Đã hủy hợp đồng", "Contract cancelled")));
+  const remove = () => confirm({ title: t("Xóa hẳn hợp đồng này?", "Delete this contract?"), message: t("Chữ ký và lịch thanh toán cũng mất, không lấy lại được.", "The signature and payment schedule are deleted too. This cannot be undone."), ok: t("Xóa", "Delete"), cancel: t("Giữ lại", "Keep it"), danger: true }, () => void run(() => request("DELETE", `/api/app/contracts/${k.id}`), t("Đã xóa hợp đồng", "Contract deleted")).then((ok) => ok && goBack()));
   const facts: [string, string | null][] = [
     [t("Khách", "Client"), k.clientName],
     [t("Điện thoại", "Phone"), k.clientPhone],
@@ -52,7 +55,11 @@ export default function Contract() {
     [t("Địa điểm", "Location"), k.location],
   ];
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh} header={<Bar title={t(`Hợp đồng ${k.number}`, `Contract ${k.number}`)} />}>
+    <Screen refreshing={refreshing} onRefresh={refresh} header={
+        <Bar title={t(`Hợp đồng ${k.number}`, `Contract ${k.number}`)}>
+          {k.status !== "CANCELLED" && <RoundBtn icon="note" label={t("Sửa hợp đồng", "Edit contract")} onPress={() => router.push(`/contract/edit?id=${k.id}`)} />}
+        </Bar>
+      }>
       <View style={{ marginHorizontal: 16, borderWidth: 1, borderColor: c.line, borderRadius: 22, padding: 18, gap: 4 }}>
         <Txt size={19} weight="semibold" heading>
           {k.title}
@@ -130,6 +137,14 @@ export default function Contract() {
           <Btn icon="users" onPress={() => router.push(`/client/${k.clientId}`)}>
             {t("Hồ sơ khách", "Client profile")}
           </Btn>
+        )}
+        {k.status === "CANCELLED" ? (
+          <>
+            <Btn onPress={() => void patch({ cancelled: false }, t("Đã mở lại, chờ khách ký", "Reopened, awaiting signature"))}>{t("Mở lại hợp đồng", "Reopen contract")}</Btn>
+            <Btn onPress={remove}>{t("Xóa hợp đồng", "Delete contract")}</Btn>
+          </>
+        ) : (
+          <Btn onPress={cancel}>{t("Hủy hợp đồng", "Cancel contract")}</Btn>
         )}
       </Section>
     </Screen>

@@ -19,6 +19,26 @@ export const CONTRACT_LIMITS = {
 export type ContractItem = { name: string; details?: string; qty: number; priceVnd: number };
 export type PaymentPlanRow = { id?: string; label: string; amountVnd: number; dueDate?: string };
 
+/** Nội dung ban đầu của form hợp đồng (web và app Studio dùng chung) */
+export type ContractInitial = {
+  id?: string;
+  bookingId?: string;
+  title: string;
+  clientName: string;
+  clientPhone: string;
+  clientEmail: string;
+  clientAddress: string;
+  workDateText: string;
+  location: string;
+  items: { name: string; details?: string; qty: number; priceVnd: number }[];
+  discountVnd: number;
+  payments: { id?: string; label: string; amountVnd: number; dueDate?: string; paid?: boolean }[];
+  terms: string;
+  signed?: boolean;
+};
+
+export type PackageOption = { id: string; name: string; priceVnd: number; details: string | null; showPublic?: boolean };
+
 export type ContractStatusKey = "DRAFT" | "SENT" | "SIGNED" | "CANCELLED";
 export const CONTRACT_STATUS: Record<ContractStatusKey, { label: string; en: string; chip: string }> = {
   DRAFT: { label: "Nháp", en: "Draft", chip: "bg-stone-100 text-stone-700" },
