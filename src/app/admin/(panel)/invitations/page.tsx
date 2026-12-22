@@ -5,7 +5,8 @@ import { requirePermission } from "@/lib/dal";
 import { hasPermission } from "@/lib/permissions";
 import { GrantFreeButton, RevokeFreeButton } from "./GrantFreeButton";
 import { db } from "@/lib/db";
-import { upgradesFrom } from "@/lib/plans";
+import { currentPlanPrices } from "@/lib/plan-prices";
+import { upgradePrice, upgradesFrom } from "@/lib/plans";
 import { TIME_ZONE } from "@/lib/site";
 import { getTemplate, isTemplateId } from "@/templates";
 import { ActionButton } from "../ActionButton";
@@ -42,7 +43,7 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
     ...(filter === "an" && { hiddenAt: { not: null } }),
     ...(mau && { templateId: mau }),
   };
-  const [rows, total] = await Promise.all([
+  const [rows, total, prices] = await Promise.all([
     db.wedding.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -65,6 +66,7 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
       },
     }),
     db.wedding.count({ where }),
+    currentPlanPrices(),
   ]);
   const weddings = rows.slice(0, PAGE);
   const href = (p: number) => `/admin/invitations?${new URLSearchParams({ q, loc: filter, mau, trang: String(p) })}`;
@@ -152,7 +154,7 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
               {hasPermission(actor, "order:confirm") && (
                 <>
                   {upgradesFrom(w.plan).map((p) => (
-                    <UpgradeButton key={p} weddingId={w.id} from={w.plan} to={p} label={`${w.groomName} & ${w.brideName}`} />
+                    <UpgradeButton key={p} weddingId={w.id} to={p} amount={upgradePrice(prices, w.plan, p)} label={`${w.groomName} & ${w.brideName}`} />
                   ))}
                   {w.plan !== "FREE" && !w.publicBypassPayment && (
                     <ActionButton

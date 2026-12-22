@@ -44,7 +44,7 @@ export default async function AdminDashboard() {
   const monthStart = new Date(`${dayKey.format(now).slice(0, 7)}-01T00:00:00+07:00`);
   const none = Promise.resolve(null);
 
-  const [counts, users, newUsers, weddings, paidWeddings, newWeddings, recent, monthWedding, monthStudio, paidSeries, studioSeries, payments, studios] =
+  const [counts, users, newUsers, weddings, paidWeddings, newWeddings, recent, monthWedding, monthStudio, monthPlan, paidSeries, studioSeries, planSeries, payments, studios] =
     await Promise.all([
       queueCounts(user),
       can.users ? db.user.count({ where: { role: "USER" } }) : none,
@@ -61,8 +61,10 @@ export default async function AdminDashboard() {
         : none,
       can.money ? db.order.aggregate({ where: { status: "PAID", paidAt: { gte: monthStart } }, _sum: { amount: true } }) : none,
       can.money ? db.studioOrder.aggregate({ where: { status: "PAID", paidAt: { gte: monthStart } }, _sum: { amount: true } }) : none,
+      can.money ? db.studioPlanOrder.aggregate({ where: { status: "PAID", paidAt: { gte: monthStart } }, _sum: { amount: true } }) : none,
       can.money ? db.order.findMany({ where: { status: "PAID", paidAt: { gte: since } }, select: { paidAt: true, amount: true } }) : none,
       can.money ? db.studioOrder.findMany({ where: { status: "PAID", paidAt: { gte: since } }, select: { paidAt: true, amount: true } }) : none,
+      can.money ? db.studioPlanOrder.findMany({ where: { status: "PAID", paidAt: { gte: since } }, select: { paidAt: true, amount: true } }) : none,
       can.orders
         ? db.order.findMany({
             where: { status: "PAID" },
@@ -78,8 +80,8 @@ export default async function AdminDashboard() {
 
   const queued = totalQueued(counts);
   const revenueSeries =
-    paidSeries && studioSeries
-      ? daily(now, [...paidSeries.map((o) => ({ at: o.paidAt, value: o.amount })), ...studioSeries.map((o) => ({ at: o.paidAt, value: o.amount }))])
+    paidSeries && studioSeries && planSeries
+      ? daily(now, [...paidSeries, ...studioSeries, ...planSeries].map((o) => ({ at: o.paidAt, value: o.amount })))
       : null;
 
   return (
@@ -110,11 +112,11 @@ export default async function AdminDashboard() {
             href="/admin/invitations"
           />
         )}
-        {monthWedding && monthStudio && (
+        {monthWedding && monthStudio && monthPlan && (
           <Stat
             label="Doanh thu tháng này"
-            value={formatVnd((monthWedding._sum.amount ?? 0) + (monthStudio._sum.amount ?? 0))}
-            sub={`Thiệp ${formatVnd(monthWedding._sum.amount ?? 0)} · Ảnh Studio ${formatVnd(monthStudio._sum.amount ?? 0)}`}
+            value={formatVnd((monthWedding._sum.amount ?? 0) + (monthStudio._sum.amount ?? 0) + (monthPlan._sum.amount ?? 0))}
+            sub={`Thiệp ${formatVnd(monthWedding._sum.amount ?? 0)} · Ảnh Studio ${formatVnd(monthStudio._sum.amount ?? 0)} · Gói Studio ${formatVnd(monthPlan._sum.amount ?? 0)}`}
             href="/admin/revenue"
           />
         )}
@@ -136,7 +138,7 @@ export default async function AdminDashboard() {
               </Link>
             }
           >
-            <BarChart caption="Tiền thanh toán theo ngày (thiệp + ảnh Studio)" series={revenueSeries} format={formatVnd} />
+            <BarChart caption="Tiền thanh toán theo ngày (thiệp + ảnh Studio + gói Studio)" series={revenueSeries} format={formatVnd} />
           </Card>
         )}
       </div>

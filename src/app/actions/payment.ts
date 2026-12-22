@@ -9,12 +9,13 @@ import { db } from "@/lib/db";
 import { upgradeWeddingFree } from "@/lib/grant-plan";
 import { newOrderCode, orderCutoff, paymentAccount } from "@/lib/payments";
 import { hasPermission } from "@/lib/permissions";
+import { currentPlanPrices } from "@/lib/plan-prices";
 import { upgradePrice, upgradesFrom } from "@/lib/plans";
 import { weddingTag } from "@/lib/public-data";
 
 /**
  * Chủ thiệp chọn gói để nâng cấp: tạo đơn chờ thanh toán (hoặc dùng lại đơn đang chờ còn hạn, cùng gói, cùng giá)
- * rồi chuyển sang màn hình mã QR. Admin (wedding:grant_free) được nâng ngay, không tạo đơn. Giá tính ở server từ PLANS, không tin dữ liệu gửi lên.
+ * rồi chuyển sang màn hình mã QR. Admin (wedding:grant_free) được nâng ngay, không tạo đơn. Giá tính ở server từ currentPlanPrices, không tin dữ liệu gửi lên.
  */
 export async function startUpgrade(weddingId: string, target: Plan) {
   const user = await requireUser();
@@ -26,7 +27,7 @@ export async function startUpgrade(weddingId: string, target: Plan) {
     redirect(`/dashboard/${wedding.id}`);
   }
   if (!(await paymentAccount())) redirect(base);
-  const amount = upgradePrice(wedding.plan, target);
+  const amount = upgradePrice(await currentPlanPrices(), wedding.plan, target);
 
   const existing = await db.order.findFirst({
     where: {

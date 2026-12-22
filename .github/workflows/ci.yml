@@ -29,9 +29,8 @@ jobs:
       # postinstall chạy luôn prisma generate, không cần database
       - id: install
         run: npm ci
-      # Lỗi lint cũ được ghi trong eslint-suppressions.json; lỗi mới vẫn làm bước này đỏ
       - name: Lint
-        run: npm run lint -- --suppressions-location .github/eslint-suppressions.json --pass-on-unpruned-suppressions
+        run: npm run lint
       # Một bước hỏng thì các bước sau vẫn chạy, để thấy hết lỗi trong một lượt
       - name: Typecheck
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

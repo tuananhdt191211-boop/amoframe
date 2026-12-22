@@ -10,6 +10,7 @@ export const AUDIT_TARGETS = {
   WEDDING: "Thiệp cưới",
   ORDER: "Đơn thiệp",
   STUDIO_ORDER: "Đơn ảnh Studio",
+  STUDIO_PLAN_ORDER: "Đơn gói Studio",
   GEM_ORDER: "Đơn nạp Gems",
   STUDIO: "Creator Studio",
   PHOTO: "Ảnh Khoảnh khắc",
@@ -39,6 +40,9 @@ export const ACTION_LABEL: Record<string, string> = {
   ORDER_CANCEL: "Hủy đơn",
   STUDIO_ORDER_CONFIRM: "Xác nhận đơn ảnh Studio",
   STUDIO_ORDER_CANCEL: "Hủy đơn ảnh Studio",
+  STUDIO_PLAN_CONFIRM: "Xác nhận đơn gói Studio",
+  STUDIO_PLAN_CANCEL: "Hủy đơn gói Studio",
+  STUDIO_PLAN_END: "Kết thúc gói Studio",
   STUDIO_PAYOUT: "Đã trả tiền cho thợ",
   GEM_ORDER_CONFIRM: "Duyệt đơn nạp Gems",
   GEM_ORDER_CANCEL: "Hủy đơn nạp Gems",
@@ -74,6 +78,7 @@ export const ACTION_LABEL: Record<string, string> = {
   COMMENT_SHOW: "Hiện lại bình luận",
   COMMENT_DELETE: "Xóa bình luận",
   SETTINGS_UPDATE: "Sửa cài đặt",
+  PLAN_PRICE: "Đổi giá gói",
   ERROR_RESOLVE: "Đánh dấu lỗi đã xử lý",
 };
 

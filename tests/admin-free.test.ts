@@ -19,6 +19,8 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, set: () => undefined }) }));
 vi.mock("@/lib/public-data", () => ({ weddingTag: (slug: string) => `wedding:${slug}` }));
+// Trống = giá gốc trong DEFAULT_PLAN_PRICES
+vi.mock("@/lib/settings", () => ({ getSettings: async () => ({ PRICE_PREMIUM: "", PRICE_VIP: "" }) }));
 vi.mock("@/lib/payments", () => ({ newOrderCode: () => "WDLABC234", orderCutoff: () => new Date(0), paymentAccount: async () => ({ bin: "970436" }) }));
 vi.mock("@/lib/dal", () => ({
   requireUser: async () => s.user,

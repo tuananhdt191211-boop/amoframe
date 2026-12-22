@@ -45,10 +45,11 @@ export const metaNum = (v: unknown, max: number) => {
 
 /** Giữ chỗ dung lượng Studio: chỉ cộng khi còn đủ (một câu lệnh, an toàn khi tải song song) */
 export async function reserveStudioBytes(profileId: string, size: number) {
-  const p = await db.creatorProfile.findUnique({ where: { id: profileId }, select: { storageLimitGb: true } });
-  const room = storageLimitOf(p ?? {}) - BigInt(size);
+  const p = await db.creatorProfile.findUnique({ where: { id: profileId }, select: { storageLimitGb: true, studioPlan: true, studioPlanUntil: true } });
+  if (!p) throw new VideoUploadError("Không tìm thấy Studio");
+  const room = storageLimitOf(p) - BigInt(size);
   const r = await db.creatorProfile.updateMany({ where: { id: profileId, storageBytes: { lte: room } }, data: { storageBytes: { increment: BigInt(size) } } });
-  if (r.count !== 1) throw new VideoUploadError("Studio đã gần hết dung lượng. Xóa bớt ảnh / video cũ, hoặc liên hệ hỗ trợ để mở thêm.");
+  if (r.count !== 1) throw new VideoUploadError("Studio đã gần hết dung lượng. Xóa bớt ảnh / video cũ, hoặc mở gói dung lượng lớn hơn trong Studio.");
 }
 
 /** Cộng / trừ dung lượng Studio, không xuống dưới 0 */

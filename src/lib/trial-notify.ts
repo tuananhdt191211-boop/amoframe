@@ -3,7 +3,8 @@ import type { Plan } from "@/generated/prisma/enums";
 import { dayKey, dayStart, timeOf } from "./booking";
 import { db } from "./db";
 import { EmailError, emailConfig, emailLayout, sendEmail } from "./email";
-import { PLANS, formatVnd, upgradePrice, upgradesFrom } from "./plans";
+import { currentPlanPrices } from "./plan-prices";
+import { PLANS, type PlanPrices, formatVnd, upgradePrice, upgradesFrom } from "./plans";
 import { notify } from "./push";
 import { SITE_NAME } from "./site";
 import { TRIAL_FROM, onlineUntil } from "./wedding-access";
@@ -19,7 +20,7 @@ import { TRIAL_FROM, onlineUntil } from "./wedding-access";
 
 const DAY = 86_400_000;
 /** Vercel gói Hobby gọi cron bất cứ lúc nào trong giờ 20:00-20:59, nên hai lượt có thể cách nhau gần 25 giờ */
-const SLACK = 1 / 24;
+export const SLACK = 1 / 24;
 
 type Stage = { key: string; /** hạn khóa nằm trong (now + from, now + to] */ from: number; to: number };
 
@@ -39,7 +40,7 @@ const dateVi = (d: Date) => d.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_C
 /** Số ngày trên lịch (giờ VN) từ hôm nay tới ngày khóa: 0 = hôm nay, 1 = ngày mai */
 const calendarDays = (until: Date, now: number) => Math.round((dayStart(dayKey(until)).getTime() - dayStart(dayKey(new Date(now))).getTime()) / DAY);
 const siteUrl = () => (process.env.SITE_URL ?? "").replace(/\/$/, "");
-const FOOTER = `Bạn nhận email này vì là chủ thiệp cưới trên ${SITE_NAME}. Tắt ở Tài khoản → Thông báo, mục "Hạn dùng thiệp".`;
+const FOOTER = `Bạn nhận email này vì là chủ thiệp cưới trên ${SITE_NAME}. Tắt ở Tài khoản → Thông báo, mục "Hạn dùng thiệp, gói Studio".`;
 
 async function claim(userId: string, key: string) {
   const r = await db.pushLog.createMany({ data: [{ userId, key }], skipDuplicates: true });
@@ -47,7 +48,7 @@ async function claim(userId: string, key: string) {
 }
 
 /** Chạm giới hạn số email mỗi giây của Resend thì chờ rồi thử lại, tối đa 3 lần */
-async function sendWithRetry(...args: Parameters<typeof sendEmail>) {
+export async function sendWithRetry(...args: Parameters<typeof sendEmail>) {
   for (let i = 0; ; i++) {
     try {
       return await sendEmail(...args);
@@ -70,10 +71,10 @@ type W = {
   owner: { email: string; pushOff: string[] };
 };
 
-function textsFor(w: W, stage: string, until: Date, trial: boolean, days: number) {
+function textsFor(prices: PlanPrices, w: W, stage: string, until: Date, trial: boolean, days: number) {
   const couple = `${w.groomName} & ${w.brideName}`;
   const next = upgradesFrom(w.plan)[0];
-  const offer = next ? `Nâng cấp ${PLANS[next].label} ${formatVnd(upgradePrice(w.plan, next))}` : "Nâng cấp";
+  const offer = next ? `Nâng cấp ${PLANS[next].label} ${formatVnd(upgradePrice(prices, w.plan, next))}` : "Nâng cấp";
   if (trial) {
     if (stage === "off")
       return {
@@ -119,6 +120,7 @@ export async function remindExpiring() {
   const now = Date.now();
   const cfg = await emailConfig();
   const base = siteUrl();
+  const prices = await currentPlanPrices();
   let reminders = 0;
   let emails = 0;
   let emailsFailed = 0;
@@ -174,7 +176,7 @@ export async function remindExpiring() {
     const inDays = (until.getTime() - now) / DAY;
     const stage = (trial ? TRIAL_STAGES : KEEP_STAGES).find((s) => inDays > s.from && inDays <= s.to);
     if (!stage) continue;
-    const t = textsFor(w, stage.key, until, trial, calendarDays(until, now));
+    const t = textsFor(prices, w, stage.key, until, trial, calendarDays(until, now));
     const key = `expire:${w.id}:${trial ? "trial" : "keep"}:${stage.key}`;
     await notify([w.ownerId], "plan", { title: t.title, body: t.body, url: `/dashboard/${w.id}/upgrade`, tag: `expire-${w.id}` }, { once: key });
     reminders++;

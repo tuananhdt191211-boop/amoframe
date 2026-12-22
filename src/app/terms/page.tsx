@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalSection, LegalShell, Li, P, SellerInfo, type Toc } from "@/components/site/LegalPage";
-import { PLANS } from "@/lib/plans";
+import { getPlanPrices, getStudioPrices } from "@/lib/plan-prices";
+import { PLANS, formatVnd } from "@/lib/plans";
 import { SITE_NAME } from "@/lib/site";
+import { STUDIO_PLANS } from "@/lib/studio-plans";
+import { DEFAULT_STORAGE_GB } from "@/lib/studio-tags";
 import "../luxe.css";
 
 export const metadata: Metadata = {
@@ -10,7 +13,7 @@ export const metadata: Metadata = {
   description: `Điều khoản khi dùng ${SITE_NAME}: tài khoản, thiệp cưới, gói trả phí, Creator Studio, nội dung bạn đăng và trách nhiệm hai bên.`,
 };
 
-const UPDATED = "21/12/2026";
+const UPDATED = "22/12/2026";
 
 const TOC: Toc = [
   ["dich-vu", { vi: "Dịch vụ", en: "The service" }],
@@ -28,9 +31,10 @@ const TOC: Toc = [
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
 const link = "text-[var(--lx-gold-hi)] underline underline-offset-4";
 
-export default function TermsPage() {
-  const premium = vnd(PLANS.PREMIUM.price);
-  const vip = vnd(PLANS.VIP.price);
+export default async function TermsPage() {
+  const [prices, studio] = await Promise.all([getPlanPrices(), getStudioPrices()]);
+  const premium = vnd(prices.PREMIUM);
+  const vip = vnd(prices.VIP);
   const trial = PLANS.FREE.trialDays ?? 7;
   const keepYears = Math.round((PLANS.PREMIUM.keepDaysAfterWedding ?? 365) / 365);
   return (
@@ -106,12 +110,16 @@ export default function TermsPage() {
       <LegalSection toc={TOC} n={3}>
         <ul>
           <Li
-            vi={`Gói được tính cho từng thiệp cưới, không theo tài khoản: Dùng thử (miễn phí ${trial} ngày), Premium (${premium}, thiệp hiện với khách tới ${keepYears} năm sau ngày cưới) hoặc VIP (${vip}, không giới hạn thời gian). Trả một lần, không gia hạn, không tự động trừ tiền.`}
-            en={`Plans apply to one invitation, not to the account: Trial (free for ${trial} days), Premium (${premium}, the invitation stays online for guests until ${keepYears} year${keepYears > 1 ? "s" : ""} after the wedding) or VIP (${vip}, no time limit). You pay once; there is no renewal and no automatic charge.`}
+            vi={`Gói thiệp được tính cho từng thiệp cưới, không theo tài khoản: Dùng thử (miễn phí ${trial} ngày), Premium (${premium}, thiệp hiện với khách tới ${keepYears} năm sau ngày cưới) hoặc VIP (${vip}, không giới hạn thời gian). Trả một lần, không gia hạn, không tự động trừ tiền.`}
+            en={`Invitation plans apply to one invitation, not to the account: Trial (free for ${trial} days), Premium (${premium}, the invitation stays online for guests until ${keepYears} year${keepYears > 1 ? "s" : ""} after the wedding) or VIP (${vip}, no time limit). You pay once; there is no renewal and no automatic charge.`}
           />
           <Li
             vi="Nâng từ gói thấp lên gói cao hơn chỉ trả phần chênh lệch. Quyền lợi của từng gói ghi ở trang Bảng giá và trang nâng cấp của thiệp."
             en="Moving up from a lower plan costs only the difference. What each plan includes is listed on the pricing page and on the invitation's upgrade page."
+          />
+          <Li
+            vi={`Creator Studio có ${DEFAULT_STORAGE_GB}GB miễn phí và mọi công cụ đều miễn phí. Muốn thêm chỗ chứa ảnh, video thì mua ${STUDIO_PLANS.PRO.label} (${STUDIO_PLANS.PRO.gb}GB, ${formatVnd(studio.PRO)} mỗi tháng) hoặc ${STUDIO_PLANS.MAX.label} (${STUDIO_PLANS.MAX.gb}GB, ${formatVnd(studio.MAX)} mỗi tháng); trả theo năm tính 10 tháng. Đây là khoản trả trước, không tự động gia hạn. Hết hạn, Studio về mức miễn phí: ảnh và album đã có vẫn được giữ, bạn chỉ không tải thêm được khi đang dùng quá ${DEFAULT_STORAGE_GB}GB.`}
+            en={`Creator Studio includes ${DEFAULT_STORAGE_GB}GB free, and every tool is free. For more room, buy ${STUDIO_PLANS.PRO.label} (${STUDIO_PLANS.PRO.gb}GB, ${formatVnd(studio.PRO)} a month) or ${STUDIO_PLANS.MAX.label} (${STUDIO_PLANS.MAX.gb}GB, ${formatVnd(studio.MAX)} a month); a year costs 10 months. It is prepaid and does not renew automatically. When it ends, the Studio returns to the free tier: existing photos and albums are kept, you just cannot upload more while using over ${DEFAULT_STORAGE_GB}GB.`}
           />
           <Li
             vi="Thanh toán bằng chuyển khoản ngân hàng (mã VietQR) với đúng nội dung chuyển khoản trên trang thanh toán. Gói được mở khi chúng tôi nhận đủ tiền, thường trong vài phút; nếu quá 24 giờ chưa mở, hãy liên hệ chúng tôi kèm ảnh biên lai."

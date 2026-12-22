@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Plan } from "@/generated/prisma/enums";
-import { PLANS, formatVnd, upgradePrice, upgradesFrom } from "@/lib/plans";
+import { PLANS, type PlanPrices, formatVnd, upgradePrice, upgradesFrom } from "@/lib/plans";
 import { timeOf } from "@/lib/booking";
 import { planLabel } from "@/lib/plan-features";
 import { daysLeft, onlineUntil } from "@/lib/wedding-access";
@@ -15,9 +15,11 @@ const dateIn = (d: Date, lang: SiteLang) =>
  */
 export function AccessNotice({
   wedding,
+  prices,
   lang,
 }: {
   wedding: { id: string; plan: Plan; createdAt: Date; eventDate: Date };
+  prices: PlanPrices;
   lang: SiteLang;
 }) {
   const until = onlineUntil(wedding);
@@ -73,7 +75,7 @@ export function AccessNotice({
           href={`/dashboard/${wedding.id}/upgrade`}
           className="shrink-0 rounded-full bg-rose-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-rose-700"
         >
-          {t("Nâng cấp", "Upgrade")} {planLabel(next, lang)} · {formatVnd(upgradePrice(wedding.plan, next))}
+          {t("Nâng cấp", "Upgrade")} {planLabel(next, lang)} · {formatVnd(upgradePrice(prices, wedding.plan, next))}
         </Link>
       )}
     </section>

@@ -1,5 +1,7 @@
 import "server-only";
+import type { Plan } from "@/generated/prisma/enums";
 import { db } from "./db";
+import { currentPlanPrices } from "./plan-prices";
 import { PLANS } from "./plans";
 import { SITE_NAME } from "./site";
 import { FOCUS, PROVINCES, formatPrice } from "./vendors";
@@ -80,6 +82,7 @@ export async function siteFacts(): Promise<string> {
     const price = prices.length >= 3 ? `; giá khởi điểm từ ${formatPrice(prices[0])}, trung vị ${formatPrice(prices[Math.floor(prices.length / 2)])}, cao nhất ${formatPrice(prices.at(-1)!)} (${prices.length} nơi có ghi giá)` : "";
     lines.push(`- ${f.label}: ${rows.length} nơi trên danh bạ (nhiều nhất: ${top})${price}`);
   }
-  lines.push(`- Thiệp cưới online ${SITE_NAME}: ${Object.values(PLANS).map((p) => `${p.label} ${p.price ? formatPrice(p.price) : "miễn phí"}`).join(", ")} (trả một lần cho mỗi đám cưới)`);
+  const planPrices = await currentPlanPrices();
+  lines.push(`- Thiệp cưới online ${SITE_NAME}: ${(Object.keys(PLANS) as Plan[]).map((p) => `${PLANS[p].label} ${planPrices[p] ? formatPrice(planPrices[p]) : "miễn phí"}`).join(", ")} (trả một lần cho mỗi đám cưới)`);
   return lines.join("\n");
 }

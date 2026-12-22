@@ -20,7 +20,9 @@ import { slugsUsingTrack } from "@/lib/music";
 import { recordPayment } from "@/lib/payments";
 import { getSettings, saveSettings } from "@/lib/settings";
 import { isBankBin } from "@/lib/vietqr";
-import { PLANS, upgradePrice } from "@/lib/plans";
+import { PLAN_PRICES_TAG, currentPlanPrices, currentStudioPrices } from "@/lib/plan-prices";
+import { DEFAULT_STUDIO_PRICES, studioPriceErrors } from "@/lib/studio-plans";
+import { DEFAULT_PLAN_PRICES, PLANS, formatVnd, planPriceErrors, upgradePrice } from "@/lib/plans";
 import { weddingTag } from "@/lib/public-data";
 import { deleteFile } from "@/lib/storage";
 import { formToObject, invalid, trackSchema, type FormState } from "@/lib/validation";
@@ -57,6 +59,7 @@ export async function setWeddingPlan(weddingId: string, plan: Plan, rawNote = ""
   if (!wedding || wedding.plan === plan) return;
   const note = String(rawNote).trim().slice(0, 200);
 
+  const prices = await currentPlanPrices();
   await db.$transaction(async (tx) => {
     await tx.wedding.update({ where: { id: weddingId }, data: { plan } });
     if (PLANS[plan].rank > PLANS[wedding.plan].rank) {
@@ -66,7 +69,7 @@ export async function setWeddingPlan(weddingId: string, plan: Plan, rawNote = ""
           userId: wedding.ownerId,
           weddingId,
           plan,
-          amount: upgradePrice(wedding.plan, plan),
+          amount: upgradePrice(prices, wedding.plan, plan),
           status: "PAID",
           paidAt: new Date(),
           note: `Nâng cấp thủ công bởi ${admin.email}${note ? `: ${note}` : ""}`,
@@ -274,6 +277,69 @@ export async function updatePaymentSettings(_prev: FormState, formData: FormData
   await logSettings(actor.id, Object.keys(d));
   refresh();
   return { ok: true, message: "Đã lưu. Khách thanh toán được ngay với thông tin này.", values: d };
+}
+
+/** "99.000đ", "99,000" hay "99000" đều đọc được; ô trống = giá gốc; có chữ khác thì báo lỗi chứ không đoán */
+const priceReader = (raw: Record<string, string>) => (key: string, fallback: number) => {
+  const s = (raw[key] ?? "").replace(/[\s.,đ₫]/gi, "");
+  return s === "" ? fallback : /^\d+$/.test(s) ? Number(s) : NaN;
+};
+
+/**
+ * Admin đổi giá gói Premium / VIP. Đơn đã tạo giữ số tiền cũ; đơn tạo sau đó theo giá mới.
+ * Ô để trống = quay về giá gốc.
+ */
+export async function updatePlanPrices(_prev: FormState, formData: FormData): Promise<FormState> {
+  const actor = await requireSettings();
+  const raw = formToObject(formData);
+  const read = priceReader(raw);
+  const next = { PREMIUM: read("PRICE_PREMIUM", DEFAULT_PLAN_PRICES.PREMIUM), VIP: read("PRICE_VIP", DEFAULT_PLAN_PRICES.VIP) };
+  const errors = planPriceErrors(next);
+  if (Object.keys(errors).length) {
+    return invalid({ ...(errors.PREMIUM && { PRICE_PREMIUM: [errors.PREMIUM] }), ...(errors.VIP && { PRICE_VIP: [errors.VIP] }) }, raw);
+  }
+  const old = await currentPlanPrices();
+  const values = { PRICE_PREMIUM: String(next.PREMIUM), PRICE_VIP: String(next.VIP) };
+  if (old.PREMIUM === next.PREMIUM && old.VIP === next.VIP) return { ok: true, message: "Giá không đổi.", values };
+  await saveSettings(values);
+  await logAdminAction({
+    actorId: actor.id,
+    action: "PLAN_PRICE",
+    targetType: "SETTINGS",
+    targetId: "plan-prices",
+    note: `Premium ${formatVnd(old.PREMIUM)} → ${formatVnd(next.PREMIUM)}, VIP ${formatVnd(old.VIP)} → ${formatVnd(next.VIP)}`,
+    metadata: { from: { PREMIUM: old.PREMIUM, VIP: old.VIP }, to: next },
+  });
+  updateTag(PLAN_PRICES_TAG);
+  refresh();
+  return { ok: true, message: "Đã lưu. Khách thấy giá mới ngay.", values };
+}
+
+/** Admin đổi giá tháng của gói dung lượng Studio. Gói đang chạy và đơn đã tạo không đổi. */
+export async function updateStudioPrices(_prev: FormState, formData: FormData): Promise<FormState> {
+  const actor = await requireSettings();
+  const raw = formToObject(formData);
+  const read = priceReader(raw);
+  const next = { PRO: read("STUDIO_PRICE_PRO", DEFAULT_STUDIO_PRICES.PRO), MAX: read("STUDIO_PRICE_MAX", DEFAULT_STUDIO_PRICES.MAX) };
+  const errors = studioPriceErrors(next);
+  if (Object.keys(errors).length) {
+    return invalid({ ...(errors.PRO && { STUDIO_PRICE_PRO: [errors.PRO] }), ...(errors.MAX && { STUDIO_PRICE_MAX: [errors.MAX] }) }, raw);
+  }
+  const old = await currentStudioPrices();
+  const values = { STUDIO_PRICE_PRO: String(next.PRO), STUDIO_PRICE_MAX: String(next.MAX) };
+  if (old.PRO === next.PRO && old.MAX === next.MAX) return { ok: true, message: "Giá không đổi.", values };
+  await saveSettings(values);
+  await logAdminAction({
+    actorId: actor.id,
+    action: "PLAN_PRICE",
+    targetType: "SETTINGS",
+    targetId: "studio-prices",
+    note: `Studio Pro ${formatVnd(old.PRO)} → ${formatVnd(next.PRO)}, Studio Max ${formatVnd(old.MAX)} → ${formatVnd(next.MAX)} (mỗi tháng)`,
+    metadata: { from: old, to: next },
+  });
+  updateTag(PLAN_PRICES_TAG);
+  refresh();
+  return { ok: true, message: "Đã lưu. Khách thấy giá mới ngay.", values };
 }
 
 /** Admin lưu khóa Google Maps (Places API) cho trang Dịch vụ cưới; trống = tắt phần Google */

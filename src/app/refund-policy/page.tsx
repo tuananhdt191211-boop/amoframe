@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: `Khi nào ${SITE_NAME} hoàn tiền gói thiệp, ảnh gốc Studio và chuyển khoản nhầm, cách gửi yêu cầu và thời gian nhận lại tiền.`,
 };
 
-const UPDATED = "21/12/2026";
+const UPDATED = "22/12/2026";
 
 /* Các mốc thời gian của chính sách (chủ trang quyết định; đổi số ở đây là đổi cả hai bản VI / EN) */
 /** Đổi ý: được hoàn trong bao nhiêu ngày kể từ khi thanh toán */
@@ -23,7 +23,7 @@ const PAYOUT_DAYS = 7;
 const TOC: Toc = [
   ["goi-thiep", { vi: "Gói thiệp Premium / VIP", en: "Premium / VIP invitation plans" }],
   ["chuyen-nham", { vi: "Chuyển khoản nhầm, thừa hoặc trùng", en: "Wrong, extra or duplicate transfers" }],
-  ["anh-goc", { vi: "Ảnh gốc Creator Studio", en: "Creator Studio originals" }],
+  ["anh-goc", { vi: "Creator Studio: ảnh gốc và gói dung lượng", en: "Creator Studio: originals and storage plans" }],
   ["khong-hoan", { vi: "Trường hợp không hoàn tiền", en: "When we do not refund" }],
   ["cach-yeu-cau", { vi: "Cách gửi yêu cầu", en: "How to ask for a refund" }],
   ["lien-he", { vi: "Người bán và liên hệ", en: "Seller and contact" }],
@@ -50,8 +50,8 @@ export default function RefundPolicyPage() {
       }}
       updated={UPDATED}
       intro={{
-        vi: `Mọi khoản thanh toán trên ${SITE_NAME} là trả một lần bằng chuyển khoản ngân hàng, không gia hạn và không tự động trừ tiền. Trang này nói rõ khi nào bạn được hoàn tiền và cách nhận lại tiền.`,
-        en: `Every payment on ${SITE_NAME} is a one-off bank transfer, with no renewal and no automatic charge. This page explains when you can get your money back and how.`,
+        vi: `Mọi khoản thanh toán trên ${SITE_NAME} là khoản trả trước bằng chuyển khoản ngân hàng, không gia hạn và không tự động trừ tiền. Trang này nói rõ khi nào bạn được hoàn tiền và cách nhận lại tiền.`,
+        en: `Every payment on ${SITE_NAME} is a prepaid bank transfer, with no renewal and no automatic charge. This page explains when you can get your money back and how.`,
       }}
       toc={TOC}
     >
@@ -88,6 +88,10 @@ export default function RefundPolicyPage() {
         <P
           vi={`Quyền tải ảnh gốc của một album do Studio đặt giá và bán; ${SITE_NAME} thu hộ rồi chuyển cho Studio. Chúng tôi hoàn tiền khi bạn đã trả mà không tải được ảnh gốc (album bị xóa, ảnh gốc không còn, lỗi tải) và Studio không khắc phục trong ${FIX_DAYS} ngày làm việc. Ý kiến về nội dung, chất lượng hay số lượng ảnh, xin trao đổi trực tiếp với Studio trước.`}
           en={`The right to download an album's originals is priced and sold by the Studio; ${SITE_NAME} collects the payment and passes it on. We refund when you paid but cannot download the originals (album deleted, originals missing, download errors) and the Studio does not fix it within ${FIX_DAYS} working days. For questions about content, quality or the number of photos, please talk to the Studio first.`}
+        />
+        <P
+          vi={`Gói dung lượng (Studio Pro, Studio Max): chủ Studio được hoàn toàn bộ tiền của đơn nếu đổi ý trong ${CHANGE_MIND_DAYS} ngày kể từ khi thanh toán. Phần thời gian của đơn đó kết thúc ngay, ảnh và album vẫn được giữ. Sau thời hạn này chúng tôi không hoàn phần thời gian chưa dùng.`}
+          en={`Storage plans (Studio Pro, Studio Max): the Studio owner gets the full amount of an order back when they change their mind within ${CHANGE_MIND_DAYS} days of paying. The time bought with that order ends at once; photos and albums are kept. After that we do not refund unused time.`}
         />
       </LegalSection>
 
@@ -128,8 +132,8 @@ export default function RefundPolicyPage() {
       <LegalSection toc={TOC} n={5}>
         <ol>
           <Li
-            vi="Gửi email hoặc nhắn Zalo hỗ trợ (mục 6), ghi: email tài khoản, mã đơn (bắt đầu bằng WDL cho gói thiệp, WDS cho ảnh gốc Studio), lý do, kèm ảnh biên lai chuyển khoản."
-            en="Email us or message support on Zalo (section 6) with: your account email, the order code (WDL… for invitation plans, WDS… for Studio originals), the reason, and a photo of the transfer receipt."
+            vi="Gửi email hoặc nhắn Zalo hỗ trợ (mục 6), ghi: email tài khoản, mã đơn (bắt đầu bằng WDL cho gói thiệp, WDS cho ảnh gốc Studio, WDP cho gói dung lượng Studio), lý do, kèm ảnh biên lai chuyển khoản."
+            en="Email us or message support on Zalo (section 6) with: your account email, the order code (WDL… for invitation plans, WDS… for Studio originals, WDP… for Studio storage plans), the reason, and a photo of the transfer receipt."
           />
           <Li
             vi="Ghi số tài khoản nhận lại tiền. Chúng tôi chỉ hoàn về tài khoản đứng tên người đã chuyển."

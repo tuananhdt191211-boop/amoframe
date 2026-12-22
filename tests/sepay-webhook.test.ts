@@ -45,6 +45,7 @@ vi.mock("@/lib/db", () => {
       },
     },
     studioOrder: { findUnique: async () => null },
+    studioPlanOrder: { findUnique: async () => null },
     wedding: {
       update: async ({ where, data }: { where: { id: string }; data: Partial<Wedding> }) => Object.assign(store.weddings.get(where.id)!, data),
     },

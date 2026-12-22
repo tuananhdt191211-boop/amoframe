@@ -1,13 +1,13 @@
-import { PLANS } from "@/lib/plans";
+import type { PlanPrices } from "@/lib/plans";
 import { SITE_NAME } from "@/lib/site";
 import { moneyIn, type SiteLang } from "@/lib/site-lang";
 import { TEMPLATES } from "@/templates";
 
 /** Chữ của trang chủ giới thiệu (src/app/page.tsx) theo ngôn ngữ; bản tiếng Anh ở /en */
-export function landingCopy(lang: SiteLang) {
+export function landingCopy(lang: SiteLang, prices: PlanPrices) {
   const n = TEMPLATES.length;
-  const premium = moneyIn(lang, PLANS.PREMIUM.price);
-  const vip = moneyIn(lang, PLANS.VIP.price);
+  const premium = moneyIn(lang, prices.PREMIUM);
+  const vip = moneyIn(lang, prices.VIP);
   if (lang === "en") {
     return {
       metaTitle: `${SITE_NAME} – Online wedding invitations`,
