@@ -541,9 +541,9 @@ function bakeRelief(g: CanvasRenderingContext2D, height: HTMLCanvasElement, w: n
   const hd = height.getContext("2d")!.getImageData(0, 0, w, h).data;
   const img = g.getImageData(0, 0, w, h);
   const d = img.data;
-  const o = 3; // độ lệch (px) giữa hai phía của cạnh
-  const LIGHT = 0.95; // độ sáng thêm ở cạnh hướng đèn
-  const SHADE = 0.65; // độ tối ở cạnh khuất
+  const o = 4; // độ lệch (px) giữa hai phía của cạnh
+  const LIGHT = 1.15; // độ sáng thêm ở cạnh hướng đèn
+  const SHADE = 1.05; // độ tối ở cạnh khuất
   for (let y = o; y < h - o; y++) {
     for (let x = o; x < w - o; x++) {
       const ia = ((y - o) * w + (x - o)) * 4;
@@ -560,7 +560,7 @@ function bakeRelief(g: CanvasRenderingContext2D, height: HTMLCanvasElement, w: n
         d[i + 1] += (255 - d[i + 1]) * k;
         d[i + 2] += (255 - d[i + 2]) * k;
       } else {
-        const k = 1 - Math.min(0.42, -slope * SHADE);
+        const k = 1 - Math.min(0.58, -slope * SHADE);
         d[i] *= k;
         d[i + 1] *= k;
         d[i + 2] *= k * 0.97; // bóng hơi ấm như giấy thật
@@ -624,7 +624,7 @@ function buildFlap(ctx: Ctx, design: EmbossDesign, paper: string, ink: string, l
   gao.drawImage(blur(orn.mask, 3), 0, 0);
   p.g.save();
   p.g.globalCompositeOperation = "multiply";
-  p.g.globalAlpha = 0.18;
+  p.g.globalAlpha = 0.28;
   const inv = mk(fw, fh);
   const gi = inv.getContext("2d")!;
   gi.fillStyle = "#fff";
