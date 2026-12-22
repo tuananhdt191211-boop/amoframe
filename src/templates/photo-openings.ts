@@ -8,7 +8,7 @@
  *    phóng máy vào con dấu rồi lóe sáng sang thiệp.
  * Toạ độ tính theo phần trăm ảnh: đo trên ảnh gốc.
  * Ảnh phải có giấy phép thương mại (tự tạo hoặc mua), không lấy ảnh trên mạng.
- * Ba ảnh gốc (thu-hong-sap-do, bo-cau-sap-vang, thu-gap-do) do chủ dự án tạo bằng AI; các bộ còn lại là bản
+ * Ba ảnh gốc (thu-hong-sap-do, bo-cau-sap-vang, thu-gap-do) và video phong-bi-hong-dat do chủ dự án tạo bằng AI; các bộ còn lại là bản
  * đổi màu vải / sáp của các ảnh đó (đổi sắc độ theo vùng, giữ nguyên thân phong bì giấy kem),
  * nên dùng chung toạ độ phong bì và con dấu với ảnh gốc.
  */
@@ -25,6 +25,8 @@ export type PhotoOpeningSpec = {
   accent: string;
   /** Lời nhắc chạm: phong bì (mặc định) hay lá thư */
   hint?: "letter";
+  /** Nền sáng (bàn kem, vải sáng): chữ màu mực sẫm có viền sáng thay cho chữ ngà có bóng tối */
+  ink?: "dark";
 };
 
 const DIR = "/mo-thiep";
@@ -59,6 +61,22 @@ const letter = (id: string, backdrop: string, accent = "#ecd3a8"): PhotoOpeningS
   hint: "letter",
 });
 
+/**
+ * Phong bì giấy hồng đất, nắp lượn sóng, dấu sáp đỏ rượu trên bàn kem có vệt nắng chéo
+ * (chủ dự án tạo bằng AI, video có thật cảnh dấu vỡ và hai nắp mở). Video gốc 16:9 được đưa về
+ * khung 9:16 bằng scripts/make-photo-opening.py (nền nối dài theo vệt nắng ở trên và dưới).
+ * Nền sáng nên chữ dùng mực sẫm (ink: "dark").
+ */
+const hongDat: PhotoOpeningSpec = {
+  still: `${DIR}/phong-bi-hong-dat/still.webp`,
+  video: `${DIR}/phong-bi-hong-dat/open.mp4`,
+  envelope: { top: 36.7, bottom: 66.8 },
+  seal: { x: 50, y: 50.4, size: 15.9 },
+  backdrop: "#cdbdb3",
+  accent: "#7a1f2c",
+  ink: "dark",
+};
+
 export const PHOTO_OPENINGS = {
   "thu-hong-sap-do": rose("thu-hong-sap-do", "#4a1015", "#e8c9a0"),
   "thu-hong-navy": rose("thu-hong-navy", "#1a2338"),
@@ -83,6 +101,7 @@ export const PHOTO_OPENINGS = {
   "thu-gap-mu-tat": letter("thu-gap-mu-tat", "#5e4f2e"),
   "thu-gap-tim": letter("thu-gap-tim", "#4a3e52"),
   "thu-gap-than": letter("thu-gap-than", "#36332f"),
+  "phong-bi-hong-dat": hongDat,
 } satisfies Record<string, PhotoOpeningSpec>;
 
 export type PhotoOpeningId = keyof typeof PHOTO_OPENINGS;

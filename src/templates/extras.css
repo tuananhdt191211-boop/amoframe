@@ -1326,6 +1326,20 @@ html:not([data-inv-open]) .decor-frame {
 .po.is-leaving {
   opacity: 0;
 }
+/* Nền sáng (spec.ink = "dark"): mực đỏ rượu sẫm, viền sáng như op-on-light; nền ngoài khung không làm tối */
+.po.po-ink-dark {
+  color: #3a1a1f;
+}
+.po-ink-dark .po-top,
+.po-ink-dark .po-bottom {
+  text-shadow:
+    0 0 1px rgb(255 250 244 / 0.9),
+    0 0 10px rgb(255 248 240 / 0.85),
+    0 0 22px rgb(255 248 240 / 0.6);
+}
+.po-ink-dark .po-back {
+  filter: blur(10px);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .po-stage,
