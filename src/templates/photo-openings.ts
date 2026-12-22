@@ -89,7 +89,9 @@ const hongDat: PhotoOpeningSpec = {
   still: `${DIR}/phong-bi-hong-dat/still.webp`,
   video: `${DIR}/phong-bi-hong-dat/open.mp4`,
   envelope: { top: 36.7, bottom: 66.8 },
-  seal: { x: 50, y: 50.4, size: 15.9 },
+  // Đo trên still.webp: dấu sáp bầu dục ~200×160px quanh tâm (545, 995). size theo chiều cao dấu (vòng tròn nằm gọn trong dấu);
+  // lệch hay to hơn dấu thì quầng sáng / vòng nhắc chạm thành một đĩa mờ đè lên giấy
+  seal: { x: 50.5, y: 51.8, size: 14 },
   backdrop: "#cdbdb3",
   accent: "#7a1f2c",
   ink: "dark",
