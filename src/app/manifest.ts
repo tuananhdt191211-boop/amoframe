@@ -18,20 +18,21 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#fff7f5",
-    theme_color: "#f43f5e",
+    // Màn chờ cùng màu nền biểu tượng nên liền một khối
+    background_color: "#a5122d",
+    theme_color: "#ffffff",
     categories: ["lifestyle", "photo", "social"],
     icons: [
-      { src: "/app/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/app/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/app/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/app/thiep-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/app/thiep-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/app/thiep-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     // Nhấn giữ biểu tượng app (Android) hiện các lối tắt này
     shortcuts: [
-      { name: "Tạo thiệp mới", short_name: "Tạo thiệp", url: "/dashboard/new", icons: [{ src: "/app/shortcut-96.png", sizes: "96x96" }] },
-      { name: "Studio của tôi", short_name: "Studio", url: "/dashboard/studio", icons: [{ src: "/app/shortcut-96.png", sizes: "96x96" }] },
-      { name: "Lịch làm việc", short_name: "Lịch", url: "/dashboard/studio/calendar", icons: [{ src: "/app/shortcut-96.png", sizes: "96x96" }] },
-      { name: "Cộng đồng", short_name: "Cộng đồng", url: "/community", icons: [{ src: "/app/shortcut-96.png", sizes: "96x96" }] },
+      { name: "Tạo thiệp mới", short_name: "Tạo thiệp", url: "/dashboard/new", icons: [{ src: "/app/thiep-shortcut-96.png", sizes: "96x96" }] },
+      { name: "Studio của tôi", short_name: "Studio", url: "/dashboard/studio", icons: [{ src: "/app/thiep-shortcut-96.png", sizes: "96x96" }] },
+      { name: "Lịch làm việc", short_name: "Lịch", url: "/dashboard/studio/calendar", icons: [{ src: "/app/thiep-shortcut-96.png", sizes: "96x96" }] },
+      { name: "Cộng đồng", short_name: "Cộng đồng", url: "/community", icons: [{ src: "/app/thiep-shortcut-96.png", sizes: "96x96" }] },
     ],
   };
 }

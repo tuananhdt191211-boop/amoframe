@@ -12,6 +12,7 @@ import "./globals.css";
 import "./site.css";
 import "./bright-theme.css";
 import "./app-shell.css";
+import "./app-theme.css";
 
 export const metadata: Metadata = {
   // Link tuyệt đối cho hreflang / canonical (bản tiếng Anh /en, src/lib/site-lang.ts)
@@ -25,7 +26,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f43f5e",
+  // App đã cài: thanh trạng thái trắng liền với header (app-theme.css); trong trình duyệt giữ màu hồng
+  themeColor: [{ media: "(display-mode: standalone)", color: "#ffffff" }, { color: "#f43f5e" }],
   // Bản app vẽ tràn cả vùng tai thỏ / thanh home; app-shell.css chừa khoảng bằng env(safe-area-inset-*)
   viewportFit: "cover",
 };

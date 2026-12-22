@@ -49,7 +49,7 @@ export default function AppsPage() {
           <div className="mt-10 grid gap-5 md:grid-cols-2">
             <AppCard
               id="amoframe"
-              icon="/app/icon-192.png"
+              icon="/app/thiep-192.png"
               name={APP_NAME}
               who={{ vi: "Cho cô dâu chú rể", en: "For couples" }}
               points={MAIN_POINTS}

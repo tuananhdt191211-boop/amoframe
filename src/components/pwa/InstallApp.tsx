@@ -84,7 +84,7 @@ function Guide({ kind, brand, onClose }: { kind: "ios" | "inapp" | "manual"; bra
       <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl [animation:am-in_.2s_ease-out]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng app tĩnh */}
-          <img src={brand?.icon ?? "/app/icon-192.png"} alt="" className="h-12 w-12 rounded-2xl object-cover shadow-md" />
+          <img src={brand?.icon ?? "/app/thiep-192.png"} alt="" className="h-12 w-12 rounded-2xl object-cover shadow-md" />
           <div>
             <p className="font-semibold text-stone-900">
               <T vi={`Cài ${brand?.name ?? APP_NAME} lên điện thoại`} en={`Install ${brand?.name ?? APP_NAME} on your phone`} />

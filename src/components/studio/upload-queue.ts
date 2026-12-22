@@ -237,7 +237,7 @@ async function run() {
   if (document.visibilityState === "hidden" && "Notification" in window && Notification.permission === "granted") {
     for (const [albumId, f] of finished) {
       const reg = await navigator.serviceWorker?.getRegistration("/").catch(() => undefined);
-      const opts = { body: f.texts.doneBody(f.n, f.title), tag: `upload-${albumId}`, data: { url: `/dashboard/studio/${albumId}` }, icon: "/app/icon-192.png", badge: "/app/badge-96.png" };
+      const opts = { body: f.texts.doneBody(f.n, f.title), tag: `upload-${albumId}`, data: { url: `/dashboard/studio/${albumId}` }, icon: "/app/thiep-192.png", badge: "/app/badge-96.png" };
       if (reg) await reg.showNotification(f.texts.doneTitle, opts).catch(() => {});
       else new Notification(f.texts.doneTitle, opts);
     }
