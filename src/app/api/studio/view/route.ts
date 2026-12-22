@@ -11,7 +11,7 @@ const ID_RE = /^[a-z0-9]{10,40}$/;
 
 /**
  * Ghi một lượt xem Studio (trang album, hoặc một ảnh được mở trong khung xem lớn).
- * Mỗi trình duyệt (cookie vid) chỉ được đếm 1 lần/ngày cho mỗi album / ảnh; không tính chủ album, bot,
+ * Mỗi trình duyệt (cookie vid) chỉ được đếm 1 lần/ngày cho mỗi album / ảnh; không tính chủ album, admin, bot,
  * hay người không có quyền xem. Luôn trả 204 để không lộ gì về album.
  */
 export async function POST(req: Request) {
@@ -29,8 +29,8 @@ export async function POST(req: Request) {
     : await db.studioAlbum.findUnique({ where: { id: albumIdIn! }, select: ACCESS_ALBUM_SELECT });
   if (!album) return done();
   const user = await getCurrentUser();
-  const { canView, isOwner } = await albumAccess(album, user?.id ?? null);
-  if (!canView || isOwner) return done();
+  const { canView, canManage } = await albumAccess(album, user);
+  if (!canView || canManage) return done();
 
   const visitorId = await getOrCreateVisitorId();
   const { count } = await db.studioView.createMany({

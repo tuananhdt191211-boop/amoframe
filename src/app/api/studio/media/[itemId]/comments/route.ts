@@ -28,7 +28,7 @@ export async function GET(_request: Request, context: RouteContext<"/api/studio/
   if (!media) return Response.json({ error: msgIn(lang, "Không tìm thấy") }, { status: 404 });
 
   const user = await getCurrentUser();
-  const { canView, isOwner } = await albumAccess(media.album, user?.id ?? null);
+  const { canView, isOwner } = await albumAccess(media.album, user);
   if (!canView) return Response.json({ error: msgIn(lang, "Không có quyền") }, { status: 403 });
   const canModerate = isOwner || hasPermission(user, "studio:manage");
 

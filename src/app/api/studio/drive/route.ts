@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: msgIn(lang, "Chưa đăng nhập") }, { status: 401 });
   const sp = new URL(request.url).searchParams;
-  const album = await ownedStudioAlbum(sp.get("album") ?? "", user.id);
+  const album = await ownedStudioAlbum(sp.get("album") ?? "", user);
   if (!album) return NextResponse.json({ error: msgIn(lang, "Không tìm thấy album") }, { status: 404 });
   const cfg = await driveConfig();
   if (!cfg.link) return NextResponse.json({ error: msgIn(lang, "Tính năng nhập từ Google Drive chưa được bật") }, { status: 503 });

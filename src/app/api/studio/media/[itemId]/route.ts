@@ -39,9 +39,9 @@ export async function GET(request: Request, context: RouteContext<"/api/studio/m
   if (!item) return new Response("Not Found", { status: 404 });
 
   const user = await getCurrentUser();
-  const { canView, isOwner } = await albumAccess(item.album, user?.id ?? null);
-  // Ảnh chủ album đã ẩn (ảnh lỗi): chỉ chủ còn xem được
-  if (!canView || (item.hiddenAt && !isOwner)) {
+  const { canView, canManage } = await albumAccess(item.album, user);
+  // Ảnh chủ album đã ẩn (ảnh lỗi): chỉ chủ và admin (studio:edit_any) còn xem được
+  if (!canView || (item.hiddenAt && !canManage)) {
     return new Response(item.album.visibility === "PASSCODE" ? "Forbidden" : "Not Found", {
       status: item.album.visibility === "PASSCODE" ? 403 : 404,
       headers: { "Cache-Control": "private, no-store" },
@@ -72,8 +72,8 @@ export async function GET(request: Request, context: RouteContext<"/api/studio/m
 
   const fileBuffer = await getFile(storageKey);
   if (!fileBuffer) return new Response("Not Found", { status: 404 });
-  // Thống kê album: khách tải bản gốc, hoặc "Lưu cả album" tải bản xem (dl=1). Không tính chủ album.
-  if (!isOwner && (variant === "original" || search.get("dl") === "1")) await recordDownload(item.album.id, item.id);
+  // Thống kê album: khách tải bản gốc, hoặc "Lưu cả album" tải bản xem (dl=1). Không tính chủ album và admin.
+  if (!canManage && (variant === "original" || search.get("dl") === "1")) await recordDownload(item.album.id, item.id);
 
   const headers = new Headers({
     "Content-Type": contentType,

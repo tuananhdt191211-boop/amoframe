@@ -24,7 +24,7 @@ export async function POST(request: Request, context: { params: Promise<{ albumI
     const body = ((await request.json().catch(() => null)) ?? {}) as Body;
     const t = await readTicket(body.ticket, albumId, user.id);
     tmpKey = t.key;
-    const album = await ownedStudioAlbum(albumId, user.id);
+    const album = await ownedStudioAlbum(albumId, user);
     if (!album) throw new IngestError("Không tìm thấy album", 404);
     const raw = await getFile(t.key);
     if (!raw?.length) throw new IngestError("Ảnh chưa tải lên xong, thử lại");

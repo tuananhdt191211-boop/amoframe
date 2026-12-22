@@ -2,6 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { Suspense, type ComponentProps, type ReactNode } from "react";
 import { getCurrentUser } from "@/lib/dal";
+import { hasPermission } from "@/lib/permissions";
 import { getViewerState } from "@/lib/studio-dal";
 import { MasonryGallery, type GalleryItem } from "./MasonryGallery";
 
@@ -42,11 +43,11 @@ export function LikedGallery(props: GalleryProps) {
 
 async function OwnerCheck({ userId, children }: { userId: string; children: ReactNode }) {
   const user = await getCurrentUser();
-  if (user?.id !== userId) notFound();
+  if (user?.id !== userId && !hasPermission(user, "studio:edit_any")) notFound();
   return children;
 }
 
-/** Chỉ chủ sở hữu đang đăng nhập mới thấy `children`; người khác nhận 404. */
+/** Chỉ chủ sở hữu đang đăng nhập (hoặc admin có quyền studio:edit_any) mới thấy `children`; người khác nhận 404. */
 export function OwnerOnly({ userId, children, fallback }: { userId: string; children: ReactNode; fallback?: ReactNode }) {
   return (
     <Suspense fallback={fallback ?? <GallerySkeleton />}>
