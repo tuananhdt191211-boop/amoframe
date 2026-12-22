@@ -1,4 +1,5 @@
 import type { MenuIconName } from "@/components/MenuIcon";
+import type { BudgetCategory } from "./budget";
 
 /**
  * Kế hoạch cưới (/dashboard/plan): danh sách việc cần làm theo từng giai đoạn chuẩn bị, của tài khoản (như sổ thu chi).
@@ -130,6 +131,33 @@ export const PLAN_SUGGESTIONS: readonly PlanSuggestion[] = [
 ];
 
 export const SUGGESTION_BY_KEY = new Map(PLAN_SUGGESTIONS.map((x) => [x.key, x]));
+
+/**
+ * Việc gợi ý có tốn tiền → hạng mục chi trong sổ thu chi (BUDGET_CATEGORIES). Kế hoạch hiện đã trả / còn phải trả của
+ * hạng mục đó ngay cạnh việc, sổ thu chi hiện việc kế hoạch tương ứng trên đầu hạng mục.
+ */
+export const TASK_BUDGET: Partial<Record<string, BudgetCategory>> = {
+  venue: "venue",
+  studio: "photo",
+  prewedding: "photo",
+  dress: "attire",
+  suit: "attire",
+  rings: "rings",
+  makeup: "makeup",
+  film: "video",
+  mc: "music",
+  decor: "decor",
+  car: "car",
+  honeymoon: "honeymoon",
+  "invite-print": "invite",
+  favors: "invite",
+  trays: "betrothal",
+  tent: "tent",
+};
+export const budgetCategoryOf = (key: string | null) => (key ? (TASK_BUDGET[key] ?? null) : null);
+
+/** Tiền của một hạng mục chi, gửi từ server cho Kế hoạch */
+export type CategoryMoney = { count: number; expense: number; paid: number; remaining: number };
 
 export const MAX_TASKS = 300;
 export const TITLE_MAX = 160;

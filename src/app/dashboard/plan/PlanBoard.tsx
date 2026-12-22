@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 import { addSuggestions, deletePlanTask, restorePlanTask, savePlanTask, setPlanDate, togglePlanTask } from "@/app/actions/plan";
@@ -11,6 +11,7 @@ import {
   PLAN_SUGGESTIONS,
   PLAN_WHO,
   SUGGESTION_BY_KEY,
+  budgetCategoryOf,
   currentPhase,
   daysBetween,
   isTaskDueSoon,
@@ -20,11 +21,13 @@ import {
   resolveLink,
   suggestedDue,
   todayVN,
+  type CategoryMoney,
   type PlanPhase,
   type PlanTaskData,
   type PlanWho,
 } from "@/lib/wedding-plan";
-import { Sheet, type Lang } from "../budget/ui";
+import { BUDGET_CATEGORIES } from "@/lib/budget";
+import { Sheet, money, type Lang } from "../budget/ui";
 
 type Filter = "all" | "todo" | "late" | "groom" | "bride" | "family" | "done";
 type Draft = { id?: string; phase: PlanPhase; title: string; dueOn: string | null; who: PlanWho; note: string | null; key: string | null };
@@ -50,11 +53,17 @@ export function PlanBoard({
   initialTasks,
   initialPlanDate,
   wedding,
+  budget,
+  openNew: openNewAtStart = false,
   lang,
 }: {
   initialTasks: PlanTaskData[];
   initialPlanDate: string | null;
   wedding: { id: string; day: string; names: string } | null;
+  /** Tiền theo hạng mục chi của sổ thu chi */
+  budget: Record<string, CategoryMoney>;
+  /** ?them=1 (nút "+ Việc" ở thẻ Chuẩn bị cưới): mở sẵn ô thêm việc */
+  openNew?: boolean;
   lang: Lang;
 }) {
   const tr = useTr();
@@ -62,7 +71,16 @@ export function PlanBoard({
   const [planDate, setPlanDateState] = useState(initialPlanDate);
   const [today] = useState(() => todayVN());
   const [filter, setFilter] = useState<Filter>("all");
-  const [editing, setEditing] = useState<Draft | null>(null);
+  const [editing, setEditing] = useState<Draft | null>(() =>
+    openNewAtStart ? { phase: currentPhase(initialPlanDate ?? wedding?.day ?? null, todayVN()) ?? "m2", title: "", dueOn: null, who: "both", note: null, key: null } : null,
+  );
+  // Bỏ ?them khỏi địa chỉ để tải lại trang không mở lại ô thêm việc
+  useEffect(() => {
+    if (!openNewAtStart) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("them");
+    window.history.replaceState(window.history.state, "", url);
+  }, [openNewAtStart]);
   const [suggestFor, setSuggestFor] = useState<PlanPhase | null>(null);
   const [editDate, setEditDate] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -294,7 +312,7 @@ export function PlanBoard({
               </h2>
               <ul className="mt-2 divide-y divide-stone-100">
                 {upNext.map((t) => (
-                  <TaskRow key={t.id} t={t} lang={lang} today={today} weddingId={weddingId} onToggle={() => toggle(t)} onOpen={() => openTask(t)} showPhase />
+                  <TaskRow key={t.id} t={t} lang={lang} today={today} weddingId={weddingId} budget={budget} onToggle={() => toggle(t)} onOpen={() => openTask(t)} showPhase />
                 ))}
               </ul>
             </section>
@@ -385,7 +403,7 @@ export function PlanBoard({
                       {p.shown.length > 0 && (
                         <ul className="divide-y divide-stone-100">
                           {p.shown.map((t) => (
-                            <TaskRow key={t.id} t={t} lang={lang} today={today} weddingId={weddingId} onToggle={() => toggle(t)} onOpen={() => openTask(t)} />
+                            <TaskRow key={t.id} t={t} lang={lang} today={today} weddingId={weddingId} budget={budget} onToggle={() => toggle(t)} onOpen={() => openTask(t)} />
                           ))}
                         </ul>
                       )}
@@ -413,6 +431,7 @@ export function PlanBoard({
           today={today}
           weddingOn={weddingOn}
           weddingId={weddingId}
+          budget={budget}
           busy={pending}
           onClose={() => setEditing(null)}
           onSave={save}
@@ -523,8 +542,48 @@ function dueLabel(tr: ReturnType<typeof useTr>, lang: Lang, due: string, today: 
   return fmtDay(lang, due);
 }
 
-function TaskRow({ t, lang, today, weddingId, onToggle, onOpen, showPhase }: { t: PlanTaskData; lang: Lang; today: string; weddingId: string | null; onToggle: () => void; onOpen: () => void; showPhase?: boolean }) {
+/** Link mở sổ thu chi ở đúng hạng mục; hạng mục còn trống thì mở sẵn ô thêm khoản chi mang tên việc */
+const budgetHref = (cat: string, m: CategoryMoney | undefined, title: string) =>
+  m?.count ? `/dashboard/budget#hm-${cat}` : `/dashboard/budget?them=${cat}&ten=${encodeURIComponent(title)}`;
+
+/** Chip tiền của việc tốn tiền: đã trả / tổng, hoặc mời ghi chi phí */
+function MoneyChip({ lang, cat, m, title }: { lang: Lang; cat: string; m: CategoryMoney | undefined; title: string }) {
   const tr = useTr();
+  if (!m?.count)
+    return (
+      <Link href={budgetHref(cat, m, title)} className="rounded-full bg-white px-2 py-0.5 font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50">
+        <Icon name="wallet" /> {tr("Ghi chi phí", "Add cost")}
+      </Link>
+    );
+  const full = m.remaining === 0 && m.paid > 0;
+  return (
+    <Link href={budgetHref(cat, m, title)} className={`rounded-full px-2 py-0.5 font-semibold tabular-nums ${full ? "bg-emerald-50 text-emerald-700" : m.paid > 0 ? "bg-amber-50 text-amber-800" : "bg-stone-100 text-stone-600"}`}>
+      <Icon name="wallet" /> {full ? tr(`Đã trả ${money(lang, m.paid)}`, `Paid ${money(lang, m.paid)}`) : m.expense > 0 ? tr(`Còn ${money(lang, m.remaining)}`, `${money(lang, m.remaining)} due`) : tr("Chưa có giá", "No price yet")}
+    </Link>
+  );
+}
+
+function TaskRow({
+  t,
+  lang,
+  today,
+  weddingId,
+  budget,
+  onToggle,
+  onOpen,
+  showPhase,
+}: {
+  t: PlanTaskData;
+  lang: Lang;
+  today: string;
+  weddingId: string | null;
+  budget: Record<string, CategoryMoney>;
+  onToggle: () => void;
+  onOpen: () => void;
+  showPhase?: boolean;
+}) {
+  const tr = useTr();
+  const cat = budgetCategoryOf(t.key);
   const late = isTaskOverdue(t, today);
   const soon = isTaskDueSoon(t, today);
   const sug = t.key ? SUGGESTION_BY_KEY.get(t.key) : undefined;
@@ -561,7 +620,12 @@ function TaskRow({ t, lang, today, weddingId, onToggle, onOpen, showPhase }: { t
           )}
         </span>
       </button>
-      {sug?.link && !t.done && (
+      {cat && (
+        <span className="mt-0.5 shrink-0 text-[11px]">
+          <MoneyChip lang={lang} cat={cat} m={budget[cat]} title={t.title} />
+        </span>
+      )}
+      {sug?.link && !t.done && !cat && (
         <Link href={resolveLink(sug.link.href, weddingId)} className="mt-0.5 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50 max-sm:hidden">
           {tr(sug.link.vi, sug.link.en)} <span aria-hidden>→</span>
         </Link>
@@ -601,6 +665,7 @@ function TaskSheet({
   today,
   weddingOn,
   weddingId,
+  budget,
   busy,
   onClose,
   onSave,
@@ -611,6 +676,7 @@ function TaskSheet({
   today: string;
   weddingOn: string | null;
   weddingId: string | null;
+  budget: Record<string, CategoryMoney>;
   busy: boolean;
   onClose: () => void;
   onSave: (d: Draft) => void;
@@ -620,6 +686,8 @@ function TaskSheet({
   const [d, setD] = useState(draft);
   const sug = d.key ? SUGGESTION_BY_KEY.get(d.key) : undefined;
   const sugDue = sug ? suggestedDue(weddingOn, sug.offset, today) : null;
+  const cat = budgetCategoryOf(d.key);
+  const m = cat ? budget[cat] : undefined;
   return (
     <Sheet
       title={d.id ? tr("Sửa việc", "Edit task") : tr("Thêm việc", "New task")}
@@ -651,6 +719,26 @@ function TaskSheet({
               {tr(sug.link.vi, sug.link.en)} →
             </Link>
           )}
+        </div>
+      )}
+      {cat && (
+        <div className="flex items-center gap-3 rounded-2xl bg-emerald-50/70 px-4 py-3 text-sm ring-1 ring-emerald-100">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-700 ring-1 ring-emerald-100">
+            <Icon name="wallet" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-stone-800">{tr(BUDGET_CATEGORIES[cat].vi, BUDGET_CATEGORIES[cat].en)}</span>
+            <span className="block text-xs tabular-nums text-stone-600">
+              {m?.count
+                ? m.expense > 0
+                  ? tr(`Đã trả ${money(lang, m.paid)} / ${money(lang, m.expense)} · còn ${money(lang, m.remaining)}`, `Paid ${money(lang, m.paid)} of ${money(lang, m.expense)} · ${money(lang, m.remaining)} due`)
+                  : tr(`${m.count} khoản, chưa có giá`, `${m.count} items, no price yet`)
+                : tr("Chưa ghi chi phí nào trong sổ thu chi", "No cost in the budget yet")}
+            </span>
+          </span>
+          <Link href={budgetHref(cat, m, d.title)} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50">
+            {m?.count ? tr("Xem sổ", "Open") : tr("Ghi chi phí", "Add cost")} →
+          </Link>
         </div>
       )}
       <label className="block">

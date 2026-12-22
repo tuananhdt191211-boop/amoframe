@@ -10,8 +10,7 @@ import { isPaid } from "@/lib/plans";
 import { getTr } from "@/lib/site-lang-server";
 import { getTemplate } from "@/templates";
 import { Icon } from "@/components/MenuIcon";
-import { BudgetSummary } from "./budget/BudgetSummary";
-import { PlanSummary } from "./plan/PlanSummary";
+import { WeddingHub } from "./plan/WeddingHub";
 
 export const metadata = { title: "Thiệp của tôi · My invitations" };
 
@@ -30,11 +29,9 @@ export default async function DashboardPage() {
         </Link>
       </div>
       <span className="br-rule mt-6 max-w-md" aria-hidden />
-      <Suspense fallback={<div className="mt-8 h-[156px] animate-pulse rounded-[1.25rem] bg-stone-100" aria-hidden />}>
-        <BudgetSummary />
-      </Suspense>
-      <Suspense fallback={<div className="mt-4 h-[124px] animate-pulse rounded-[1.25rem] bg-stone-100" aria-hidden />}>
-        <PlanSummary />
+      {/* Chuẩn bị cưới: Kế hoạch + Thu chi trong một thẻ */}
+      <Suspense fallback={<div className="mt-8 h-[260px] animate-pulse rounded-[1.25rem] bg-stone-100" aria-hidden />}>
+        <WeddingHub className="mt-8" />
       </Suspense>
 
       {weddings.length === 0 ? (

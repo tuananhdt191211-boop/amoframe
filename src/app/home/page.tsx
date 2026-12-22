@@ -17,8 +17,7 @@ import { photoUrl } from "@/lib/media";
 import { getFeaturedMedia } from "@/lib/trending";
 import { getTr } from "@/lib/site-lang-server";
 import { planLabel } from "@/lib/plan-features";
-import { BudgetSummary } from "../dashboard/budget/BudgetSummary";
-import { PlanSummary } from "../dashboard/plan/PlanSummary";
+import { WeddingHub } from "../dashboard/plan/WeddingHub";
 
 type Tr = Awaited<ReturnType<typeof getTr>>;
 import { Icon, type IconName } from "@/components/MenuIcon";
@@ -127,13 +126,9 @@ export default async function PersonalHome() {
                 </Link>
               </Card>
             )}
-            {/* Sổ thu chi của tài khoản (sổ trống thì mời lập sổ) */}
-            <Suspense fallback={null}>
-              <BudgetSummary className="" compact />
-            </Suspense>
-            {/* Kế hoạch cưới: còn bao nhiêu ngày, việc nên làm ngay (thợ chụp chưa có thiệp thì ẩn khi trống) */}
-            <Suspense fallback={null}>
-              <PlanSummary className="" hideEmpty={!!creator && !wedding} />
+            {/* Chuẩn bị cưới: đếm ngược, việc cần làm, tiền và những gì sắp đến hạn (thợ chụp chưa có thiệp thì ẩn khi trống) */}
+            <Suspense fallback={<div className="h-64 animate-pulse rounded-[1.25rem] bg-stone-200/50" />}>
+              <WeddingHub hideEmpty={!!creator && !wedding} />
             </Suspense>
             <Suspense fallback={<div className="h-72 animate-pulse rounded-[1.25rem] bg-stone-200/50" />}>
               <Featured t={t} />

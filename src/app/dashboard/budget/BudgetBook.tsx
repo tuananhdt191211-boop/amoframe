@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState, useTransition, type ReactNode } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import { Icon, type MenuIconName } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 import { deleteBudgetItem, saveBudgetItem, seedBudget, setBudgetFunds, setBudgetTotal, type BudgetInput } from "@/app/actions/budget";
@@ -27,6 +28,7 @@ import {
 import { BOOK_PARAM, GIFTS_BOOK, type Book, type GiftData } from "@/lib/gifts";
 import { GiftBook } from "./gifts/GiftBook";
 import { MoneyInput, Sheet, compact, money, short, type Lang } from "./ui";
+import { TAB_CLS, TabBody } from "../plan/PlanningNav";
 
 type Filter = "all" | "todo" | "deposit" | "paid" | "unpriced";
 /** flow = theo trình tự đám cưới (giai đoạn → hạng mục), due = theo hạn trả, amount = theo số tiền */
@@ -59,6 +61,9 @@ export function BudgetBook({
   initialFunds,
   giftBook,
   initialBook,
+  initialNew = null,
+  planTasks = {},
+  planSub,
   lang,
 }: {
   initialItems: BudgetItemData[];
@@ -67,6 +72,12 @@ export function BudgetBook({
   /** Sổ tiền mừng: các phong bì và tên gợi ý từ danh sách khách mời; tổng tiền tính vào khoản thu */
   giftBook: { initial: GiftData[]; suggestions: { name: string; side: BudgetSide; group: string | null }[] };
   initialBook: Book;
+  /** ?them=<hạng mục>&ten=… (từ Kế hoạch cưới hoặc thẻ Chuẩn bị cưới): mở sẵn ô thêm khoản chi */
+  initialNew?: { category: string; title: string } | null;
+  /** Việc trong Kế hoạch cưới theo hạng mục chi, hiện trên đầu hạng mục */
+  planTasks?: Record<string, { title: string; done: boolean; dueOn: string | null }[]>;
+  /** Dòng phụ của tab "Việc cần làm" (Kế hoạch cưới) */
+  planSub?: string;
   lang: Lang;
 }) {
   const tr = useTr();
@@ -75,7 +86,19 @@ export function BudgetBook({
   const [tab, setTab] = useState<BudgetKind>("EXPENSE");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("flow");
-  const [editing, setEditing] = useState<BudgetInput | null>(null);
+  const [editing, setEditing] = useState<BudgetInput | null>(() =>
+    initialNew
+      ? { kind: "EXPENSE", category: initialNew.category, title: initialNew.title, amount: 0, planned: null, payments: [], dueOn: null, side: "both", vendor: null, note: null }
+      : null,
+  );
+  // Bỏ ?them / ?ten khỏi địa chỉ để tải lại trang không mở lại ô thêm khoản chi
+  useEffect(() => {
+    if (!initialNew) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("them");
+    url.searchParams.delete("ten");
+    window.history.replaceState(window.history.state, "", url);
+  }, [initialNew]);
   const [funds, setFunds] = useState(initialFunds);
   const [editBudget, setEditBudget] = useState(false);
   const [editFunds, setEditFunds] = useState(false);
@@ -205,29 +228,19 @@ export function BudgetBook({
 
   return (
     <div className="mt-6">
-      {/* Hai cuốn sổ: chi tiêu và tiền mừng */}
-      <div className="grid grid-cols-2 gap-2 rounded-2xl bg-stone-100 p-1.5" role="tablist" aria-label={tr("Chọn sổ", "Choose a book")}>
+      {/* Ba sổ chuẩn bị cưới (cùng kiểu PlanningNav trên trang Kế hoạch): việc cần làm là link, thu chi / tiền mừng đổi tại chỗ */}
+      <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-stone-100 p-1.5" role="tablist" aria-label={tr("Sổ chuẩn bị cưới", "Wedding planning books")}>
+        <Link href="/dashboard/plan" className={TAB_CLS(false)}>
+          <TabBody tab={{ key: "plan", icon: "clipboard", label: tr("Việc cần làm", "To-dos"), short: tr("Kế hoạch", "Plan"), sub: planSub ?? tr("Danh sách gợi ý", "Ready-made list") }} on={false} />
+        </Link>
         {(
           [
             ["budget", "wallet", tr("Thu chi", "Budget"), tr(`Chi ${short(lang, t.expense)}`, `Costs ${short(lang, t.expense)}`)],
             ["gifts", "gift", tr("Tiền mừng", "Gifts"), gifts.count ? tr(`${gifts.count} phong bì · ${short(lang, gifts.total)}`, `${gifts.count} · ${short(lang, gifts.total)}`) : tr("Ai mừng bao nhiêu", "Who gave what")],
           ] as [Book, MenuIconName, string, string][]
         ).map(([k, icon, label, sub]) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={book === k}
-            onClick={() => openBook(k)}
-            className={`flex min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition sm:px-4 ${book === k ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
-          >
-            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg text-lg max-[380px]:hidden ${book === k ? (k === "gifts" ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-700") : "bg-white/60"}`}>
-              <Icon name={icon} />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-bold">{label}</span>
-              <span className="block truncate text-[11px] tabular-nums text-stone-500">{sub}</span>
-            </span>
+          <button key={k} type="button" role="tab" aria-selected={book === k} onClick={() => openBook(k)} className={TAB_CLS(book === k)}>
+            <TabBody tab={{ key: k, icon, label, sub }} on={book === k} />
           </button>
         ))}
       </div>
@@ -494,8 +507,10 @@ export function BudgetBook({
                         {ph.groups.map((g) => {
                           const c = BUDGET_CATEGORIES[g.key];
                           const gt = budgetTotals(g.items);
+                          const pt = planTasks[g.key] ?? [];
+                          const task = pt.find((x) => !x.done) ?? pt[0];
                           return (
-                            <section key={g.key} className="card overflow-hidden border">
+                            <section key={g.key} id={`hm-${g.key}`} className="card scroll-mt-28 overflow-hidden border">
                               <header className="flex items-center gap-3 border-b border-stone-100 bg-stone-50/60 px-4 py-3">
                                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-lg text-rose-600 ring-1 ring-stone-200">
                                   <Icon name={c.icon} />
@@ -505,6 +520,16 @@ export function BudgetBook({
                                   <p className="text-xs text-stone-500 tabular-nums">
                                     {tr("Đã trả", "Paid")} {short(lang, gt.paid)} / {short(lang, gt.expense)}
                                   </p>
+                                  {task && (
+                                    <Link href="/dashboard/plan" className={`mt-1 inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${task.done ? "bg-emerald-50 text-emerald-700" : task.dueOn && task.dueOn < today ? "bg-red-50 text-red-600" : "bg-rose-50 text-rose-700"}`}>
+                                      <Icon name="clipboard" />
+                                      <span className="truncate">
+                                        {task.done ? "✓ " : ""}
+                                        {task.title}
+                                        {!task.done && task.dueOn ? ` · ${fmtDay(lang, task.dueOn).slice(0, lang === "en" ? 99 : 5)}` : ""}
+                                      </span>
+                                    </Link>
+                                  )}
                                 </div>
                                 <button type="button" onClick={() => setEditing(newItem("EXPENSE", g.key))} className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50" aria-label={tr(`Thêm vào ${c.vi}`, `Add to ${c.en}`)}>
                                   <Icon name="plus" /> <span className="max-sm:hidden">{tr("Thêm", "Add")}</span>
