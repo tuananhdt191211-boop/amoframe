@@ -3,18 +3,22 @@ import { router, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { BookingRow } from "@/components/booking";
 import { ContractRow } from "@/components/contract";
+import { Icon } from "@/components/icon";
 import { Btn, Cover, LinkBtn, Money, Row, Screen, Section, Thumb, Txt, Waiting } from "@/components/ui";
 import { useActions } from "@/lib/actions";
+import { BASE } from "@/lib/api";
 import { useData } from "@/lib/data";
 import { today } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n";
+import { useStudio } from "@/lib/session";
 import { useColors } from "@/lib/theme";
 
 export default function Client() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: x, error, refreshing, refresh, load } = useData<AppClientDetail>(`clients/${id}`);
   const { t, lang, vnd, num } = useI18n();
-  const { call, zalo } = useActions();
+  const { call, zalo, share } = useActions();
+  const studio = useStudio();
   if (!x) {
     return (
       <Screen>
@@ -23,6 +27,11 @@ export default function Client() {
     );
   }
   const addBooking = () => router.push({ pathname: "/booking/edit", params: { clientName: x.name, clientPhone: x.phone ?? "" } });
+  // Gói miễn phí của thiệp là dùng thử (src/lib/plans.ts trên web): nói rõ để cặp đôi không hiểu lầm là tặng trọn gói
+  const gift = () => {
+    const link = `${BASE}/signup?next=/dashboard/new`;
+    return share(t(`${studio.displayName} gửi ${x.name} link làm thiệp cưới online trên Amoframe. Chọn mẫu, điền ngày cưới là có thiệp gửi khách, dùng thử miễn phí:\n${link}`, `${studio.displayName} is sharing a link for ${x.name} to make an online wedding invitation on Amoframe. Pick a design, add your date and send it to guests. Free to try:\n${link}`));
+  };
   return (
     <Screen top={false} refreshing={refreshing} onRefresh={refresh}>
       <Cover id={x.coverId} title={x.name} sub={x.phone ?? undefined} />
@@ -54,6 +63,9 @@ export default function Client() {
           {x.owed > 0 && <Row icon="money" title={t("Còn phải thu", "Still to collect")} right={<Money color="warn">{vnd(x.owed)}</Money>} />}
         </Section>
       )}
+      <Section>
+        <Row first icon="heart" title={t("Tặng thiệp cưới", "Gift a wedding invitation")} sub={t("Gửi cặp đôi link làm thiệp online trên Amoframe", "Send the couple a link to make one on Amoframe")} right={<Icon name="share" color="mute" size={20} />} onPress={() => void gift()} />
+      </Section>
       {(x.source || x.email || x.address || x.note) && (
         <Section title={t("Thông tin thêm", "Details")}>
           {[

@@ -1,6 +1,6 @@
 # Amoframe Studio phone app (`mobile/`) and its API
 
-Owner decision, December 2026: a separate iOS + Android app for photographers, studios and artists, same account and data as the web Studio, bilingual, not on the stores yet. Scope is **porting what the web Studio already does**, polished for phones; new features need the owner's word. Wedding invitations stay out of this app (they get their own app later); the owner wants a "Tặng thiệp cưới" button on the client profile after the first version.
+Owner decision, December 2026: a separate iOS + Android app for photographers, studios and artists, same account and data as the web Studio, bilingual, not on the stores yet. Scope is **porting what the web Studio already does**, polished for phones; new features need the owner's word. Wedding invitations stay out of this app (they get their own app later); the client profile has a "Tặng thiệp cưới" button that shares the web sign-up link (owner approved), worded as a free trial.
 
 ## API (`src/app/api/app/**`)
 
