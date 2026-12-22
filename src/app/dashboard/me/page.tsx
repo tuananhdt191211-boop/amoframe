@@ -54,7 +54,7 @@ export default async function MePage() {
           <h2 className="px-1 pb-2 text-xs font-semibold uppercase tracking-wider text-stone-400"><TL t={g.title} /></h2>
           <ul className="divide-y divide-stone-100 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-stone-200/70">
             {g.items.map((it) => (
-              <li key={it.href}>
+              <li key={it.href} className={it.studioWork ? "web-only" : undefined}>
                 <Link href={it.href} className="flex items-center gap-3 px-4 py-3 active:bg-stone-50">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-600" aria-hidden>
                     <MenuIcon name={it.icon} />
