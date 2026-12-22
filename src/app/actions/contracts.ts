@@ -11,6 +11,7 @@ import { CONTRACT_LIMITS, totalOf, type ContractItem } from "@/lib/contracts";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { pushContractSigned } from "@/lib/push-events";
+import { linkContractClient } from "@/lib/studio-clients";
 import { clientIp, hitShared } from "@/lib/rate-limit";
 import { isCreatorRole, studioProfileTag } from "@/lib/studio-tags";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
@@ -290,6 +291,7 @@ async function saveContractIn(_prev: FormState, formData: FormData): Promise<For
     contractId = created!.id;
   }
   await syncBooking(contractId);
+  await linkContractClient(contractId);
   redirect(`/dashboard/studio/contracts/${contractId}?da-luu=${resign ? "ky-lai" : "1"}`);
 }
 

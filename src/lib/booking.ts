@@ -139,6 +139,9 @@ export const TIME_SLOTS = [
 export function parseMoney(input: string | null | undefined): number | null {
   const s = String(input ?? "").trim().toLowerCase().replace(/\s+/g, "").replace(/(đồng|vnđ|vnd|đ)$/, "");
   if (!s) return null;
+  // "1tr5" = 1.500.000, "2tr25" = 2.250.000, "1m2" = 1.200.000 (cách ghi tắt quen thuộc)
+  const mixed = /^(\d+)(tr|triệu|trieu|m)(\d{1,3})$/.exec(s);
+  if (mixed) return Number(mixed[1]) * 1_000_000 + Number(mixed[3].padEnd(3, "0")) * 1_000;
   const unit = /^(\d+(?:[.,]\d+)?)(tr|triệu|trieu|m|k|nghìn|nghin|ngàn|ngan)$/.exec(s);
   if (unit) {
     const n = Number(unit[1].replace(",", "."));

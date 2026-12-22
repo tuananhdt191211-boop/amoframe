@@ -9,11 +9,12 @@ import { getTr } from "@/lib/site-lang-server";
 
 export const metadata: Metadata = { title: "Hợp đồng mới" };
 
-/** Lập hợp đồng mới; ?lich=<id> điền sẵn khách, ngày, địa điểm, giá từ lịch hẹn */
+/** Lập hợp đồng mới; ?lich=<id> điền sẵn khách, ngày, địa điểm, giá từ lịch hẹn; ?khach=<id> điền sẵn thông tin khách */
 export default async function NewContractPage({ searchParams }: PageProps<"/dashboard/studio/contracts/new">) {
   const [profile, sp, t] = await Promise.all([myContractProfile(), searchParams, getTr()]);
   const lich = typeof sp.lich === "string" ? sp.lich : "";
-  const [booking, packages] = await Promise.all([
+  const khach = typeof sp.khach === "string" ? sp.khach : "";
+  const [booking, packages, client] = await Promise.all([
     lich
       ? db.studioBooking.findFirst({
           where: { id: lich, profileId: profile.id, isBlock: false },
@@ -21,6 +22,7 @@ export default async function NewContractPage({ searchParams }: PageProps<"/dash
         })
       : null,
     db.studioPackage.findMany({ where: { profileId: profile.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, name: true, priceVnd: true, details: true } }),
+    khach ? db.studioClient.findFirst({ where: { id: khach, profileId: profile.id }, select: { name: true, phone: true, email: true, address: true } }) : null,
   ]);
   if (booking?.contract) redirect(`/dashboard/studio/contracts/${booking.contract.id}`);
 
@@ -37,10 +39,10 @@ export default async function NewContractPage({ searchParams }: PageProps<"/dash
         initial={{
           bookingId: booking?.id,
           title: defaultTitle(profile.role, booking?.service),
-          clientName: booking?.clientName ?? "",
-          clientPhone: booking?.clientPhone ?? "",
-          clientEmail: "",
-          clientAddress: "",
+          clientName: booking?.clientName ?? client?.name ?? "",
+          clientPhone: booking?.clientPhone ?? client?.phone ?? "",
+          clientEmail: client?.email ?? "",
+          clientAddress: client?.address ?? "",
           workDateText: booking ? workDateLabel(booking) : "",
           location: booking?.location ?? "",
           items: price ? [{ name: booking?.service ?? "Dịch vụ", qty: 1, priceVnd: price }] : [],

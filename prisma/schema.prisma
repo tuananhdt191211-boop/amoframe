@@ -518,6 +518,8 @@ model CreatorProfile {
   packages        StudioPackage[]
   contracts       StudioContract[]
   reviews         StudioReview[]
+  clients         StudioClient[]
+  ledger          StudioLedger[]
   domain          StudioDomain?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
@@ -550,6 +552,9 @@ model StudioAlbum {
   items            StudioMedia[]
   orders           StudioOrder[]
   reviews          StudioReview[]
+  /// Khách của album (Quản lý khách hàng)
+  clientId         String?
+  client           StudioClient?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
@@ -1077,6 +1082,11 @@ model StudioBooking {
   priceVnd     Int?
   depositVnd   Int?
   depositPaid  Boolean         @default(false)
+  /// Lúc đánh dấu đã nhận cọc (tính vào thu của tháng đó ở Thu chi Studio)
+  depositPaidAt DateTime?
+  clientId     String?
+  client       StudioClient?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  ledger       StudioLedger[]
   /// Ghi chú riêng của thợ, khách không thấy
   note         String?
   /// Do khách gửi qua trang công khai
@@ -1088,6 +1098,7 @@ model StudioBooking {
 
   @@index([profileId, startAt])
   @@index([profileId, status])
+  @@index([clientId])
 }
 
 enum ClaimStatus {
@@ -1221,6 +1232,8 @@ model StudioContract {
   profile       CreatorProfile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   bookingId     String?         @unique
   booking       StudioBooking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  clientId      String?
+  client        StudioClient?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
   /// Khóa trong link gửi khách (không đoán được)
   token         String          @unique
   /// Số hợp đồng theo năm của thợ, vd "2026-007"
@@ -1254,6 +1267,7 @@ model StudioContract {
 
   @@unique([profileId, number])
   @@index([profileId, createdAt])
+  @@index([clientId])
 }
 
 /// Đánh giá của khách cho Studio (src/lib/studio-reviews.ts): thợ tạo link mời riêng cho từng khách (/review/{token}),
@@ -1269,6 +1283,8 @@ model StudioReview {
   /// Album đã giao cho khách (nếu mời từ trang album)
   albumId     String?
   album       StudioAlbum?   @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  clientId    String?
+  client      StudioClient?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
   /// 1–5 sao
   rating      Int?
   body        String?
@@ -1281,6 +1297,59 @@ model StudioReview {
 
   @@index([profileId, submittedAt])
   @@index([albumId])
+}
+
+/// Khách hàng của Studio (src/lib/studio-clients.ts): gom lịch, hợp đồng, album, đánh giá của một người.
+/// Lịch / hợp đồng có tên khách tự gắn vào khách cùng số điện thoại (phoneKey), chưa có thì tạo mới.
+model StudioClient {
+  id        String           @id @default(cuid())
+  profileId String
+  profile   CreatorProfile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String?
+  /// Số điện thoại chỉ còn chữ số, đầu 84 đổi thành 0: để so khớp
+  phoneKey  String?
+  email     String?
+  address   String?
+  /// Khách biết Studio qua đâu (CLIENT_SOURCES)
+  source    String?
+  note      String?
+  bookings  StudioBooking[]
+  contracts StudioContract[]
+  albums    StudioAlbum[]
+  reviews   StudioReview[]
+  ledger    StudioLedger[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  /// Một số điện thoại là một khách (khách không có số: phoneKey = null, không giới hạn)
+  @@unique([profileId, phoneKey])
+  @@index([profileId, name])
+}
+
+/// Khoản thu / chi tự ghi của Studio (Thu chi & công nợ, src/lib/studio-finance.ts). Tiền hợp đồng và cọc lịch đã nhận
+/// được tính thẳng từ StudioPayment / StudioBooking, không ghi trùng vào đây.
+model StudioLedger {
+  id        String         @id @default(cuid())
+  profileId String
+  profile   CreatorProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  /// "in" = thu, "out" = chi
+  kind      String
+  amountVnd Int
+  /// Khóa hạng mục (LEDGER_CATEGORIES)
+  category  String
+  note      String?
+  /// Ngày "YYYY-MM-DD" (giờ Việt Nam)
+  day       String
+  clientId  String?
+  client    StudioClient?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  /// Thu phần còn lại của một lịch chưa có hợp đồng (trừ vào công nợ của lịch đó)
+  bookingId String?
+  booking   StudioBooking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  createdAt DateTime       @default(now())
+
+  @@index([profileId, day])
+  @@index([bookingId])
 }
 
 /// Một đợt thanh toán của hợp đồng (cọc, đợt 2, tất toán); thợ bấm "Đã nhận" khi tiền về

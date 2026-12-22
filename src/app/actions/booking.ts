@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { pushBookingRequest } from "@/lib/push-events";
+import { linkBookingClient } from "@/lib/studio-clients";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -121,7 +122,7 @@ async function saveBookingIn(_prev: FormState, formData: FormData): Promise<Form
   if (Object.keys(errors).length) return invalid(errors, raw);
 
   const id = raw.id?.trim() || null;
-  const existing = id ? await db.studioBooking.findFirst({ where: { id, profileId: profile.id }, select: { id: true, status: true } }) : null;
+  const existing = id ? await db.studioBooking.findFirst({ where: { id, profileId: profile.id }, select: { id: true, status: true, depositPaidAt: true } }) : null;
   if (id && !existing) return { message: "Không tìm thấy lịch này." };
 
   // Lịch mới của thợ là đã xác nhận; sửa thì giữ trạng thái (yêu cầu của khách vẫn chờ xác nhận)
@@ -144,10 +145,14 @@ async function saveBookingIn(_prev: FormState, formData: FormData): Promise<Form
     priceVnd: isBlock || d.priceVnd === "" ? null : d.priceVnd,
     depositVnd: isBlock || d.depositVnd === "" ? null : d.depositVnd,
     depositPaid: !isBlock && d.depositPaid === "on",
+    // Ngày nhận cọc (Thu chi Studio tính vào tháng đó): giữ ngày cũ nếu đã nhận từ trước
+    depositPaidAt: !isBlock && d.depositPaid === "on" ? (existing?.depositPaidAt ?? new Date()) : null,
     note: d.note || null,
   };
   if (existing) await db.studioBooking.update({ where: { id: existing.id }, data });
   const savedId = existing?.id ?? (await db.studioBooking.create({ data: { ...data, profileId: profile.id, status }, select: { id: true } })).id;
+  // Gắn vào khách cùng số điện thoại (Quản lý khách hàng), chưa có thì tạo
+  await linkBookingClient(savedId);
   invalidate(profile);
   // `da-luu` = id lịch vừa lưu: trang Lịch hiện nút "Thêm vào lịch điện thoại" cho đúng lịch đó
   redirect(`/dashboard/studio/calendar?thang=${dayKey(startAt).slice(0, 7)}&ngay=${dayKey(startAt)}&da-luu=${savedId}#chi-tiet`);
@@ -186,7 +191,7 @@ async function setBookingStatusIn(
 /** Bấm một lần: đánh dấu đã / chưa nhận cọc */
 export async function setDepositPaid(id: string, paid: boolean) {
   const profile = await myCreatorProfile();
-  await db.studioBooking.updateMany({ where: { id, profileId: profile.id, isBlock: false }, data: { depositPaid: paid } });
+  await db.studioBooking.updateMany({ where: { id, profileId: profile.id, isBlock: false }, data: { depositPaid: paid, depositPaidAt: paid ? new Date() : null } });
   refresh();
 }
 
@@ -291,6 +296,7 @@ async function requestBookingIn(username: string, _prev: FormState, formData: Fo
     select: { id: true },
   });
   after(() => pushBookingRequest(created.id));
+  after(() => linkBookingClient(created.id));
   return {
     ok: true,
     message: both(

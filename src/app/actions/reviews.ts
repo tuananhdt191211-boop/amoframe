@@ -41,12 +41,14 @@ async function createReviewInviteIn(formData: FormData): Promise<InviteState> {
   if (clientName.length < 2) return { error: "Nhập tên khách (vd Anh Tuấn & Chị Mai)" };
   const albumId = String(formData.get("albumId") ?? "").trim() || null;
   if (albumId && !(await db.studioAlbum.count({ where: { id: albumId, profileId: profile.id } }))) return { error: "Không tìm thấy album" };
+  const clientId = String(formData.get("clientId") ?? "").trim() || null;
+  if (clientId && !(await db.studioClient.count({ where: { id: clientId, profileId: profile.id } }))) return { error: "Không tìm thấy khách" };
   const open = await db.studioReview.count({ where: { profileId: profile.id, submittedAt: null } });
   if (open >= REVIEW_LIMITS.openInvitesMax) {
     return { error: both(`Đã có ${open} lời mời chưa trả lời, xóa bớt lời mời cũ trước`, `${open} invites are still unanswered, delete some old ones first`) };
   }
   const token = randomBytes(18).toString("base64url");
-  await db.studioReview.create({ data: { profileId: profile.id, token, clientName, albumId } });
+  await db.studioReview.create({ data: { profileId: profile.id, token, clientName, albumId, clientId } });
   refresh();
   return { ok: true, token };
 }

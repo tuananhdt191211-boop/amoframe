@@ -8,7 +8,18 @@ import type { FormState } from "@/lib/validation";
 import { CopyButton } from "@/templates/CopyButton";
 
 /** Tạo link mời đánh giá: tên khách + album đã giao (tùy chọn); tạo xong hiện link để chép gửi khách */
-export function InviteForm({ albums, base, albumId }: { albums: { id: string; title: string }[]; base: string; albumId?: string }) {
+export function InviteForm({
+  albums,
+  base,
+  albumId,
+  client,
+}: {
+  albums: { id: string; title: string }[];
+  base: string;
+  albumId?: string;
+  /** Mời từ trang khách hàng: điền sẵn tên, gắn đánh giá vào khách */
+  client?: { id: string; name: string };
+}) {
   const tr = useTr();
   const [state, action, pending] = useActionState<InviteState, FormData>(createReviewInvite, null);
   const link = state?.token ? `${base}${reviewPath(state.token)}` : null;
@@ -18,8 +29,9 @@ export function InviteForm({ albums, base, albumId }: { albums: { id: string; ti
       <form action={action} className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="min-w-0 flex-1">
           <span className="field-label">{tr("Tên khách", "Client name")}</span>
-          <input name="clientName" required maxLength={REVIEW_LIMITS.nameMax} placeholder={tr("vd Anh Tuấn & Chị Mai", "e.g. Tuan & Mai")} className="field-input" />
+          <input name="clientName" required defaultValue={client?.name} maxLength={REVIEW_LIMITS.nameMax} placeholder={tr("vd Anh Tuấn & Chị Mai", "e.g. Tuan & Mai")} className="field-input" />
         </label>
+        {client && <input type="hidden" name="clientId" value={client.id} />}
         {albumId ? (
           <input type="hidden" name="albumId" value={albumId} />
         ) : (

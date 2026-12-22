@@ -40,12 +40,14 @@ export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[
           note: u.studio
             ? { vi: "Album, hồ sơ, thống kê tuần", en: "Albums, profile, weekly stats" }
             : { vi: "Portfolio miễn phí cho thợ chụp, họa sĩ", en: "Free portfolio for photographers and artists" },
-          match: (p) => p === "/dashboard/studio" || /^\/dashboard\/studio\/(?!calendar|saved|contracts|domain|reviews)/.test(p),
+          match: (p) => p === "/dashboard/studio" || /^\/dashboard\/studio\/(?!calendar|saved|contracts|domain|reviews|clients|finance)/.test(p),
         },
         ...(creator
           ? ([
               { href: "/dashboard/studio/calendar", icon: "calendar", label: { vi: "Lịch làm việc", en: "Bookings calendar" } },
               { href: "/dashboard/studio/contracts", icon: "contract", label: { vi: "Hợp đồng & thanh toán", en: "Contracts & payments" }, note: { vi: "Báo giá, khách ký online, PDF, thu tiền nhiều đợt", en: "Quotes, online signing, PDF, installments" } },
+              { href: "/dashboard/studio/clients", icon: "users", label: { vi: "Khách hàng", en: "Clients" }, note: { vi: "Hồ sơ khách: lịch, hợp đồng, album, tiền", en: "Client records: bookings, contracts, albums, money" } },
+              { href: "/dashboard/studio/finance", icon: "wallet", label: { vi: "Thu chi & công nợ", en: "Income & debts" }, note: { vi: "Lãi từng tháng, khách còn nợ", en: "Monthly profit, money owed" } },
               { href: "/dashboard/studio/reviews", icon: "star", label: { vi: "Đánh giá từ khách", en: "Client reviews" }, note: { vi: "Gửi link mời, sao hiện trên trang Studio", en: "Invite links, stars on your Studio page" } },
               { href: "/dashboard/studio/domain", icon: "domain", label: { vi: "Tên miền riêng", en: "Custom domain" }, note: { vi: "album.tenstudio.vn mở thẳng Studio của bạn", en: "album.yourstudio.com opens your Studio" } },
             ] satisfies MenuItem[])
