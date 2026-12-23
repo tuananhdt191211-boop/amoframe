@@ -185,6 +185,8 @@ model Wedding {
   /// Các lễ khác (VD lễ Vu Quy nhà gái + lễ Thành Hôn nhà trai khác ngày, khác nơi):
   /// [{ title, date (ISO), venueName, venueAddress, mapUrl, side }], xem src/lib/events.ts
   extraEvents  Json    @default("[]")
+  /// Hạn nhận xác nhận tham dự do chủ thiệp đặt (chốt bàn); null = tới hết ngày của lễ muộn nhất. Xem src/lib/rsvp.ts
+  rsvpUntil    DateTime?
   /// Đoạn giới thiệu cặp đôi (mục "Cô dâu & chú rể")
   coupleStory  String?
   /// Ảnh chân dung (id của Photo) cho mục cô dâu & chú rể
@@ -307,6 +309,8 @@ model Rsvp {
   phone      String?
   attendance Attendance
   guestCount Int        @default(1)
+  /// Lễ khách sẽ dự (WeddingEvent.id: "main", "x0"…); rỗng = thiệp một lễ hoặc trả lời trước khi có câu hỏi này
+  events     String[]   @default([])
   note       String?
   /// Khách trong danh sách khách mời đã trả lời qua link riêng (?k=)
   guestId    String?

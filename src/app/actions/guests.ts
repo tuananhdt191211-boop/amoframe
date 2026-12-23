@@ -9,7 +9,7 @@ import { GUEST_LIMITS, nameKey, parseGuestText } from "@/lib/guests";
 import { getSiteLang } from "@/lib/site-lang-server";
 import { both, stateIn } from "@/lib/site-messages";
 
-export type GuestActionState = { ok?: boolean; message?: string; error?: string };
+export type GuestActionState = { ok?: boolean; message?: string; error?: string; /** Số khách vừa nhập từ file (addSmartGuests) */ added?: number };
 
 const ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 const newToken = () => Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
@@ -185,6 +185,7 @@ async function addSmartGuestsIn(
   refresh();
   return {
     ok: true,
+    added: count,
     message: both(
       `Đã nhập ${count} khách${skipped > 0 ? ` · bỏ qua ${skipped} dòng trùng hoặc trống` : ""}`,
       `Imported ${count} guest${count === 1 ? "" : "s"}${skipped > 0 ? ` · skipped ${skipped} duplicate or empty row${skipped === 1 ? "" : "s"}` : ""}`,

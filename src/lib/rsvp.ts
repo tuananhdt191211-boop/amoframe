@@ -1,4 +1,4 @@
-import { eventsFor } from "./events";
+import { eventsFor, type WeddingEvent } from "./events";
 import { nameKey } from "./guests";
 
 /**
@@ -30,15 +30,53 @@ export function latestRsvps<T extends { guestId: string | null; phone: string | 
   return [...by.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
+type RsvpSource = Parameters<typeof eventsFor>[0] & {
+  /** Hạn chủ thiệp tự đặt (Wedding.rsvpUntil); null = theo ngày cưới */
+  rsvpUntil?: Date | null;
+};
+
 /**
- * Hết nhận xác nhận tham dự: cuối ngày (giờ Việt Nam) của lễ muộn nhất, kể cả các lễ thêm.
+ * Hạn cuối cùng có thể: cuối ngày (giờ Việt Nam) của lễ muộn nhất, kể cả các lễ thêm.
  * Khách vẫn trả lời được trong chính ngày cưới.
  */
-export function rsvpClosesAt(data: Parameters<typeof eventsFor>[0]) {
+export function weddingEndsAt(data: RsvpSource) {
   const last = Math.max(...eventsFor(data).list.map((e) => e.date.getTime()));
   const vn = new Date(last + 7 * 3600_000);
   vn.setUTCHours(23, 59, 59, 999);
   return new Date(vn.getTime() - 7 * 3600_000);
 }
 
-export const rsvpClosed = (data: Parameters<typeof eventsFor>[0], now = Date.now()) => now > rsvpClosesAt(data).getTime();
+/** Lúc thôi nhận xác nhận tham dự: hạn chủ thiệp đặt nếu có, nhưng không muộn hơn ngày cưới */
+export function rsvpClosesAt(data: RsvpSource) {
+  const end = weddingEndsAt(data);
+  return data.rsvpUntil && data.rsvpUntil < end ? data.rsvpUntil : end;
+}
+
+/** Vì sao đã đóng: "past" = lễ cưới đã qua, "early" = chủ thiệp đã chốt danh sách; null = còn nhận */
+export function rsvpClosedWhy(data: RsvpSource, now = Date.now()): "past" | "early" | null {
+  if (now > weddingEndsAt(data).getTime()) return "past";
+  return now > rsvpClosesAt(data).getTime() ? "early" : null;
+}
+
+export const rsvpClosed = (data: RsvpSource, now = Date.now()) => rsvpClosedWhy(data, now) !== null;
+
+type AnswerForEvents = { attendance: string; guestCount: number; events: readonly string[] };
+
+/** Giữ lại các mã lễ còn trên thiệp (lễ đã xóa thì bỏ), theo thứ tự thời gian */
+export const knownEvents = (list: readonly WeddingEvent[], ids: readonly string[]) => list.filter((e) => ids.includes(e.id));
+
+/**
+ * Số người sẽ đến từng lễ (chỉ tính "Sẽ tham dự"). `unknown`: khách nhận lời nhưng chưa rõ lễ nào
+ * (trả lời trước khi thiệp có nhiều lễ, hoặc lễ đã chọn bị xóa).
+ */
+export function peopleByEvent(list: readonly WeddingEvent[], rsvps: readonly AnswerForEvents[]) {
+  const people = new Map(list.map((e) => [e.id, 0]));
+  let unknown = 0;
+  for (const r of rsvps) {
+    if (r.attendance !== "ATTENDING") continue;
+    const going = knownEvents(list, r.events);
+    if (!going.length) unknown += r.guestCount;
+    for (const e of going) people.set(e.id, people.get(e.id)! + r.guestCount);
+  }
+  return { events: list.map((e) => ({ event: e, people: people.get(e.id)! })), unknown };
+}

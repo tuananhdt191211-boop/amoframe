@@ -7,13 +7,13 @@ import { PLANS } from "@/lib/plans";
 import { mediaUrl } from "@/lib/media";
 import { formatWeddingDate } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { eventsFor, isSide, sideFromParam } from "@/lib/events";
+import { MAIN_EVENT_ID, eventsFor, isSide, sideFromParam } from "@/lib/events";
 import { GUEST_TOKEN_PARAM, GUEST_TOKEN_RE } from "@/lib/guests";
-import { rsvpClosed } from "@/lib/rsvp";
+import { rsvpClosedWhy, rsvpClosesAt } from "@/lib/rsvp";
 import { getTemplate } from "@/templates";
 import { applyDesign, parseDesign } from "@/templates/design";
 import { Invitation } from "@/templates/Invitation";
-import { eventTitleIn, pickLang } from "@/templates/i18n";
+import { eventTitleIn, longDateIn, pickLang, timeIn } from "@/templates/i18n";
 import { GuestBeacon } from "./GuestBeacon";
 import { RsvpForm } from "./RsvpForm";
 import { SongRequestForm } from "./SongRequestForm";
@@ -67,8 +67,18 @@ export default async function PublicInvitationPage({ params, searchParams }: Pag
   const plan = PLANS[wedding.plan];
   // Ngôn ngữ: theo cài đặt của thiệp; thiệp song ngữ cho khách chọn (?lang=en, nút VI / EN)
   const lang = pickLang(wedding.lang, first(query.lang));
-  // Sau ngày cưới thì đóng form xác nhận tham dự (giờ hiện tại đã đọc qua io() ở trên)
-  const closed = rsvpClosed(wedding);
+  // Sau ngày cưới thì hoặc khi chủ thiệp đã chốt danh sách thì đóng form xác nhận tham dự (giờ hiện tại đã đọc qua io() ở trên)
+  const closed = rsvpClosedWhy(wedding);
+  const allEvents = eventsFor(wedding).list;
+  // Thiệp nhiều lễ: khách chọn dự lễ nào trong các lễ được mời; chỉ được mời một lễ thì ghi nhận luôn lễ đó
+  const rsvpEvents =
+    allEvents.length > 1
+      ? eventsFor(wedding, side).list.map((e) => ({
+          id: e.id,
+          title: eventTitleIn(e.title, lang, e.id === MAIN_EVENT_ID ? wedding.eventTitleEn : undefined),
+          when: `${timeIn(e.date, lang)} · ${longDateIn(e.date, lang)}`,
+        }))
+      : [];
 
   return (
     <>
@@ -87,7 +97,7 @@ export default async function PublicInvitationPage({ params, searchParams }: Pag
             ? { src: mediaUrl(wedding.openingVideoKey), poster: wedding.openingVideoPosterKey ? mediaUrl(wedding.openingVideoPosterKey) : undefined }
             : undefined
         }
-        rsvp={<RsvpForm slug={wedding.slug} guestName={guestName} guestToken={listed?.token} closed={closed} />}
+        rsvp={<RsvpForm slug={wedding.slug} guestName={guestName} guestToken={listed?.token} closed={closed} events={rsvpEvents} replyBy={wedding.rsvpUntil && !closed ? longDateIn(rsvpClosesAt(wedding), lang) : undefined} />}
         wishForm={<WishForm slug={wedding.slug} guestName={guestName} />}
         songRequestForm={wedding.songRequests ? <SongRequestForm slug={wedding.slug} guestName={guestName} /> : undefined}
         shuffleMusic={wedding.musicShuffle}

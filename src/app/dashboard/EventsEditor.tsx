@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { FieldErrors } from "@/components/ui";
 import { formatWeddingDate, formatWeddingTime, parseVietnamDateTime } from "@/lib/dates";
-import { MAX_EXTRA_EVENTS, SIDES, SIDES_EN, type EventInput, type Side } from "@/lib/events";
+import { MAX_EXTRA_EVENTS, eventId, SIDES, SIDES_EN, type EventInput, type Side } from "@/lib/events";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
 import { formatLunarDate } from "@/lib/lunar";
 import { SectionPhotoField, type PickerPhotoItem } from "@/components/SectionPhotoField";
@@ -49,10 +49,13 @@ const PRESETS: { label: string; labelEn: string; make: (addr: Props["familyAddre
   },
 ];
 
+/** Mã ngẫu nhiên cho lễ mới: câu trả lời của khách bám theo mã, không theo tên hay thứ tự */
+const newEventId = () => `e${Math.random().toString(36).slice(2, 10)}`;
+
 function parse(value: string): Item[] {
   try {
     const list = JSON.parse(value || "[]");
-    return Array.isArray(list) ? list.slice(0, MAX_EXTRA_EVENTS).map((e, i) => ({ ...e, key: i })) : [];
+    return Array.isArray(list) ? list.slice(0, MAX_EXTRA_EVENTS).map((e, i) => ({ ...e, id: eventId(e?.id, i), key: i })) : [];
   } catch {
     return [];
   }
@@ -75,10 +78,10 @@ export function EventsEditor({ defaultValue, errors, onChange, familyAddress, we
     onChange(); // debounce ở form cha: đọc input ẩn sau khi đã render giá trị mới
   };
   const set = (key: number, patch: Partial<EventInput>) => update(items.map((e) => (e.key === key ? { ...e, ...patch } : e)));
-  const add = (e: EventInput) => update([...items, { ...e, key: nextKey.current++ }]);
+  const add = (e: EventInput) => update([...items, { ...e, id: newEventId(), key: nextKey.current++ }]);
   const json = items.length
     ? JSON.stringify(
-        items.map(({ title, date, venueName, venueAddress, mapUrl, side }) => ({ title, date, venueName, venueAddress, mapUrl, side })),
+        items.map(({ id, title, date, venueName, venueAddress, mapUrl, side }) => ({ id, title, date, venueName, venueAddress, mapUrl, side })),
       )
     : "";
 
