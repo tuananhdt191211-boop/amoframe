@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ALBUM_SECONDS_DEFAULT, ALBUM_STYLES } from "./album";
 import { parseVietnamDateTime } from "./dates";
-import { MAX_EXTRA_EVENTS, isSide, type Side } from "./events";
+import { EVENT_ID_RE, MAX_EXTRA_EVENTS, isSide, type Side } from "./events";
 import { isTemplateId } from "@/templates";
 import { parseDesign } from "@/templates/design";
 import { parseTimeline } from "./timeline";
@@ -57,6 +57,8 @@ const eventSide = () =>
 
 /** Một lễ phụ (xem src/lib/events.ts); lưu date dạng chuỗi ISO trong Json */
 const extraEvent = z.object({
+  /** Mã cố định của lễ (Rsvp.events trỏ tới) */
+  id: z.string().regex(EVENT_ID_RE).optional().catch(undefined),
   title: z.string().trim().min(1, "Vui lòng nhập tên lễ").max(40, "Tên lễ quá dài"),
   date: z.string().transform((v, ctx) => {
     const d = parseVietnamDateTime(v);

@@ -16,6 +16,7 @@ import {
   type GuestStatus,
 } from "@/lib/guests";
 import { Icon } from "@/components/MenuIcon";
+import { ImportGuests } from "./ImportGuests";
 
 export type GuestRow = {
   id: string;
@@ -33,6 +34,8 @@ export type GuestRow = {
   people: number;
   /** Câu trả lời đoán theo tên (gửi từ link chung), không chắc chắn */
   guessed: boolean;
+  /** Mã các lễ khách chọn dự (chỉ có khi thiệp nhiều lễ) */
+  events: string[];
 };
 
 type Props = {
@@ -43,6 +46,8 @@ type Props = {
   /** Ngôn ngữ của thiệp: chọn lời mời mặc định */
   inviteLang: "vi" | "en";
   hasSides: boolean;
+  /** Các lễ của thiệp nhiều lễ, xếp theo ngày; rỗng = một lễ */
+  events: { id: string; title: string }[];
   guests: GuestRow[];
 };
 
@@ -91,18 +96,19 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang, hasSides, guests }: Props) {
+export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang, hasSides, events, guests }: Props) {
   const tr = useTr();
   const en = useSiteLang() === "en";
   const statusLabel = en ? STATUS_LABEL_EN : STATUS_LABEL;
   const sideLabel = en ? SIDE_LABEL_EN : SIDE_LABEL;
   const defaultMsg = inviteLang === "en" ? DEFAULT_INVITE_MESSAGE_EN : DEFAULT_INVITE_MESSAGE;
   const [, start] = useTransition();
-  const [panel, setPanel] = useState<"add" | "msg" | null>(guests.length ? null : "add");
+  const [panel, setPanel] = useState<"add" | "import" | "msg" | null>(guests.length ? null : "add");
   const [filter, setFilter] = useState("all");
   const [q, setQ] = useState("");
   const [side, setSide] = useState("");
   const [group, setGroup] = useState("");
+  const [event, setEvent] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -118,10 +124,11 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
       (g) =>
         matches(g, filter) &&
         (!side || g.side === side) &&
+        (!event || g.events.includes(event)) &&
         (!group || (group === "-" ? !g.group : g.group === group)) &&
         (!k || nameKey(`${g.name} ${g.group ?? ""} ${g.phone ?? ""}`).includes(k)),
     );
-  }, [guests, filter, q, side, group]);
+  }, [guests, filter, q, side, group, event]);
 
   const stats = useMemo(
     () => ({
@@ -140,6 +147,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
     setToast(m);
     setTimeout(() => setToast(null), 2600);
   };
+  const titlesOf = (g: GuestRow) => events.filter((e) => g.events.includes(e.id)).map((e) => e.title).join(", ");
   const linkOf = (g: GuestRow) => guestLink(baseUrl, g);
   const messageOf = (g: GuestRow) => inviteMessage(template.trim() ? template : defaultMsg, { ten: g.name, link: linkOf(g), cap_doi: couple, ngay: dateText });
 
@@ -176,10 +184,10 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
 
   function exportCsv() {
     const head = en
-      ? ["Guest", "Group", "Side", "Phone", "Status", "People coming", "Opens", "Personal link", "Note"]
-      : ["Tên khách", "Nhóm", "Bên", "SĐT", "Trạng thái", "Số người đến", "Lượt xem", "Link riêng", "Ghi chú"];
+      ? ["Guest", "Group", "Side", "Phone", "Status", "People coming", ...(events.length ? ["Events"] : []), "Opens", "Personal link", "Note"]
+      : ["Tên khách", "Nhóm", "Bên", "SĐT", "Trạng thái", "Số người đến", ...(events.length ? ["Dự lễ"] : []), "Lượt xem", "Link riêng", "Ghi chú"];
     const lines = shown.map((g) =>
-      [g.name, g.group, isSide(g.side) ? sideLabel[g.side] : "", g.phone, statusLabel[g.status], g.people || "", g.openCount, linkOf(g), g.note]
+      [g.name, g.group, isSide(g.side) ? sideLabel[g.side] : "", g.phone, statusLabel[g.status], g.people || "", ...(events.length ? [titlesOf(g)] : []), g.openCount, linkOf(g), g.note]
         .map(csvCell)
         .join(","),
     );
@@ -204,6 +212,9 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
         <button type="button" onClick={() => setPanel(panel === "add" ? null : "add")} className="btn-primary px-4 py-2 text-sm">
           ＋ {tr("Thêm khách", "Add guests")}
         </button>
+        <button type="button" onClick={() => setPanel(panel === "import" ? null : "import")} className="btn-secondary px-4 py-2 text-sm">
+          <Icon name="upload" /> {tr("Nhập từ file", "Import a file")}
+        </button>
         <button type="button" onClick={() => setPanel(panel === "msg" ? null : "msg")} className="btn-secondary px-4 py-2 text-sm">
           <Icon name="invite" /> {tr("Lời mời gửi kèm", "Invitation message")}
         </button>
@@ -215,6 +226,19 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
       </div>
 
       {panel === "add" && <AddPanel weddingId={weddingId} hasSides={hasSides} groups={groups} onDone={flash} />}
+
+      {panel === "import" && (
+        <ImportGuests
+          weddingId={weddingId}
+          hasSides={hasSides}
+          groups={groups}
+          existing={guests.map((g) => g.name)}
+          onDone={(m) => {
+            flash(m);
+            setPanel(null);
+          }}
+        />
+      )}
 
       {panel === "msg" && (
         <div className="card space-y-3">
@@ -267,6 +291,16 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
                   <option value="groom">{tr("Nhà trai", "Groom's family")}</option>
                   <option value="bride">{tr("Nhà gái", "Bride's family")}</option>
                   <option value="both">{tr("Khách chung", "Shared guests")}</option>
+                </select>
+              )}
+              {events.length > 0 && (
+                <select value={event} onChange={(e) => setEvent(e.target.value)} className="field-input w-auto min-w-0 flex-1 !py-2 sm:flex-none">
+                  <option value="">{tr("Mọi lễ", "All events")}</option>
+                  {events.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.title}
+                    </option>
+                  ))}
                 </select>
               )}
               {groups.length > 0 && (
@@ -377,6 +411,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
                           g.group,
                           hasSides && isSide(g.side) && g.side !== "both" ? sideLabel[g.side] : null,
                           g.phone,
+                          g.events.length > 0 ? `${tr("dự", "joining")} ${titlesOf(g)}` : null,
                           g.openCount > 0 && g.lastOpenAt ? `${tr(`xem ${g.openCount} lần`, `opened ${g.openCount}×`)} · ${ago(g.lastOpenAt, en)}` : null,
                         ]
                           .filter(Boolean)
@@ -443,7 +478,7 @@ function Stat({ label, value, sub }: { label: string; value: number; sub?: strin
   );
 }
 
-function SideSelect({ defaultValue = "both" }: { defaultValue?: string }) {
+export function SideSelect({ defaultValue = "both" }: { defaultValue?: string }) {
   const tr = useTr();
   return (
     <label className="block">

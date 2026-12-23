@@ -13,7 +13,9 @@ export type SmartParsedGuest = {
 const PHONE_RE = /^\+?[\d\s.\-()]{8,20}$/;
 
 function cleanPhone(raw: string): string | undefined {
-  const digits = raw.replace(/[^\d+]/g, "");
+  let digits = raw.replace(/[^\d+]/g, "");
+  // Excel lưu số điện thoại dạng số nên mất số 0 đầu: 912345678 → 0912345678
+  if (/^[35789]\d{8}$/.test(digits)) digits = `0${digits}`;
   return digits.length >= 8 ? digits.slice(0, GUEST_LIMITS.phone) : undefined;
 }
 
@@ -32,6 +34,13 @@ function isHeaderWord(s: string): boolean {
   return /^(stt|no|#|ten|ho ten|ho va ten|khach|khach moi|ten khach|name|guest|guest name|full name)$/.test(k);
 }
 
+/** Excel tiếng Việt xuất CSV ngăn cột bằng ";", bản tiếng Anh bằng ",": lấy dấu xuất hiện nhiều nhất ở dòng đầu (ngoài ngoặc kép) */
+function csvDelimiter(text: string): string {
+  const line = text.replace(/"[^"]*"/g, "").split(/\r?\n/).find((l) => l.trim()) ?? "";
+  const count = (d: string) => line.split(d).length - 1;
+  return [",", ";", "\t"].reduce((best, d) => (count(d) > count(best) ? d : best));
+}
+
 /** Đọc nội dung CSV chuẩn RFC-4180 (hỗ trợ ô có dấu phẩy và xuống dòng trong ngoặc kép) */
 export function parseCsvMatrix(csv: string): string[][] {
   const rows: string[][] = [];
@@ -39,6 +48,7 @@ export function parseCsvMatrix(csv: string): string[][] {
   let cell = "";
   let inQuotes = false;
   const text = csv.replace(/^\uFEFF/, "");
+  const delimiter = csvDelimiter(text);
 
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -54,7 +64,7 @@ export function parseCsvMatrix(csv: string): string[][] {
       }
     } else if (ch === '"') {
       inQuotes = true;
-    } else if (ch === ",") {
+    } else if (ch === delimiter) {
       row.push(cell.trim());
       cell = "";
     } else if (ch === "\r" && next === "\n") {
@@ -92,18 +102,25 @@ export function parseRowsToGuests(rows: string[][]): SmartParsedGuest[] {
   let colFb = -1;
 
   // Nhận diện dòng tiêu đề nếu có
-  const first = rows[0].map((c) => nameKey(c));
-  const hasHeader = first.some((h) =>
-    /^(ten|ho ten|ho va ten|khach|khach moi|ten khach|name|guest|nhom|group|sdt|so dien thoai|phone|zalo|ben|nha|side)$/.test(h),
-  );
+  // Trên dòng tiêu đề hay có vài dòng tựa ("DANH SÁCH KHÁCH MỜI"), nên tìm trong 10 dòng đầu: dòng có từ 2 ô là tên cột
+  const isHeaderCell = (h: string) =>
+    /^(stt|ten|ho ten|ho va ten|khach|khach moi|ten khach( moi)?|name|guest|guest name|full name|nhom( khach)?|group|sdt|so dien thoai|dien thoai|phone( number)?|zalo|ben|nha|side|ghi chu|note)$/.test(h);
+  const keysOf = (row: string[] | undefined) => (row ?? []).map((c) => nameKey(c ?? ""));
+  let headerRow = rows.slice(0, 10).findIndex((r) => keysOf(r).filter(isHeaderCell).length >= 2);
+  if (headerRow < 0 && keysOf(rows[0]).some(isHeaderCell)) headerRow = 0;
+  const first = keysOf(rows[headerRow]);
+  const hasHeader = headerRow >= 0;
 
   if (hasHeader) {
-    startRow = 1;
+    startRow = headerRow + 1;
+    // Ưu tiên cột ghi rõ "tên"; "khách" có thể là "Khách của" (bên nào) hay "Số khách"
+    colName = first.findIndex((h) => /(^| )(ten|name)( |$)/.test(h) && !/nhom|group/.test(h));
+    if (colName < 0) colName = first.findIndex((h) => /^(khach|khach moi|guest|guests)$/.test(h));
     first.forEach((h, idx) => {
-      if (colName < 0 && /(ten|khach|name|guest)/.test(h) && !/nhom|group/.test(h)) colName = idx;
-      else if (colGroup < 0 && /(nhom|group|quan he|relation)/.test(h)) colGroup = idx;
+      if (idx === colName) return;
+      if (colGroup < 0 && /(nhom|group|quan he|relation)/.test(h)) colGroup = idx;
       else if (colPhone < 0 && /(sdt|dien thoai|phone|tel|zalo|mobile)/.test(h)) colPhone = idx;
-      else if (colSide < 0 && /(ben|nha|side|family)/.test(h)) colSide = idx;
+      else if (colSide < 0 && /(^| )(ben|nha|side|family)( |$)|^khach cua$/.test(h)) colSide = idx;
       else if (colFb < 0 && /(facebook|messenger|fb|link fb)/.test(h)) colFb = idx;
       else if (colNote < 0 && /(ghi chu|note|remark)/.test(h)) colNote = idx;
     });
@@ -178,13 +195,14 @@ export function parseDocTextToGuests(text: string): SmartParsedGuest[] {
 
 function decodeXml(s: string): string {
   return s
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    // Cuối cùng, để "&amp;lt;" không bị giải mã hai lần
+    .replace(/&amp;/g, "&");
 }
 
 function colRefToIndex(ref: string): number {
@@ -212,19 +230,25 @@ async function parseXlsxBuffer(buf: ArrayBuffer): Promise<SmartParsedGuest[]> {
     }
   }
 
-  // 2. Tìm worksheet đầu tiên (sheet1.xml)
+  // 2. Đọc lần lượt các sheet, lấy sheet đầu tiên có khách
   const sheetNames = Object.keys(zip.files)
     .filter((f) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(f))
-    .sort();
-  if (!sheetNames.length) return [];
+    .sort((a, b) => Number(a.match(/\d+/)![0]) - Number(b.match(/\d+/)![0]));
+  for (const name of sheetNames) {
+    const guests = parseRowsToGuests(sheetMatrix(await zip.file(name)!.async("string"), sharedStrings));
+    if (guests.length) return guests;
+  }
+  return [];
+}
 
-  const sheetXml = await zip.file(sheetNames[0])!.async("string");
-  const rowMatches = sheetXml.match(/<row[\s>][\s\S]*?<\/row>/g) ?? [];
+function sheetMatrix(sheetXml: string, sharedStrings: string[]): string[][] {
+  // Dòng / ô trống có định dạng viết dạng tự đóng (<c r="A1" s="1"/>): phải bắt trước, không thì nuốt luôn ô kế tiếp
+  const rowMatches = sheetXml.match(/<row\b[^>]*\/>|<row[\s>][\s\S]*?<\/row>/g) ?? [];
   const matrix: string[][] = [];
 
   for (const rowXml of rowMatches) {
     const row: string[] = [];
-    const cellMatches = rowXml.match(/<c\b[\s\S]*?<\/c>|<c\b[^>]*\/>/g) ?? [];
+    const cellMatches = rowXml.match(/<c\b[^>]*\/>|<c\b[\s\S]*?<\/c>/g) ?? [];
     for (const cXml of cellMatches) {
       const refMatch = cXml.match(/\br="([A-Z]+\d+)"/i);
       const colIdx = refMatch ? colRefToIndex(refMatch[1]) : row.length;
@@ -246,10 +270,9 @@ async function parseXlsxBuffer(buf: ArrayBuffer): Promise<SmartParsedGuest[]> {
       }
       row[colIdx] = val.trim();
     }
-    if (row.some(Boolean)) matrix.push(row.map((c) => c ?? ""));
+    if (row.some(Boolean)) matrix.push(Array.from(row, (c) => c ?? ""));
   }
-
-  return parseRowsToGuests(matrix);
+  return matrix;
 }
 
 async function parseDocxBuffer(buf: ArrayBuffer): Promise<SmartParsedGuest[]> {

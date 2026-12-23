@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { latestRsvps, phoneKey, rsvpClosed, rsvpClosesAt, rsvpKey } from "@/lib/rsvp";
+import { eventsFor, extraEventsToForm } from "@/lib/events";
+import { latestRsvps, peopleByEvent, phoneKey, rsvpClosed, rsvpClosedWhy, rsvpClosesAt, rsvpKey } from "@/lib/rsvp";
 
 const at = (s: string) => new Date(`${s}+07:00`);
 const wedding = (eventDate: Date, extraEvents: unknown = null) => ({
@@ -70,5 +71,49 @@ describe("một khách một câu trả lời", () => {
     expect(out).toHaveLength(2);
     expect(out[0]).toMatchObject({ name: "An", attending: false, times: 2 });
     expect(out[1]).toMatchObject({ name: "Bình", times: 1 });
+  });
+});
+
+describe("chủ thiệp tự chốt danh sách khách", () => {
+  const w = wedding(at("2027-03-01T11:00:00"));
+  const until = at("2027-02-20T23:59:59.999");
+
+  it("đóng sau hạn đã đặt, còn trong hạn thì vẫn nhận", () => {
+    expect(rsvpClosedWhy({ ...w, rsvpUntil: until }, at("2027-02-20T20:00:00").getTime())).toBeNull();
+    expect(rsvpClosedWhy({ ...w, rsvpUntil: until }, at("2027-02-21T00:00:00").getTime())).toBe("early");
+  });
+
+  it("qua ngày cưới thì báo lễ đã diễn ra, hạn đặt muộn hơn ngày cưới không kéo dài thêm", () => {
+    expect(rsvpClosedWhy({ ...w, rsvpUntil: until }, at("2027-03-02T00:00:00").getTime())).toBe("past");
+    expect(rsvpClosesAt({ ...w, rsvpUntil: at("2027-04-01T00:00:00") })).toEqual(rsvpClosesAt(w));
+  });
+});
+
+describe("khách dự lễ nào", () => {
+  const extra = (title: string, day: string, id?: string) => ({ ...(id ? { id } : {}), title, date: at(`${day}T09:00:00`).toISOString(), venueName: "", venueAddress: "", side: "both" });
+  const list = (extras: unknown) => eventsFor(wedding(at("2027-03-01T11:00:00"), extras)).list;
+
+  it("đếm người theo từng lễ; người chưa rõ lễ đếm riêng, người không đến không tính", () => {
+    const events = list([extra("Lễ Vu Quy", "2027-02-27", "eab")]);
+    const out = peopleByEvent(events, [
+      { attendance: "ATTENDING", guestCount: 2, events: ["main", "eab"] },
+      { attendance: "ATTENDING", guestCount: 3, events: ["eab"] },
+      { attendance: "ATTENDING", guestCount: 4, events: [] },
+      { attendance: "ATTENDING", guestCount: 1, events: ["le-da-xoa"] },
+      { attendance: "MAYBE", guestCount: 5, events: ["main"] },
+      { attendance: "DECLINED", guestCount: 0, events: [] },
+    ]);
+    expect(out.events.map((e) => [e.event.id, e.people])).toEqual([["eab", 5], ["main", 2]]);
+    expect(out.unknown).toBe(5);
+  });
+
+  it("lễ cũ chưa có mã được mã theo vị trí; mã đã lưu giữ nguyên khi xóa lễ đứng trước", () => {
+    expect(list([extra("A", "2027-02-01"), extra("B", "2027-02-02")]).map((e) => e.id)).toEqual(["x0", "x1", "main"]);
+    expect(list([extra("B", "2027-02-02", "x1")]).map((e) => e.id)).toEqual(["x1", "main"]);
+  });
+
+  it("form chỉ mang mã đã lưu, để bản nháp cũ trong trình duyệt không bị coi là lệch", () => {
+    expect(JSON.parse(extraEventsToForm([extra("A", "2027-02-01")]))[0]).not.toHaveProperty("id");
+    expect(JSON.parse(extraEventsToForm([extra("A", "2027-02-01", "eab")]))[0].id).toBe("eab");
   });
 });

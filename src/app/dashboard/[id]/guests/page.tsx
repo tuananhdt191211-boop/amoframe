@@ -2,10 +2,13 @@ import Link from "next/link";
 import { getMyWedding } from "@/lib/dal";
 import { formatWeddingDate } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { readExtraEvents } from "@/lib/events";
+import { eventsFor } from "@/lib/events";
+import { knownEvents, rsvpClosedWhy, weddingEndsAt } from "@/lib/rsvp";
+import { dayKey } from "@/lib/booking";
 import { nameKey, type GuestStatus } from "@/lib/guests";
 import { siteUrl } from "@/lib/site";
 import { GuestManager, type GuestRow } from "./GuestManager";
+import { RsvpWindow } from "../RsvpWindow";
 import { getTr } from "@/lib/site-lang-server";
 
 export const metadata = { title: "Danh sách khách mời · Guest list" };
@@ -21,18 +24,19 @@ export default async function GuestListPage({ params }: PageProps<"/dashboard/[i
     db.guest.findMany({
       where: { weddingId: wedding.id },
       orderBy: { createdAt: "asc" },
-      include: { rsvps: { orderBy: { createdAt: "desc" }, take: 1, select: { attendance: true, guestCount: true } } },
+      include: { rsvps: { orderBy: { createdAt: "desc" }, take: 1, select: { attendance: true, guestCount: true, events: true } } },
     }),
     // Câu trả lời gửi từ link chung (không có mã khách): so tên để gợi ý
     db.rsvp.findMany({
       where: { weddingId: wedding.id, guestId: null },
       orderBy: { createdAt: "desc" },
-      select: { name: true, attendance: true, guestCount: true },
+      select: { name: true, attendance: true, guestCount: true, events: true },
     }),
   ]);
   const byName = new Map<string, (typeof loose)[number]>();
   for (const r of loose) if (!byName.has(nameKey(r.name))) byName.set(nameKey(r.name), r);
 
+  const events = eventsFor(wedding).list;
   const rows: GuestRow[] = guests.map((g) => {
     const linked = g.rsvps[0];
     const guessed = linked ? null : byName.get(nameKey(g.name));
@@ -52,10 +56,11 @@ export default async function GuestListPage({ params }: PageProps<"/dashboard/[i
       status,
       people: answer && answer.attendance !== "DECLINED" ? answer.guestCount : 0,
       guessed: !!guessed,
+      events: answer && events.length > 1 ? knownEvents(events, answer.events).map((e) => e.id) : [],
     };
   });
 
-  const hasSides = [wedding.eventSide, ...readExtraEvents(wedding.extraEvents).map((e) => e.side)].some((s) => s !== "both");
+  const hasSides = events.some((e) => e.side !== "both");
 
   return (
     <div className="space-y-6">
@@ -71,6 +76,9 @@ export default async function GuestListPage({ params }: PageProps<"/dashboard/[i
           )}
         </p>
       </div>
+      <div className="card">
+        <RsvpWindow weddingId={wedding.id} until={wedding.rsvpUntil ? dayKey(wedding.rsvpUntil) : null} closed={rsvpClosedWhy(wedding)} lastDay={dayKey(weddingEndsAt(wedding))} today={dayKey(new Date())} />
+      </div>
       <GuestManager
         weddingId={wedding.id}
         baseUrl={`${siteUrl()}/invite/${wedding.slug}`}
@@ -78,6 +86,7 @@ export default async function GuestListPage({ params }: PageProps<"/dashboard/[i
         dateText={formatWeddingDate(wedding.eventDate, inviteLang)}
         inviteLang={inviteLang}
         hasSides={hasSides}
+        events={events.length > 1 ? events.map((e) => ({ id: e.id, title: e.title })) : []}
         guests={rows}
       />
     </div>

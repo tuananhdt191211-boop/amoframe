@@ -11,7 +11,9 @@ import {
   getMyWeddingWishes,
 } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { readExtraEvents } from "@/lib/events";
+import { eventsFor, readExtraEvents } from "@/lib/events";
+import { knownEvents, peopleByEvent, rsvpClosedWhy, weddingEndsAt } from "@/lib/rsvp";
+import { dayKey } from "@/lib/booking";
 import { getLibraryTracks, getOwnTracks, getPlaylistIds } from "@/lib/music";
 import { PLANS, formatVnd, nextPlanFor, upgradePrice, upgradesFrom } from "@/lib/plans";
 import { siteUrl } from "@/lib/site";
@@ -21,6 +23,7 @@ import { GuestLink } from "./GuestLink";
 import { MediaManager } from "./MediaManager";
 import { OpeningVideoField } from "./OpeningVideoField";
 import { AccessNotice } from "./AccessNotice";
+import { RsvpWindow } from "./RsvpWindow";
 import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
 import { planLabel } from "@/lib/plan-features";
@@ -62,6 +65,10 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
   const videoPlan = upgradesFrom(wedding.plan).find((p) => PLANS[p].videoOpening) ?? null;
   const attending = rsvps.filter((r) => r.attendance === "ATTENDING");
   const totalGuests = attending.reduce((sum, r) => sum + r.guestCount, 0);
+  // Thiệp nhiều lễ: số người theo từng lễ, để chốt bàn từng nơi
+  const events = eventsFor(wedding).list;
+  const byEvent = events.length > 1 ? peopleByEvent(events, rsvps) : null;
+  const goingTo = (r: { events: string[] }) => knownEvents(events, r.events).map((e) => e.title).join(", ");
   const inviteUrl = `${siteUrl()}/invite/${wedding.slug}`;
   const days = daysUntil(wedding.eventDate);
   const qrSvg = await QRCode.toString(inviteUrl, { type: "svg", margin: 1, width: 160 });
@@ -297,6 +304,29 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
             {attending.length} {t("phản hồi sẽ tham dự · tổng", "attending · total")} <b>{totalGuests}</b> {t("khách", "guests")}
           </p>
         </div>
+        <div className="mb-4 border-b border-stone-100 pb-4">
+          <RsvpWindow weddingId={wedding.id} until={wedding.rsvpUntil ? dayKey(wedding.rsvpUntil) : null} closed={rsvpClosedWhy(wedding)} lastDay={dayKey(weddingEndsAt(wedding))} today={dayKey(new Date())} />
+        </div>
+        {byEvent && attending.length > 0 && (
+          <ul className="mb-4 grid gap-2 sm:grid-cols-2">
+            {byEvent.events.map(({ event, people }) => (
+              <li key={event.id} className="flex items-baseline justify-between gap-3 rounded-xl bg-rose-50/70 px-3 py-2 text-sm">
+                <span className="min-w-0">
+                  <span className="block break-words font-semibold text-stone-900">{event.title}</span>
+                  <span className="block text-xs text-stone-500">{formatWeddingDate(event.date, L)}</span>
+                </span>
+                <span className="shrink-0">
+                  <b>{people}</b> {t("người", people === 1 ? "person" : "people")}
+                </span>
+              </li>
+            ))}
+            {byEvent.unknown > 0 && (
+              <li className="px-1 text-xs text-stone-500 sm:col-span-2">
+                {t(`Còn ${byEvent.unknown} người sẽ đến nhưng chưa rõ dự lễ nào.`, `${byEvent.unknown} more coming, events not specified.`)}
+              </li>
+            )}
+          </ul>
+        )}
         {rsvps.length === 0 ? (
           <p className="text-sm text-stone-500">{t("Chưa có khách nào phản hồi.", "No replies yet.")}</p>
         ) : (
@@ -311,6 +341,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
                     {ATTENDANCE_LABEL[L][r.attendance]} · {r.guestCount} {t("người", r.guestCount === 1 ? "person" : "people")}
                   </span>
                 </div>
+                {byEvent && goingTo(r) && <p className="text-xs text-stone-500">{t("Dự", "Joining")} {goingTo(r)}</p>}
                 {r.phone && <p className="text-xs text-stone-500">{r.phone}</p>}
                 {r.note && <p className="mt-0.5 whitespace-pre-line break-words text-stone-600">{r.note}</p>}
               </li>
@@ -323,6 +354,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
                   <th className="py-2 pr-4">{t("Tên", "Name")}</th>
                   <th className="py-2 pr-4">{t("Trả lời", "Reply")}</th>
                   <th className="py-2 pr-4">{t("Số người", "Guests")}</th>
+                  {byEvent && <th className="py-2 pr-4">{t("Dự lễ", "Events")}</th>}
                   <th className="py-2 pr-4">{t("SĐT", "Phone")}</th>
                   <th className="py-2">{t("Ghi chú", "Note")}</th>
                 </tr>
@@ -333,6 +365,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
                     <td className="py-2 pr-4 font-medium">{r.name}{r.times > 1 && <span className="ml-1.5 text-xs font-normal text-stone-400">{t(`đã sửa ${r.times - 1} lần`, `edited ${r.times - 1}×`)}</span>}</td>
                     <td className="py-2 pr-4">{ATTENDANCE_LABEL[L][r.attendance]}</td>
                     <td className="py-2 pr-4">{r.guestCount}</td>
+                    {byEvent && <td className="py-2 pr-4">{goingTo(r) || "–"}</td>}
                     <td className="py-2 pr-4">{r.phone ?? "–"}</td>
                     <td className="py-2 text-stone-600">{r.note ?? ""}</td>
                   </tr>

@@ -2,10 +2,11 @@
 
 import { z } from "zod";
 import { guestGuard } from "@/lib/guest-guard";
-import { rsvpClosed, rsvpKey } from "@/lib/rsvp";
+import { knownEvents, rsvpClosedWhy, rsvpKey, weddingEndsAt } from "@/lib/rsvp";
+import { eventsFor } from "@/lib/events";
 import { Prisma } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { after } from "next/server";
 import { pushRsvp, pushWish } from "@/lib/wedding-notify";
 import { db } from "@/lib/db";
@@ -127,7 +128,9 @@ export async function deleteWedding(weddingId: string) {
 }
 
 export async function submitRsvp(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  const raw = formToObject(formData);
+  // Ô chọn lễ gửi nhiều giá trị cùng tên, formToObject chỉ giữ giá trị cuối
+  const picked = formData.getAll("events").map(String);
+  const raw = { ...formToObject(formData), events: picked.join(",") };
   const lang = formLang(formData);
   const guard = await guestGuard("rsvp", slug, formData);
   if (guard === "bot") return { ok: true, message: GUEST_MSG[lang].rsvpThanks };
@@ -137,13 +140,19 @@ export async function submitRsvp(slug: string, _prev: FormState, formData: FormD
 
   const wedding = await db.wedding.findFirst({
     where: { slug, hiddenAt: null },
-    select: { id: true, eventTitle: true, eventDate: true, venueName: true, venueAddress: true, mapUrl: true, extraEvents: true },
+    select: { id: true, eventTitle: true, eventDate: true, venueName: true, venueAddress: true, mapUrl: true, extraEvents: true, rsvpUntil: true },
   });
   if (!wedding) return { message: GUEST_MSG[lang].notFound };
-  // Lễ cưới đã qua (form trên thiệp cũng đã đóng, chặn cả trang mở từ trước)
-  if (rsvpClosed(wedding)) return { message: GUEST_MSG[lang].rsvpClosed, values: raw };
+  // Lễ cưới đã qua hoặc chủ thiệp đã chốt danh sách (form trên thiệp cũng đã đóng, chặn cả trang mở từ trước)
+  const why = rsvpClosedWhy(wedding);
+  if (why) return { message: GUEST_MSG[lang][why === "past" ? "rsvpClosed" : "rsvpClosedEarly"], values: raw };
 
   const data = parsed.data;
+  const events = data.attendance === "DECLINED" ? [] : knownEvents(eventsFor(wedding).list, picked).map((e) => e.id);
+  // `askEvents`: form có hỏi dự lễ nào (trang mở từ trước khi có câu hỏi thì không gửi ô này, vẫn nhận)
+  if (data.attendance === "ATTENDING" && !events.length && formData.has("askEvents")) {
+    return invalid(guestErrors({ events: ["Vui lòng chọn ít nhất một lễ"] }, lang), raw);
+  }
   // Khách mở từ link riêng trong danh sách khách mời: gắn câu trả lời về đúng khách
   const token = formData.get("k");
   const guest =
@@ -152,6 +161,7 @@ export async function submitRsvp(slug: string, _prev: FormState, formData: FormD
       : null;
   const row = {
     ...data,
+    events,
     guestId: guest?.id ?? null,
     guestCount: data.attendance === "DECLINED" ? 0 : data.guestCount,
   };
@@ -193,6 +203,26 @@ export async function submitWish(slug: string, _prev: FormState, formData: FormD
   updateTag(weddingTag(slug));
   after(() => pushWish(wish.id));
   return { ok: true, message: GUEST_MSG[lang].wishThanks };
+}
+
+/**
+ * Chủ thiệp chốt danh sách khách: `until` = "now" (đóng ngay), "YYYY-MM-DD" (nhận tới hết ngày đó, giờ Việt Nam)
+ * hoặc null (nhận tới hết ngày cưới, cũng là mở lại).
+ */
+export async function setRsvpUntil(weddingId: string, until: string | null) {
+  const wedding = await getMyWedding(weddingId);
+  let value: Date | null = null;
+  if (until === "now") value = new Date();
+  else if (until !== null) {
+    if (typeof until !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(until)) return;
+    const end = new Date(`${until}T23:59:59.999+07:00`);
+    // Ngày đã qua thì bỏ qua (ô ngày trên trang đã chặn); từ ngày cưới trở đi = không đặt hạn riêng
+    if (Number.isNaN(end.getTime()) || end.getTime() < Date.now()) return;
+    value = end < weddingEndsAt(wedding) ? end : null;
+  }
+  await db.wedding.update({ where: { id: wedding.id }, data: { rsvpUntil: value } });
+  updateTag(weddingTag(wedding.slug));
+  refresh();
 }
 
 /** Chủ thiệp ẩn/hiện một lời chúc trong sổ lưu bút */

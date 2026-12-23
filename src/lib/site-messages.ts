@@ -117,6 +117,15 @@ const EN: Record<string, string> = {
   "Hãy nhập ít nhất một tên khách (mỗi dòng một khách)": "Enter at least one guest name (one per line)",
   "Tên khách không được để trống": "The guest name cannot be empty",
   "Không tìm thấy khách": "Guest not found",
+  "Không có khách nào hợp lệ để thêm": "There are no valid guests to add",
+  "Vui lòng dán link Google Sheets hoặc Google Docs": "Paste a Google Sheets or Google Docs link",
+  "Đường link không hợp lệ": "Invalid link",
+  "Chỉ hỗ trợ link từ docs.google.com (Google Sheets hoặc Google Docs)": "Only docs.google.com links work (Google Sheets or Google Docs)",
+  "Link này không phải Google Sheets hoặc Google Docs. Hãy mở file rồi sao chép link trên thanh địa chỉ.":
+    "This is not a Google Sheets or Google Docs link. Open the file and copy the link from the address bar.",
+  "Không đọc được file. Mở file trên Google, bấm Chia sẻ, chọn “Bất kỳ ai có đường liên kết” rồi thử lại.":
+    "Could not read the file. Open it on Google, tap Share, choose “Anyone with the link”, then try again.",
+  "Không đọc được file từ Google, vui lòng thử lại": "Could not read the file from Google, please try again",
   // Thanh toán
   "Không tạo được mã đơn": "Could not create an order code",
   // Blog, Cộng đồng, bình luận

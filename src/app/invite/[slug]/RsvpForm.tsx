@@ -9,7 +9,24 @@ import { useInvLang, useInvText } from "@/templates/InvLang";
 const OPTIONS = ["ATTENDING", "MAYBE", "DECLINED"] as const;
 
 /** Form RSVP dùng màu của mẫu thiệp qua các biến CSS --accent, --text... */
-export function RsvpForm({ slug, guestName, guestToken, closed }: { slug: string; guestName?: string; guestToken?: string; closed?: boolean }) {
+export function RsvpForm({
+  slug,
+  guestName,
+  guestToken,
+  closed,
+  events = [],
+  replyBy,
+}: {
+  slug: string;
+  guestName?: string;
+  guestToken?: string;
+  /** Đã đóng: lễ cưới đã qua ("past") hay chủ thiệp đã chốt danh sách ("early") */
+  closed?: "past" | "early" | null;
+  /** Các lễ khách được mời khi thiệp có nhiều lễ; rỗng = thiệp một lễ, không hỏi */
+  events?: { id: string; title: string; when: string }[];
+  /** Hạn trả lời chủ thiệp đặt, đã viết theo ngôn ngữ thiệp */
+  replyBy?: string;
+}) {
   const [state, action, pending] = useActionState(submitRsvp.bind(null, slug), {});
   const tx = useInvText();
   const lang = useInvLang();
@@ -17,7 +34,7 @@ export function RsvpForm({ slug, guestName, guestToken, closed }: { slug: string
   const v = state.values ?? {};
 
   if (closed) {
-    return <p className="py-6 text-center text-[var(--muted)]">{tx.rsvpClosed}</p>;
+    return <p className="py-6 text-center text-[var(--muted)]">{closed === "early" ? tx.rsvpClosedEarly : tx.rsvpClosed}</p>;
   }
 
   if (state.ok) {
@@ -28,7 +45,12 @@ export function RsvpForm({ slug, guestName, guestToken, closed }: { slug: string
     "w-full rounded-lg border border-[var(--muted)]/40 bg-transparent px-3 py-2 outline-none focus:border-[var(--accent)]";
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="group/rsvp space-y-4">
+      {replyBy && (
+        <p className="text-center text-sm text-[var(--muted)]">
+          {tx.rsvpBy} <span className="whitespace-nowrap">{replyBy}</span>
+        </p>
+      )}
       {guestToken && <input type="hidden" name="k" value={guestToken} />}
       <input type="hidden" name="lang" value={lang} />
       <HoneyPot />
@@ -59,6 +81,32 @@ export function RsvpForm({ slug, guestName, guestToken, closed }: { slug: string
         </div>
         <FieldErrors errors={e.attendance} />
       </fieldset>
+
+      {events.length === 1 && <input type="hidden" name="events" value={events[0].id} />}
+      {events.length > 1 && (
+        <fieldset className="group-has-[input[value=DECLINED]:checked]/rsvp:hidden">
+          <legend className="mb-1 text-sm">{tx.whichEvents}</legend>
+          <input type="hidden" name="askEvents" value="1" />
+          <div className="space-y-2">
+            {events.map((ev) => (
+              <label key={ev.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--muted)]/40 px-3 py-2 text-left transition has-checked:border-[var(--accent)]">
+                <input
+                  type="checkbox"
+                  name="events"
+                  value={ev.id}
+                  defaultChecked={(v.events ?? "").split(",").includes(ev.id)}
+                  className="mt-1 size-4 shrink-0 accent-[var(--accent)]"
+                />
+                <span className="min-w-0">
+                  <span className="block break-words text-sm font-semibold">{ev.title}</span>
+                  <span className="block text-xs text-[var(--muted)]">{ev.when}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <FieldErrors errors={e.events} />
+        </fieldset>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">

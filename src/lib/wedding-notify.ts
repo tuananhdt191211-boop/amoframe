@@ -1,6 +1,8 @@
 import "server-only";
 import { addDays, dayKey, dayStart, formatDay } from "./booking";
 import { db } from "./db";
+import { eventsFor } from "./events";
+import { knownEvents, latestRsvps, peopleByEvent } from "./rsvp";
 import { emailConfig, emailLayout, sendEmail } from "./email";
 import { bucket, notify } from "./push";
 import { SITE_NAME } from "./site";
@@ -19,6 +21,9 @@ const short = (s: string | null | undefined, n = 80) => {
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
 };
 
+/** Các cột eventsFor cần */
+const EVENT_FIELDS = { eventTitle: true, eventDate: true, venueName: true, venueAddress: true, mapUrl: true, eventSide: true, extraEvents: true } as const;
+
 const coupleOf = (w: { groomName: string; brideName: string }) => `${w.groomName} & ${w.brideName}`;
 
 /** Khách vừa gửi (hoặc sửa) câu trả lời tham dự trên thiệp */
@@ -26,9 +31,12 @@ export const pushRsvp = (rsvpId: string) =>
   safe(async () => {
     const r = await db.rsvp.findUnique({
       where: { id: rsvpId },
-      select: { name: true, attendance: true, guestCount: true, note: true, wedding: { select: { id: true, ownerId: true } } },
+      select: { name: true, attendance: true, guestCount: true, note: true, events: true, wedding: { select: { id: true, ownerId: true, ...EVENT_FIELDS } } },
     });
     if (!r) return;
+    const all = eventsFor(r.wedding).list;
+    const going = all.length > 1 && r.attendance !== "DECLINED" ? knownEvents(all, r.events).map((e) => e.title).join(", ") : "";
+    const note = r.note ? `“${short(r.note, 120)}”` : "";
     const title =
       r.attendance === "ATTENDING"
         ? `✅ ${short(r.name, 40)} sẽ đến${r.guestCount > 1 ? ` · ${r.guestCount} người` : ""}`
@@ -37,7 +45,7 @@ export const pushRsvp = (rsvpId: string) =>
           : `${short(r.name, 40)} báo không đến được`;
     await notify([r.wedding.ownerId], "rsvp", {
       title,
-      body: r.note ? `“${short(r.note, 120)}”` : "Bấm để xem danh sách khách xác nhận",
+      body: [going && `Dự ${short(going, 90)}`, note].filter(Boolean).join(" · ") || "Bấm để xem danh sách khách xác nhận",
       url: `/dashboard/${r.wedding.id}#xac-nhan`,
       tag: `rsvp-${rsvpId}`,
     });
@@ -85,6 +93,21 @@ async function countsOf(weddingId: string): Promise<Counts> {
   };
 }
 
+/** Thiệp nhiều lễ: số người sẽ đến từng lễ, để chốt bàn từng nơi */
+async function eventLines(w: { id: string } & Parameters<typeof eventsFor>[0]) {
+  const { list } = eventsFor(w);
+  if (list.length < 2) return [];
+  const rows = await db.rsvp.findMany({
+    where: { weddingId: w.id },
+    select: { guestId: true, phone: true, name: true, createdAt: true, attendance: true, guestCount: true, events: true },
+  });
+  const by = peopleByEvent(list, latestRsvps(rows));
+  return [
+    ...by.events.map(({ event, people }) => `• ${event.title} (${formatDay(dayKey(event.date))}): ${people} người`),
+    ...(by.unknown ? [`• Chưa rõ dự lễ nào: ${by.unknown} người`] : []),
+  ];
+}
+
 const countLines = (c: Counts) => [
   `Sẽ đến: ${c.attending} lượt trả lời, tổng ${c.people} người.`,
   `Chưa chắc: ${c.maybe} · Không đến được: ${c.declined}.`,
@@ -119,7 +142,7 @@ export async function remindWeddings() {
     const day = addDays(today, days);
     const weddings = await db.wedding.findMany({
       where: { hiddenAt: null, eventDate: { gte: dayStart(day), lt: dayStart(addDays(day, 1)) }, owner: { blockedAt: null } },
-      select: { id: true, groomName: true, brideName: true, eventDate: true, ownerId: true, owner: { select: { email: true, pushOff: true } } },
+      select: { id: true, groomName: true, brideName: true, ownerId: true, ...EVENT_FIELDS, owner: { select: { email: true, pushOff: true } } },
     });
     for (const w of weddings) {
       const c = await countsOf(w.id);
@@ -140,6 +163,7 @@ export async function remindWeddings() {
         const lines = [
           `${when} lễ cưới (${formatDay(dayKey(w.eventDate))}). Đây là số khách đã xác nhận trên thiệp để hai bạn chốt bàn với nhà hàng:`,
           ...countLines(c),
+          ...(await eventLines(w)),
           ...(c.noReply > 0 ? ["Hai bạn có thể gửi lại link thiệp cho những khách chưa trả lời ngay trong trang Danh sách khách mời."] : []),
         ];
         await sendEmail(
