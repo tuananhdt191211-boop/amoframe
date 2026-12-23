@@ -81,7 +81,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgb(12 10 9 / 0.82) 0%, rgb(12 10 9 / 0.25) 45%, transparent 70%);
+  background: linear-gradient(to top, rgb(12 10 9 / 0.86) 0%, rgb(12 10 9 / 0.5) 40%, transparent 72%);
   pointer-events: none;
 }
 .hm-tile > div {

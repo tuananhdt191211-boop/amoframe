@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/mau */
+import { CARD_TEMPLATES, THEMES } from "@/cards/catalog";
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -271,6 +272,14 @@ const GROUPS: Group[] = [
     },
     img: "/mau/tea-lg.webp",
     items: [
+      {
+        t: { vi: "Thiệp thư tay", en: "Handwritten letters" },
+        d: {
+          vi: `${CARD_TEMPLATES.length.toLocaleString("vi-VN")} mẫu cho ${THEMES.length} dịp: tỏ tình, gửi người yêu, sinh nhật, Giáng Sinh, chúc Tết, 8/3, Valentine. Có sẵn lời thư để sửa, gửi bằng một link.`,
+          en: `${CARD_TEMPLATES.length.toLocaleString("en-US")} designs for ${THEMES.length} occasions: confessions, love notes, birthdays, Christmas, Lunar New Year, Women's Day, Valentine's. Sent as one link.`,
+        },
+        tag: "free",
+      },
       {
         t: { vi: "Khoảnh khắc cưới", en: "Wedding moments" },
         d: {

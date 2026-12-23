@@ -201,6 +201,20 @@ export default function PrivacyPage() {
             <P
               vi={
                 <>
+                  <b>Thư tay:</b> tên người nhận, lời thư và chữ ký bạn viết trong mục Thiệp thư tay. Ai có link lá thư đều đọc được; link không hiện
+                  trên Google. Bạn sửa hoặc xóa thư lúc nào cũng được, xóa xong link không mở được nữa.
+                </>
+              }
+              en={
+                <>
+                  <b>Handwritten letters:</b> the recipient&apos;s name, the letter and the signature you write. Anyone with the link can read the
+                  letter; the link is kept out of Google. You can edit or delete a letter at any time, and a deleted letter&apos;s link stops working.
+                </>
+              }
+            />
+            <P
+              vi={
+                <>
                   <b>Creator Studio:</b> thông tin hồ sơ, ảnh và album bạn tải lên (kèm thông số EXIF như máy ảnh, ống kính), bình luận, lượt thích,
                   theo dõi, ảnh đã lưu và ảnh khách chọn để chỉnh sửa.
                 </>

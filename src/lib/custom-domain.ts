@@ -20,7 +20,7 @@ export const TXT_PREFIX = "_amoframe";
 
 /** Đường dẫn cấp 1 của web chính: trên tên miền riêng chúng chuyển về web chính, không coi là tên album */
 export const SITE_PATHS = new Set([
-  "admin", "api", "apps", "blog", "about", "home", "privacy", "community", "signup", "login", "forgot-password", "reset-password", "vendors", "contract",
+  "admin", "api", "apps", "cards", "letter", "blog", "about", "home", "privacy", "community", "signup", "login", "forgot-password", "reset-password", "vendors", "contract",
   "explore", "moments", "templates", "media", "restaurant", "farm", "pond", "offline", "dashboard", "studio", "studio-app", "invite", "preview", "en",
   // Đường dẫn tiếng Việt cũ vẫn còn (chuyển hướng sang bản mới)
   ...LEGACY_TOP,

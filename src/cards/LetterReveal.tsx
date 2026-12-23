@@ -1,0 +1,77 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/mo-thiep */
+import Link from "next/link";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { T } from "@/components/T";
+import { SITE_NAME } from "@/lib/site";
+import { Effects } from "@/templates/Effects";
+import { PHOTO_OPENINGS, type PhotoOpeningSpec } from "@/templates/photo-openings";
+import { PALETTES, artOf, type CardTemplate, type LetterText } from "./catalog";
+import { HANDS } from "./fonts";
+import { LetterCard } from "./LetterCard";
+
+/**
+ * Trang người nhận: ảnh lá thư niêm phong bằng sáp, chạm thì phóng vào dấu sáp rồi hiện lá thư, chữ hiện dần như đang viết.
+ * Chạm lá thư khi chữ đang chạy thì hiện hết ngay.
+ */
+export function LetterReveal({ template, text }: { template: CardTemplate; text: LetterText }) {
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
+  const letter = useRef<HTMLDivElement>(null);
+  const p = PALETTES[template.palette];
+  const spec: PhotoOpeningSpec = PHOTO_OPENINGS[p.open];
+  const hand = HANDS[template.hand];
+
+  useEffect(() => {
+    if (open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
+  const vars = {
+    "--lo-bg": spec.backdrop,
+    "--et": spec.envelope.top / 100,
+    "--eb": spec.envelope.bottom / 100,
+    "--sx": `${spec.seal.x}%`,
+    "--sy": `${spec.seal.y}%`,
+  } as CSSProperties;
+
+  return (
+    <main className="relative flex min-h-dvh flex-col items-center justify-center px-3 py-8 sm:py-12" style={{ background: `color-mix(in oklab, ${p.desk} 82%, #fff)`, "--fx": p.accent, "--accent": p.accent } as CSSProperties}>
+      <div ref={letter} tabIndex={-1} onClick={() => setDone(true)} className={`w-full max-w-[36rem] overflow-hidden rounded-2xl shadow-2xl outline-none ${open ? "is-open" : ""}`} inert={!open}>
+        <LetterCard template={template} text={text} write className={`${open ? "is-open" : ""} ${done ? "is-done" : ""}`} />
+      </div>
+      <footer className="mt-7 text-center text-sm">
+        <Link href="/cards" className="inline-block rounded-full bg-white/90 px-5 py-2.5 font-semibold text-stone-800 shadow-sm ring-1 ring-black/5">
+          <T vi="Viết một lá thư đáp lại" en="Write a letter back" />
+        </Link>
+        <p className="mt-3 inline-block rounded-full bg-white/70 px-3 py-0.5 text-xs text-stone-700 sm:ml-3">{SITE_NAME}</p>
+      </footer>
+      {open && <Effects kind={artOf(template).fx} />}
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(true);
+          // Đưa con trỏ bàn phím / trình đọc màn hình vào lá thư vừa mở
+          setTimeout(() => letter.current?.focus({ preventScroll: true }), 100);
+        }}
+        className={`lo ${spec.ink === "dark" ? "lo-dark" : ""} ${open ? "is-gone" : ""}`}
+        style={vars}
+      >
+        <img src={spec.still} alt="" className="lo-back" />
+        <img src={spec.still} alt="" className="lo-still" fetchPriority="high" />
+        <span className="lo-top">
+          <span className="text-xs font-semibold uppercase tracking-[0.3em]"><T vi="Có một lá thư gửi" en="A letter for" /></span>
+          <span className={`lo-name mt-2 ${hand.title}`}>{text.toName}</span>
+        </span>
+        <span className="lo-bottom">
+          <span className="lo-hint text-sm font-semibold tracking-wide"><T vi="Chạm vào dấu sáp để mở thư" en="Tap the wax seal to open" /></span>
+        </span>
+      </button>
+    </main>
+  );
+}

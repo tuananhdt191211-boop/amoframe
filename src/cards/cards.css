@@ -1,0 +1,648 @@
+/*
+ * Thiệp thư tay (LetterCard.tsx). .tl là khung đo (container), .tl-page đặt 1em = 1% bề rộng lá thư,
+ * nên mọi số em bên dưới là % bề rộng. --row: chiều cao một dòng viết, giấy kẻ / ô ly khớp theo nó.
+ */
+.tl {
+  container-type: inline-size;
+  width: 100%;
+  --row: 8em;
+}
+.tl-page {
+  position: relative;
+  font-size: 1cqw;
+  padding: 5em;
+  background: var(--desk) url(/giay/linen.webp) center / 90em;
+  background-blend-mode: multiply;
+}
+.tl-paper {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 126em;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image: url(/giay/paper.webp);
+  background-size: 80em;
+  background-blend-mode: multiply;
+  box-shadow:
+    0 0.3em 0.6em rgb(30 15 10 / 0.16),
+    0 2em 4em -1em rgb(30 15 10 / 0.34);
+}
+.tl.is-thumb .tl-paper {
+  height: 126em;
+  min-height: 0;
+}
+
+/* ---------- Hình trang trí ---------- */
+.tl-decor {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.tl-img {
+  position: absolute;
+  max-width: none;
+  object-fit: contain;
+  user-select: none;
+  filter: drop-shadow(0 0.5em 0.6em rgb(40 20 10 / 0.24));
+}
+.tl-sticker {
+  filter: drop-shadow(0 0.25em 0.25em rgb(40 20 10 / 0.3));
+}
+.tl-corner {
+  height: auto !important;
+}
+.tl-garland {
+  height: auto !important;
+}
+
+/* ---------- Chữ ---------- */
+.tl-text {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--pt) * 1em) 9em calc(var(--pb) * 1em);
+}
+.tl.is-thumb .tl-text {
+  overflow: hidden;
+}
+.tl.is-thumb .tl-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 62%, transparent 97%);
+}
+.tl-title {
+  font-size: var(--ts);
+  line-height: var(--tl);
+  text-align: center;
+  color: var(--accent);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  padding-bottom: 0.32em;
+}
+.tl-body {
+  font-size: calc(5em * var(--bs));
+  line-height: calc(var(--row) / (5 * var(--bs)));
+  overflow-wrap: anywhere;
+}
+.tl-body > p {
+  white-space: pre-line;
+}
+.tl-body > p + p:not(.tl-hi) {
+  text-indent: 1.4em;
+}
+.tl-sign {
+  margin-top: 0.7em;
+  padding-right: 0.6em;
+  text-align: right;
+}
+.tl-name {
+  font-size: 1.5em;
+  line-height: 1.5;
+  color: var(--accent);
+}
+
+/* ---------- 15 kiểu giấy ---------- */
+
+/* Giấy kẻ dòng: kẻ ngang khớp dòng chữ, lề đỏ */
+.tl[data-l="ke"] .tl-body,
+.tl[data-l="so-tay"] .tl-body {
+  margin-inline: calc(-9em / (5 * var(--bs)));
+  padding-inline: calc(9em / (5 * var(--bs)));
+  background: repeating-linear-gradient(transparent 0 calc(1lh - 1px), color-mix(in oklab, var(--accent) 30%, transparent) calc(1lh - 1px) 1lh);
+}
+.tl[data-l="ke"] .tl-text {
+  padding-left: 16em;
+}
+.tl[data-l="ke"] .tl-body {
+  margin-left: calc(-16em / (5 * var(--bs)));
+  padding-left: calc(16em / (5 * var(--bs)));
+}
+.tl[data-l="ke"] .tl-paper::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 12em;
+  width: 0.8em;
+  border-inline: 1px solid color-mix(in oklab, #d64a5a 60%, transparent);
+}
+.tl[data-l="ke"] .tl-sign,
+.tl[data-l="so-tay"] .tl-sign {
+  margin-top: 0;
+}
+.tl[data-l="ke"] .tl-name,
+.tl[data-l="so-tay"] .tl-name {
+  line-height: 1.6;
+}
+
+/* Bưu thiếp: khung tranh phía trên, viền trắng */
+.tl[data-l="buu-thiep"] .tl-paper {
+  padding: 4em;
+}
+.tl[data-l="buu-thiep"] .tl-decor {
+  inset: 4em 4em auto;
+  height: 54em;
+  border-radius: 0;
+  background:
+    radial-gradient(60% 80% at 50% 45%, rgb(255 255 255 / 0.75), transparent),
+    color-mix(in oklab, var(--accent) 26%, var(--paper));
+}
+.tl[data-l="buu-thiep"] .tl-text {
+  padding: 58em 6em 7em;
+}
+
+/* Thư gấp: ba nếp gấp, dấu sáp cuối thư */
+.tl[data-l="gap"] .tl-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent 32.4%, rgb(60 35 20 / 0.13) 33.2%, rgb(255 255 255 / 0.75) 33.5%, transparent 36%, transparent 65.6%, rgb(60 35 20 / 0.13) 66.4%, rgb(255 255 255 / 0.75) 66.7%, transparent 69%),
+    linear-gradient(180deg, rgb(60 35 20 / 0.05), transparent 33%, rgb(60 35 20 / 0.05) 34%, transparent 66%, rgb(60 35 20 / 0.06) 67%, transparent);
+}
+.tl-seal {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 4em;
+  width: 15em;
+  height: 15em;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  border-radius: 47% 53% 50% 50% / 52% 48% 53% 47%;
+  color: color-mix(in oklab, var(--accent) 62%, #000);
+  background: radial-gradient(circle at 34% 28%, color-mix(in oklab, var(--accent) 60%, #fff), var(--accent) 42%, color-mix(in oklab, var(--accent) 66%, #000) 100%);
+  box-shadow:
+    inset 0 0 0 1.7em color-mix(in oklab, var(--accent) 88%, #fff),
+    inset 0 0.3em 0.8em 1.7em rgb(0 0 0 / 0.34),
+    0 0.6em 1.2em rgb(40 10 10 / 0.42);
+}
+.tl-seal b {
+  font-size: 7em;
+  font-weight: 400;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.32);
+}
+.tl[data-l="gap"] .tl-text {
+  padding-bottom: max(calc(var(--pb) * 1em), 27em);
+}
+
+/* Giấy ô ly */
+.tl[data-l="o-ly"] .tl-paper {
+  background-blend-mode: normal;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--accent) 26%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--accent) 26%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in oklab, var(--accent) 11%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--accent) 11%, transparent) 1px, transparent 1px);
+  background-size:
+    8em 8em,
+    8em 8em,
+    2em 2em,
+    2em 2em;
+}
+
+/* Khung vòm */
+.tl[data-l="vom"] .tl-paper {
+  border-radius: 45em 45em 0 0;
+}
+.tl[data-l="vom"] .tl-paper::before {
+  content: "";
+  position: absolute;
+  inset: 2.4em;
+  border: 1.1em double color-mix(in oklab, var(--accent) 60%, transparent);
+  border-radius: 43em 43em 0 0;
+}
+.tl[data-l="vom"] .tl-decor {
+  border-radius: 45em 45em 0 0;
+}
+.tl[data-l="vom"] .tl-text {
+  padding-top: calc(var(--pt) * 1em + 8em);
+  padding-inline: 11em;
+  text-align: center;
+}
+.tl[data-l="vom"] .tl-body > p,
+.tl[data-l="khung"] .tl-body > p {
+  text-indent: 0 !important;
+}
+.tl[data-l="vom"] .tl-body > p + p,
+.tl[data-l="khung"] .tl-body > p + p {
+  margin-top: 0.5em;
+}
+.tl[data-l="vom"] .tl-sign,
+.tl[data-l="khung"] .tl-sign {
+  text-align: center;
+  padding-right: 0;
+}
+
+/* Giấy đêm: nền tối, mực sáng */
+.tl[data-l="dem"] .tl-paper {
+  color: #f6eddf;
+  --accent: #f0cf8e;
+  background-color: var(--deep);
+  background-image:
+    radial-gradient(circle at 18% 12%, rgb(255 255 255 / 0.85) 0 0.18em, transparent 0.24em), radial-gradient(circle at 74% 30%, rgb(255 255 255 / 0.65) 0 0.14em, transparent 0.2em),
+    radial-gradient(circle at 42% 62%, rgb(255 236 190 / 0.7) 0 0.16em, transparent 0.22em), radial-gradient(circle at 88% 78%, rgb(255 255 255 / 0.6) 0 0.14em, transparent 0.2em),
+    radial-gradient(circle at 8% 86%, rgb(255 236 190 / 0.6) 0 0.18em, transparent 0.24em), radial-gradient(90% 60% at 50% 0%, rgb(255 255 255 / 0.13), transparent);
+  background-size:
+    31em 37em,
+    43em 41em,
+    37em 47em,
+    53em 43em,
+    47em 53em,
+    100% 100%;
+  background-blend-mode: normal;
+}
+.tl[data-l="dem"] .tl-paper::before {
+  content: "";
+  position: absolute;
+  inset: 2em;
+  border: 1px solid rgb(240 207 142 / 0.45);
+}
+
+/* Trang sổ tay: gáy lò xo bên trái */
+.tl[data-l="so-tay"] .tl-paper {
+  border-radius: 1.5em 3em 3em 1.5em;
+}
+.tl[data-l="so-tay"] .tl-paper::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset-block: 3em;
+  left: -2.4em;
+  width: 9em;
+  background:
+    radial-gradient(circle at 78% 50%, var(--desk) 0 1.15em, rgb(0 0 0 / 0.22) 1.25em 1.4em, transparent 1.5em),
+    linear-gradient(transparent 41%, #8d8a86 41% 45%, #e9e6e1 49%, #77736f 57%, transparent 57%) 0 0 / 82% 100%;
+  background-size:
+    100% 8em,
+    82% 8em;
+  background-repeat: repeat-y;
+}
+.tl[data-l="so-tay"] .tl-text {
+  padding-left: 13em;
+}
+.tl[data-l="so-tay"] .tl-body {
+  margin-left: calc(-4em / (5 * var(--bs)));
+  padding-left: calc(4em / (5 * var(--bs)));
+}
+
+/* Thư máy bay: viền xanh đỏ, tem và dấu bưu điện */
+.tl[data-l="may-bay"] .tl-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 2.6em;
+  background: repeating-linear-gradient(-45deg, #c8323c 0 3em, var(--paper) 3em 6em, #2b559b 6em 9em, var(--paper) 9em 12em);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.tl[data-l="may-bay"] .tl-decor {
+  inset: 2.6em;
+}
+.tl[data-l="may-bay"] .tl-text {
+  padding-top: calc(max(var(--pt), 34) * 1em);
+}
+.tl-stamp {
+  position: absolute;
+  z-index: 1;
+  right: 7em;
+  bottom: 6em;
+  width: 17em;
+  height: 20em;
+  display: grid;
+  place-items: center;
+  rotate: 4deg;
+  background:
+    radial-gradient(circle, transparent 0.62em, #fffdf8 0.7em) -1em -1em / 2em 2em,
+    linear-gradient(#fffdf8 0 0) center / calc(100% - 1.6em) calc(100% - 1.6em) no-repeat;
+  filter: drop-shadow(0 0.3em 0.4em rgb(40 20 10 / 0.28));
+}
+.tl-stamp img {
+  width: 11em;
+  height: 14em;
+  padding: 1em;
+  object-fit: contain;
+  background: color-mix(in oklab, var(--accent) 24%, #fff);
+}
+.tl-stamp::after {
+  content: "";
+  position: absolute;
+  left: -9em;
+  top: 5em;
+  width: 13em;
+  height: 13em;
+  border-radius: 50%;
+  border: 0.4em double color-mix(in oklab, var(--ink) 55%, transparent);
+  box-shadow: inset 0 0 0 1.8em transparent, inset 0 0 0 2.1em color-mix(in oklab, var(--ink) 30%, transparent);
+  rotate: -14deg;
+}
+.tl[data-l="may-bay"] .tl-text {
+  padding-bottom: max(calc(var(--pb) * 1em), 30em);
+}
+
+/* Mép xé tay trên nền giấy màu */
+.tl[data-l="xe"] .tl-page {
+  background-color: color-mix(in oklab, var(--accent) 52%, var(--desk));
+}
+.tl[data-l="xe"] .tl-paper {
+  box-shadow: none;
+  clip-path: polygon(0 1.2%, 4% 0.3%, 9% 1.1%, 15% 0.2%, 22% 1%, 30% 0.4%, 37% 1.2%, 45% 0.2%, 53% 0.9%, 61% 0.3%, 69% 1.2%, 77% 0.3%, 85% 1%, 92% 0.2%, 100% 1%, 99.1% 8%, 100% 17%, 98.9% 27%, 99.8% 38%, 98.8% 49%, 100% 60%, 99% 71%, 99.9% 82%, 98.9% 91%, 100% 99%, 94% 99.7%, 87% 98.9%, 79% 99.8%, 71% 99%, 63% 99.8%, 54% 98.9%, 46% 99.7%, 38% 98.8%, 29% 99.8%, 21% 99%, 13% 99.7%, 6% 98.9%, 0 99.6%, 1% 90%, 0.1% 79%, 1.1% 68%, 0.2% 56%, 1% 45%, 0 34%, 1.1% 23%, 0.2% 12%);
+}
+.tl[data-l="xe"] .tl-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 5em rgb(120 80 40 / 0.22);
+}
+
+/* Khung cổ điển: khung kép, bốn góc khuyết */
+.tl[data-l="khung"] .tl-paper::before,
+.tl[data-l="khung"] .tl-paper::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.tl[data-l="khung"] .tl-paper::before {
+  inset: 3em;
+  border: 0.5em solid color-mix(in oklab, var(--accent) 65%, transparent);
+}
+.tl[data-l="khung"] .tl-paper::after {
+  inset: 4.6em;
+  border: 1px solid color-mix(in oklab, var(--accent) 55%, transparent);
+  border-radius: 5em;
+}
+.tl[data-l="khung"] .tl-text {
+  text-align: center;
+  padding-inline: 11em;
+}
+
+/* Giấy kraft: tờ thư dán băng dính trên bìa nâu */
+.tl[data-l="kraft"] .tl-page {
+  padding: 8em 7em;
+  background-color: #b98d5f;
+  background-image: url(/giay/paper.webp);
+  background-size: 50em;
+}
+.tl[data-l="kraft"] .tl-paper {
+  min-height: 120em;
+  rotate: -0.7deg;
+}
+.tl[data-l="kraft"].is-thumb .tl-paper {
+  height: 120em;
+}
+.tl[data-l="kraft"] .tl-paper::before,
+.tl[data-l="kraft"] .tl-paper::after,
+.tl[data-l="cham"] .tl-paper::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  width: 22em;
+  height: 6em;
+  background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--accent) 42%, #fff) 0 1.4em, color-mix(in oklab, var(--accent) 26%, #fff) 1.4em 2.8em);
+  opacity: 0.86;
+  box-shadow: 0 0.2em 0.5em rgb(40 20 10 / 0.2);
+}
+.tl[data-l="kraft"] .tl-paper::before {
+  top: -3em;
+  left: -6em;
+  rotate: -34deg;
+}
+.tl[data-l="kraft"] .tl-paper::after {
+  right: -6em;
+  bottom: -3em;
+  rotate: -34deg;
+}
+
+/* Màu nước: các vệt loang */
+.tl[data-l="mau"] .tl-paper {
+  background-blend-mode: multiply;
+  background-image:
+    url(/giay/paper.webp), radial-gradient(42em 34em at 8% 6%, color-mix(in oklab, var(--accent) 42%, transparent), color-mix(in oklab, var(--accent) 20%, transparent) 55%, transparent 72%),
+    radial-gradient(34em 30em at 96% 16%, color-mix(in oklab, #f2b26b 46%, transparent), transparent 70%), radial-gradient(46em 34em at 92% 98%, color-mix(in oklab, var(--accent) 38%, transparent), color-mix(in oklab, var(--accent) 16%, transparent) 58%, transparent 74%),
+    radial-gradient(34em 30em at 4% 92%, color-mix(in oklab, #7fb9d6 42%, transparent), transparent 70%);
+  background-size:
+    80em,
+    auto,
+    auto,
+    auto,
+    auto;
+}
+
+/* Cuộn thư: hai trục gỗ */
+.tl[data-l="cuon"] .tl-page {
+  padding: 9em 9em;
+}
+.tl[data-l="cuon"] .tl-paper {
+  min-height: 118em;
+  background-image:
+    url(/giay/paper.webp), linear-gradient(rgb(90 50 20 / 0.3), transparent 5em calc(100% - 5em), rgb(90 50 20 / 0.3)), linear-gradient(90deg, rgb(120 80 40 / 0.16), transparent 9em calc(100% - 9em), rgb(120 80 40 / 0.16));
+}
+.tl[data-l="cuon"].is-thumb .tl-paper {
+  height: 118em;
+}
+.tl[data-l="cuon"] .tl-paper::before,
+.tl[data-l="cuon"] .tl-paper::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset-inline: -5em;
+  height: 6em;
+  border-radius: 3em;
+  background:
+    linear-gradient(90deg, #d9b26a 0 3.4em, transparent 3.4em calc(100% - 3.4em), #d9b26a calc(100% - 3.4em)), linear-gradient(#5a2d18, #a4623a 34%, #7a4024 60%, #3c1c0e);
+  background-blend-mode: hard-light, normal;
+  box-shadow: 0 0.9em 1.4em rgb(30 10 5 / 0.38);
+}
+.tl[data-l="cuon"] .tl-paper::before {
+  top: -4em;
+}
+.tl[data-l="cuon"] .tl-paper::after {
+  bottom: -4em;
+}
+
+/* Giấy chấm bi + băng dính trang trí */
+.tl[data-l="cham"] .tl-paper {
+  border-radius: 3em;
+  background-blend-mode: normal;
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--accent) 38%, transparent) 0 0.32em, transparent 0.42em);
+  background-size: 4em 4em;
+}
+.tl[data-l="cham"] .tl-paper::before {
+  top: -2.6em;
+  left: 50%;
+  translate: -50% 0;
+  rotate: -2deg;
+}
+
+/* Viền lượn sóng */
+.tl[data-l="luon"] .tl-paper {
+  box-shadow: none;
+  mask:
+    radial-gradient(circle at 50% 50%, #000 2.5em, transparent 2.6em) 0 0 / 5em 5em round,
+    linear-gradient(#000 0 0) center / calc(100% - 5em) calc(100% - 5em) no-repeat;
+}
+.tl[data-l="luon"] .tl-paper::before {
+  content: "";
+  position: absolute;
+  inset: 4em;
+  border: 0.35em dashed color-mix(in oklab, var(--accent) 45%, transparent);
+  border-radius: 2em;
+}
+
+/* ---------- Chữ hiện dần như đang viết ---------- */
+.tl-w {
+  opacity: 0;
+}
+.is-open .tl-w,
+.is-writing.is-open .tl-w {
+  animation: tl-write 0.55s ease-out both;
+  animation-delay: calc(0.5s + var(--i) * 42ms);
+}
+@keyframes tl-write {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    translate: -0.15em 0;
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    translate: 0 0;
+  }
+}
+.tl.is-done .tl-w {
+  animation: none;
+  opacity: 1;
+}
+
+/* ---------- Màn mở thư (LetterReveal.tsx) ---------- */
+.lo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  cursor: pointer;
+  color: #fbf3e7;
+  background: var(--lo-bg);
+  text-align: center;
+  --h: min(100dvh, calc(100vw * 16 / 9));
+  transition:
+    opacity 0.8s ease 0.75s,
+    visibility 0s 1.6s;
+}
+.lo-dark {
+  color: #3a1a1f;
+}
+.lo-back {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  max-width: none;
+  object-fit: cover;
+  filter: blur(22px) brightness(0.86);
+}
+.lo-still {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: var(--h);
+  width: calc(var(--h) * 9 / 16);
+  max-width: none;
+  translate: -50% -50%;
+  transform-origin: var(--sx) var(--sy);
+  transition: transform 1.5s cubic-bezier(0.6, 0, 0.3, 1);
+}
+@media (min-aspect-ratio: 9/16) {
+  .lo-still {
+    mask-image: linear-gradient(90deg, transparent, #000 8% 92%, transparent);
+  }
+}
+.lo-top,
+.lo-bottom {
+  position: absolute;
+  inset-inline: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.5),
+    0 0 18px rgb(0 0 0 / 0.42);
+  transition: opacity 0.4s ease;
+}
+.lo-dark .lo-top,
+.lo-dark .lo-bottom {
+  text-shadow: 0 0 10px rgb(255 248 240 / 0.9);
+}
+.lo-top {
+  top: 0;
+  height: calc((100dvh - var(--h)) / 2 + var(--h) * var(--et));
+  padding-top: env(safe-area-inset-top);
+}
+.lo-bottom {
+  bottom: 0;
+  height: calc((100dvh - var(--h)) / 2 + var(--h) * (1 - var(--eb)));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.lo-name {
+  font-size: clamp(2rem, 10vw, 3.4rem);
+  line-height: 1.25;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.lo-hint {
+  animation: lo-hint 2.2s ease-in-out 1s 4;
+}
+@keyframes lo-hint {
+  50% {
+    opacity: 0.5;
+  }
+}
+.lo.is-gone {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.lo.is-gone .lo-still {
+  transform: scale(2.6);
+}
+.lo.is-gone .lo-top,
+.lo.is-gone .lo-bottom {
+  opacity: 0;
+}
+.lo:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-w,
+  .is-open .tl-w,
+  .is-writing.is-open .tl-w {
+    animation: none;
+    opacity: 1;
+  }
+  .lo-hint {
+    animation: none;
+  }
+  .lo-still,
+  .lo.is-gone .lo-still {
+    transition: none;
+    transform: none;
+  }
+}

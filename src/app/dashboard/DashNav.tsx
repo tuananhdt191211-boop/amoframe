@@ -11,8 +11,9 @@ import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
  * Chức năng cá nhân (Studio, blog, dịch vụ, tài khoản…) nằm trong menu ảnh đại diện (AccountMenu).
  */
 const ITEMS: { href: string; label: L; match: (p: string) => boolean }[] = [
-  { href: "/dashboard", label: { vi: "Thiệp của tôi", en: "My invitations" }, match: (p) => p === "/dashboard" || /^\/dashboard\/(?!studio|blog|vendors|account|budget|plan)/.test(p) },
+  { href: "/dashboard", label: { vi: "Thiệp của tôi", en: "My invitations" }, match: (p) => p === "/dashboard" || /^\/dashboard\/(?!studio|blog|vendors|account|budget|plan|cards)/.test(p) },
   { href: "/templates", label: { vi: "Mẫu thiệp", en: "Templates" }, match: (p) => p.startsWith("/templates") },
+  { href: "/cards", label: { vi: "Thiệp thư tay", en: "Letters" }, match: (p) => p.startsWith("/cards") || p.startsWith("/dashboard/cards") },
   { href: "/vendors", label: { vi: "Studio cưới", en: "Wedding studios" }, match: (p) => p.startsWith("/vendors") },
   { href: "/explore", label: { vi: "Khám phá", en: "Explore" }, match: (p) => p.startsWith("/explore") || p.startsWith("/studio/") },
   { href: "/community", label: { vi: "Cộng đồng", en: "Community" }, match: (p) => p.startsWith("/community") },
