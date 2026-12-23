@@ -6,6 +6,7 @@ import { PageBeacon } from "@/components/PageBeacon";
 import { UploadDock } from "@/components/studio/UploadDock";
 import { APP_MODE_SCRIPT } from "@/components/app/app-mode";
 import { APP_NAME, SITE_NAME, siteUrl } from "@/lib/site";
+import { shareGraph } from "@/lib/share-image";
 import { SITE_LANG_SCRIPT } from "@/lib/site-lang";
 import { beVietnam, display } from "./landing-fonts";
 import "./globals.css";
@@ -23,6 +24,9 @@ export const metadata: Metadata = {
   // iPhone: "Thêm vào MH chính" mở toàn màn hình với tên ngắn này
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
   formatDetection: { telephone: false },
+  // Ảnh xem trước mặc định khi chia sẻ; trang có ảnh riêng (thiệp, album, bài viết, mẫu thiệp) tự khai báo
+  openGraph: shareGraph("home", "vi"),
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

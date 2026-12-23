@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: `${SITE_NAME} thu thập những dữ liệu nào, dùng để làm gì, chia sẻ với ai và cách yêu cầu xóa dữ liệu.`,
 };
 
-const UPDATED = "21/12/2026";
+const UPDATED = "23/12/2026";
 
 /*
  * Trang tĩnh song ngữ: mỗi đoạn có hai bản trong <T> (nút VI / EN chỉ ẩn / hiện), nên mỗi mục chỉ có một id
@@ -376,8 +376,8 @@ export default function PrivacyPage() {
 
           <Section n={4}>
             <P
-              vi="Chúng tôi chỉ dùng cookie cần thiết để dịch vụ hoạt động, không dùng cookie quảng cáo hay theo dõi của bên thứ ba:"
-              en="We only use the cookies the service needs to work, never third-party advertising or tracking cookies:"
+              vi="Chúng tôi chỉ dùng cookie của chính trang này, không dùng cookie quảng cáo hay theo dõi của bên thứ ba:"
+              en="We only use our own cookies, never third-party advertising or tracking cookies:"
             />
             <ul>
               <li>
@@ -404,14 +404,21 @@ export default function PrivacyPage() {
                 <code>site_lang</code>:{" "}
                 <T vi="nhớ ngôn ngữ giao diện bạn chọn (Tiếng Việt / English)." en="remembers the site language you chose (Vietnamese / English)." />
               </li>
+              <li>
+                <code>nguon</code>:{" "}
+                <T
+                  vi="chỉ có khi bạn mở trang từ một link quảng cáo hoặc link chia sẻ có gắn thẻ: nhớ tên nguồn và tên chiến dịch (vd “facebook/tet-2027”) trong 30 ngày. Nếu bạn đăng ký, tên này được ghi vào tài khoản để chúng tôi biết quảng cáo nào có hiệu quả."
+                  en="only set when you open the site from an ad or a tagged shared link: remembers the source and campaign name (e.g. “facebook/tet-2027”) for 30 days. If you sign up, that name is saved with your account so we know which ads work."
+                />
+              </li>
             </ul>
             <P
               vi="Trình soạn thiệp còn lưu bản nháp trong bộ nhớ trình duyệt của bạn (không gửi đi đâu) để bạn không mất phần đang gõ."
               en="The invitation editor also keeps a draft in your browser's storage (never sent anywhere) so you do not lose what you are typing."
             />
             <P
-              vi="Để biết trang nào được xem nhiều, máy chủ của chúng tôi tự đếm lượt xem trang mà không đặt cookie và không lưu địa chỉ IP: mỗi lượt chỉ cộng vào bộ đếm theo ngày, người xem được nhận ra trong ngày bằng một mã băm một chiều (thay đổi mỗi ngày, xóa sau 2 ngày). Khi trang gặp lỗi, trình duyệt gửi về thông điệp lỗi, địa chỉ trang và loại trình duyệt để chúng tôi sửa; nhật ký lỗi được xóa sau 30 ngày. Không có dữ liệu nào trong số này được gửi cho bên thứ ba."
-              en="To see which pages are viewed most, our own server counts page views without setting cookies or storing IP addresses: each view only adds to a daily counter, and a visitor is recognised within a day by a one-way hash (it changes every day and is deleted after 2 days). When a page fails, the browser sends us the error message, the page address and the browser type so we can fix it; error logs are deleted after 30 days. None of this is shared with third parties."
+              vi="Để biết trang nào được xem nhiều, máy chủ của chúng tôi tự đếm lượt xem trang mà không dùng cookie để nhận ra bạn và không lưu địa chỉ IP: mỗi lượt chỉ cộng vào bộ đếm theo ngày, người xem được nhận ra trong ngày bằng một mã băm một chiều (thay đổi mỗi ngày, xóa sau 2 ngày). Khi trang gặp lỗi, trình duyệt gửi về thông điệp lỗi, địa chỉ trang và loại trình duyệt để chúng tôi sửa; nhật ký lỗi được xóa sau 30 ngày. Không có dữ liệu nào trong số này được gửi cho bên thứ ba."
+              en="To see which pages are viewed most, our own server counts page views without using cookies to recognise you or storing IP addresses: each view only adds to a daily counter, and a visitor is recognised within a day by a one-way hash (it changes every day and is deleted after 2 days). When a page fails, the browser sends us the error message, the page address and the browser type so we can fix it; error logs are deleted after 30 days. None of this is shared with third parties."
             />
           </Section>
 

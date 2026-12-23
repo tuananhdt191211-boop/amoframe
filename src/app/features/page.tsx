@@ -228,11 +228,11 @@ const GROUPS: Group[] = [
   },
   {
     id: "dich-vu",
-    label: { vi: "Tìm dịch vụ cưới", en: "Wedding vendors" },
+    label: { vi: "Tìm studio cưới", en: "Wedding studios" },
     title: { vi: "Tìm studio, váy cưới, vest gần bạn", en: "Find studios, gowns and suits near you" },
     desc: {
-      vi: "Danh bạ dịch vụ cưới theo tỉnh thành, kèm điểm đánh giá thật từ Google Maps.",
-      en: "A directory of wedding vendors by province, with real Google Maps ratings.",
+      vi: "Danh bạ studio, tiệm váy cưới và vest theo tỉnh thành, kèm điểm đánh giá thật từ Google Maps.",
+      en: "Photo studios, bridal gowns and suits by province, with real Google Maps ratings.",
     },
     img: "/mau/bride-lg.webp",
     items: [
@@ -245,10 +245,10 @@ const GROUPS: Group[] = [
         tag: "free",
       },
       {
-        t: { vi: "Dịch vụ cưới", en: "Wedding services" },
+        t: { vi: "Tìm bằng câu hỏi", en: "Ask in plain words" },
         d: {
-          vi: "Trang điểm, hoa cưới, tráp, nhà hàng và nhiều dịch vụ khác theo tỉnh thành. Gõ câu hỏi như nói chuyện để tìm nhanh.",
-          en: "Make-up, flowers, betrothal trays, restaurants and more by province. Ask in plain words to find what you need.",
+          vi: "Gõ điều bạn cần như nói chuyện, ví dụ “váy cưới ở Đà Nẵng”, trang tự chọn đúng mục và tỉnh thành.",
+          en: "Type what you need, for example “bridal gowns in Da Nang”, and the page picks the right category and province.",
         },
         tag: "free",
       },

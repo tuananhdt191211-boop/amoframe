@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { AD_COOKIE, cleanAdSource } from "@/lib/ad-source";
 import { afterLogin } from "@/lib/auth-redirect";
 import { FLOW_COOKIE, credentials, fetchProfile, isProvider, readFlow, signInWithProfile } from "@/lib/oauth";
 import { createSession } from "@/lib/session";
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/auth/[provid
   let result;
   try {
     const profile = await fetchProfile(provider, code, flow.verifier, cred);
-    result = await signInWithProfile(provider, profile);
+    result = await signInWithProfile(provider, profile, cleanAdSource(req.cookies.get(AD_COOKIE)?.value));
   } catch (e) {
     console.error(`[oauth:${provider}]`, e);
     return done(loginError(req, "loi", next));

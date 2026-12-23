@@ -151,10 +151,10 @@ export type SignInResult = { userId: string; role: "USER" | "STAFF" | "ADMIN" } 
  * Tìm hoặc tạo User cho hồ sơ OAuth:
  * - đã liên kết (provider + providerId) -> người đó;
  * - chưa liên kết nhưng email ĐÃ XÁC MINH trùng một tài khoản -> liên kết vào tài khoản đó (đăng ký bằng mật khẩu trước, giờ dùng Google);
- * - còn lại -> tạo User mới không mật khẩu.
+ * - còn lại -> tạo User mới không mật khẩu, ghi nguồn quảng cáo nếu có (adSource, src/lib/ad-source.ts).
  * Tài khoản admin không đăng nhập bằng OAuth (chỉ mật khẩu ở /admin/login), tài khoản bị khóa bị từ chối.
  */
-export async function signInWithProfile(provider: Provider, p: Profile): Promise<SignInResult> {
+export async function signInWithProfile(provider: Provider, p: Profile, adSource: string | null = null): Promise<SignInResult> {
   const linked = await db.oAuthAccount.findUnique({
     where: { provider_providerId: { provider, providerId: p.id } },
     select: { user: { select: { id: true, role: true, blockedAt: true } } },
@@ -175,7 +175,7 @@ export async function signInWithProfile(provider: Provider, p: Profile): Promise
     const email = p.email && p.emailVerified && !taken ? p.email : `${provider}-${p.id}@oauth.invalid`;
     const name = p.name.trim().slice(0, 80) || (p.email ? p.email.split("@")[0] : `Bạn dùng ${PROVIDER_LABEL[provider]}`);
     user = await db.user.create({
-      data: { email, name, oauthAccounts: { create: { provider, providerId: p.id, email: p.email } } },
+      data: { email, name, adSource, oauthAccounts: { create: { provider, providerId: p.id, email: p.email } } },
       select: { id: true, role: true, blockedAt: true },
     });
   }

@@ -1,6 +1,9 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import type { Provider } from "@/lib/oauth";
+import { InAppNotice } from "./InAppNotice";
+import { isInAppBrowser } from "./pwa/install";
 import { useNextParam } from "./useNextParam";
 import { AUTH_TEXT } from "@/lib/auth-text";
 import type { SiteLang } from "@/lib/site-lang";
@@ -27,14 +30,21 @@ function FacebookIcon() {
   );
 }
 
-/** Nút đăng nhập bằng Google/Facebook (link thường tới route handler, không prefetch), giữ ?next= */
+const noop = () => () => {};
+
+/**
+ * Nút đăng nhập bằng Google/Facebook (link thường tới route handler, không prefetch), giữ ?next=.
+ * Mở trong app Facebook, Zalo…: Google chặn đăng nhập nên thay nút Google bằng lời hướng dẫn.
+ */
 export function SocialButtons({ providers, mode, lang = "vi" }: { providers: Provider[]; mode: "login" | "signup"; lang?: SiteLang }) {
   const next = useNextParam();
+  const inApp = useSyncExternalStore(noop, () => isInAppBrowser(navigator.userAgent), () => false);
+  const blocked = inApp && providers.includes("google");
   const t = AUTH_TEXT[lang];
   const q = next ? `?next=${encodeURIComponent(next)}` : "";
   return (
     <div className="space-y-2.5">
-      {providers.map((p) => (
+      {providers.filter((p) => !(blocked && p === "google")).map((p) => (
         <a
           key={p}
           href={`/api/auth/${p}${q}`}
@@ -44,6 +54,7 @@ export function SocialButtons({ providers, mode, lang = "vi" }: { providers: Pro
           {mode === "signup" ? t.signupWith(LABEL[p]) : t.continueWith(LABEL[p])}
         </a>
       ))}
+      {blocked && <InAppNotice lang={lang} />}
       <div className="flex items-center gap-3 pt-1 text-xs text-stone-400">
         <span className="h-px flex-1 bg-stone-200" />
         {t.orEmail}

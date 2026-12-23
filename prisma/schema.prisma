@@ -89,6 +89,8 @@ model User {
   gameVisitsMade   GameVisitLog[] @relation("GameVisitor")
   gameVisitsHosted GameVisitLog[]  @relation("GameHost")
   permissions      String[]        @default([])
+  /// Quảng cáo đưa người này tới lúc đăng ký: "nguồn" hoặc "nguồn/chiến-dịch" (src/lib/ad-source.ts); null = không qua quảng cáo
+  adSource         String?
   canBypassPayment Boolean         @default(false)
   freeWeddingQuota Int             @default(0)
   adminLogs        AdminAuditLog[]
