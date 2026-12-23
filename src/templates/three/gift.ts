@@ -5,10 +5,12 @@ import {
   easeInOut,
   easeOut,
   fitDistance,
+  flowerPlane,
   glowSprite,
   lerp,
   linenMaterial,
   mix,
+  noteCard,
   phase,
   repeatTexture,
   rgbCss,
@@ -222,7 +224,7 @@ export function giftScene(ctx: Ctx): Handle {
     cp.text(data.dateText, x, u * 82, { family: data.headingFamily, size: u * 7.5, spacing: u * 1.2, color: ink, max: cp.W * 0.8 });
   }
   const edge = new THREE.MeshStandardMaterial({ color: palette.paper, roughness: 0.9 });
-  const card = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, 0.04), [edge, edge, edge, edge, cp.material(renderer, 1.3), edge]);
+  const card = data.note ? noteCard(ctx, cw, ch, { px: 120 }) : new THREE.Mesh(new THREE.BoxGeometry(cw, ch, 0.04), [edge, edge, edge, edge, cp.material(renderer, 1.3), edge]);
   const lean = 0.2;
   card.rotation.x = -lean;
   card.position.set(0.4, (ch / 2) * Math.cos(lean), BD / 2 + 0.05 + (ch / 2) * Math.sin(lean) + 0.35);
@@ -256,6 +258,17 @@ export function giftScene(ctx: Ctx): Handle {
     sv[i].set((rand() - 0.5) * 1.6, 2.5 + rand() * 4.5, (rand() - 0.5) * 1.6);
   };
   for (let i = 0; i < NS; i++) seedSpark(i);
+
+  // Thư tay: hình của mẫu nằm trong hộp, mở nắp thì bay lên
+  const toys = [...(ctx.art ?? []), ...(ctx.art ?? []).slice(2)].map((a, i) => {
+    const m = flowerPlane(a, i === 0 ? 3 : 1.7);
+    const ang = i * 2.4;
+    const r = i === 0 ? 0 : 1.7;
+    m.userData = { x: Math.cos(ang) * r, z: Math.sin(ang) * r, h: i === 0 ? 3.4 : 2.2 + (i % 3) * 1.3, d: i * 0.06, ph: i };
+    m.visible = false;
+    scene.add(m);
+    return m;
+  });
 
   /* ---- Camera ---- */
   const camDir = new THREE.Vector3(0, 0.62, 1).normalize();
@@ -297,13 +310,23 @@ export function giftScene(ctx: Ctx): Handle {
       sparkGeo.attributes.position.needsUpdate = true;
     }
 
+    for (const m of toys) {
+      const d = m.userData as { x: number; z: number; h: number; d: number; ph: number };
+      const k = easeOut(phase(s, 0.5 + d.d, 1.1));
+      m.visible = k > 0;
+      m.scale.setScalar(0.3 + k * 0.7);
+      m.position.set(d.x * (0.6 + k * 0.9), BH * 0.4 + k * d.h, d.z * (0.6 + k * 0.7));
+      m.rotation.set(0, 0, Math.sin(s * 2 + d.ph) * 0.18);
+      m.quaternion.premultiply(camera.quaternion);
+    }
+
     // Camera tiến vào nhìn lòng hộp
     // Tiến tới ở trên cao trước rồi mới hạ xuống: luôn nhìn từ trên vào lòng hộp, không bị thiệp tên che
     const raw = phase(s, 1.2, 1.1);
     const dive = easeInOut(raw);
     const orbit = Math.sin(t * 0.25) * 0.6 * live * (1 - dive);
     const from = camDir.clone().multiplyScalar(dist).add(new THREE.Vector3(orbit, 0, 0));
-    const to = new THREE.Vector3(0, BH + 6.5, 0.8);
+    const to = new THREE.Vector3(0, BH + (data.note ? 15 : 6.5), data.note ? 5 : 0.8);
     camera.position.set(lerp(from.x, to.x, dive), lerp(from.y, to.y, easeIn(raw)), lerp(from.z, to.z, easeOut(raw)));
     camera.lookAt(lerp(look.x, 0, dive), lerp(look.y, BH * 0.5, dive), lerp(look.z, 0, dive));
   };

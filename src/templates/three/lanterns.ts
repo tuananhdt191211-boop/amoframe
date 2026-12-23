@@ -1,6 +1,7 @@
 import * as THREE from "three";
+import { fireworks } from "./bursts";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
-import { easeIn, easeInOut, fitDistance, glowSprite, lerp, mix, phase, rgbCss, rng, type Ctx, type Handle } from "./kit";
+import { easeIn, easeInOut, fitDistance, flowerPlane, glowSprite, lerp, mix, phase, rgbCss, rng, splitName, type ArtPic, type Ctx, type Handle } from "./kit";
 
 /**
  * Đêm thả đèn trời trên mặt hồ lặng: đèn giấy dó phát sáng từ ngọn lửa bên trong, khung tre in bóng lên giấy,
@@ -22,7 +23,7 @@ const PROFILE = [
 ].map(([x, y]) => new THREE.Vector2(x, y));
 
 /** Giấy đèn: sáng ở dưới (gần lửa), sẫm dần lên đỉnh, có bóng nan tre và thớ giấy */
-function lanternCanvas(paper: HTMLImageElement, text?: { names: string; date: string; nameFamily: string; headingFamily: string }) {
+function lanternCanvas(paper: HTMLImageElement, text?: { names: string; date: string; nameFamily: string; headingFamily: string; art?: ArtPic }, note = false) {
   const W = 1024;
   const H = 512;
   const c = document.createElement("canvas");
@@ -47,7 +48,36 @@ function lanternCanvas(paper: HTMLImageElement, text?: { names: string; date: st
   g.fillStyle = "rgba(120,50,10,0.45)";
   g.fillRect(0, H - 10, W, 10);
   g.globalCompositeOperation = "source-over";
-  if (text) {
+  if (text && note) {
+    // Thư tay: chữ và hình nằm trên thân đèn phía trước. UV của thân kéo giãn theo chiều cao nên vẽ dẹt lại
+    const line = (str: string, y: number, size: number, family: string, max: number) => {
+      g.save();
+      g.translate(W / 2, y);
+      g.scale(1, 0.6);
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillStyle = "rgba(110,28,12,0.95)";
+      g.font = `${size}px ${family}`;
+      const w = g.measureText(str).width;
+      if (w > max) g.font = `${Math.floor((size * max) / w)}px ${family}`;
+      g.fillText(str, 0, 0);
+      g.restore();
+    };
+    line("Gửi", H * 0.62, 46, text.headingFamily, W * 0.2);
+    g.font = `104px ${text.nameFamily}`;
+    const [a, b] = splitName(text.names, (s) => g.measureText(s).width, W * 0.36);
+    if (b) {
+      line(a, H * 0.705, 78, text.nameFamily, W * 0.29);
+      line(b, H * 0.775, 78, text.nameFamily, W * 0.29);
+    } else line(a, H * 0.735, 104, text.nameFamily, W * 0.29);
+    line(text.date, H * 0.86, 44, text.headingFamily, W * 0.24);
+    if (text.art) {
+      const k = 104 / Math.max(text.art.img.width, text.art.img.height);
+      const w = text.art.img.width * k;
+      const h = text.art.img.height * k * 0.6;
+      for (const x of [0.25, 0.75]) g.drawImage(text.art.img, W * x - w / 2, H * 0.74 - h / 2, w, h);
+    }
+  } else if (text) {
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillStyle = "rgba(110,28,12,0.92)";
@@ -90,8 +120,9 @@ export function lanternsScene(ctx: Ctx): Handle {
   scene.environmentIntensity = 0.1;
 
   /* ---- Bầu trời đêm + sao ---- */
-  const night = mix(mix(palette.env, "#0a1430", 0.7), "#000000", 0.2);
-  const horizon = mix(night, "#c0703a", 0.35);
+  // Thư tay: trời ngả hẳn theo màu của mẫu
+  const night = data.note ? mix(mix(palette.env, "#0a1430", 0.4), "#000000", 0.25) : mix(mix(palette.env, "#0a1430", 0.7), "#000000", 0.2);
+  const horizon = data.note ? mix(night, mix(palette.accent, "#e08a4a", 0.4), 0.45) : mix(night, "#c0703a", 0.35);
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(300, 32, 32),
     new THREE.MeshBasicMaterial({ map: skyCanvas(night, horizon), side: THREE.BackSide, fog: false, depthWrite: false }),
@@ -184,17 +215,30 @@ export function lanternsScene(ctx: Ctx): Handle {
   // Chiếc đèn mang tên
   const heroMat = new THREE.MeshBasicMaterial({
     map: lanternCanvas(tex.paperImg, {
-      names: `${data.groomName} & ${data.brideName}`,
-      date: data.dateText,
+      names: data.note ? data.groomName : `${data.groomName} & ${data.brideName}`,
+      date: data.note ? `từ ${data.note.from}` : data.dateText,
+      art: ctx.art?.[0],
       nameFamily: data.nameFamily,
       headingFamily: data.headingFamily,
-    }),
+    }, !!data.note),
     side: THREE.DoubleSide,
   });
   const hero = make(heroMat, 2.4);
   const heroHome = new THREE.Vector3(0, 2.6, 6);
   hero.g.position.copy(heroHome);
   hero.halo.material.opacity = 0.35;
+
+  // Thư tay: hình của mẫu ở hai góc khung hình, pháo hoa nở khi thả đèn
+  const corners = (ctx.art ?? []).slice(0, 2).map((a, i) => {
+    const m = flowerPlane(a, i ? 1.7 : /canh-|thong/.test(a.img.src) ? 2.7 : 1.9);
+    (m.material as THREE.MeshStandardMaterial).emissive.set("#ffffff");
+    (m.material as THREE.MeshStandardMaterial).emissiveMap = a.tex;
+    (m.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.55;
+    camera.add(m);
+    return m;
+  });
+  if (corners.length) scene.add(camera);
+  const works = data.note ? fireworks(scene, glow, [palette.accent, new THREE.Color("#ffd27e"), new THREE.Color("#ff8a5c")]) : null;
 
   /* ---- Camera ---- */
   let dist = 24;
@@ -203,6 +247,16 @@ export function lanternsScene(ctx: Ctx): Handle {
     camera.far = 700;
     camera.updateProjectionMatrix();
     dist = fitDistance(camera, 9, 15);
+    const hh = 17 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    corners.forEach((m, i) => {
+      const branch = /canh-|thong/.test(ctx.art![i].img.src);
+      const { width, height } = (m.geometry as THREE.PlaneGeometry).parameters;
+      // Cành cây mọc từ góc khung hình, hình rời thì đặt lùi vào
+      const x = hh * camera.aspect - width / 2 - (branch ? -0.1 : 0.15);
+      const y = hh - height / 2 - (branch ? -0.1 : 1.1);
+      m.position.set(i ? -x : x, i ? 1.1 - y - (branch ? 1 : 0) : y, -17);
+      if (i && branch) m.scale.x = -1;
+    });
   };
 
   let openAt = -1;
@@ -234,6 +288,9 @@ export function lanternsScene(ctx: Ctx): Handle {
     );
     hero.g.rotation.y = Math.sin(t * 0.4) * 0.12 * live + rise * 0.8;
     hero.g.rotation.z = Math.sin(t * 0.7) * 0.03 * live;
+
+    works?.(openAt < 0 ? -1 : s);
+    corners.forEach((m, i) => (m.rotation.z = Math.sin(t * 0.7 + i * 2) * 0.05 * live));
 
     // Camera ngước lên theo đèn
     const up = easeInOut(phase(s, 0.3, 2.2));

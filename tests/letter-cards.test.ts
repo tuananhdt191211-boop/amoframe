@@ -6,6 +6,7 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 
 import { CARD_TEMPLATES, HAND_COUNT, LAYOUT_KEYS, LETTERS_PER_THEME, LIMITS, PALETTES, THEMES, assetUrl, getCardTemplate, templatesOf } from "@/cards/catalog";
+import { introArt, introOf } from "@/cards/intro";
 import { LETTERS, letterText } from "@/cards/letters";
 import { cleanLetter, newLetterSlug } from "@/lib/letter-cards";
 import { PHOTO_OPENINGS } from "@/templates/photo-openings";
@@ -57,6 +58,23 @@ describe("danh mục thiệp thư tay", () => {
         expect(c.letter).toBeLessThan(list.length);
         expect(c.hand).toBeLessThan(HAND_COUNT);
       }
+    }
+  });
+});
+
+describe("intro theo từng mẫu", () => {
+  it("mỗi bộ hình có ba cảnh khác nhau, chia theo kiểu giấy", () => {
+    for (const t of THEMES)
+      for (const a of t.arts) {
+        const kinds = new Set(templatesOf(t.key).filter((c) => c.art === a.id).map(introOf));
+        expect(kinds.size, `${t.key}.${a.id}`).toBe(3);
+      }
+  });
+  it("bó hoa chỉ dùng cho hình hoa thật; mẫu nào cũng có hình để đưa vào cảnh", () => {
+    for (const c of CARD_TEMPLATES) {
+      const art = introArt(c);
+      expect(art.length, c.id).toBeGreaterThanOrEqual(3);
+      if (introOf(c) === "bouquet") expect(art[0], c.id).toMatch(/^\/hoa\//);
     }
   });
 });

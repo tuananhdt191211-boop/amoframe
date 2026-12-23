@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { Print, easeInOut, easeOut, fitDistance, lerp, mix, phase, rgbCss, rng, studio, type Ctx, type Handle } from "./kit";
+import { Print, easeInOut, easeOut, fitDistance, flowerPlane, lerp, mix, noteCard, phase, rgbCss, rng, studio, type Ctx, type Handle } from "./kit";
 
 /**
  * Máy hát đĩa than trên bàn: đĩa nhựa đen có rãnh thật (ánh sáng chạy vòng theo rãnh nhờ phản xạ dị hướng),
@@ -170,10 +170,16 @@ export function vinylScene(ctx: Ctx): Handle {
     }
     lp.gm.restore();
     lp.text("Side A · 33⅓", c, c * 0.42, { family: data.headingFamily, size: 34, weight: 700, spacing: 8, upper: true, color: ink });
+    if (data.note) {
+      lp.text("Gửi", c, c * 0.68, { family: data.headingFamily, size: 74, weight: 600, color: ink });
+      lp.name(data.groomName, c, c * 1.06 + 30, { family: data.nameFamily, size: 190, foil: true, max: c * 1.5 });
+      lp.text(`từ ${data.note.from}`, c, c * 1.6, { family: data.headingFamily, size: 64, weight: 600, color: ink, max: c * 1.1 });
+    } else {
     lp.text(data.groomName, c, c * 0.72, { family: data.nameFamily, size: 120, foil: true, max: c * 1.25 });
     lp.text("&", c, c * 1.12, { family: data.nameFamily, size: 70, foil: true });
     lp.text(data.brideName, c, c * 1.46, { family: data.nameFamily, size: 120, foil: true, max: c * 1.25 });
     lp.text(data.dateText, c, c * 1.72, { family: data.headingFamily, size: 38, weight: 700, spacing: 6, color: ink, max: c * 1.1 });
+    }
   }
   const label = new THREE.Mesh(new THREE.CircleGeometry(LABEL, 96), lp.material(renderer, 0.6));
   label.rotation.x = -Math.PI / 2;
@@ -231,6 +237,22 @@ export function vinylScene(ctx: Ctx): Handle {
   const restYaw = 0.04;
   // Kim ở vị trí nghỉ cao hơn mặt đĩa một chút: hạ cần một góc nhỏ để kim chạm rãnh
   const DROP = Math.atan2(top + 0.95 - 0.37 - (top + 0.41), ARM);
+
+  // Thư tay: hình của mẫu bày quanh máy hát
+  (ctx.art ?? []).slice(0, 5).forEach((a, i) => {
+    const [x, z, size, r] = [[-3.3, -10.6, 5, 0.12], [3.2, -10, 3.8, -0.15], [-5.2, 8, 2.3, 0.2], [5.3, 7.9, 2.3, -0.2], [5, 12, 2, 0.1]][i];
+    const m = flowerPlane(a, size);
+    m.rotation.set(-Math.PI / 2 + 0.06, 0, r);
+    m.position.set(x, 0.12 + i * 0.02, z);
+    m.receiveShadow = true;
+    scene.add(m);
+  });
+  if (data.note) {
+    const card = noteCard(ctx, 7.4, 4.7, { px: 130 });
+    card.rotation.set(-Math.PI / 2, 0, 0.05);
+    card.position.set(-0.2, 0.06, 10);
+    scene.add(card);
+  }
 
   /* ---- Camera ---- */
   let dist = 40;

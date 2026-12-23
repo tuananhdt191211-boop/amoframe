@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { saveLetter } from "@/app/actions/letter-cards";
 import { Icon } from "@/components/MenuIcon";
 import { T } from "@/components/T";
 import { useTr } from "@/components/useSiteLang";
 import { LIMITS, cardName, getCardTemplate, templatesOf, themeOf, type LetterText } from "./catalog";
 import { LetterCard } from "./LetterCard";
+import { LetterReveal } from "./LetterReveal";
 import type { Letter } from "./letters/types";
 
 const DRAFT = "amo-thu-tay";
@@ -28,6 +30,7 @@ export function LetterEditor({ templateId, initial, letters, cardId, url }: { te
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
   const [picker, setPicker] = useState(false);
+  const [trying, setTrying] = useState(false);
   const [strip, setStrip] = useState(STRIP);
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
@@ -113,6 +116,7 @@ export function LetterEditor({ templateId, initial, letters, cardId, url }: { te
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+      {trying && <IntroPreview onClose={() => setTrying(false)}><LetterReveal template={template} text={text} preview /></IntroPreview>}
       <div className="min-w-0 lg:sticky lg:top-24">
         <p className="mb-3 text-sm text-stone-500">
           <Link href={`/cards/${template.theme}`} className="font-semibold text-rose-700">
@@ -122,6 +126,11 @@ export function LetterEditor({ templateId, initial, letters, cardId, url }: { te
         </p>
         <div className="mx-auto max-w-[27rem] overflow-hidden rounded-2xl shadow-xl">
           <LetterCard template={template} text={text} />
+        </div>
+        <div className="mt-4 text-center">
+          <button type="button" onClick={() => setTrying(true)} className="whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-stone-800 shadow-sm ring-1 ring-stone-300 hover:ring-stone-900">
+            <Icon name="eye" /> <T vi="Xem thử intro" en="Preview the intro" />
+          </button>
         </div>
       </div>
 
@@ -209,5 +218,23 @@ export function LetterEditor({ templateId, initial, letters, cardId, url }: { te
         </div>
       </div>
     </div>
+  );
+}
+
+/** Xem thử toàn màn hình đúng như người nhận mở. Đặt ở body để không bị khung trang (transform, sticky) cắt. */
+function IntroPreview({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    // Không gọi close() khi gỡ: sự kiện close sẽ tắt luôn màn xem thử (React gắn effect hai lần ở dev)
+    if (!box.current?.open) box.current?.showModal();
+  }, []);
+  return createPortal(
+    <dialog ref={box} onClose={onClose} className="fixed inset-0 z-[80] m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto border-0 bg-white p-0">
+      {children}
+      <button type="button" onClick={onClose} className="fixed right-3 top-[max(0.5rem,env(safe-area-inset-top))] z-[90] grid h-10 w-10 place-items-center rounded-full bg-white/90 text-stone-900 shadow-md ring-1 ring-black/10">
+        ✕<span className="sr-only"><T vi="Đóng" en="Close" /></span>
+      </button>
+    </dialog>,
+    document.body,
   );
 }

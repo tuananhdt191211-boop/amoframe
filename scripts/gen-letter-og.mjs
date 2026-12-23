@@ -28,7 +28,7 @@ await page.evaluate(() => {
     <div style="position:absolute;left:64px;top:0;bottom:0;width:500px;display:flex;flex-direction:column;justify-content:center">
       <div style="display:flex;align-items:center;gap:16px;margin-bottom:44px"><span id="og-logo" style="width:64px;height:64px">${logo}</span><b style="font-size:26px;letter-spacing:7px;font-weight:600">AMOFRAME</b></div>
       <div style="font-family:var(--font-playfair);font-size:62px;line-height:1.16;margin-bottom:24px;font-weight:500">Có một lá thư<br><span style="color:#a5122d">gửi cho bạn</span></div>
-      <div style="font-size:24px;line-height:1.5;color:#57534e">Chạm vào dấu sáp để mở thư.</div>
+      <div style="font-size:24px;line-height:1.5;color:#57534e">Chạm để mở thư.</div>
     </div></div>`;
   const svg = document.querySelector("#og-logo svg");
   svg.removeAttribute("class");

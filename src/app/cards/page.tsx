@@ -27,8 +27,8 @@ export default function CardsPage() {
           <PageIntro align="left" eyebrow={<T vi="Viết tay, gửi bằng link" en="Written by hand, sent as a link" />} title={<T vi="Thiệp thư tay" en="Handwritten letters" />}>
             <p>
               <T
-                vi={`${CARD_TEMPLATES.length.toLocaleString("vi-VN")} mẫu cho ${THEMES.length} dịp trong năm. Chọn giấy, sửa lời thư có sẵn hoặc tự viết, rồi gửi link qua Zalo, Messenger. Người nhận chạm vào dấu sáp để mở thư.`}
-                en={`${CARD_TEMPLATES.length.toLocaleString("en-US")} designs for ${THEMES.length} occasions. Pick the paper, edit a ready-made letter or write your own, then share the link. The reader taps the wax seal to open it.`}
+                vi={`${CARD_TEMPLATES.length.toLocaleString("vi-VN")} mẫu cho ${THEMES.length} dịp trong năm. Chọn giấy, sửa lời thư có sẵn hoặc tự viết, rồi gửi link qua Zalo, Messenger. Mỗi mẫu có một intro 3D riêng cho người nhận mở.`}
+                en={`${CARD_TEMPLATES.length.toLocaleString("en-US")} designs for ${THEMES.length} occasions. Pick the paper, edit a ready-made letter or write your own, then share the link. Each design opens with its own 3D intro.`}
               />
             </p>
             <nav className="mt-7 flex flex-wrap gap-2 text-base">
