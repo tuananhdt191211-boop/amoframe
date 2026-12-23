@@ -45,6 +45,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/users/
       freeWeddingQuota: true,
       blockedAt: true,
       createdAt: true,
+      adSource: true,
       passwordHash: true,
       oauthAccounts: { select: { provider: true } },
       weddings: {
@@ -117,7 +118,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/users/
           </div>
           <p className="text-stone-600">{user.email}</p>
           <p className="mt-1 text-xs text-stone-500">
-            Tham gia {dateTimeFmt.format(user.createdAt)} · đăng nhập bằng {logins.join(", ") || "không rõ"} · {user._count.pushSubs} thiết bị nhận thông báo
+            Tham gia {dateTimeFmt.format(user.createdAt)} · đăng nhập bằng {logins.join(", ") || "không rõ"} · {user.adSource ? `đến từ quảng cáo ${user.adSource} · ` : ""} {user._count.pushSubs} thiết bị nhận thông báo
           </p>
         </div>
         {can.manage && user.role === "USER" && (

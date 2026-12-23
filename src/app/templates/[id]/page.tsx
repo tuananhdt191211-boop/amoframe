@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { shareGraph } from "@/lib/share-image";
 import { langAlternates } from "@/lib/site-lang";
 import { TEMPLATES, getTemplate } from "@/templates";
 import { PreviewFallback, TemplatePreview } from "../TemplatePreview";
@@ -12,7 +13,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/templates/[id]">): Promise<Metadata> {
   const { id } = await params;
   const t = getTemplate(id);
-  return { title: `Mẫu thiệp ${t.name}`, description: t.description, alternates: langAlternates(`/templates/${t.id}`, "vi") };
+  return { title: `Mẫu thiệp ${t.name}`, description: t.description, openGraph: shareGraph("templates", "vi"), alternates: langAlternates(`/templates/${t.id}`, "vi") };
 }
 
 /**

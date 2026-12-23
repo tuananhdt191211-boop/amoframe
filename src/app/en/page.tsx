@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getPlanPrices } from "@/lib/plan-prices";
+import { shareGraph } from "@/lib/share-image";
 import { langAlternates } from "@/lib/site-lang";
 import { Landing } from "../Landing";
 import { landingCopy } from "../landing-copy";
@@ -9,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { absolute: c.metaTitle },
     description: c.metaDescription,
-    openGraph: { title: c.metaTitle, description: c.metaDescription, locale: "en_US" },
+    openGraph: shareGraph("home", "en", { title: c.metaTitle, description: c.metaDescription }),
     alternates: langAlternates("/", "en"),
   };
 }

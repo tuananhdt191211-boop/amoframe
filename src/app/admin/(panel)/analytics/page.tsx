@@ -1,6 +1,9 @@
+import { splitAdSource } from "@/lib/ad-source";
 import { dayRange, statsFor } from "@/lib/analytics";
 import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { formatVnd } from "@/lib/plans";
+import { siteUrl } from "@/lib/site";
 import { BarChart } from "../BarChart";
 import { Card, FilterPills, PageHeader, Stat, strParam } from "../ui";
 
@@ -52,11 +55,18 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
   const days = dayRange(len);
   const since = new Date(`${days[0]}T00:00:00+07:00`);
 
-  const [stats, users, weddings, paid] = await Promise.all([
+  const bought = { status: "PAID", paidAt: { gte: since } } as const;
+  const [stats, users, weddings, paid, adUsers, adOrders, adPlanOrders] = await Promise.all([
     statsFor(days),
     db.user.count({ where: { createdAt: { gte: since }, role: "USER" } }),
     db.wedding.count({ where: { createdAt: { gte: since } } }),
     db.order.count({ where: { status: "PAID", paidAt: { gte: since } } }),
+    db.user.findMany({ where: { createdAt: { gte: since }, adSource: { not: null } }, select: { adSource: true, _count: { select: { weddings: true } } } }),
+    db.order.findMany({ where: { ...bought, user: { adSource: { not: null } } }, select: { amount: true, userId: true, user: { select: { adSource: true } } } }),
+    db.studioPlanOrder.findMany({
+      where: { ...bought, profile: { user: { adSource: { not: null } } } },
+      select: { amount: true, profile: { select: { userId: true, user: { select: { adSource: true } } } } },
+    }),
   ]);
   const total = (key: string) => [...(stats.get(key)?.values() ?? [])].reduce((a, b) => a + b, 0);
   const uv = total("uv");
@@ -71,6 +81,27 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
     .slice(0, 15);
   const maxViews = Math.max(1, ...pages.map((p) => p.views));
 
+  // Mỗi nguồn quảng cáo: lượt bấm, người đăng ký và người trả tiền trong kỳ
+  const ads = new Map<string, { clicks: number; signups: number; made: number; buyers: Set<string>; revenue: number }>();
+  const ad = (label: string) => {
+    if (!ads.has(label)) ads.set(label, { clicks: 0, signups: 0, made: 0, buyers: new Set(), revenue: 0 });
+    return ads.get(label)!;
+  };
+  for (const k of stats.keys()) if (k.startsWith("ad:")) ad(k.slice(3)).clicks = total(k);
+  for (const u of adUsers) {
+    const row = ad(u.adSource!);
+    row.signups++;
+    if (u._count.weddings) row.made++;
+  }
+  const buy = (label: string, userId: string, amount: number) => {
+    const row = ad(label);
+    row.buyers.add(userId);
+    row.revenue += amount;
+  };
+  for (const o of adOrders) buy(o.user.adSource!, o.userId, o.amount);
+  for (const o of adPlanOrders) buy(o.profile.user.adSource!, o.profile.userId, o.amount);
+  const adRows = [...ads].sort(([, a], [, b]) => b.revenue - a.revenue || b.signups - a.signups || b.clicks - a.clicks);
+
   const funnel = [
     { label: "Người xem (theo ngày)", value: uv },
     { label: "Lượt xem mẫu thiệp", value: tpl },
@@ -83,7 +114,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Truy cập" sub="Đếm trên chính máy chủ, không cookie theo dõi, không lưu IP. Bot và trang admin không được tính.">
+      <PageHeader title="Truy cập" sub="Đếm trên chính máy chủ, không dùng dịch vụ theo dõi ngoài, không lưu IP. Bot và trang admin không được tính.">
         <FilterPills options={RANGES} active={ky === "7" || ky === "90" ? ky : ""} href={(v) => (v ? `/admin/analytics?ky=${v}` : "/admin/analytics")} />
       </PageHeader>
 
@@ -96,6 +127,53 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
 
       <Card title="Người xem theo ngày">
         <BarChart caption="Người xem mỗi ngày" series={days.map((d) => ({ key: d, label: fmtDay(d), value: stats.get("uv")?.get(d) ?? 0 }))} height="h-52" labelEvery={labelEvery} />
+      </Card>
+
+      <Card title="Khách đến từ quảng cáo">
+        {adRows.length === 0 ? (
+          <p className="text-sm text-stone-500">Chưa có ai mở trang từ link quảng cáo trong kỳ này.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead className="text-left text-xs uppercase text-stone-500">
+                <tr>
+                  <th className="py-2">Nguồn</th>
+                  <th className="py-2 text-right">Lượt bấm</th>
+                  <th className="py-2 text-right">Đăng ký</th>
+                  <th className="py-2 text-right">Đã tạo thiệp</th>
+                  <th className="py-2 text-right">Người mua</th>
+                  <th className="py-2 text-right">Doanh thu</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {adRows.map(([label, r]) => {
+                  const { source, campaign } = splitAdSource(label);
+                  return (
+                    <tr key={label}>
+                      <td className="py-2 pr-3">
+                        <span className="font-medium text-stone-800">{source}</span>
+                        <span className="block text-xs text-stone-500">{campaign ?? "không ghi tên chiến dịch"}</span>
+                      </td>
+                      <td className="py-2 text-right tabular-nums">{n(r.clicks)}</td>
+                      <td className="py-2 text-right tabular-nums">{n(r.signups)}</td>
+                      <td className="py-2 text-right tabular-nums">{n(r.made)}</td>
+                      <td className="py-2 text-right tabular-nums">{n(r.buyers.size)}</td>
+                      <td className="whitespace-nowrap py-2 text-right font-semibold tabular-nums">{formatVnd(r.revenue)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="mt-4 space-y-1 text-xs text-stone-500">
+          <p>Dán link dạng này vào quảng cáo, đổi nguồn và tên chiến dịch cho từng mẫu quảng cáo:</p>
+          <p className="select-all break-all rounded-lg bg-stone-50 px-3 py-2 font-mono text-stone-700">{siteUrl()}/?utm_source=facebook&amp;utm_campaign=tet-2027</p>
+          <p>
+            Tính cho người tạo tài khoản mới trong 30 ngày kể từ lần bấm cuối, trên cùng trình duyệt. Link Facebook không gắn thẻ vẫn hiện là
+            &quot;facebook&quot;, kể cả bài đăng thường.
+          </p>
+        </div>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">

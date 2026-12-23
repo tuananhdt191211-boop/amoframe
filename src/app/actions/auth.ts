@@ -2,7 +2,9 @@
 
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { AD_COOKIE, cleanAdSource } from "@/lib/ad-source";
 import { db } from "@/lib/db";
 import { afterLogin } from "@/lib/auth-redirect";
 import { checkCredentials } from "@/lib/credentials";
@@ -32,7 +34,7 @@ async function signupForm(_prev: FormState, formData: FormData): Promise<FormSta
   if (exists) return invalid({ email: ["Email này đã được đăng ký"] }, raw, NO_PASSWORD);
 
   const user = await db.user.create({
-    data: { name, email, passwordHash: await bcrypt.hash(password, 10) },
+    data: { name, email, passwordHash: await bcrypt.hash(password, 10), adSource: cleanAdSource((await cookies()).get(AD_COOKIE)?.value) },
     select: { id: true },
   });
   await createSession(user.id);
