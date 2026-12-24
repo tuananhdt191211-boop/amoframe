@@ -6,6 +6,7 @@
  */
 
 import { TIME_ZONE } from "@/lib/site";
+import { sceneMap } from "./shot-kinds";
 
 export type InvLang = "vi" | "en";
 /** Cài đặt ngôn ngữ của một thiệp: chỉ tiếng Việt, chỉ tiếng Anh, hoặc song ngữ (khách bấm VI / EN, mặc định tiếng Việt) */
@@ -106,6 +107,7 @@ const VI = {
     nang: ["Thiệp mời cưới", "Chạm để mở thiệp"],
     khe: ["Thiệp mời cưới", "Chạm để mở rộng ảnh"],
     voan: ["Thiệp mời cưới", "Chạm để vén lụa"],
+    ...sceneMap((k) => ["Thiệp mời cưới", k.tap[0]]),
   } as Record<string, [string, string]>,
 
   // Phần đầu (hero)
@@ -351,6 +353,7 @@ const EN: InvText = {
     nang: ["Wedding invitation", "Tap to open"],
     khe: ["Wedding invitation", "Tap to open the photo"],
     voan: ["Wedding invitation", "Tap to lift the silk"],
+    ...sceneMap((k) => ["Wedding invitation", k.tap[1]]),
   },
 
   ownMotif: (a: string, b: string) => `A pattern of our own, grown from the names ${a} and ${b}`,

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /*
  * Chụp ảnh đại diện cho từng mẫu thiệp: màn đầu thiệp thật (đã mở, ảnh cưới mẫu) thay cho ảnh vẽ CSS (TemplateThumb).
+ * Mẫu có màn mở trong shot-kinds.ts thì chụp chính màn mở (thứ khách thấy đầu tiên, và là điểm khác nhau của các mẫu này).
  * Cần dev server đang chạy (`npm run dev`, trang /templates/[id]/cover chỉ có ở dev) và Google Chrome.
  *
  *   node scripts/gen-template-thumbs.mjs              # chỉ mẫu chưa có ảnh
@@ -27,6 +28,9 @@ const PORT = Number(process.env.PORT ?? 9533); // cổng riêng, tránh Chrome k
 const W = 390;
 const H = 520; // 3:4 như thẻ trong bộ sưu tập
 const WAIT = Number(process.env.WAIT ?? 4500); // chờ phông chữ, ảnh và hiệu ứng mở đầu chạy xong
+
+// Khoá của 25 màn mở trong shot-kinds.ts; id mẫu = {màn}-{bảng màu}
+const INTROS = new Set([...fs.readFileSync(path.join(ROOT, "src/templates/shot-kinds.ts"), "utf8").matchAll(/^ {2}(\w+): \{ vi: /gm)].map((m) => m[1]));
 
 const args = process.argv.slice(2);
 const all = args.includes("--all");
@@ -79,12 +83,25 @@ async function cdp(wsUrl) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function shoot(page, id) {
+  const intro = INTROS.has(id.split("-")[0]);
+  // Màn mở: giảm chuyển động để shader chỉ vẽ một khung hình đứng yên
+  await page.send("Emulation.setEmulatedMedia", { features: intro ? [{ name: "prefers-reduced-motion", value: "reduce" }] : [] });
   const loaded = page.once("Page.loadEventFired");
-  await page.send("Page.navigate", { url: `${BASE}/templates/${id}/cover` });
+  await page.send("Page.navigate", { url: `${BASE}/templates/${id}/${intro ? "frame" : "cover"}` });
   await Promise.race([loaded, sleep(20000)]);
-  await sleep(WAIT);
-  // Ẩn nút báo lỗi của Next dev
-  await page.send("Runtime.evaluate", { expression: "document.querySelectorAll('nextjs-portal').forEach(e=>e.remove())" });
+  if (intro) {
+    let state = "";
+    for (let i = 0; i < 80 && state !== "ready"; i++) {
+      await sleep(250);
+      const r = await page.send("Runtime.evaluate", { expression: "document.querySelector('.sh[data-ends]')?.classList.contains('is-loading') === false ? 'ready' : ''" });
+      state = r.result?.result?.value ?? "";
+    }
+    if (!state) throw new Error("màn mở không vẽ được (WebGL2?)");
+    await page.send("Runtime.evaluate", { expression: "document.head.insertAdjacentHTML('beforeend', '<style>.sh * { transition: none !important }</style>')" });
+    await sleep(400);
+  } else await sleep(WAIT);
+  // Ẩn nút báo lỗi của Next dev, lời mời chạm và các nút nổi
+  await page.send("Runtime.evaluate", { expression: "document.querySelectorAll('nextjs-portal, .sh-foot').forEach(e=>e.remove())" });
   const r = await page.send("Page.captureScreenshot", { format: "png" });
   const buf = await sharp(Buffer.from(r.result.data, "base64")).resize(450, 600).webp({ quality: 70 }).toBuffer();
   fs.writeFileSync(path.join(OUT, `${id}.webp`), buf);

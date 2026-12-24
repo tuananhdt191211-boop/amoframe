@@ -6,6 +6,7 @@ import { CraftFallback } from "./CraftOpening";
 import type { Flower } from "./flowers";
 import type { SealDesign, SealFinish } from "./Europe";
 import type { Opening as OpeningKind } from "./index";
+import { isScene } from "./shot-kinds";
 import { ShotOpening } from "./ShotOpening";
 import { MoreOpening } from "./OpeningsMore";
 import { EuropeOpening } from "./OpeningsEurope";
@@ -36,6 +37,8 @@ export type OpeningProps = {
   /** Màn "Nghề Việt" (theu, kham, moc) */
   craft?: CraftColors;
   motifSalt?: string;
+  /** Biến thể của các màn trong shot-kinds.ts */
+  variant?: readonly [number, number, number, number];
 };
 
 type Stage = "closed" | "opening" | "leaving" | "open";
@@ -77,6 +80,7 @@ export function Opening(props: OpeningProps) {
       return <Gatefold {...props} />;
     // Các màn mở đầu bổ sung: OpeningsMore.tsx
     default:
+      if (isScene(props.kind)) return <ShotOpening {...props} kind={props.kind} />;
       return <MoreOpening {...props} />;
   }
 }

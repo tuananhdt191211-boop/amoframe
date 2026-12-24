@@ -8,7 +8,7 @@ import { lightness } from "./palette";
  * Mẫu truyền thống luôn dùng ảnh áo dài đỏ; mẫu nền tối có ảnh nhẫn cưới, mẫu nền sáng có hoa cưới, thư tay.
  * Thêm ảnh: bỏ `{tên}-sm.webp` + `{tên}-lg.webp` vào public/mau, khai báo ở SAMPLE_PHOTOS (src/app/templates/TemplateFrame.tsx) rồi thêm vào nhóm dưới.
  */
-export type SamplePhotoId = "white" | "red" | "bouquet" | "letter" | "rings" | "roses" | "tea" | "aodai";
+export type SamplePhotoId = "white" | "red" | "bouquet" | "letter" | "rings" | "roses" | "tea" | "aodai" | "hoa" | "quat" | "thu";
 
 const TRADITIONAL = new Set<Template["layout"]>(["oriental", "songhy", "hyred", "kham"]);
 // Ảnh đôi trắng lặp lại để ảnh có người xuất hiện nhiều hơn ảnh chi tiết

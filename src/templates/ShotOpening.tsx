@@ -4,16 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { parseFit } from "@/lib/section-photos";
 import { beVietnam } from "./fonts";
 import { useInvText } from "./InvLang";
+import { isScene, needsPhoto, SCENE, sceneMap, type SceneKind } from "./shot-kinds";
 import { nameFit } from "./name-fit";
 import { useOpening, type OpeningProps } from "./Opening";
 import "./shot.css";
 
 /**
- * Bốn màn mở "Ảnh cưới": lấy chính ảnh bìa của hai bạn làm nhân vật chính.
+ * Các màn mở "Ảnh cưới": lấy chính ảnh bìa của hai bạn làm nhân vật chính.
  * laynet (lấy nét), nang (nắng qua cửa sổ), voan (lụa mỏng) vẽ bằng shader (shot-gl.ts);
- * khe (khe ảnh) thuần CSS, cũng là bản dự phòng của ba màn kia khi máy không có WebGL2 hoặc ảnh không tải được.
+ * 25 màn trong shot-kinds.ts dùng chung bộ máy đó, shader ở shot-scenes.ts;
+ * khe (khe ảnh) thuần CSS, cũng là bản dự phòng của mọi màn kia khi máy không có WebGL2 hoặc ảnh không tải được.
  */
-export type ShotKind = "laynet" | "nang" | "khe" | "voan";
+export type ShotKind = "laynet" | "nang" | "khe" | "voan" | SceneKind;
 
 /** [leaveAt, doneAt] của useOpening: lúc thiệp bên dưới bắt đầu chạy, lúc gỡ màn mở; khớp SHOT_OPEN */
 const TIMING: Record<ShotKind, [number, number]> = {
@@ -21,20 +23,24 @@ const TIMING: Record<ShotKind, [number, number]> = {
   nang: [1550, 2350],
   khe: [1350, 2150],
   voan: [500, 2000],
+  // Hết màn là ảnh nét thì canvas mờ dần để lộ thiệp; màn tự trong suốt thì thiệp chạy từ `from`
+  ...sceneMap<[number, number]>((k) => (k.ends === "photo" ? [k.s * 1000 - 120, k.s * 1000 + 680] : [(k.from ?? 0.5) * 1000, k.s * 1000 + 100])),
 };
 
 export function ShotOpening(props: OpeningProps & { kind: ShotKind }) {
-  const { kind, nameFont, groomName, brideName, dateText, guestName, coverUrl } = props;
+  const { kind, nameFont, groomName, brideName, dateText, guestName, coverUrl, photoUrls, variant } = props;
+  const scene = isScene(kind) ? SCENE[kind] : null;
+  const plainOnly = kind === "khe" || (!coverUrl && !(isScene(kind) && !needsPhoto(kind)));
   const tx = useInvText();
   const { stage, open } = useOpening(...TIMING[kind]);
   const host = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const api = useRef<{ open(): void; dispose(): void } | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "plain">(kind === "khe" || !coverUrl ? "plain" : "loading");
+  const [state, setState] = useState<"loading" | "ready" | "plain">(plainOnly ? "plain" : "loading");
   const [darkSilk, setDarkSilk] = useState(false);
 
   useEffect(() => {
-    if (kind === "khe" || !coverUrl || !host.current || !box.current) return;
+    if (plainOnly || !host.current || !box.current) return;
     let disposed = false;
     const fail = () => !disposed && setState("plain");
     // Mỗi lần dựng một canvas riêng (React Strict Mode gắn effect hai lần, xem Opening3D)
@@ -43,10 +49,11 @@ export function ShotOpening(props: OpeningProps & { kind: ShotKind }) {
     canvas.setAttribute("aria-hidden", "true");
     canvas.addEventListener("webglcontextlost", fail);
     box.current.appendChild(canvas);
-    const { url, fit } = parseFit(coverUrl);
+    const cover = coverUrl ? parseFit(coverUrl) : null;
+    const more = (photoUrls ?? []).slice(1).map((s) => parseFit(s).url);
     const el = host.current;
     import("./shot-gl")
-      .then((m) => m.runShot({ canvas, host: el, kind, photo: url, fit, onReady: () => !disposed && setState("ready") }))
+      .then((m) => m.runShot({ canvas, host: el, kind, photo: cover?.url, fit: cover?.fit ?? null, more, variant: variant ?? (scene ? [...scene.v, 3] : undefined), onReady: () => !disposed && setState("ready") }))
       .then((a) => {
         if (disposed) a.dispose();
         else {
@@ -77,7 +84,7 @@ export function ShotOpening(props: OpeningProps & { kind: ShotKind }) {
   const hint = plain && kind !== "khe" ? tx.tapToOpenLetter : tx.open3d[kind][1];
   const size = (max: string, room: string) => ({ fontSize: nameFit(names, max, room) });
   const lines = names.map((s, i) => (
-    <span key={i} className="block whitespace-nowrap">
+    <span key={i} data-press className="block whitespace-nowrap">
       {s}
     </span>
   ));
@@ -86,7 +93,8 @@ export function ShotOpening(props: OpeningProps & { kind: ShotKind }) {
     <div
       ref={host}
       data-kind={plain ? "khe" : kind}
-      className={`sh ${closed ? "" : "is-open"} ${stage === "leaving" ? "is-leaving" : ""} ${state === "loading" ? "is-loading" : ""} ${darkSilk ? "is-dark" : ""} ${beVietnam.className} fixed inset-0 z-50 overflow-hidden`}
+      data-ends={plain ? undefined : scene?.ends}
+      className={`sh ${closed ? "" : "is-open"} ${stage === "leaving" ? "is-leaving" : ""} ${state === "loading" ? "is-loading" : ""} ${darkSilk ? "is-dark" : ""} ${scene?.light && !plain ? "is-light" : ""} ${beVietnam.className} fixed inset-0 z-50 overflow-hidden`}
     >
       {plain ? (
         <>
@@ -117,6 +125,14 @@ export function ShotOpening(props: OpeningProps & { kind: ShotKind }) {
             {lines}
           </h1>
           <p>{date}</p>
+        </div>
+      )}
+      {!plain && scene && (
+        <div className={`sh-text sh-lua ${scene.at === "low" ? "sh-low" : ""} ${kind === "chudap" ? "sh-press" : ""}`}>
+          <h1 className={nameFont} style={size(scene.at === "low" ? "min(13cqw, 4.2rem, 6.4cqh)" : "min(13.6cqw, 4.6rem)", kind === "gachbong" ? "min(100cqw, 56rem) * 0.62" : "min(100cqw, 40rem) - 3rem")}>
+            {lines}
+          </h1>
+          <p data-press>{date}</p>
         </div>
       )}
       <div className="sh-text sh-foot">

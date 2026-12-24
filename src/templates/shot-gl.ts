@@ -1,8 +1,10 @@
 import type { PhotoFit } from "@/lib/section-photos";
+import { isScene, SCENE, type SceneKind } from "./shot-kinds";
 
 /**
  * Ba màn mở "Ảnh cưới" vẽ bằng một shader phủ màn hình (WebGL2, không cần Three.js): ảnh của chính hai bạn
  * ngoài vùng nét rồi rõ dần (`laynet`), trên tấm thiệp dưới nắng cửa sổ (`nang`), sau lớp lụa mỏng (`voan`).
+ * 25 màn mở trong shot-scenes.ts chạy chung bộ máy này và chỉ tải khi mẫu cần tới.
  * Chữ là HTML phủ bên trên (ShotOpening.tsx). Khi chạm, canvas trong dần để lộ chính tấm thiệp bên dưới.
  */
 export type ShotGL = "laynet" | "nang" | "voan";
@@ -131,26 +133,90 @@ export function cssRgb(host: HTMLElement, css: string): [number, number, number]
   return [r / 255, g / 255, b / 255];
 }
 
+/** Chữ hỷ đôi dựng bằng nét thẳng (không phụ thuộc phông chữ của máy); nét ngang chung nằm đúng giữa ảnh */
+function drawHy() {
+  const c = Object.assign(document.createElement("canvas"), { width: 1024, height: 1024 });
+  const ctx = c.getContext("2d")!;
+  ctx.fillRect(0, 0, 1024, 1024);
+  ctx.fillStyle = "#fff";
+  const bar = (x: number, y: number, w: number, h: number) => ctx.fillRect(x * 10.24, (y - 3) * 10.24, w * 10.24, h * 10.24);
+  const frame = (x: number, y: number, w: number, h: number, b: number) => {
+    bar(x, y, w, b);
+    bar(x, y + h - b, w, b);
+    bar(x, y, b, h);
+    bar(x + w - b, y, b, h);
+  };
+  bar(3, 11, 94, 5.2);
+  bar(1, 50.4, 98, 5.2);
+  for (const cx of [26.5, 73.5]) {
+    bar(cx - 2.6, 4, 5.2, 22);
+    bar(cx - 15, 21, 30, 5);
+    frame(cx - 13, 30, 26, 14, 4.6);
+    bar(cx - 9.6, 44, 4.6, 7);
+    bar(cx + 5, 44, 4.6, 7);
+    frame(cx - 16.5, 61, 33, 28, 5.2);
+  }
+  return c;
+}
+
+/** Bản dập của màn `chudap`: vẽ lại đúng chỗ các dòng chữ HTML đang nằm (phần tử có data-press) */
+function drawPress(host: HTMLElement, w: number, h: number) {
+  const k = Math.min(2, 2048 / Math.max(w, h));
+  const c = Object.assign(document.createElement("canvas"), { width: Math.round(w * k), height: Math.round(h * k) });
+  const ctx = c.getContext("2d")!;
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.scale(k, k);
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  const at = host.getBoundingClientRect();
+  host.querySelectorAll<HTMLElement>("[data-press]").forEach((el) => {
+    const b = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const gap = parseFloat(cs.letterSpacing) || 0;
+    if ("letterSpacing" in ctx) ctx.letterSpacing = `${gap}px`;
+    const text = el.textContent ?? "";
+    const m = ctx.measureText(text);
+    ctx.fillText(text, b.left - at.left + b.width / 2 + gap / 2, b.top - at.top + b.height / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
+  });
+  return c;
+}
+
 type Options = {
   canvas: HTMLCanvasElement;
   host: HTMLElement;
-  kind: ShotGL;
-  photo: string;
+  kind: ShotGL | SceneKind;
+  /** Ảnh bìa; bỏ trống được với màn không dùng ảnh (needsPhoto) */
+  photo?: string;
   fit: PhotoFit | null;
+  /** Ba số biến thể của mẫu (xem shot-scenes.ts) và hạt giống để hai mẫu cùng kiểu không giống hệt nhau */
+  variant?: readonly [number, number, number, number];
+  /** Ảnh thứ hai và ba, cho màn dùng nhiều ảnh */
+  more?: string[];
   /** Khung hình đầu tiên đã vẽ */
   onReady: () => void;
 };
 
 /** Vẽ màn mở. Ném lỗi khi máy không có WebGL2 hoặc ảnh không tải được (bên gọi dùng bản "Khe ảnh" thuần CSS). */
-export async function runShot({ canvas, host, kind, photo, fit, onReady }: Options) {
+export async function runShot({ canvas, host, kind, photo, fit, variant = [0, 0, 0, 1], more = [], onReady }: Options) {
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" });
   if (!gl) throw new Error("no-webgl2");
-  const images = await Promise.all([load(photo), ...(kind === "nang" ? [load("/giay/linen.webp"), load("/giay/paper.webp")] : [])]);
+  const scene = isScene(kind) ? SCENE[kind] : null;
+  const needs: readonly string[] = scene ? (scene.needs ?? []) : kind === "nang" ? ["W", "P"] : [];
+  // Tên sampler trong shader → ảnh cần tải
+  const wanted: [string, string][] = photo ? [["T", photo]] : [];
+  if (needs.includes("W")) wanted.push(["W", "/giay/linen.webp"]);
+  if (needs.includes("P")) wanted.push(["P", "/giay/paper.webp"]);
+  if (needs.includes("photos")) wanted.push(["T2", more[0] ?? photo!], ["T3", more[1] ?? more[0] ?? photo!]);
+  const [images, source] = await Promise.all([
+    Promise.all(wanted.map(([, src]) => load(src))),
+    isScene(kind) ? import("./shot-scenes").then((m) => HEAD + m.SCENE_HEAD + m.SCENES[kind]) : HEAD + SHADER[kind],
+  ]);
 
   const prog = gl.createProgram()!;
   for (const [type, src] of [
     [gl.VERTEX_SHADER, "#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"],
-    [gl.FRAGMENT_SHADER, HEAD + SHADER[kind]],
+    [gl.FRAGMENT_SHADER, source],
   ] as const) {
     const s = gl.createShader(type)!;
     gl.shaderSource(s, src);
@@ -167,28 +233,37 @@ export async function runShot({ canvas, host, kind, photo, fit, onReady }: Optio
   gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
 
   const u = (name: string) => gl.getUniformLocation(prog, name);
-  images.forEach((img, i) => {
-    gl.activeTexture(gl.TEXTURE0 + i);
+  const bind = (unit: number, name: string, img: TexImageSource, repeat: boolean) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    const wrap = i ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
-    gl.uniform1i(u(["T", "W", "P"][i]), i);
-  });
+    gl.uniform1i(u(name), unit);
+  };
+  images.forEach((img, i) => bind(i, wanted[i][0], img, wanted[i][0] === "W" || wanted[i][0] === "P"));
+  if (needs.includes("hy")) bind(images.length, "T2", drawHy(), false);
   const [img] = images;
   // Chưa chỉnh khung: giữ phần trên của ảnh như SmartPhoto
-  gl.uniform4f(u("F"), img.naturalWidth / img.naturalHeight, (fit?.focalX ?? 50) / 100, (fit?.focalY ?? 25) / 100, fit?.zoom ?? 1);
+  if (photo) gl.uniform4f(u("F"), img.naturalWidth / img.naturalHeight, (fit?.focalX ?? 50) / 100, (fit?.focalY ?? 25) / 100, fit?.zoom ?? 1);
   const ground = cssRgb(host, "var(--bg)");
   gl.uniform3f(u("E"), ...cssRgb(host, "var(--env)"));
   gl.uniform3f(u("S"), ...ground);
+  if (scene) {
+    gl.uniform3f(u("A"), ...cssRgb(host, "var(--accent)"));
+    gl.uniform3f(u("K"), ...cssRgb(host, "var(--panel)"));
+    gl.uniform4f(u("V"), ...variant);
+    const ratio = (img?: HTMLImageElement) => (img ? img.naturalWidth / img.naturalHeight : 1);
+    if (needs.includes("photos")) gl.uniform2f(u("F2"), ratio(images.at(-2)), ratio(images.at(-1)));
+  }
   const loc = { R: u("R"), D: u("D"), t: u("t"), p: u("p"), C: u("C") };
 
   // Shader vẽ mọi điểm ảnh: chặn số điểm để máy yếu và màn hình lớn vẫn mượt. Ảnh còn nhoè và lụa mềm không cần nét
   let openAt = 0;
-  const cap = () => (kind === "voan" ? 700_000 : kind === "laynet" && !openAt ? 350_000 : 1_300_000);
+  const cap = () => (scene ? (scene.px ?? 1100) * 1000 : kind === "voan" ? 700_000 : kind === "laynet" && !openAt ? 350_000 : 1_300_000);
   const size = () => {
     const w = host.clientWidth || window.innerWidth;
     const h = host.clientHeight || window.innerHeight;
@@ -200,12 +275,15 @@ export async function runShot({ canvas, host, kind, photo, fit, onReady }: Optio
     gl.uniform1f(loc.D, d);
     // Khớp --cw trong shot.css
     gl.uniform1f(loc.C, Math.min(0.81 * w, 0.4 * h, 380) * d);
+    if (needs.includes("press")) bind(images.length, "T2", drawPress(host, w, h), false);
   };
+  if (needs.includes("press")) await document.fonts.ready;
   size();
   const ro = new ResizeObserver(size);
   ro.observe(host);
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const seconds = isScene(kind) ? SCENE[kind].s : SHOT_OPEN[kind];
   const t0 = performance.now();
   let raf = 0;
   let last = -1;
@@ -215,9 +293,9 @@ export async function runShot({ canvas, host, kind, photo, fit, onReady }: Optio
     // Lúc chờ chỉ cần 30 khung hình/giây; giảm chuyển động thì đứng yên
     if (!first && !openAt && (reduced || now - last < 30)) return;
     last = now;
-    const time = reduced ? 0 : (now - t0) / 1000;
+    const time = reduced ? 0 : Math.max(0.001, (now - t0) / 1000);
     gl.uniform1f(loc.t, time);
-    gl.uniform1f(loc.p, openAt && !reduced ? Math.min(1, Math.max(0, (now - openAt) / 1000 / SHOT_OPEN[kind])) : 0);
+    gl.uniform1f(loc.p, openAt && !reduced ? Math.min(1, Math.max(0, (now - openAt) / 1000 / seconds)) : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (first) {
       first = false;
