@@ -13,7 +13,7 @@ import { useTr } from "@/components/useSiteLang";
  * Web máy tính / trình duyệt điện thoại không thấy thanh này. Ẩn ở các màn cần tập trung (soạn thiệp,
  * thiệp khách mời, đăng nhập, quản trị).
  */
-const HIDE = /^\/(invite|letter|cards\/write|slideshow|contract|preview|admin|login|signup|forgot-password|reset-password|offline|restaurant|farm|pond)(\/|$)|^\/templates\/[^/]+|^\/dashboard\/(new|(?!studio|blog|vendors|account|me|cards$)[^/]+)(\/|$)/;
+const HIDE = /^\/(invite|letter|book|cards\/write|photobook\/make|slideshow|contract|preview|admin|login|signup|forgot-password|reset-password|offline|restaurant|farm|pond)(\/|$)|^\/templates\/[^/]+|^\/dashboard\/(new|(?!studio|blog|vendors|account|me|cards$|photobook$)[^/]+)(\/|$)/;
 
 type Tab = { href: string; label: L; icon: ReactNode; match: (p: string) => boolean };
 
@@ -73,6 +73,7 @@ const TABS: Tab[] = [
 const CREATE: { href: string; icon: IconName; label: L; note: L }[] = [
   { href: "/dashboard/new", icon: "invite", label: { vi: "Tạo thiệp cưới", en: "Create an invitation" }, note: { vi: "Chọn mẫu, điền thông tin, gửi khách", en: "Pick a template, fill in, send to guests" } },
   { href: "/cards", icon: "heart", label: { vi: "Viết thiệp thư tay", en: "Write a letter card" }, note: { vi: "Tỏ tình, sinh nhật, Giáng Sinh, Tết…", en: "Love, birthday, Christmas, New Year…" } },
+  { href: "/photobook", icon: "book", label: { vi: "Làm photobook", en: "Make a photobook" }, note: { vi: "Sách ảnh lật trang của hai bạn", en: "A flip-through book of your photos" } },
   { href: "/community", icon: "image", label: { vi: "Đăng lên Cộng đồng", en: "Post to Community" }, note: { vi: "Khoe tác phẩm hoặc hỏi đáp", en: "Show your work or ask a question" } },
   { href: "/dashboard/blog/new", icon: "pen", label: { vi: "Viết bài blog", en: "Write a blog post" }, note: { vi: "Chia sẻ kinh nghiệm cưới", en: "Share wedding tips" } },
 ];

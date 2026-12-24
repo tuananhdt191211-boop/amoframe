@@ -23,12 +23,20 @@ export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[
     {
       title: { vi: "Thiệp cưới", en: "Invitations" },
       items: [
-        { href: "/dashboard", icon: "invite", label: { vi: "Thiệp của tôi", en: "My invitations" }, note: { vi: "Sửa thiệp, khách mời, lời chúc", en: "Edit, guests, wishes" }, match: (p) => p === "/dashboard" || /^\/dashboard\/(?!new|studio|blog|vendors|account|budget|plan|cards)[^/]+/.test(p) },
+        { href: "/dashboard", icon: "invite", label: { vi: "Thiệp của tôi", en: "My invitations" }, note: { vi: "Sửa thiệp, khách mời, lời chúc", en: "Edit, guests, wishes" }, match: (p) => p === "/dashboard" || /^\/dashboard\/(?!new|studio|blog|vendors|account|budget|plan|cards|photobook)[^/]+/.test(p) },
         { href: "/dashboard/new", icon: "plus", label: { vi: "Tạo thiệp mới", en: "New invitation" } },
         { href: "/dashboard/cards", icon: "pen", label: { vi: "Thư tay của tôi", en: "My letters" }, note: { vi: "Tỏ tình, sinh nhật, Giáng Sinh, Tết, 8/3, 14/2, kỷ yếu", en: "Love, birthday, Christmas, Tet, Valentine, yearbook" }, match: (p) => p.startsWith("/dashboard/cards") },
         { href: "/dashboard/plan", icon: "clipboard", label: { vi: "Kế hoạch cưới", en: "Wedding plan" }, note: { vi: "Việc cần làm theo từng giai đoạn, có gợi ý", en: "To-dos by stage, with suggestions" }, match: (p) => p === "/dashboard/plan" },
         { href: "/dashboard/budget", icon: "wallet", label: { vi: "Thu chi & tiền mừng", en: "Budget & gifts" }, note: { vi: "Chi tiêu, đặt cọc, ai mừng bao nhiêu", en: "Costs, deposits, who gave what" }, match: (p) => p === "/dashboard/budget" },
         { href: "/dashboard/budget?so=tien-mung", icon: "gift", label: { vi: "Ghi tiền mừng", en: "Record gifts" }, note: { vi: "Tiền, vàng, quà: ghi nhanh từng phong bì", en: "Money, gold, presents: one envelope at a time" }, match: () => false },
+      ],
+    },
+    {
+      // Photobook dành cho mọi cặp đôi, không thuộc nhóm thiệp cưới (chủ web yêu cầu)
+      title: { vi: "Photobook cặp đôi", en: "Couple photobook" },
+      items: [
+        { href: "/dashboard/photobook", icon: "book", label: { vi: "Photobook của tôi", en: "My photobooks" }, note: { vi: "Sách ảnh lật trang của hai bạn", en: "Flip-through books of your photos" }, match: (p) => p.startsWith("/dashboard/photobook") },
+        { href: "/photobook", icon: "plus", label: { vi: "Làm photobook mới", en: "New photobook" } },
       ],
     },
     {

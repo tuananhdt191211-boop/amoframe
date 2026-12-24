@@ -89,13 +89,14 @@ export function Logo({ href = "/", light = false, size = "md" }: { href?: string
   );
 }
 
-type Section = "thu-tay" | "tinh-nang" | "mau-thiep" | "dich-vu-cuoi" | "khoanh-khac" | "kham-pha" | "cong-dong" | "blog";
+type Section = "thu-tay" | "photobook" | "tinh-nang" | "mau-thiep" | "dich-vu-cuoi" | "khoanh-khac" | "kham-pha" | "cong-dong" | "blog";
 
 /** Header các trang công khai: trong suốt ở đầu trang, mờ kính khi cuộn, có thanh tiến độ cuộn */
 export function SiteHeader({ active }: { active?: Section }) {
   const links: [string, keyof (typeof SITE_TEXT)["vi"], Section | null][] = [
     ["/templates", "templates", "mau-thiep"],
     ["/cards", "letters", "thu-tay"],
+    ["/photobook", "photobook", "photobook"],
     ["/features", "features", "tinh-nang"],
     ["/vendors", "vendors", "dich-vu-cuoi"],
     ["/moments", "moments", "khoanh-khac"],
@@ -112,8 +113,9 @@ export function SiteHeader({ active }: { active?: Section }) {
           <Logo />
         </div>
         <nav className="ui-nav hidden flex-1 items-center justify-center gap-[15px] whitespace-nowrap text-[13px] xl:flex 2xl:gap-7 2xl:text-[13.5px]">
+          {/* Header máy tính không đủ chỗ cho mười mục: Photobook nhường, vẫn có ở /cards, menu tài khoản và chân trang */}
           {links.map(([href, label, key]) => (
-            <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false}>
+            <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false} className={key === "photobook" ? "hidden" : undefined}>
               <S k={label} />
             </Link>
           ))}
@@ -224,6 +226,7 @@ export function PageIntro({
 const FOOTER_LINKS: [string, keyof (typeof SITE_TEXT)["vi"]][] = [
   ["/templates", "templates"],
   ["/cards", "letters"],
+  ["/photobook", "photobook"],
   ["/features", "features"],
   ["/vendors", "vendors"],
   ["/moments", "moments"],

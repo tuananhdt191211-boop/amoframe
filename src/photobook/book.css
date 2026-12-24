@@ -1,0 +1,251 @@
+/* Photobook: pb-* là trang giấy (đơn vị em = 1% bề ngang trang), cv-* là bìa, bk-* là cuốn sách lật được (px, màn hình). */
+
+.pb { container-type: inline-size; position: relative; aspect-ratio: 5 / 7; width: 100%; overflow: hidden; color: var(--ink); background: var(--paper); text-align: left; }
+.pb-in { position: absolute; inset: 0; font-size: 1cqw; line-height: 1.35; }
+.pb h2, .pb p { margin: 0; font-weight: inherit; letter-spacing: 0; }
+.pb h2 { line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; }
+.pb small { font-size: 3em; letter-spacing: 0.14em; }
+.pb-hard { background: var(--cover); color: var(--on); }
+.pb-hard::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.14) 1.6%, rgb(0 0 0 / 0.16) 4%, transparent 7%); }
+.pb-s-paper::before, .pb-s-grid::before, .pb-s-dots::before { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.pb-s-paper::before { background: url("/giay/paper.webp") center / 70cqw; mix-blend-mode: multiply; opacity: 0.55; }
+.pb-s-grid::before { background: linear-gradient(color-mix(in oklab, var(--ink) 9%, transparent) 0.25cqw, transparent 0.25cqw) 0 0 / 5cqw 5cqw, linear-gradient(90deg, color-mix(in oklab, var(--ink) 9%, transparent) 0.25cqw, transparent 0.25cqw) 0 0 / 5cqw 5cqw; }
+.pb-s-dots::before { background: radial-gradient(color-mix(in oklab, var(--accent) 24%, transparent) 0.55cqw, transparent 0.65cqw) 0 0 / 6cqw 6cqw; }
+
+/* Ô ảnh và cách gắn ảnh */
+.pb-ph { position: absolute; display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.pb-crop { position: absolute; inset: 0; overflow: hidden; display: block; background: color-mix(in oklab, var(--ink) 9%, var(--paper)); }
+.pb-crop img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+.pb-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9em; color: color-mix(in oklab, var(--ink) 45%, transparent); }
+.pb-f-white { background: #fff; box-shadow: 0 0.8em 2.4em rgb(40 10 15 / 0.2); }
+.pb-f-white .pb-crop { inset: 2.2em; }
+.pb-f-tape { background: #fff; box-shadow: 0 0.6em 1.8em rgb(50 30 10 / 0.24); }
+.pb-f-tape .pb-crop { inset: 1.6em; }
+.pb-f-tape::before, .pb-f-tape::after { content: ""; position: absolute; z-index: 1; width: 20em; height: 5.4em; opacity: 0.82; background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--accent) 42%, #fff) 0 1.6em, color-mix(in oklab, var(--accent) 26%, #fff) 1.6em 3.2em); }
+.pb-f-tape::before { left: -6em; top: 0; rotate: -36deg; }
+.pb-f-tape::after { right: -6em; bottom: 0; rotate: -36deg; }
+.pb-f-polaroid { background: #fffefb; box-shadow: 0 0.7em 2.2em rgb(40 25 50 / 0.22); }
+.pb-f-polaroid .pb-crop { inset: 2.2em 2.2em 8.5em; }
+.pb-f-corner .pb-crop { inset: 1.6em; }
+.pb-f-corner { outline: 0.4em solid #c79a45; outline-offset: -0.4em; box-shadow: 0 0 0 1em var(--paper), 0 0 0 1.35em color-mix(in oklab, #c79a45 65%, transparent); }
+.pb-f-round .pb-crop { border-radius: 4.5em; }
+.pb-f-line { outline: 0.28em solid var(--ink); }
+.pb-f-line .pb-crop { inset: 1.2em; }
+.pb-news.pb-sheet .pb-crop img { filter: sepia(0.22) contrast(1.04); }
+.pb-f-arch .pb-crop { border-radius: 40em 40em 1.2em 1.2em; }
+.pb-f-arch::before { content: ""; position: absolute; inset: -1.8em; border: 0.3em solid color-mix(in oklab, var(--accent) 60%, transparent); border-radius: 42em 42em 2em 2em; }
+.pb-f-film { background: #0b0a0a; }
+.pb-f-film .pb-crop { inset: 5.2em 0.8em; }
+.pb-f-film::before, .pb-f-film::after { content: ""; position: absolute; left: 1.6em; right: 0; height: 2.5em; background: repeating-linear-gradient(90deg, #efe6d8 0 3em, transparent 3em 5.4em); opacity: 0.85; }
+.pb-f-film::before { top: 1.35em; }
+.pb-f-film::after { bottom: 1.35em; }
+.pb-full .pb-crop { inset: 0; }
+.pb-strip { position: absolute; left: 10em; top: 8em; width: 44em; height: 125em; background: #fff; box-shadow: 0 0.8em 2.6em rgb(30 15 15 / 0.2); rotate: 0deg; }
+.pb-stick { position: absolute; z-index: 8; pointer-events: none; height: auto; max-width: none; filter: drop-shadow(0 0.4em 0.7em rgb(40 20 10 / 0.22)); }
+
+/* Chữ trên trang ảnh */
+.pb-text { position: absolute; z-index: 9; display: flex; align-items: flex-start; justify-content: center; text-align: center; white-space: pre-line; overflow-wrap: anywhere; text-wrap: balance; pointer-events: none; }
+.pb-text > span { line-height: 1.32; max-height: 100%; }
+.pb-t-duo, .pb-t-strip { justify-content: flex-start; text-align: left; }
+.pb-t-strip, .pb-t-words { align-items: center; }
+.pb-t-full { align-items: flex-end; color: #fff; text-shadow: 0 0.2em 1.6em rgb(0 0 0 / 0.65), 0 0 0.6em rgb(0 0 0 / 0.35); }
+.pb-t-full::before { content: ""; position: absolute; z-index: -1; inset: -20em -8em -8em; background: linear-gradient(transparent, rgb(0 0 0 / 0.5)); }
+.pb-folio { position: absolute; bottom: 2.6em; right: 5em; font-size: 2.4em; opacity: 0.45; z-index: 9; }
+.pb-full ~ .pb-folio { display: none; }
+.pb-film .pb-text:not(.pb-t-full) { color: var(--accent); }
+
+/* Trang tên, đếm ngày, lá thư */
+.pb-title, .pb-days, .pb-letter { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12em; }
+.pb .pb-title > * + * { margin-top: 0.55em; }
+.pb-title > p:not(.pb-date, .pb-note) { opacity: 0.88; }
+.pb-title h2, .pb-days > p:first-of-type { color: var(--accent); }
+.pb-date { font-size: 3.4em; letter-spacing: 0.2em; opacity: 0.75; }
+.pb .pb-title > .pb-note { margin-top: 10em; max-width: 68em; }
+.pb .pb-note > span, .pb-letter > p:first-child { line-height: 1.5; }
+.pb-mark { display: block; width: 14em; height: 0.35em; background: var(--accent); opacity: 0.6; }
+.pb-title .pb-mark { margin-bottom: 5em; }
+.pb-heart-ico { width: 11em; height: 11em; color: var(--accent); flex: none; }
+.pb .pb-days > * + * { margin-top: 0.1em; }
+.pb-letter > p:first-child { white-space: pre-line; text-align: left; width: 100%; overflow-wrap: anywhere; }
+.pb .pb-letter .pb-sign { width: 100%; text-align: right; margin-top: 5em; color: var(--accent); }
+.pb-letter .pb-mark { display: none; }
+.pb-end { position: absolute; inset: 0; background: color-mix(in oklab, var(--cover) 55%, var(--paper)); }
+.pb-end::before { content: ""; position: absolute; inset: 0; opacity: 0.3; background: radial-gradient(circle, var(--on) 0.7em, transparent 0.8em) 0 0 / 8em 8em, radial-gradient(circle, var(--on) 0.35em, transparent 0.45em) 4em 4em / 8em 8em; }
+.pb-back { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3em; padding-bottom: 14em; }
+.pb-back small { font-size: 2.6em; letter-spacing: 0.36em; opacity: 0.7; }
+
+/* ── Bìa ── */
+[class^="cv-"] { box-sizing: border-box; }
+.pb-in > [class^="cv-"] { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pb-hard .pb-ph { position: relative; flex: none; }
+.pb-hard .pb-ph.pb-full { position: absolute; inset: 0; }
+
+.cv-linen { padding-top: 21em; background: url("/giay/linen.webp") center / 60em; background-blend-mode: normal; }
+.cv-linen::before { content: ""; position: absolute; inset: 0; background: var(--cover); opacity: 0.62; }
+.cv-linen > * { position: relative; }
+.cv-inset { width: 56em; height: 62em; box-shadow: 0 0 0 1.1em color-mix(in oklab, var(--cover) 88%, #000), 0 0 0 1.5em color-mix(in oklab, var(--cover) 80%, #fff); }
+.cv-linen h2 { margin-top: 1.15em; max-width: 8.6em; }
+.cv-linen p { font-size: 4.2em; margin-top: 0.7em; letter-spacing: 0.06em; }
+.cv-linen small { margin-top: 1em; opacity: 0.85; }
+
+.cv-booth { background: repeating-linear-gradient(90deg, transparent 0 7em, rgb(255 255 255 / 0.28) 7em 14em); }
+.cv-strip { position: absolute; left: 12em; top: 10em; width: 42em; height: 120em; padding: 3em; background: #fff; display: flex; flex-direction: column; gap: 2.4em; rotate: -4deg; box-shadow: 0 1em 3.4em rgb(60 10 30 / 0.25); color: #4b3a3f; }
+.cv-strip .pb-ph { flex: 1; width: 100%; }
+.cv-strip > span:last-child { line-height: 1.2; padding-top: 0.3em; }
+.cv-side { position: absolute; left: 58em; right: 5em; top: 42em; text-align: center; }
+.cv-side h2 { line-height: 1.3; }
+.cv-side p { margin-top: 0.8em; }
+
+.cv-mag { color: #fff; }
+.cv-mag::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgb(0 0 0 / 0.28), transparent 32%, transparent 52%, rgb(0 0 0 / 0.72)); pointer-events: none; }
+.cv-mag > b { position: absolute; z-index: 2; top: 0.1em; left: 0; right: 0; line-height: 1.12; letter-spacing: 0.02em; color: var(--on); font-weight: 400; transform: scaleX(1.32); pointer-events: none; }
+.cv-issue { position: absolute; z-index: 2; top: 1.6em; left: 2.6em; font-size: 2.6em; font-weight: 600; letter-spacing: 0.08em; }
+.cv-lines { position: absolute; z-index: 2; left: 7em; right: 26em; bottom: 9em; text-align: left; pointer-events: none; }
+.cv-lines h2 { text-transform: uppercase; line-height: 1.18; color: var(--on); }
+.cv-lines p { font-size: 5em; font-weight: 600; margin-top: 0.4em; }
+.cv-lines small { display: block; letter-spacing: 0.02em; margin-top: 0.6em; }
+.cv-bar { position: absolute; z-index: 2; right: 6em; bottom: 9em; width: 15em; height: 11em; border: 1em solid #fff; background: repeating-linear-gradient(90deg, #111 0 0.5em, #fff 0.5em 1.1em, #111 1.1em 1.4em, #fff 1.4em 2.2em) #fff; }
+
+.cv-scrap::before { content: ""; position: absolute; inset: 0; background: url("/giay/paper.webp") center / 70em; mix-blend-mode: multiply; opacity: 0.75; }
+.pb-hard .cv-taped { margin-top: 17em; width: 66em; height: 72em; rotate: -3deg; }
+.cv-label { position: relative; margin-top: 6em; padding: 3em 7em; max-width: 84em; background: #fffdf6; color: #43301c; rotate: 1.5deg; box-shadow: 0 0.5em 1.6em rgb(50 30 10 / 0.25); }
+.cv-label h2 { line-height: 1.2; }
+
+.cv-pola { padding-top: 16em; }
+.cv-shade { position: absolute; left: 21em; top: 17em; width: 62em; height: 74em; background: rgb(255 255 255 / 0.5); rotate: 7deg; }
+.cv-card { position: relative; width: 62em; height: 76em; padding: 3.4em 3.4em 0; background: #fffefb; color: #4b3f58; rotate: -4deg; box-shadow: 0 1em 3.6em rgb(40 25 50 / 0.26); display: flex; flex-direction: column; align-items: center; }
+.cv-card .pb-ph { width: 100%; height: 58em; }
+.cv-card > span:last-child { line-height: 1.9; white-space: nowrap; }
+.cv-pola h2 { margin-top: 0.85em; }
+.cv-pola small { margin-top: 0.8em; }
+
+.cv-film { justify-content: center; }
+.cv-neg { position: relative; width: 100%; height: 72em; padding: 9em 6em; background: #060505; }
+.cv-neg::before, .cv-neg::after { content: ""; position: absolute; left: 1.5em; right: 0; height: 4em; background: repeating-linear-gradient(90deg, var(--on) 0 4.4em, transparent 4.4em 8.2em); opacity: 0.9; }
+.cv-neg::before { top: 2.6em; }
+.cv-neg::after { bottom: 2.6em; }
+.cv-neg .pb-ph { width: 100%; height: 100%; }
+.cv-neg em { position: absolute; right: 1.7em; bottom: 1.8em; font-style: normal; color: var(--accent); text-shadow: 0 0 0.6em var(--accent); pointer-events: none; }
+.cv-film h2 { margin-top: 0.6em; color: var(--accent); }
+.cv-film p { margin-top: 0.7em; }
+.cv-film small { margin-top: 2.4em; opacity: 0.55; font-size: 2.6em; }
+
+.cv-news { padding: 6em 7em; }
+.cv-news::before { content: ""; position: absolute; inset: 0; background: url("/giay/paper.webp") center / 70em; mix-blend-mode: multiply; opacity: 0.6; }
+.cv-news > * { position: relative; }
+.cv-news header { width: 100%; display: flex; justify-content: space-between; font-size: 2.5em; padding-bottom: 0.6em; border-bottom: 0.12em solid; }
+.cv-news > b { font-weight: 400; line-height: 1.5; white-space: nowrap; }
+.cv-news > h2 { width: 100%; padding: 0.45em 0 0.5em; border-top: 0.35em double; }
+.cv-news .pb-ph { width: 100%; height: 58em; }
+.cv-news .pb-crop img { filter: grayscale(1) contrast(1.08); }
+.cv-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4em; margin-top: 3em; text-align: left; }
+.cv-cols p { font-size: 2.9em; line-height: 1.42; }
+
+.cv-heart { padding-top: 20em; }
+.cv-heartpic { width: 76em; height: 68em; filter: drop-shadow(0 1em 2em rgb(60 0 10 / 0.3)); }
+.cv-heartpic .pb-crop { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1.6 3.6 20.8 18.6' preserveAspectRatio='none'%3E%3Cpath d='M12 22C9 20 1.6 15.6 1.6 9.4c0-3.400 2.500-5.800 5.500-5.800 2.100 0 3.900 1.100 4.900 3 1-1.900 2.800-3 4.900-3 3 0 5.500 2.400 5.500 5.800C22.400 15.600 15 20 12 22z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1.6 3.6 20.8 18.6' preserveAspectRatio='none'%3E%3Cpath d='M12 22C9 20 1.6 15.6 1.6 9.4c0-3.400 2.500-5.800 5.500-5.800 2.100 0 3.900 1.100 4.900 3 1-1.900 2.800-3 4.900-3 3 0 5.500 2.400 5.500 5.800C22.400 15.600 15 20 12 22z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.cv-heart h2 { margin-top: 0.45em; line-height: 1.25; padding: 0 0.4em; }
+.cv-heart small { margin-top: 1.2em; }
+
+.cv-min { justify-content: space-between; padding: 12em 14em; }
+.cv-min small { font-size: 2.6em; min-height: 1.4em; }
+.cv-min .pb-ph { width: 50em; height: 66em; }
+.cv-min p { font-size: 2.8em; margin-top: 0.8em; letter-spacing: 0.12em; }
+
+.cv-floral { padding-top: 13em; }
+.cv-floral::before { content: ""; position: absolute; inset: 0; background: url("/giay/paper.webp") center / 70em; mix-blend-mode: multiply; opacity: 0.6; }
+.cv-arch { width: 56em; height: 78em; }
+.cv-arch .pb-crop { border-radius: 28em 28em 1em 1em; }
+.cv-arch::after { content: ""; position: absolute; inset: -2em; border: 0.35em solid currentColor; opacity: 0.45; border-radius: 30em 30em 2em 2em; pointer-events: none; }
+.cv-floral h2 { position: relative; margin-top: 0.85em; line-height: 1.25; }
+.cv-floral p { position: relative; margin-top: 0.3em; }
+
+.cv-silk { padding-top: 20em; background: radial-gradient(120em 90em at 30% 0, rgb(255 255 255 / 0.16), transparent 60%), repeating-linear-gradient(115deg, rgb(0 0 0 / 0.06) 0 9em, rgb(255 255 255 / 0.05) 9em 22em, rgb(0 0 0 / 0.05) 22em 30em); }
+.cv-gold { position: absolute; inset: 5em; border: 0.5em solid var(--on); outline: 0.25em solid var(--on); outline-offset: -2em; }
+.cv-oval { width: 58em; height: 72em; }
+.cv-oval .pb-crop { border-radius: 50%; }
+.cv-oval::after { content: ""; position: absolute; inset: -1.6em; border: 0.5em solid var(--on); border-radius: 50%; pointer-events: none; }
+.cv-silk h2 { margin-top: 0.85em; padding: 0 1em; }
+.cv-silk p { margin-top: 0.5em; }
+.cv-silk small { margin-top: 1.1em; }
+
+.cv-music { padding: 9em 12em; }
+.cv-music > small { opacity: 0.8; }
+.cv-art { width: 76em; height: 68em; margin-top: 5em; }
+.cv-art .pb-crop { border-radius: 5em; box-shadow: 0 1.6em 4em rgb(0 0 0 / 0.3); }
+.cv-song { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 3em; margin-top: 5em; text-align: left; }
+.cv-song h2 { font-weight: 600; }
+.cv-song .pb-heart-ico { width: 8em; height: 8em; color: var(--on); }
+.cv-time { width: 100%; height: 1.1em; border-radius: 1em; margin-top: 4em; background: color-mix(in oklab, var(--on) 28%, transparent); flex: none; }
+.cv-time i { display: block; width: 38%; height: 100%; border-radius: 1em; background: var(--on); }
+.cv-mins { width: 100%; display: flex; justify-content: space-between; margin-top: 1.4em; opacity: 0.8; }
+.cv-mins span { font-size: 2.8em; }
+.cv-ctl { width: 62em; margin-top: 0.5em; flex: none; }
+
+/* Ô bấm được trong trình làm sách */
+.pb-pick { cursor: pointer; }
+.pb-pick:hover .pb-crop::after, .pb-pick[aria-pressed="true"] .pb-crop::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1em color-mix(in oklab, #e11d48 45%, transparent); }
+.pb-pick[aria-pressed="true"] .pb-crop::after { box-shadow: inset 0 0 0 1em #e11d48; }
+.pb-pick:focus-visible { outline: 0.8em solid #e11d48; }
+
+/* ── Cuốn sách lật được ── */
+.bk { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: pan-y pinch-zoom; background: radial-gradient(120% 90% at 50% 20%, color-mix(in oklab, var(--desk) 55%, #fff), var(--desk) 70%); user-select: none; -webkit-user-select: none; }
+.bk-stage { position: absolute; inset: 0 0 4.75rem; perspective: calc(var(--w) * 5); opacity: 0; transition: opacity 0.5s; }
+.bk-stage.is-ready { opacity: 1; }
+.bk-tilt { position: absolute; left: calc(50% - var(--w)); top: calc(50% - var(--w) * 0.7); transform-style: preserve-3d; transition: transform 1s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.bk-tilt.is-shut { transform: rotateX(16deg) rotateZ(-4deg) scale(0.94); }
+.bk-book { position: relative; width: calc(var(--w) * 2); height: calc(var(--w) * 1.4); transform-style: preserve-3d; will-change: transform; cursor: grab; }
+.bk-book.is-drag { cursor: grabbing; }
+.bk-leaf { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; will-change: transform; }
+.bk-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; background: var(--paper); border-radius: 0 0.25rem 0.25rem 0; }
+.bk-face.is-left { transform: rotateY(180deg); border-radius: 0.25rem 0 0 0.25rem; }
+/* Bìa cứng nhô ra ngoài ruột sách một chút */
+.bk-leaf.is-board { top: -1.1%; height: 102.2%; width: 50.8%; }
+.bk-leaf.is-board .bk-face { background: var(--cover); border-radius: 0 0.4rem 0.4rem 0; box-shadow: 0 0.9rem 2.2rem rgb(40 20 15 / 0.2); }
+.bk-leaf.is-board .bk-face.is-left { border-radius: 0.4rem 0 0 0.4rem; }
+.bk-leaf.is-board .bk-face > .pb:not(.pb-hard) { margin: 1.5% 0 0; width: 98.4%; }
+.bk-leaf.is-board .bk-face.is-left > .pb:not(.pb-hard) { margin-left: 1.6%; }
+.bk-leaf.is-board .bk-face > .pb-hard { height: 100%; aspect-ratio: auto; }
+/* Bóng gáy sách và bóng khi tờ giấy đang lật */
+.bk-face::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(30 15 10 / 0.26), rgb(30 15 10 / 0.06) 5%, transparent 12%); }
+.bk-face.is-left::after { background: linear-gradient(270deg, rgb(30 15 10 / 0.2), rgb(30 15 10 / 0.05) 5%, transparent 12%); }
+.bk-face.is-out::after { display: none; }
+.bk-shade { position: absolute; inset: 0; z-index: 20; pointer-events: none; background: #1a0d08; opacity: calc(var(--turn, 0) * 0.3); }
+
+/* Dải ruy băng buộc sách trước khi mở */
+.bk-wrap { position: absolute; left: 50%; top: -1.1%; width: 50.8%; height: 102.2%; pointer-events: none; transform: translateZ(24px); color: var(--rib); }
+.bk-rib { position: absolute; background: linear-gradient(90deg, rgb(255 255 255 / 0.25), transparent 30% 70%, rgb(0 0 0 / 0.18)), currentColor; box-shadow: 0 2px 6px rgb(30 10 10 / 0.28); transition: transform 0.8s cubic-bezier(0.6, 0, 0.8, 0.4), opacity 0.8s; }
+.bk-rib-v { left: 72%; top: 0; bottom: 0; width: 7%; }
+.bk-rib-h { left: 0; right: 0; top: 87%; height: 5%; background: linear-gradient(rgb(255 255 255 / 0.25), transparent 30% 70%, rgb(0 0 0 / 0.18)), currentColor; }
+.bk-bow { position: absolute; left: 75.5%; top: 89%; width: 40%; translate: -50% -50%; filter: drop-shadow(0 3px 5px rgb(30 10 10 / 0.35)); transition: transform 0.6s cubic-bezier(0.5, -0.4, 0.8, 0.4), opacity 0.5s 0.1s; }
+.bk-tag { position: absolute; left: 6%; top: 88%; max-width: 52%; padding: 0.55em 1em 0.6em 1.5em; background: #fffdf8; color: #4a332a; font-size: calc(var(--w) * 0.042); line-height: 1.3; rotate: -6deg; border-radius: 0.3em; box-shadow: 0 3px 9px rgb(30 10 10 / 0.3); transition: transform 0.7s, opacity 0.5s; }
+.bk-tag::before { content: ""; position: absolute; left: 0.5em; top: 50%; width: 0.45em; height: 0.45em; border-radius: 50%; background: #c9b7a6; translate: 0 -50%; }
+.bk-wrap.is-off .bk-rib-v { transform: translateY(-115%); opacity: 0; }
+.bk-wrap.is-off .bk-rib-h { transform: translateX(118%); opacity: 0; }
+.bk-wrap.is-off .bk-bow { transform: scale(1.5) rotate(14deg); opacity: 0; }
+.bk-wrap.is-off .bk-tag { transform: translateY(60%) rotate(-14deg); opacity: 0; }
+.bk-hint { position: absolute; left: 0; right: 0; bottom: 1.3rem; text-align: center; pointer-events: none; animation: bk-hint 1.6s ease-in-out 4 alternate; }
+.bk-hint > span { display: inline-block; padding: 0.6rem 1.25rem; border-radius: 99px; font-size: 0.9rem; font-weight: 600; background: rgb(255 255 255 / 0.92); color: #3b2a22; box-shadow: 0 4px 14px rgb(40 20 10 / 0.16); }
+@keyframes bk-hint { to { transform: translateY(-6px); } }
+
+/* Cánh hoa, hình nhỏ tung ra lúc cởi ruy băng */
+.bk-burst { position: absolute; left: 50%; top: 52%; z-index: 30; pointer-events: none; }
+.bk-burst > * { position: absolute; width: var(--s); height: auto; max-width: none; left: 0; top: 0; color: var(--rib); opacity: 0; animation: bk-burst var(--t) cubic-bezier(0.15, 0.7, 0.4, 1) var(--dl) both; }
+@keyframes bk-burst {
+  0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
+  15% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--r)) scale(1); opacity: 0; }
+}
+
+.bk-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; justify-content: center; gap: 0.5rem; height: 4.75rem; padding: 0 0.75rem env(safe-area-inset-bottom); }
+.bk-bar button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 99px; font-size: 1.1rem; color: #3b2a22; background: rgb(255 255 255 / 0.9); box-shadow: 0 2px 8px rgb(40 20 10 / 0.14); }
+.bk-bar button:disabled { opacity: 0.4; }
+.bk-bar button[aria-pressed="true"] { background: #3b2a22; color: #fff; }
+.bk-count { min-width: 4.25rem; text-align: center; font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; color: #3b2a22; background: rgb(255 255 255 / 0.75); border-radius: 99px; padding: 0.3rem 0.6rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bk-hint { animation: none; }
+  .bk-burst { display: none; }
+  .bk-tilt, .bk-rib, .bk-bow, .bk-tag { transition-duration: 0.01s; }
+}

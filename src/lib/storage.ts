@@ -31,6 +31,7 @@ import { GAME_SPRITE_KEY_RE } from "./game-sprites-shared";
  * Khóa (key) Studio:     "studio/{profileId}/{albumId?}/{tên-file}.(webp|jpg|jpeg|png|avif)"
  * Video Studio:          "studio/{profileId}/{albumId}/v-{id}.(mp4|webm|mov)" (tải thẳng lên kho, xem src/lib/studio-video.ts)
  * Khóa (key) Blog:       "blog/{userId}/{tên}-(lg|sm).webp" (công khai, phát qua /media)
+ * Khóa (key) Photobook: "book/{userId}/{tên}-(lg|sm).webp" (tên ngẫu nhiên, phát qua /media)
  * File Studio không bao giờ phát qua /media (luôn 403), chỉ qua /api/studio/** có kiểm tra quyền.
  */
 const ROOT = path.resolve(/* turbopackIgnore: true */ process.env.STORAGE_DIR ?? "storage");
@@ -43,9 +44,10 @@ export const STUDIO_VIDEO_KEY_RE = /^studio\/[a-z0-9]+\/[a-z0-9]+\/v-[a-z0-9]+\.
 const WEDDING_VIDEO_KEY_RE = /^[a-z0-9]+\/opening-[a-z0-9]+\.mp4$/;
 /** Video bài Cộng đồng + ảnh bìa: "feed/{userId}/v-{id}.(mp4|webm|mov)" phát qua /api/cong-dong/videos, ảnh bìa công khai qua /media */
 export const FEED_VIDEO_KEY_RE = /^feed\/[a-z0-9]+\/v-[a-z0-9]+(?:\.(mp4|webm|mov)|-poster\.webp)$/;
+const BOOK_KEY_RE = /^book\/[a-z0-9]+\/[a-f0-9]+-(lg|sm)\.webp$/;
 
 export function isValidKey(key: string) {
-  return WEDDING_KEY_RE.test(key) || QR_KEY_RE.test(key) || USER_MUSIC_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || STUDIO_VIDEO_KEY_RE.test(key) || WEDDING_VIDEO_KEY_RE.test(key) || FEED_VIDEO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key) || CLAIM_KEY_RE.test(key) || AVATAR_KEY_RE.test(key) || GAME_SPRITE_KEY_RE.test(key);
+  return WEDDING_KEY_RE.test(key) || QR_KEY_RE.test(key) || USER_MUSIC_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || STUDIO_VIDEO_KEY_RE.test(key) || WEDDING_VIDEO_KEY_RE.test(key) || FEED_VIDEO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || BOOK_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key) || CLAIM_KEY_RE.test(key) || AVATAR_KEY_RE.test(key) || GAME_SPRITE_KEY_RE.test(key);
 }
 
 function checkKey(key: string) {
