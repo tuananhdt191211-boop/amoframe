@@ -186,11 +186,13 @@ export async function runShot({ canvas, host, kind, photo, fit, onReady }: Optio
   gl.uniform3f(u("S"), ...ground);
   const loc = { R: u("R"), D: u("D"), t: u("t"), p: u("p"), C: u("C") };
 
-  // Shader vẽ mọi điểm ảnh: chặn số điểm để máy yếu và màn hình lớn vẫn mượt
+  // Shader vẽ mọi điểm ảnh: chặn số điểm để máy yếu và màn hình lớn vẫn mượt. Ảnh còn nhoè và lụa mềm không cần nét
+  let openAt = 0;
+  const cap = () => (kind === "voan" ? 700_000 : kind === "laynet" && !openAt ? 350_000 : 1_300_000);
   const size = () => {
     const w = host.clientWidth || window.innerWidth;
     const h = host.clientHeight || window.innerHeight;
-    const d = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1_300_000 / (w * h)));
+    const d = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(cap() / (w * h)));
     canvas.width = Math.round(w * d);
     canvas.height = Math.round(h * d);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -205,7 +207,6 @@ export async function runShot({ canvas, host, kind, photo, fit, onReady }: Optio
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const t0 = performance.now();
-  let openAt = 0;
   let raf = 0;
   let last = -1;
   let first = true;
@@ -230,6 +231,7 @@ export async function runShot({ canvas, host, kind, photo, fit, onReady }: Optio
     dark: 0.299 * ground[0] + 0.587 * ground[1] + 0.114 * ground[2] <= 0.5,
     open: () => {
       openAt = performance.now();
+      if (kind === "laynet") size();
     },
     dispose: () => {
       cancelAnimationFrame(raf);

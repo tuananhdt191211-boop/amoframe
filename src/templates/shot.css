@@ -12,7 +12,9 @@
   font-size: 13px;
   letter-spacing: 0.03em;
 }
-.sh.is-open {
+/* Khe ảnh giữ nền tới khi ảnh đã kín màn hình; các màn vẽ bằng canvas tự che thiệp */
+.sh.is-open:not([data-kind="khe"]),
+.sh.is-leaving {
   background: transparent;
 }
 .sh h1 {
@@ -166,24 +168,13 @@
   border-top: 1px solid color-mix(in oklab, currentColor 28%, transparent);
   padding-top: 0.9rem;
 }
-/* Ảnh hiện dần từ dưới lên, đứng lại một lần */
-.sc-pic {
-  animation: sc-pic 1.4s cubic-bezier(0.6, 0, 0.2, 1) both;
-}
-@keyframes sc-pic {
-  from {
-    clip-path: inset(100% 0 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
+/* Ảnh có sẵn ngay khi màn mở vừa rời đi (màn mở đã là lúc ảnh lộ ra), chỉ lùi nhẹ về đúng cỡ một lần */
 .sc-zoom {
   animation: sc-zoom 5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 @keyframes sc-zoom {
   from {
-    transform: scale(1.09);
+    transform: scale(1.03);
   }
 }
 
@@ -195,7 +186,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sh-photo,
-  .sc-pic,
   .sc-zoom {
     animation: none;
   }

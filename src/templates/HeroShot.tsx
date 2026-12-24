@@ -39,9 +39,9 @@ export function ShotHero({ template: t, groomName, brideName, shortDate, images,
   switch (t.shot) {
     case "matted":
       return root(
-        "flex flex-col items-center justify-center gap-7 py-6 text-center",
+        "flex flex-col items-center justify-center gap-7 pb-[4.5rem] pt-6 text-center",
         <>
-          <div className="sc-pic w-[min(calc(100vw-3rem),30rem,42svh)] overflow-hidden">
+          <div className="w-[min(calc(100vw-3rem),30rem,40svh)] overflow-hidden">
             <Photo maxCrop={MAX_CROP} src={images[0]} className="sc-zoom aspect-[2/3] w-full" />
           </div>
           <div>
@@ -51,7 +51,7 @@ export function ShotHero({ template: t, groomName, brideName, shortDate, images,
             </h1>
             <p className="fade-up mt-5 text-[0.82rem]" style={{ animationDelay: "1.3s" }}>
               {date}
-              {timeText && <span className="block pt-1.5">{timeText}</span>}
+              {timeText && ` · ${timeText}`}
             </p>
           </div>
         </>,
@@ -61,10 +61,10 @@ export function ShotHero({ template: t, groomName, brideName, shortDate, images,
         "flex items-center justify-center",
         <div className="flex min-h-[100svh] w-full max-w-lg flex-col justify-between gap-6 pb-[4.5rem] text-left">
           <div className="relative h-[64svh]">
-            <div className="sc-pic absolute bottom-[14%] left-[24%] right-0 top-0 overflow-hidden">
+            <div className="absolute bottom-[14%] left-[24%] right-0 top-0 overflow-hidden">
               <Photo maxCrop={MAX_CROP} src={images[0]} className="sc-zoom h-full w-full" />
             </div>
-            <div className="sc-pic absolute bottom-0 left-6 h-[38%] w-[38%] overflow-hidden outline outline-[var(--bg)]" style={{ animationDelay: "0.35s" }}>
+            <div className="absolute bottom-0 left-6 h-[38%] w-[38%] overflow-hidden outline outline-[var(--bg)]">
               <Photo maxCrop={MAX_CROP} src={images[1] ?? images[0]} className="h-full w-full" />
             </div>
             <p className="fade-up absolute left-6 top-8 text-[0.82rem] [writing-mode:vertical-rl]" style={{ animationDelay: "1.1s" }}>
@@ -84,7 +84,7 @@ export function ShotHero({ template: t, groomName, brideName, shortDate, images,
       return root(
         "flex flex-col text-left",
         <>
-          <div className="sc-pic h-[64svh] overflow-hidden">
+          <div className="h-[64svh] overflow-hidden">
             <Photo maxCrop={MAX_CROP} src={images[0]} className="sc-zoom h-full w-full" />
           </div>
           <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-between px-7 pb-[4.5rem] pt-8">
@@ -107,7 +107,7 @@ export function ShotHero({ template: t, groomName, brideName, shortDate, images,
             </h1>
           </div>
           <div className="flex min-w-0 flex-1 flex-col text-left">
-            <div className="sc-pic min-h-0 flex-1 overflow-hidden">
+            <div className="min-h-0 flex-1 overflow-hidden">
               <Photo maxCrop={MAX_CROP} src={images[0]} className="sc-zoom h-[calc(100svh-7.5rem)] w-full" />
             </div>
             <div className="h-[7.5rem] px-6 pt-6">{meta("w-full")}</div>
@@ -125,7 +125,7 @@ export function ShotHero({ template: t, groomName, brideName, shortDate, images,
             </h1>
             {meta("sc-rule mt-6")}
           </div>
-          <div className="sc-pic relative min-h-[52svh] flex-1 overflow-hidden">
+          <div className="relative min-h-[52svh] flex-1 overflow-hidden">
             <Photo maxCrop={MAX_CROP} src={images[0]} className="sc-zoom absolute inset-0" />
           </div>
         </>,
