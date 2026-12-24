@@ -11,16 +11,18 @@ import { PALETTES, artOf, type CardTemplate, type LetterText } from "./catalog";
 import { HANDS } from "./fonts";
 import { LetterCard } from "./LetterCard";
 import { LetterIntro } from "./LetterIntro";
+import { useLetterMusic } from "./LetterMusic";
 
 /**
  * Trang người nhận: intro 3D của mẫu (LetterIntro), mở ra lá thư, chữ hiện dần như đang viết.
  * Chạm lá thư khi chữ đang chạy thì hiện hết ngay. `preview`: người viết xem thử trong trình soạn, không có link chân trang.
  */
-export function LetterReveal({ template, text, preview = false }: { template: CardTemplate; text: LetterText; preview?: boolean }) {
+export function LetterReveal({ template, text, music, preview = false }: { template: CardTemplate; text: LetterText; /** link bài nhạc nền, null = không nhạc */ music: string | null; preview?: boolean }) {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
   const letter = useRef<HTMLDivElement>(null);
   const p = PALETTES[template.palette];
+  const { start, node } = useLetterMusic(music);
   const show = () => {
     setOpen(true);
     // Đưa con trỏ bàn phím / trình đọc màn hình vào lá thư vừa mở
@@ -48,7 +50,8 @@ export function LetterReveal({ template, text, preview = false }: { template: Ca
         <p className="mt-3 inline-block rounded-full bg-white/70 px-3 py-0.5 text-xs text-stone-700 sm:ml-3">{SITE_NAME}</p>
       </footer>
       {open && <Effects kind={artOf(template).fx} />}
-      <LetterIntro template={template} text={text} onOpen={show} fallback={<SealedLetter template={template} toName={text.toName} open={open} onOpen={show} />} />
+      <LetterIntro template={template} text={text} onTap={start} onOpen={show} fallback={<SealedLetter template={template} toName={text.toName} open={open} onOpen={() => (start(), show())} />} />
+      {node}
     </main>
   );
 }

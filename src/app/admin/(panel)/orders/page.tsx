@@ -3,7 +3,7 @@ import QRCode from "qrcode";
 import type { Prisma } from "@/generated/prisma/client";
 import type { OrderStatus } from "@/generated/prisma/enums";
 import { cancelOrder } from "@/app/actions/admin";
-import { cancelGemOrder, cancelStudioOrder, cancelStudioPlanOrder, confirmGemOrder, confirmStudioOrder, confirmStudioPlanOrder, markStudioPayout } from "@/app/actions/admin-studio";
+import { cancelGemOrder, cancelLetterOrder, cancelStudioOrder, cancelStudioPlanOrder, confirmGemOrder, confirmLetterOrder, confirmStudioOrder, confirmStudioPlanOrder, markStudioPayout } from "@/app/actions/admin-studio";
 import { listGemOrders } from "@/game/server/gem-topup";
 import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
@@ -38,20 +38,21 @@ type Sp = Record<string, string | string[] | undefined>;
 
 /**
  * Mọi nguồn tiền về tài khoản của trang, mỗi nguồn một tab:
- * đơn nâng gói thiệp, đơn mở khóa ảnh gốc Studio, đơn gói dung lượng Studio, tiền phải chuyển lại cho thợ, đơn nạp Gems của mini game.
+ * đơn nâng gói thiệp, đơn mở khóa ảnh gốc Studio, đơn gói dung lượng Studio, đơn thư tay, tiền phải chuyển lại cho thợ, đơn nạp Gems của mini game.
  */
 export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   const actor = await requirePermission("order:read");
   const sp = await searchParams;
   const canPayout = hasPermission(actor, "payout:manage");
-  const ds = (["studio", "goi-studio", "tra-tho", "game"] as const).find((v) => v === strParam(sp.ds)) ?? "thiep";
+  const ds = (["studio", "goi-studio", "thu-tay", "tra-tho", "game"] as const).find((v) => v === strParam(sp.ds)) ?? "thiep";
   const tab = ds === "tra-tho" && !canPayout ? "thiep" : ds;
 
   const cutoff = orderCutoff();
-  const [pendingWedding, pendingStudio, pendingPlan, owed] = await Promise.all([
+  const [pendingWedding, pendingStudio, pendingPlan, pendingLetter, owed] = await Promise.all([
     db.order.count({ where: { status: "PENDING", createdAt: { gt: cutoff } } }),
     db.studioOrder.count({ where: { status: "PENDING", createdAt: { gt: cutoff } } }),
     db.studioPlanOrder.count({ where: { status: "PENDING", createdAt: { gt: cutoff } } }),
+    db.letterOrder.count({ where: { status: "PENDING", createdAt: { gt: cutoff } } }),
     canPayout ? db.studioOrder.count({ where: { status: "PAID", payoutAt: null } }) : Promise.resolve(0),
   ]);
 
@@ -64,6 +65,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
           { key: "thiep", label: "Nâng gói thiệp", href: "/admin/orders", count: pendingWedding },
           { key: "studio", label: "Mở khóa ảnh Studio", href: "/admin/orders?ds=studio", count: pendingStudio },
           { key: "goi-studio", label: "Gói Studio", href: "/admin/orders?ds=goi-studio", count: pendingPlan },
+          { key: "thu-tay", label: "Thư tay", href: "/admin/orders?ds=thu-tay", count: pendingLetter },
           ...(canPayout ? [{ key: "tra-tho", label: "Trả tiền cho thợ", href: "/admin/orders?ds=tra-tho", count: owed }] : []),
           { key: "game", label: "Nạp Gems (game)", href: "/admin/orders?ds=game" },
         ]}
@@ -71,6 +73,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
       {tab === "thiep" && <WeddingOrders sp={sp} actor={actor} />}
       {tab === "studio" && <StudioOrders sp={sp} actor={actor} />}
       {tab === "goi-studio" && <StudioPlanOrders sp={sp} actor={actor} />}
+      {tab === "thu-tay" && <LetterOrders sp={sp} actor={actor} />}
       {tab === "tra-tho" && <Payouts />}
       {tab === "game" && <GemOrders sp={sp} actor={actor} />}
     </div>
@@ -419,6 +422,112 @@ async function StudioPlanOrders({ sp, actor }: { sp: Sp; actor: AuthUserLike }) 
                     ✓ Đã nhận tiền
                   </PromptButton>
                   <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelStudioPlanOrder.bind(null, o.id)}>
+                    Hủy
+                  </ActionButton>
+                </div>
+              )}
+            </li>
+          );
+        })}
+        {orders.length === 0 && <li className="rounded-2xl bg-white p-8 text-center text-stone-500">Không có đơn nào</li>}
+      </ul>
+      <Pagination page={page} hasMore={rows.length > PAGE} href={href} />
+    </>
+  );
+}
+
+/* ---------------- Đơn mở link thư tay ---------------- */
+
+async function LetterOrders({ sp, actor }: { sp: Sp; actor: AuthUserLike }) {
+  const q = strParam(sp.q);
+  const loc = strParam(sp.loc);
+  const status = (FILTERS.find(([v]) => v === loc) ?? FILTERS[0])[2];
+  const page = pageParam(sp.trang);
+  const canConfirm = hasPermission(actor, "order:confirm");
+
+  const where: Prisma.LetterOrderWhereInput = {
+    ...(status && { status }),
+    ...(q && {
+      OR: [
+        { code: { contains: q.toUpperCase() } },
+        { user: { email: { contains: q, mode: "insensitive" } } },
+        { letter: { toName: { contains: q, mode: "insensitive" } } },
+      ],
+    }),
+  };
+  const [rows, total] = await Promise.all([
+    db.letterOrder.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * PAGE,
+      take: PAGE + 1,
+      select: {
+        id: true,
+        code: true,
+        amount: true,
+        paidAmount: true,
+        status: true,
+        createdAt: true,
+        paidAt: true,
+        note: true,
+        user: { select: { id: true, email: true } },
+        letter: { select: { toName: true } },
+      },
+    }),
+    db.letterOrder.count({ where }),
+  ]);
+  const orders = rows.slice(0, PAGE);
+  const href = (p: number) => `/admin/orders?${new URLSearchParams({ ds: "thu-tay", q, loc, trang: String(p) })}`;
+
+  return (
+    <>
+      <p className="max-w-3xl text-sm text-stone-600">
+        Khách trả một lần để lấy link gửi một lá thư tay. Đủ tiền là link mở được ngay.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchBox placeholder="Mã đơn, email, người nhận…" q={q} hidden={{ ds: "thu-tay", ...(loc ? { loc } : {}) }} />
+        <FilterPills
+          options={FILTERS.map(([v, l]) => [v, l] as const)}
+          active={loc}
+          href={(v) => `/admin/orders?${new URLSearchParams({ ds: "thu-tay", q, loc: v })}`}
+        />
+        <span className="ml-auto text-sm text-stone-500">{total.toLocaleString("vi-VN")} đơn</span>
+      </div>
+      <ul className="space-y-3">
+        {orders.map((o) => {
+          const [label, tone] = STATUS[o.status];
+          const partial = o.status === "PENDING" && o.paidAmount ? o.paidAmount : 0;
+          return (
+            <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono font-semibold">{o.code}</span>
+                  <Pill tone={tone}>{label}</Pill>
+                  <b className="text-sm tabular-nums">{formatVnd(o.amount)}</b>
+                  {partial > 0 && <Pill tone="red">Mới nhận {formatVnd(partial)}</Pill>}
+                </div>
+                <p className="mt-0.5 text-sm">
+                  {o.letter ? `Thư gửi ${o.letter.toName}` : "Thư đã bị xóa"} ·{" "}
+                  <Link href={`/admin/users/${o.user.id}`} className="text-brand hover:underline">
+                    {o.user.email}
+                  </Link>
+                </p>
+                <p className="mt-0.5 text-xs text-stone-500">
+                  tạo {dateTimeFmt.format(o.createdAt)}
+                  {o.paidAt && ` · trả ${dateTimeFmt.format(o.paidAt)}`}
+                  {o.note && ` · ${o.note}`}
+                </p>
+              </div>
+              {o.status === "PENDING" && canConfirm && (
+                <div className="flex flex-wrap gap-2">
+                  <PromptButton
+                    tone="primary"
+                    question={`Xác nhận đã nhận ${formatVnd(o.amount - partial)} cho đơn ${o.code}? Link thư mở được ngay.\nGhi chú (VD: mã giao dịch trên sao kê):`}
+                    action={confirmLetterOrder.bind(null, o.id)}
+                  >
+                    ✓ Đã nhận tiền
+                  </PromptButton>
+                  <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelLetterOrder.bind(null, o.id)}>
                     Hủy
                   </ActionButton>
                 </div>

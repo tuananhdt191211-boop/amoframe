@@ -7,32 +7,41 @@ import { createPortal } from "react-dom";
 import { saveLetter } from "@/app/actions/letter-cards";
 import { Icon } from "@/components/MenuIcon";
 import { T } from "@/components/T";
+import { stopPreview } from "@/components/music/preview";
 import { useTr } from "@/components/useSiteLang";
+import { ShareLetter } from "@/app/dashboard/cards/ShareLetter";
+import { moneyIn } from "@/lib/site-lang";
+import type { PlayerTrack } from "@/lib/tracks";
 import { LIMITS, cardName, getCardTemplate, templatesOf, themeOf, type LetterText } from "./catalog";
 import { LetterCard } from "./LetterCard";
 import { LetterReveal } from "./LetterReveal";
 import type { Letter } from "./letters/types";
+import { tuneFor, tuneSrc, type MusicChoice } from "./music";
+import { TunePicker } from "./TunePicker";
 
 const DRAFT = "amo-thu-tay";
 const STRIP = 12;
-type Draft = { templateId: string; text: LetterText };
+type Draft = { templateId: string; text: LetterText; music?: MusicChoice; track?: PlayerTrack | null };
 
 /**
- * Trang viết thư: xem trước đổi theo từng chữ, đổi lời thư mẫu, đổi mẫu mà không mất chữ, lưu rồi nhận link gửi.
+ * Trang viết thư: xem trước đổi theo từng chữ, đổi lời thư mẫu, đổi mẫu mà không mất chữ, chọn nhạc nền.
+ * Lưu lần đầu thì sang trang trả tiền để lấy link gửi (url null = chưa trả); thư đã trả thì sửa thoải mái.
  * Chưa đăng nhập vẫn viết được; bấm lưu thì bản nháp nằm trong sessionStorage và khôi phục sau khi đăng ký / đăng nhập.
  */
-export function LetterEditor({ templateId, initial, letters, cardId, url }: { templateId: string; initial: LetterText; letters: Letter[]; cardId?: string; url?: string }) {
+export function LetterEditor({ templateId, initial, letters, price, cardId, url = null, music: firstMusic = null, track: firstTrack = null }: { templateId: string; initial: LetterText; letters: Letter[]; /** giá mở link một lá thư, 0 = miễn phí */ price: number; cardId?: string; url?: string | null; music?: MusicChoice; track?: PlayerTrack | null }) {
   const tr = useTr();
   const router = useRouter();
   const [tplId, setTplId] = useState(templateId);
   const [text, setText] = useState(initial);
-  const [saved, setSaved] = useState<{ id: string; url: string } | null>(cardId && url ? { id: cardId, url } : null);
+  const [saved, setSaved] = useState<{ id: string; url: string | null } | null>(cardId ? { id: cardId, url } : null);
+  const [music, setMusic] = useState<MusicChoice>(firstMusic);
+  const [track, setTrack] = useState(firstTrack);
+
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
   const [picker, setPicker] = useState(false);
   const [trying, setTrying] = useState(false);
   const [strip, setStrip] = useState(STRIP);
-  const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
   const share = useRef<HTMLDivElement>(null);
   const template = getCardTemplate(tplId)!;
@@ -50,6 +59,8 @@ export function LetterEditor({ templateId, initial, letters, cardId, url }: { te
       sessionStorage.removeItem(DRAFT);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage chỉ có ở trình duyệt, đọc một lần sau khi mount
       setText(d.text);
+      setMusic(d.music ?? null);
+      setTrack(d.track ?? null);
       setDirty(true);
     } catch {
       // Trình duyệt chặn sessionStorage: bỏ qua, người dùng bắt đầu từ lời mẫu
@@ -72,10 +83,10 @@ export function LetterEditor({ templateId, initial, letters, cardId, url }: { te
   const save = () =>
     start(async () => {
       setError("");
-      const r = await saveLetter({ id: saved?.id, templateId: tplId, ...text }).catch(() => ({ error: tr("Không lưu được, kiểm tra mạng rồi thử lại.", "Could not save. Check your connection and try again.") }));
+      const r = await saveLetter({ id: saved?.id, templateId: tplId, music, ...text }).catch(() => ({ error: tr("Không lưu được, kiểm tra mạng rồi thử lại.", "Could not save. Check your connection and try again.") }));
       if ("login" in r) {
         try {
-          sessionStorage.setItem(DRAFT, JSON.stringify({ templateId: tplId, text } satisfies Draft));
+          sessionStorage.setItem(DRAFT, JSON.stringify({ templateId: tplId, text, music, track } satisfies Draft));
         } catch {
           // Không lưu được nháp thì vẫn cho đăng nhập
         }
@@ -85,23 +96,12 @@ export function LetterEditor({ templateId, initial, letters, cardId, url }: { te
       if ("error" in r) return setError(r.error);
       setSaved(r);
       setDirty(false);
+      if (!r.url) return router.push(`/dashboard/cards/${r.id}/pay`);
       requestAnimationFrame(() => share.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
     });
 
-  const copy = async () => {
-    if (!saved) return;
-    try {
-      await navigator.clipboard.writeText(saved.url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setError(tr("Trình duyệt chặn sao chép, bạn giữ vào link để chép nhé.", "Copying is blocked, press and hold the link to copy it."));
-    }
-  };
-  const send = () =>
-    navigator.share?.({ title: tr("Một lá thư gửi bạn", "A letter for you"), url: saved!.url }).catch(() => {
-      // Người dùng đóng bảng chia sẻ
-    });
+  const tune = tuneFor(music, template);
+  const musicSrc = music?.startsWith("k:") && track ? track.src : tune && tuneSrc(tune);
 
   const all = templatesOf(template.theme);
   // Mẫu đang dùng luôn đứng đầu dải để thấy mình đang ở đâu
@@ -116,7 +116,7 @@ export function LetterEditor({ templateId, initial, letters, cardId, url }: { te
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-      {trying && <IntroPreview onClose={() => setTrying(false)}><LetterReveal template={template} text={text} preview /></IntroPreview>}
+      {trying && <IntroPreview onClose={() => setTrying(false)}><LetterReveal template={template} text={text} music={musicSrc} preview /></IntroPreview>}
       <div className="min-w-0 lg:sticky lg:top-24">
         <p className="mb-3 text-sm text-stone-500">
           <Link href={`/cards/${template.theme}`} className="font-semibold text-rose-700">
@@ -128,7 +128,7 @@ export function LetterEditor({ templateId, initial, letters, cardId, url }: { te
           <LetterCard template={template} text={text} />
         </div>
         <div className="mt-4 text-center">
-          <button type="button" onClick={() => setTrying(true)} className="whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-stone-800 shadow-sm ring-1 ring-stone-300 hover:ring-stone-900">
+          <button type="button" onClick={() => (stopPreview(), setTrying(true))} className="whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-stone-800 shadow-sm ring-1 ring-stone-300 hover:ring-stone-900">
             <Icon name="eye" /> <T vi="Xem thử intro" en="Preview the intro" />
           </button>
         </div>
@@ -169,16 +169,22 @@ export function LetterEditor({ templateId, initial, letters, cardId, url }: { te
           </div>
         </section>
 
-        {saved && !dirty ? (
+        <TunePicker
+          template={template}
+          value={music}
+          track={track}
+          onChange={(v, t) => {
+            setMusic(v);
+            setTrack(t);
+            setDirty(true);
+          }}
+        />
+
+        {saved?.url && !dirty ? (
           <section ref={share} className="space-y-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-emerald-200" role="status">
             <p className="font-semibold text-stone-900"><T vi="Thư đã sẵn sàng để gửi" en="Your letter is ready to send" /></p>
             <p className="text-sm text-stone-600"><T vi="Ai có link này đều đọc được thư, nên chỉ gửi cho người nhận." en="Anyone with this link can read the letter, so only send it to the recipient." /></p>
-            <code className="block break-all rounded-lg bg-stone-100 px-3 py-2 text-sm">{saved.url}</code>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={copy} className="btn-primary whitespace-nowrap">{copied ? <T vi="Đã chép" en="Copied" /> : <T vi="Sao chép link" en="Copy link" />}</button>
-              <button type="button" onClick={send} className="whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold ring-1 ring-stone-300 [@media(hover:hover)]:hidden"><Icon name="share" /> <T vi="Chia sẻ" en="Share" /></button>
-              <a href={new URL(saved.url).pathname} target="_blank" rel="noreferrer" className="whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold ring-1 ring-stone-300"><Icon name="eye" /> <T vi="Xem như người nhận" en="View as recipient" /></a>
-            </div>
+            <ShareLetter url={saved.url} />
             <Link href="/dashboard/cards" className="block text-sm font-semibold text-rose-700"><T vi="Thư tay của tôi" en="My letters" /> →</Link>
           </section>
         ) : null}
@@ -212,9 +218,10 @@ export function LetterEditor({ templateId, initial, letters, cardId, url }: { te
 
         <div className="above-tabbar sticky bottom-0 z-30 -mx-4 border-t border-stone-200 bg-[#faf7f3]/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-5 sm:px-5 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0">
           {error && <p role="alert" className="mb-2 text-sm text-red-700">{error}</p>}
-          <button type="button" onClick={save} disabled={pending || (!!saved && !dirty)} className="btn-primary w-full">
-            {pending ? <T vi="Đang lưu…" en="Saving…" /> : saved ? dirty ? <T vi="Lưu thay đổi" en="Save changes" /> : <T vi="Đã lưu" en="Saved" /> : <T vi="Lưu và lấy link gửi" en="Save and get the link" />}
+          <button type="button" onClick={save} disabled={pending || (!!saved?.url && !dirty)} className="btn-primary w-full">
+            {pending ? <T vi="Đang lưu…" en="Saving…" /> : saved?.url ? dirty ? <T vi="Lưu thay đổi" en="Save changes" /> : <T vi="Đã lưu" en="Saved" /> : price ? <T vi={`Lưu và lấy link gửi · ${moneyIn("vi", price)}`} en={`Save and get the link · ${moneyIn("en", price)}`} /> : <T vi="Lưu và lấy link gửi" en="Save and get the link" />}
           </button>
+          {!saved?.url && price > 0 && <p className="mt-1.5 text-center text-xs text-stone-500"><T vi="Viết và xem thử miễn phí. Trả một lần cho mỗi lá, sửa lại không mất thêm." en="Writing and previewing are free. Pay once per letter, later edits are free." /></p>}
         </div>
       </div>
     </div>

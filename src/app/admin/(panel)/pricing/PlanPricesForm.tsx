@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { updatePlanPrices, updateStudioPrices } from "@/app/actions/admin";
+import { updateLetterPrice, updatePlanPrices, updateStudioPrices } from "@/app/actions/admin";
+import { DEFAULT_LETTER_PRICE } from "@/lib/letter-price";
 import { DEFAULT_PLAN_PRICES, PLANS, formatVnd } from "@/lib/plans";
 import { DEFAULT_STUDIO_PRICES, STUDIO_PLANS } from "@/lib/studio-plans";
 import type { FormState } from "@/lib/validation";
@@ -17,6 +18,8 @@ const STUDIO_FIELDS: Field[] = [
   { name: "STUDIO_PRICE_MAX", label: `${STUDIO_PLANS.MAX.label} ${STUDIO_PLANS.MAX.gb}GB (đồng / tháng)`, base: DEFAULT_STUDIO_PRICES.MAX },
 ];
 
+const LETTER_FIELDS: Field[] = [{ name: "PRICE_LETTER", label: "Một lá thư tay (đồng)", base: DEFAULT_LETTER_PRICE }];
+
 type Initial = Record<string, string>;
 
 /** Ô đang trống hoặc gõ dở thì giữ nguyên chữ, còn lại hiện kiểu 89.000 */
@@ -30,6 +33,11 @@ export function PlanPricesForm({ initial }: { initial: Initial }) {
 /** Giá tháng của gói dung lượng Studio. Ô trống = giá gốc trong DEFAULT_STUDIO_PRICES */
 export function StudioPricesForm({ initial }: { initial: Initial }) {
   return <PricesForm fields={STUDIO_FIELDS} save={updateStudioPrices} initial={initial} hint="Trả theo năm được tự tính bằng 10 tháng." />;
+}
+
+/** Giá mở link một lá thư tay. Ô trống = DEFAULT_LETTER_PRICE, 0 = miễn phí */
+export function LetterPriceForm({ initial }: { initial: Initial }) {
+  return <PricesForm fields={LETTER_FIELDS} save={updateLetterPrice} initial={initial} hint="Nhập 0 để thư tay miễn phí. Viết và xem thử lúc nào cũng miễn phí, khách chỉ trả khi lấy link gửi." />;
 }
 
 function PricesForm({ fields, save, initial, hint }: { fields: Field[]; save: (prev: FormState, data: FormData) => Promise<FormState>; initial: Initial; hint: string }) {

@@ -6,6 +6,7 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 
 import { CARD_TEMPLATES, HAND_COUNT, LAYOUT_KEYS, LETTERS_PER_THEME, LIMITS, PALETTES, THEMES, assetUrl, getCardTemplate, templatesOf } from "@/cards/catalog";
+import { TUNE_KEYS, tuneFor, tuneOf, tuneSrc } from "@/cards/music";
 import { introArt, introOf } from "@/cards/intro";
 import { LETTERS, letterText } from "@/cards/letters";
 import { cleanLetter, newLetterSlug } from "@/lib/letter-cards";
@@ -76,6 +77,23 @@ describe("intro theo từng mẫu", () => {
       expect(art.length, c.id).toBeGreaterThanOrEqual(3);
       if (introOf(c) === "bouquet") expect(art[0], c.id).toMatch(/^\/hoa\//);
     }
+  });
+});
+
+describe("nhạc theo từng mẫu", () => {
+  it("mỗi bộ hình có hai bài khác nhau, bài nào cũng có file", () => {
+    for (const t of THEMES)
+      for (const a of t.arts) {
+        const tunes = new Set(templatesOf(t.key).filter((c) => c.art === a.id).map(tuneOf));
+        expect(tunes.size, `${t.key}.${a.id}`).toBe(2);
+      }
+    for (const k of TUNE_KEYS) expect(existsSync(`public${tuneSrc(k)}`), k).toBe(true);
+  });
+  it("tắt nhạc, chọn bài, bài lạ về bài theo mẫu", () => {
+    const c = CARD_TEMPLATES[0];
+    expect(tuneFor("off", c)).toBeNull();
+    expect(tuneFor("t:jingle", c)).toBe("jingle");
+    expect(tuneFor("t:khong-co", c)).toBe(tuneOf(c));
   });
 });
 

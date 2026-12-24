@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   async headers() {
     const cache = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }];
     return [
-      ...["/hoa/:path*", "/mau/:path*", "/giay/:path*", "/thiep-tay/:path*", "/app/:path*"].map((source) => ({ source, headers: cache })),
+      ...["/hoa/:path*", "/mau/:path*", "/giay/:path*", "/thiep-tay/:path*", "/nhac-thu/:path*", "/app/:path*"].map((source) => ({ source, headers: cache })),
       // Tên file có mã băm: không bao giờ đổi nội dung
       ...["/studio-app/_expo/:path*", "/studio-app/assets/:path*"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] })),
       // Service worker của web app: trình duyệt luôn hỏi bản mới để cập nhật kịp
