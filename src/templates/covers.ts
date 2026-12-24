@@ -375,7 +375,7 @@ export const TEMPLATE_COVERS: Record<string, string> = {
   "theu-lua-cham": "1c853604",
   "theu-lua-dieu": "2b6007b4",
   "theu-lua-nga": "32283816",
-  "theu-lua-ngoc": "4f39d4f3",
+  "theu-lua-ngoc": "eda14ce7",
   "thien-than": "13aac4c6",
   "thiep-gap-ruy-bang": "25b85049",
   "thoi-trang": "a6e1f11a",

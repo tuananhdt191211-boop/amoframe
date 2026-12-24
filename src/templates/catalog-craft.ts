@@ -37,7 +37,7 @@ const ROWS: Row[] = [
     tones: ["#fbe3e1", "#d98e95", "#eef3fb", "#9db4d8", "#9fb8a4", "#6f8f7d", "#ecd08e", "#dfe6f2"], f: [alexBrush, cormorant] },
   { id: "theu-lua-ngoc", name: "Thêu lụa ngọc", d: "Lụa xanh ngọc non thêu sen trắng, mẫu đơn hồng đào", k: "theu", e: "butterflies", r: "zoom",
     c: ["#e4eee4", "#f6fbf5", "#23382e", "#5b7365", "#c0655a", "#27493a", "#3d6652"], ground: "#d7e6d8",
-    tones: ["#ffffff", "#efb9b4", "#ffe3cf", "#e07f62", "#6f9d76", "#3b6b50", "#e0a93f", "#2f5a55"], f: [corinthia, lora] },
+    tones: ["#fff4f2", "#dd7f86", "#ffe3cf", "#e07f62", "#6f9d76", "#3b6b50", "#e0a93f", "#2f5a55"], f: [corinthia, lora] },
 
   // ───────── Khảm trai ─────────
   { id: "kham-son-then", name: "Khảm trai sơn then", d: "Vỏ trai óng ánh khảm trên sơn then đen, tên thếp vàng", free: true, k: "kham", e: "gold",

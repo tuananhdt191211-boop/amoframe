@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { CRAFT_DEFAULT, craftOps, craftText, isLight, makeMotif, PLATES, type CraftColors, type CraftKind, type MotifShape, type Op } from "../craft-paint";
-import { clamp01, easeIn, easeInOut, easeOut, fitDistance, glowSprite, initialOf, lerp, mix, phase, rng, studio, type Ctx, type Handle } from "./kit";
+import { clamp01, easeIn, easeInOut, easeOut, fitDistance, glowSprite, initialOf, lerp, mix, phase, rng, splitName, studio, type Ctx, type Handle } from "./kit";
 
 /**
  * Bốn màn mở "Nghề Việt": món đồ được làm ra ngay trước mắt khách, mang hoa văn riêng sinh từ tên hai bạn và ngày cưới
@@ -47,7 +47,7 @@ async function paintLayers(ctx: Ctx, kind: CraftKind, shape: MotifShape, px: num
   }
   const light = isLight(colors.ground);
   const ink = kind === "moc" ? (light ? "#261a16" : "#faeed6") : kind === "kham" ? "#e6c477" : kind === "lam" ? colors.tones[5] : colors.tones[light ? 1 : 0];
-  const deepInk = kind === "theu" && light ? rgbHex(mix(new THREE.Color(ink), "#2a0a12", 0.32)) : ink;
+  const deepInk = kind === "theu" && light ? rgbHex(mix(new THREE.Color(ink), "#2a0a12", 0.42)) : ink;
   const soft = kind === "moc" ? ink : kind === "theu" ? colors.tones[light ? 5 : 6] : ink;
   const round = shape === "round";
   const cy = round ? 47 : 66;
@@ -58,10 +58,19 @@ async function paintLayers(ctx: Ctx, kind: CraftKind, shape: MotifShape, px: num
       x: 50, y: cy + y * u, size: size * u, max: (round ? 50 : 50) * 1, family: o.family ?? data.nameFamily, color: o.color ?? deepInk,
       t0: t(k0), t1: t(k1), plain: o.plain, spacing: o.spacing, weight: o.weight,
     });
-  line(data.groomName, -13, 13, 0, 0.35);
+  // Tên đầy đủ dài: xuống hai dòng (cùng cách chia với các màn khác) thay vì co nhỏ tới mức không đọc được
+  L.g.font = `400 13px ${data.nameFamily}`;
+  const name = (text: string, y: number, k0: number, k1: number) => {
+    const [a, b] = splitName(text, (x) => L.g.measureText(x).width, 64);
+    if (!b) return line(a, y, 13, k0, k1);
+    const dir = y < 0 ? -1.5 : 1.5;
+    line(a, y + dir - 4.4, 9.6, k0, (k0 + k1) / 2);
+    line(b, y + dir + 4.4, 9.6, (k0 + k1) / 2, k1);
+  };
+  name(data.groomName, -13, 0, 0.35);
   line("&", 0, 9, 0.35, 0.42, { color: soft });
-  line(data.brideName, 12.5, 13, 0.42, 0.8);
-  line(data.dateText, 26, kind === "lam" ? 5 : 4.4, 0.82, 1, { family: data.headingFamily, plain: true, spacing: 0.5, weight: 600, color: soft });
+  name(data.brideName, 12.5, 0.42, 0.8);
+  line(data.dateText, 27, kind === "lam" ? 5 : 4.4, 0.82, 1, { family: data.headingFamily, plain: true, spacing: 0.5, weight: 600, color: soft });
 
   const aniso = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy());
   const map = new THREE.CanvasTexture(L.g.canvas);
