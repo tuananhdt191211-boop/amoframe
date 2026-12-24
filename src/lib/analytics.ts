@@ -27,7 +27,7 @@ export function pathGroup(raw: string): string | null {
   if (!seg.length) return "/";
   const [first] = seg;
   if (first === "dashboard") return "/dashboard";
-  const WITH_ID = new Set(["invite", "templates", "studio", "blog", "community", "vendors", "slideshow", "contract"]);
+  const WITH_ID = new Set(["invite", "templates", "studio", "blog", "community", "vendors", "slideshow", "contract", "cards", "letter"]);
   if (WITH_ID.has(first)) return seg.length > 1 ? `/${first}/*` : `/${first}`;
   return `/${first}`.slice(0, 40);
 }

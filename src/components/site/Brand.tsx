@@ -89,12 +89,13 @@ export function Logo({ href = "/", light = false, size = "md" }: { href?: string
   );
 }
 
-type Section = "tinh-nang" | "mau-thiep" | "dich-vu-cuoi" | "khoanh-khac" | "kham-pha" | "cong-dong" | "blog";
+type Section = "thu-tay" | "tinh-nang" | "mau-thiep" | "dich-vu-cuoi" | "khoanh-khac" | "kham-pha" | "cong-dong" | "blog";
 
 /** Header các trang công khai: trong suốt ở đầu trang, mờ kính khi cuộn, có thanh tiến độ cuộn */
 export function SiteHeader({ active }: { active?: Section }) {
   const links: [string, keyof (typeof SITE_TEXT)["vi"], Section | null][] = [
     ["/templates", "templates", "mau-thiep"],
+    ["/cards", "letters", "thu-tay"],
     ["/features", "features", "tinh-nang"],
     ["/vendors", "vendors", "dich-vu-cuoi"],
     ["/moments", "moments", "khoanh-khac"],
@@ -105,12 +106,12 @@ export function SiteHeader({ active }: { active?: Section }) {
   ];
   return (
     <header className="ui-header sticky top-0 z-40">
-      <div className="mx-auto flex h-[68px] w-full max-w-7xl items-center justify-between gap-2 px-3.5 sm:gap-3 sm:px-5 lg:gap-8 lg:px-8">
+      <div className="mx-auto flex h-[68px] w-full max-w-7xl items-center justify-between gap-2 px-3.5 sm:gap-3 sm:px-5 lg:gap-8 lg:px-8 xl:gap-3 xl:px-5 2xl:max-w-[1440px] 2xl:gap-8 2xl:px-8">
         <div className="flex min-w-0 shrink-0 items-center gap-1">
           <AppBack />
           <Logo />
         </div>
-        <nav className="ui-nav hidden flex-1 items-center justify-center gap-6 whitespace-nowrap text-[13.5px] xl:flex 2xl:gap-8">
+        <nav className="ui-nav hidden flex-1 items-center justify-center gap-[15px] whitespace-nowrap text-[13px] xl:flex 2xl:gap-7 2xl:text-[13.5px]">
           {links.map(([href, label, key]) => (
             <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false}>
               <S k={label} />
@@ -222,6 +223,7 @@ export function PageIntro({
 
 const FOOTER_LINKS: [string, keyof (typeof SITE_TEXT)["vi"]][] = [
   ["/templates", "templates"],
+  ["/cards", "letters"],
   ["/features", "features"],
   ["/vendors", "vendors"],
   ["/moments", "moments"],

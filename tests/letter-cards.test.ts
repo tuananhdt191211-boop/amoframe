@@ -1,0 +1,97 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/db", () => ({ db: {} }));
+vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
+
+import { CARD_TEMPLATES, HAND_COUNT, LAYOUT_KEYS, LETTERS_PER_THEME, LIMITS, PALETTES, THEMES, assetUrl, getCardTemplate, templatesOf } from "@/cards/catalog";
+import { introArt, introOf } from "@/cards/intro";
+import { LETTERS, letterText } from "@/cards/letters";
+import { cleanLetter, newLetterSlug } from "@/lib/letter-cards";
+import { PHOTO_OPENINGS } from "@/templates/photo-openings";
+
+describe("danh mục thiệp thư tay", () => {
+  it("7 chủ đề, mỗi chủ đề 120 đến 250 mẫu", () => {
+    expect(THEMES).toHaveLength(7);
+    for (const t of THEMES) {
+      const n = templatesOf(t.key).length;
+      expect(n).toBeGreaterThanOrEqual(120);
+      expect(n).toBeLessThanOrEqual(250);
+    }
+  });
+
+  it("không có hai mẫu trùng cả hình lẫn kiểu giấy trong một chủ đề", () => {
+    expect(new Set(CARD_TEMPLATES.map((t) => t.id)).size).toBe(CARD_TEMPLATES.length);
+    for (const t of THEMES) expect(templatesOf(t.key)).toHaveLength(t.arts.length * LAYOUT_KEYS.length);
+  });
+
+  it("mẫu cạnh nhau khác hình và khác giấy", () => {
+    for (const t of THEMES) {
+      const list = templatesOf(t.key);
+      for (let i = 1; i < list.length; i++) {
+        expect(list[i].art).not.toBe(list[i - 1].art);
+        expect(list[i].layout).not.toBe(list[i - 1].layout);
+      }
+    }
+  });
+
+  it("id đã lưu trong DB vẫn mở được", () => {
+    for (const id of ["to-tinh.hong-do.ke", "giang-sinh.canh-thong.khung", "chuc-tet.canh-dao.cuon", "valentine.trang-sao.dem"]) expect(getCardTemplate(id)?.id).toBe(id);
+  });
+
+  it("mọi hình và ảnh màn mở đều có file", () => {
+    const pub = path.join(__dirname, "..", "public");
+    const urls = new Set(THEMES.flatMap((t) => t.arts.flatMap((a) => [a.main, a.second, ...a.small])).map(assetUrl));
+    for (const p of Object.values(PALETTES)) urls.add(PHOTO_OPENINGS[p.open].still);
+    for (const u of urls) expect(existsSync(path.join(pub, u)), u).toBe(true);
+  });
+
+  it("lời thư: đủ số lượng, không trùng, vừa giới hạn và lưu được nguyên vẹn", () => {
+    for (const t of THEMES) {
+      const list = LETTERS[t.key];
+      expect(list).toHaveLength(LETTERS_PER_THEME);
+      expect(new Set(list.map((l) => l.title)).size).toBe(list.length);
+      expect(new Set(list.map((l) => l.body)).size).toBe(list.length);
+      for (const l of list) expect(cleanLetter(letterText(l))).toEqual({ text: letterText(l) });
+      for (const c of templatesOf(t.key)) {
+        expect(c.letter).toBeLessThan(list.length);
+        expect(c.hand).toBeLessThan(HAND_COUNT);
+      }
+    }
+  });
+});
+
+describe("intro theo từng mẫu", () => {
+  it("mỗi bộ hình có ba cảnh khác nhau, chia theo kiểu giấy", () => {
+    for (const t of THEMES)
+      for (const a of t.arts) {
+        const kinds = new Set(templatesOf(t.key).filter((c) => c.art === a.id).map(introOf));
+        expect(kinds.size, `${t.key}.${a.id}`).toBe(3);
+      }
+  });
+  it("bó hoa chỉ dùng cho hình hoa thật; mẫu nào cũng có hình để đưa vào cảnh", () => {
+    for (const c of CARD_TEMPLATES) {
+      const art = introArt(c);
+      expect(art.length, c.id).toBeGreaterThanOrEqual(3);
+      if (introOf(c) === "bouquet") expect(art[0], c.id).toMatch(/^\/hoa\//);
+    }
+  });
+});
+
+describe("cleanLetter", () => {
+  const ok = { toName: "Lan", title: "Nhớ em", body: "Chào em", closing: "Thương", fromName: "Nam" };
+  it("gộp khoảng trắng, giữ xuống dòng trong thư", () => {
+    expect(cleanLetter({ ...ok, toName: "  Lan \n Anh ", body: "a  \r\n\r\n\r\n\r\nb\nc " })).toEqual({ text: { ...ok, toName: "Lan Anh", body: "a\n\nb\nc" } });
+  });
+  it("báo ô thiếu, ô quá dài; lời kết được để trống", () => {
+    expect(cleanLetter({ ...ok, body: "  " })).toEqual({ missing: "body" });
+    expect(cleanLetter({ ...ok, toName: 5 })).toEqual({ missing: "toName" });
+    expect(cleanLetter({ ...ok, body: "x".repeat(LIMITS.body + 1) })).toEqual({ tooLong: "body" });
+    expect(cleanLetter({ ...ok, closing: "" })).toEqual({ text: { ...ok, closing: "" } });
+  });
+  it("link khó đoán", () => {
+    expect(newLetterSlug()).toMatch(/^[\w-]{16}$/);
+    expect(newLetterSlug()).not.toBe(newLetterSlug());
+  });
+});

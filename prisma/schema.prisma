@@ -104,6 +104,7 @@ model User {
   /// Ngày cưới dùng cho Kế hoạch cưới ("YYYY-MM-DD"); null = lấy ngày của thiệp gần nhất
   planDate         String?
   planTasks        PlanTask[]
+  letterCards      LetterCard[]
 }
 
 /// Tài khoản Google/Facebook liên kết với một User (đăng nhập không cần mật khẩu). Một User có thể có nhiều.
@@ -1908,4 +1909,24 @@ model StudioPrintItem {
   sortOrder    Int                 @default(0)
 
   @@index([orderId])
+}
+
+/// Thiệp thư tay (/cards, src/cards): lá thư theo chủ đề (tỏ tình, sinh nhật, Tết…), không liên quan đám cưới.
+/// Người có link /letter/{slug} đọc được; slug ngẫu nhiên dài nên không đoán được.
+model LetterCard {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Id mẫu trong src/cards/catalog.ts ("to-tinh.hong-do.ke")
+  templateId String
+  toName     String
+  title      String
+  body       String
+  closing    String
+  fromName   String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId, createdAt])
 }

@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { loadFamily, loadImage, readPalette, type Builder, type Ctx, type SceneData } from "./kit";
-import type { Kind3D } from "./kinds";
+import { flowerTextures, loadFamily, loadImage, readPalette, type Builder, type Ctx, type SceneData } from "./kit";
+import type { SceneKind } from "./kinds";
 
 /** Mỗi cảnh là một chunk riêng: thiệp chỉ tải đúng cảnh của mình */
-const SCENES: Record<Kind3D, () => Promise<Builder>> = {
+const SCENES: Record<SceneKind, () => Promise<Builder>> = {
   envelope: () => import("./envelope").then((m) => m.envelopeScene),
   heart: () => import("./heart").then((m) => m.heartScene),
   gift: () => import("./gift").then((m) => m.giftScene),
@@ -22,12 +22,15 @@ const SCENES: Record<Kind3D, () => Promise<Builder>> = {
   doors: () => import("./gate").then((m) => m.gateScene),
   iris: () => import("./iris").then((m) => m.irisScene),
   emboss: () => import("./emboss").then((m) => m.embossScene),
+  cake: () => import("./cake").then((m) => m.cakeScene),
+  bouquet: () => import("./bouquet").then((m) => m.bouquetScene),
+  flight: () => import("./flight").then((m) => m.flightScene),
 };
 
 export type RunOptions = {
   canvas: HTMLCanvasElement;
   host: HTMLElement;
-  kind: Kind3D;
+  kind: SceneKind;
   nameFont: string;
   headingFont: string;
   data: Omit<SceneData, "nameFamily" | "headingFamily">;
@@ -81,6 +84,8 @@ export async function run({ canvas, host, kind, nameFont, headingFont, data, onR
     reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   };
 
+  // Thư tay: hình của mẫu nạp sẵn để mọi cảnh in lên giấy hoặc dựng thành vật
+  if (data.note) ctx.art = await flowerTextures(ctx, 6);
   const handle = await build(ctx);
 
   const size = () => {

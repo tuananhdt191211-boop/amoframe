@@ -34,6 +34,7 @@ const FEATURE_TEMPLATE = "xanh-reu";
 
 /** Thẻ ảnh các mục khác của site (chữ theo ngôn ngữ trong landing-copy.ts, cùng thứ tự) */
 const SERVICES: { href: string; img: string }[] = [
+  { href: "/cards", img: "/mau/letter-lg.webp" },
   { href: "/vendors", img: "/mau/bride-lg.webp" },
   { href: "/moments", img: "/mau/roses-lg.webp" },
   { href: "/community", img: "/mau/tea-lg.webp" },
@@ -227,13 +228,13 @@ export async function Landing({ lang }: { lang: SiteLang }) {
             <Heading label={c.services.label} title={c.services.title}>
               {c.services.desc}
             </Heading>
-            <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
               {SERVICES.map((s, i) => (
                 <Link key={s.href} href={s.href} prefetch={false} className="lp-reveal group block" style={{ "--i": i % 4 } as CSSProperties}>
-                  <div className="hm-photo hm-tile relative aspect-[3/4]">
+                  <div className="hm-photo hm-tile relative aspect-[3/4] lg:aspect-[4/7]">
                     <img src={s.img} alt="" loading="lazy" />
-                    <div className="absolute inset-x-0 bottom-0 p-6 text-white">
-                      <h3 className={`${display.className} text-[1.7rem] leading-tight`}>{c.services.items[i].title}</h3>
+                    <div className="absolute inset-x-0 bottom-0 p-6 text-white lg:p-5">
+                      <h3 className={`${display.className} text-[1.7rem] leading-tight lg:text-[1.5rem]`}>{c.services.items[i].title}</h3>
                       <p className="mt-2 text-[14.5px] leading-relaxed text-white/85">{c.services.items[i].desc}</p>
                       <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold">
                         {c.services.more} <span aria-hidden className="transition group-hover:translate-x-1">→</span>
@@ -366,6 +367,7 @@ export async function Landing({ lang }: { lang: SiteLang }) {
             title={c.footer.invitations}
             links={[
               [to("/templates"), ui.templates],
+              ["/cards", ui.letters],
               ["/features", c.nav.features],
               ["#bang-gia", ui.pricing],
               [create, c.footer.create],

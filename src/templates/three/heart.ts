@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Print, easeIn, easeInOut, fitDistance, heartShape, lerp, mix, phase, rgbCss, rng, type Ctx, type Handle } from "./kit";
+import { Print, bokehCanvas, easeIn, easeInOut, fitDistance, flowerPlane, heartShape, lerp, mix, phase, rgbCss, rng, type Ctx, type Handle } from "./kit";
 
 /**
  * Trái tim nhung phồng (một khối liền, không bao giờ tách đôi), tên cô dâu chú rể ép nhũ vàng trên mặt.
@@ -160,12 +160,20 @@ export function heartScene(ctx: Ctx): Handle {
   // Nhũ vàng chỉ giữ cho dấu "&" và đường kẻ (trang trí).
   const ink = rgbCss(mix(palette.accent, "#000000", 0.74));
   const inkSoft = rgbCss(mix(palette.accent, "#000000", 0.64));
+  if (data.note) {
+    // Tim thư tay luôn đậm màu: chữ kem sáng đọc rõ hơn mực cùng tông
+    const cream = "#fff4e8";
+    face.text("Gửi", fx(0), fy(2), { family: data.headingFamily, size: 74, color: cream });
+    face.name(data.groomName, fx(0), fy(0.35), { family: data.nameFamily, size: 230, color: cream, max: 830 });
+    face.text(`từ ${data.note.from}`, fx(0), fy(-1.55), { family: data.headingFamily, size: 64, color: cream, max: 470 });
+  } else {
   face.text("Save the date", fx(0), fy(2.15), { family: data.headingFamily, size: 32, weight: 700, spacing: 8, upper: true, color: inkSoft });
   face.text(data.groomName, fx(0), fy(1.1), { family: data.nameFamily, size: 108, weight: 600, color: ink, max: 640 });
   face.text("&", fx(0), fy(0.1), { family: data.nameFamily, size: 72, foil: true });
   face.text(data.brideName, fx(0), fy(-0.9), { family: data.nameFamily, size: 108, weight: 600, color: ink, max: 540 });
   face.rule(fx(-0.8), fx(0.8), fy(-1.85), { foil: true, width: 2 });
   face.text(data.dateText, fx(0), fy(-2.35), { family: data.headingFamily, size: 34, weight: 700, spacing: 5, color: inkSoft, max: 330 });
+  }
   const { map, mr } = face.textures(renderer);
   for (const t of [map, mr]) {
     t.repeat.set(1 / 11, 1 / 10);
@@ -222,6 +230,25 @@ export function heartScene(ctx: Ctx): Handle {
   const q = new THREE.Quaternion();
   const sc = new THREE.Vector3();
 
+  if (data.note) {
+    const bg = new THREE.Mesh(
+      new THREE.PlaneGeometry(70, 70),
+      new THREE.MeshBasicMaterial({ map: bokehCanvas(mix(palette.env, palette.accent, 0.3), "rgba(255,206,196,A)", 54, 12), toneMapped: false }),
+    );
+    bg.position.z = -22;
+    scene.add(bg);
+  }
+  // Thư tay: hình của mẫu trôi quanh trái tim, chạm thì tản ra
+  const float = (ctx.art ?? []).flatMap((a, i) =>
+    [0, 1].map((k) => {
+      const m = flowerPlane(a, i === 0 ? 3 : 2);
+      const ang = ((i + k * 2.6) / 5.2) * Math.PI * 2 + 0.5;
+      m.userData = { x: Math.cos(ang) * 5.6, y: -0.6 + Math.sin(ang) * 8.4, z: -2 + k * 1.5, ph: i * 1.7 + k };
+      scene.add(m);
+      return m;
+    }),
+  );
+
   /* ---- Camera ---- */
   let dist = 40;
   let halfH = 15;
@@ -253,6 +280,13 @@ export function heartScene(ctx: Ctx): Handle {
     holder.rotation.set(swayX, swayY + spin * Math.PI * 2, 0);
     holder.scale.setScalar(1 + 0.05 * b + dip);
     holder.position.set(0, lerp(0, -1.4, fly), lerp(0, dist - 3.2, fly));
+
+    const out = 1 + easeIn(phase(s, 0.1, 1.4)) * 3;
+    for (const m of float) {
+      const d = m.userData as { x: number; y: number; z: number; ph: number };
+      m.position.set(d.x * out + Math.sin(t * 0.6 + d.ph) * 0.25 * live, d.y * out + Math.sin(t * 0.8 + d.ph * 2) * 0.35 * live, d.z);
+      m.rotation.set(0, Math.sin(t * 0.7 + d.ph) * 0.35 * live, Math.sin(t * 0.5 + d.ph) * 0.18);
+    }
 
     // Cánh hoa
     if (openAt >= 0 && !burst) {

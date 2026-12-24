@@ -11,7 +11,9 @@ import {
   invitationCard,
   lerp,
   mix,
+  noteCard,
   phase,
+  rgbCss,
   rng,
   studio,
   type Ctx,
@@ -43,6 +45,27 @@ export async function snowglobeScene(ctx: Ctx): Promise<Handle> {
   );
   bg.position.set(0, 20, -40);
   scene.add(bg);
+
+  // Thư tay: mặt bàn chìm dần vào hậu cảnh, trước đế dựng tấm thiệp đề tên
+  if (data.note) {
+    bg.scale.set(84 / 120, 84 / 70, 1);
+    const map = bg.material.map!;
+    const c = map.image as HTMLCanvasElement;
+    const g = c.getContext("2d")!;
+    const far = rgbCss(mix(palette.env, "#000000", 0.28));
+    const fade = g.createLinearGradient(0, c.height * 0.42, 0, c.height * 0.72);
+    fade.addColorStop(0, far.replace("rgb(", "rgba(").replace(")", ",0)"));
+    fade.addColorStop(1, far);
+    g.globalCompositeOperation = "source-over";
+    g.fillStyle = fade;
+    g.fillRect(0, 0, c.width, c.height);
+    map.needsUpdate = true;
+    scene.fog = new THREE.Fog(mix(palette.env, "#000000", 0.28), 24, 52);
+    const tag = noteCard(ctx, 3.7, 2.35, { px: 200 });
+    tag.rotation.x = -0.3;
+    tag.position.set(0, 1.12, 4.3);
+    scene.add(tag);
+  }
 
   const globe = new THREE.Group();
   scene.add(globe);
@@ -79,8 +102,8 @@ export async function snowglobeScene(ctx: Ctx): Promise<Handle> {
     pp.gm.fillStyle = "rgb(0,70,255)";
     pp.gm.fillRect(0, 0, pp.W, pp.H);
     const ink = "#3a2410";
-    pp.text(`${data.groomName} & ${data.brideName}`, pp.W / 2, pp.H * 0.42, { family: data.nameFamily, size: 120, color: ink, max: pp.W * 0.9 });
-    pp.text(data.dateText, pp.W / 2, pp.H * 0.8, { family: data.headingFamily, size: 42, weight: 700, spacing: 8, color: ink, max: pp.W * 0.7 });
+    pp.text(data.note ? `Gửi ${data.groomName}` : `${data.groomName} & ${data.brideName}`, pp.W / 2, pp.H * 0.42, { family: data.nameFamily, size: 120, color: ink, max: pp.W * 0.9 });
+    pp.text(data.note ? `từ ${data.note.from}` : data.dateText, pp.W / 2, pp.H * 0.8, { family: data.headingFamily, size: data.note ? 64 : 42, weight: 700, spacing: data.note ? 0 : 8, color: ink, max: pp.W * 0.7 });
   }
   const plaqueMat = pp.material(renderer, 2.2);
   plaqueMat.metalness = 1;
@@ -108,6 +131,17 @@ export async function snowglobeScene(ctx: Ctx): Promise<Handle> {
   ground.receiveShadow = true;
   globe.add(ground);
 
+  if (data.note) {
+    // Thư tay: hình chính của mẫu đứng giữa nền tuyết, các hình nhỏ quanh chân
+    (ctx.art ?? []).slice(0, 5).forEach((a, i) => {
+      const [x, z, size, r] = [[0, -0.2, 2.9, 0], [1.45, 0.75, 1.25, -0.12], [-1.4, 0.8, 1.05, 0.12], [-1.75, -0.7, 1.1, 0.1], [1.75, -0.8, 1.1, -0.1]][i];
+      const m = flowerPlane(a, size);
+      const tall = a.aspect >= 1 ? size / a.aspect : size;
+      m.position.set(x, BASE_H + 0.08 + tall / 2, z);
+      m.rotation.z = r;
+      globe.add(m);
+    });
+  } else {
   const card = invitationCard(ctx, 2.7, 1.9, { px: 260, label: "Save the date" });
   card.position.set(0, BASE_H + 1.05, 0.1);
   card.rotation.x = -0.08;
@@ -125,6 +159,8 @@ export async function snowglobeScene(ctx: Ctx): Promise<Handle> {
     m.rotation.set(-0.15, side * -0.35, side * 0.15);
     globe.add(m);
   });
+
+  }
 
   /* ---- Kính ---- */
   const glass = new THREE.Mesh(
@@ -236,7 +272,7 @@ export async function snowglobeScene(ctx: Ctx): Promise<Handle> {
     // Camera bay vào trong cầu
     const dive = easeInOut(phase(s, 0.9, 1.6));
     const from = camDir.clone().multiplyScalar(dist).add(new THREE.Vector3(Math.sin(t * 0.25) * 0.6 * (ctx.reduced ? 0 : 1), CY * 0.7, 0));
-    const to = new THREE.Vector3(0, BASE_H + 1.15, 2.0);
+    const to = data.note ? new THREE.Vector3(0, CY + 0.3, 11) : new THREE.Vector3(0, BASE_H + 1.15, 2.0);
     camera.position.set(lerp(from.x, to.x, dive), lerp(from.y, to.y, dive), lerp(from.z, to.z, easeIn(phase(s, 0.9, 1.6)) * 0.3 + dive * 0.7));
     look.set(0, lerp(CY - 0.4, BASE_H + 1.05, dive), 0);
     camera.lookAt(look);

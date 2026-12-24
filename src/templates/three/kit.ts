@@ -18,6 +18,8 @@ export type SceneData = {
   /** ảnh cưới của cặp đôi (album), có thể rỗng */
   photos: string[];
   sealFinish?: "matte" | "pearl" | "metallic";
+  /** Thư tay (src/cards): `groomName` là người nhận, cảnh in "Gửi … / từ …" thay cho tên hai bạn; `flowers` là hình của mẫu */
+  note?: { from: string; paper: string; deep: string };
   /** Hoa văn dập nổi trên nắp phong bì cách tân (cảnh emboss) */
   emboss?: "baroque" | "lace";
 };
@@ -40,8 +42,12 @@ export type Ctx = {
   palette: Palette;
   tex: { paper: THREE.Texture; linen: THREE.Texture; paperImg: HTMLImageElement; linenImg: HTMLImageElement };
   data: SceneData;
+  /** Hình của mẫu thư tay (chỉ có khi data.note) */
+  art?: ArtPic[];
   reduced: boolean;
 };
+
+export type ArtPic = { tex: THREE.Texture; img: HTMLImageElement; aspect: number };
 
 export type Handle = {
   /** t: giây kể từ khi dựng cảnh; dt: giây từ khung trước */
@@ -153,6 +159,15 @@ export function luminance(c: THREE.Color) {
 /* ---------------- Giấy in: màu + nhũ + in chìm ---------------- */
 
 export const FOIL = "#c9a14e";
+
+/** Chia tên thành hai dòng cân nhau khi dài hơn `limit`; tên ngắn hoặc một từ thì giữ nguyên */
+export function splitName(str: string, width: (s: string) => number, limit: number): [string, string?] {
+  const words = str.split(" ");
+  if (words.length < 2 || width(str) <= limit) return [str];
+  const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")] as [string, string]);
+  const worst = (c: [string, string]) => Math.max(width(c[0]), width(c[1]));
+  return cuts.reduce((best, c) => (worst(c) < worst(best) ? c : best));
+}
 
 type TextOpts = {
   family: string;
@@ -266,6 +281,18 @@ export class Print {
     this.gb.fillStyle = "rgb(70,70,70)";
     this.gb.fillText(s, x, y);
     this.gb.restore();
+  }
+
+  /** Tên người: tên dài quá khổ thì xuống hai dòng thay vì co nhỏ li ti */
+  name(str: string, x: number, y: number, o: TextOpts & { max: number }) {
+    this.g.font = this.font(o, o.size);
+    const [a, b] = splitName(str, (s) => this.g.measureText(s).width, o.max * 1.3);
+    if (!b) return this.text(a, x, y, o);
+    // Hai dòng cùng cỡ chữ, theo dòng dài hơn
+    const w = Math.max(this.g.measureText(a).width, this.g.measureText(b).width);
+    const size = Math.floor(Math.min(o.size * 0.74, (o.size * o.max) / w));
+    this.text(a, x, y - size * 0.46, { ...o, size, max: undefined });
+    this.text(b, x, y + size * 0.5, { ...o, size, max: undefined });
   }
 
   rule(x1: number, x2: number, y: number, o: { color?: string; foil?: boolean; width?: number }) {
@@ -466,6 +493,7 @@ export function invitationCard(
   o: { px?: number; label?: string; base?: string; ink?: string; guest?: boolean; thick?: number } = {},
 ) {
   const { palette, data, tex, renderer } = ctx;
+  if (data.note) return noteCard(ctx, w, h, o);
   const px = o.px ?? 90;
   const cp = new Print(Math.round(w * px), Math.round(h * px), o.base ?? rgbCss(mix(palette.paper, "#ffffff", 0.15)), tex.paperImg, 0.7, 0.85);
   const x = cp.W / 2;
@@ -496,6 +524,132 @@ export function invitationCard(
   return mesh;
 }
 
+/** Vẽ một hình của mẫu lên giấy in, tâm (x, y), vừa khung size×size, xoay `rot` */
+export function stamp(p: Print, pic: ArtPic | undefined, x: number, y: number, size: number, rot = 0) {
+  if (!pic) return;
+  const k = size / Math.max(pic.img.width, pic.img.height);
+  p.g.save();
+  p.g.translate(x, y);
+  p.g.rotate(rot);
+  p.g.shadowColor = "rgba(0,0,0,0.22)";
+  p.g.shadowBlur = size * 0.05;
+  p.g.shadowOffsetY = size * 0.02;
+  p.g.drawImage(pic.img, (-pic.img.width * k) / 2, (-pic.img.height * k) / 2, pic.img.width * k, pic.img.height * k);
+  p.g.restore();
+}
+
+/** Mặt giấy theo kiểu giấy của mẫu thư tay (LAYOUTS trong src/cards/catalog.ts): kẻ dòng, ô ly, chấm bi, giấy đêm, thư máy bay… */
+export function notePaper(ctx: Ctx, W: number, H: number) {
+  const { palette, data, tex } = ctx;
+  const { paper = "", deep = "#222" } = data.note ?? {};
+  const night = paper === "dem";
+  const kraft = paper === "kraft";
+  const accent = night ? mix(palette.accent, "#ffe9c9", 0.7) : palette.accent;
+  const ink = night ? mix(palette.paper, "#ffffff", 0.3) : palette.text;
+  const p = new Print(W, H, night ? deep : kraft ? "#d9b98c" : rgbCss(palette.paper), tex.paperImg, 0.7, 0.85);
+  const g = p.g;
+  const u = Math.min(W, H) / 100;
+  const a = (k: number) => `rgba(${rgbCss(accent).slice(4, -1)},${k})`;
+  g.save();
+  g.lineWidth = Math.max(1, u * 0.3);
+  if (paper === "ke" || paper === "so-tay") {
+    g.strokeStyle = a(0.3);
+    for (let y = u * 14; y < H - u * 8; y += u * 9) {
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(W, y);
+      g.stroke();
+    }
+    g.strokeStyle = a(0.55);
+    g.strokeRect(W * 0.07, -5, 0.01, H + 10);
+    if (paper === "so-tay")
+      for (let y = u * 9; y < H; y += u * 11) {
+        g.fillStyle = "rgba(60,40,40,0.35)";
+        g.beginPath();
+        g.arc(W * 0.03, y, u * 1.7, 0, 7);
+        g.fill();
+      }
+  } else if (paper === "o-ly") {
+    g.strokeStyle = a(0.24);
+    for (let x = 0; x < Math.max(W, H); x += u * 6) g.strokeRect(x, -5, 0.01, H + 10);
+    for (let y = 0; y < Math.max(W, H); y += u * 6) g.strokeRect(-5, y, W + 10, 0.01);
+  } else if (paper === "cham") {
+    g.fillStyle = a(0.3);
+    for (let y = u * 4; y < H; y += u * 6)
+      for (let x = u * 4; x < W; x += u * 6) {
+        g.beginPath();
+        g.arc(x, y, u * 0.6, 0, 7);
+        g.fill();
+      }
+  } else if (paper === "mau") {
+    for (const [x, y, k] of [[0.1, 0.12, 0.5], [0.92, 0.2, 0.42], [0.85, 0.95, 0.55], [0.08, 0.9, 0.4]]) {
+      const R = k * Math.max(W, H) * 0.7;
+      const gr = g.createRadialGradient(x * W, y * H, 0, x * W, y * H, R);
+      gr.addColorStop(0, a(0.38));
+      gr.addColorStop(1, a(0));
+      g.fillStyle = gr;
+      g.fillRect(0, 0, W, H);
+    }
+  } else if (paper === "may-bay") {
+    // Viền sọc chéo thư máy bay
+    const b = u * 5;
+    g.beginPath();
+    g.rect(0, 0, W, H);
+    g.rect(b, b, W - 2 * b, H - 2 * b);
+    g.clip("evenodd");
+    for (let i = -H, k = 0; i < W + H; i += u * 6, k++) {
+      g.fillStyle = k % 3 === 0 ? rgbCss(accent) : k % 3 === 1 ? rgbCss(ink) : "rgba(0,0,0,0)";
+      g.beginPath();
+      g.moveTo(i, 0);
+      g.lineTo(i + u * 6, 0);
+      g.lineTo(i + u * 6 - H * 0.6, H);
+      g.lineTo(i - H * 0.6, H);
+      g.fill();
+    }
+  } else if (paper === "gap") {
+    for (const k of [1 / 3, 2 / 3]) {
+      const gr = g.createLinearGradient(0, H * k - u * 5, 0, H * k + u * 2);
+      gr.addColorStop(0, "rgba(0,0,0,0)");
+      gr.addColorStop(0.7, "rgba(0,0,0,0.13)");
+      gr.addColorStop(0.72, "rgba(255,255,255,0.5)");
+      gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr;
+      g.fillRect(0, H * k - u * 5, W, u * 7);
+    }
+  }
+  g.restore();
+  if (["khung", "vom", "dem", "buu-thiep", "luon", "cuon"].includes(paper)) {
+    p.frame(u * 4, { color: rgbCss(accent), width: u * 0.7 });
+    p.frame(u * 6, { color: rgbCss(accent), width: u * 0.3 });
+  }
+  return { p, u, ink: rgbCss(ink), accent: rgbCss(accent) };
+}
+
+/** Tấm thiệp thư tay: giấy, hình, màu và nét chữ của chính mẫu, đề "Gửi … / từ …". Mặt in hướng +z. */
+export function noteCard(ctx: Ctx, w: number, h: number, o: { px?: number; thick?: number } = {}) {
+  const { palette, data, renderer, art = [] } = ctx;
+  const px = o.px ?? 90;
+  const { p, u, ink, accent } = notePaper(ctx, Math.round(w * px), Math.round(h * px));
+  const x = p.W / 2;
+  const tall = h > w;
+  if (tall) {
+    stamp(p, art[0], x, p.H * 0.27, u * 46);
+    stamp(p, art[1], p.W * 0.78, p.H * 0.86, u * 24, 0.12);
+    stamp(p, art[2], p.W * 0.2, p.H * 0.88, u * 17, -0.14);
+  } else {
+    stamp(p, art[0], p.W * 0.15, p.H * 0.75, u * 36, -0.08);
+    stamp(p, art[1], p.W * 0.87, p.H * 0.26, u * 30, 0.1);
+  }
+  const at = tall ? [0.5, 0.61, 0.74] : [0.24, 0.5, 0.78];
+  p.text("Gửi", x, p.H * at[0], { family: data.headingFamily, size: u * (tall ? 9 : 12), color: ink });
+  p.name(data.groomName, x, p.H * at[1], { family: data.nameFamily, size: u * (tall ? 19 : 28), color: accent, max: p.W * (tall ? 0.8 : 0.66) });
+  p.text(`từ ${data.note!.from}`, x, p.H * at[2], { family: data.headingFamily, size: u * (tall ? 7.5 : 10), color: ink, max: p.W * (tall ? 0.7 : 0.5) });
+  const edge = new THREE.MeshStandardMaterial({ color: palette.paper, roughness: 0.9 });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, o.thick ?? 0.05), [edge, edge, edge, edge, p.material(renderer, 0.8), edge]);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
+
 /** Ảnh hoa thật của mẫu thành texture (bỏ qua ảnh lỗi) */
 export async function flowerTextures(ctx: Ctx, max = 4) {
   const imgs = await Promise.all(ctx.data.flowers.slice(0, max).map((f) => loadImage(f).catch(() => null)));
@@ -516,7 +670,8 @@ export function flowerPlane(f: { tex: THREE.Texture; aspect: number }, size: num
   const h = f.aspect >= 1 ? size / f.aspect : size;
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
-    new THREE.MeshStandardMaterial({ map: f.tex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 }),
+    // alphaToCoverage: mép ảnh cắt nền mịn (khử răng cưa MSAA) mà vật vẫn đục, kính khúc xạ vẫn thấy
+    new THREE.MeshStandardMaterial({ map: f.tex, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.75 }),
   );
   m.castShadow = true;
   return m;

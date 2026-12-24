@@ -21,4 +21,8 @@ export const KINDS_3D = [
 
 export type Kind3D = (typeof KINDS_3D)[number];
 
+/** Cảnh chỉ thiệp thư tay dùng (src/cards/intro.ts), không nằm trong danh sách màn mở của thiệp cưới */
+export type LetterScene = "cake" | "bouquet" | "flight";
+export type SceneKind = Kind3D | LetterScene;
+
 export const is3D = (k: string): k is Kind3D => (KINDS_3D as readonly string[]).includes(k);
