@@ -6,7 +6,7 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 import { isValidKey } from "@/lib/storage";
 import { ALL_DESIGN_IDS, DESIGNS, LAYOUTS, LAYOUT_KEYS, designOf, findDesign } from "@/photobook/designs";
 import { MAX_PAGES, MAX_PHOTOS, arrange, cleanBook, cleanDate, coverShots, daysTogether, facesOf, usedIds, withLayout, type Page } from "@/photobook/model";
-import { sampleBook } from "@/photobook/sample";
+import { SAMPLE_PHOTOS, sampleBook } from "@/photobook/sample";
 
 const photo = (id: string, wide = false) => ({ id, width: wide ? 1800 : 1200, height: wide ? 1200 : 1800 });
 const ids = (pages: Page[]) => pages.flatMap((p) => p.s.map((s) => s?.id));
@@ -21,6 +21,14 @@ describe("mẫu photobook", () => {
   it("mọi hình dán có thật trong public", () => {
     for (const s of DESIGNS.flatMap((d) => d.stickers)) expect(existsSync(`public${s}`), s).toBe(true);
   });
+});
+
+it("photobook không dính tới đám cưới: chữ và ảnh mẫu", () => {
+  const all = JSON.stringify([DESIGNS, DESIGNS.map((d) => sampleBook(`${d.key}.${d.colors[0].key}`)), SAMPLE_PHOTOS]);
+  expect(all).not.toMatch(/cưới|lễ hỏi|cô dâu|chú rể|wedding|bride|groom|engagement|\/mau\//i);
+  const known = new Set(SAMPLE_PHOTOS.map((p) => p.id));
+  for (const d of DESIGNS) for (const id of usedIds(sampleBook(`${d.key}.${d.colors[0].key}`))) expect(known.has(id), id).toBe(true);
+  for (const p of SAMPLE_PHOTOS) for (const size of ["lg", "sm"]) expect(existsSync(`public${p.key}-${size}.webp`), p.key).toBe(true);
 });
 
 describe("tự xếp trang", () => {

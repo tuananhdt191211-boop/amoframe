@@ -1,5 +1,5 @@
 /**
- * Mẫu photobook cho cặp đôi: 12 kiểu, mỗi kiểu một bìa, một cách gắn ảnh và một bộ chữ riêng, đổi được 3 màu.
+ * Mẫu photobook cho cặp đôi (quà tặng, kỷ niệm; không phải thiệp cưới): 12 kiểu, mỗi kiểu một bìa, một cách gắn ảnh và một bộ chữ riêng, đổi được 3 màu.
  * `Photobook.designId` = "{kiểu}.{màu}": ĐỪNG đổi hay xóa khóa kiểu, khóa màu.
  */
 
@@ -137,10 +137,10 @@ export const DESIGNS: BookDesign[] = [
     ],
   },
   {
-    key: "silk", vi: "Lụa đỏ", en: "Red silk", noteVi: "Viền vàng đôi, hợp ảnh áo dài, ảnh lễ hỏi", noteEn: "Double gold borders for áo dài and engagement photos",
+    key: "silk", vi: "Lụa đỏ", en: "Red silk", noteVi: "Bìa lụa, viền vàng đôi, ảnh trong khung bầu dục", noteEn: "A silk cover, double gold borders and an oval photo",
     frame: "corner", tilt: false, sheet: "paper", title: "playfair", hand: "garamond", stickers: [],
     colors: [
-      c("do", "Đỏ áo dài", "Áo dài red", "#9c1424", "#f1d08c", "#fbf3e4", "#4d1a18", "#a8202c", "#ecd2bd"),
+      c("do", "Đỏ son", "Crimson", "#9c1424", "#f1d08c", "#fbf3e4", "#4d1a18", "#a8202c", "#ecd2bd"),
       c("ngoc", "Xanh ngọc", "Jade", "#0f5450", "#ecd49a", "#f6f6ea", "#173f3c", "#17706a", "#cde0d8"),
       c("cham", "Xanh chàm", "Indigo", "#1b2a55", "#ecd49a", "#f7f3e8", "#202c50", "#3b4f8f", "#cfd5e6"),
     ],

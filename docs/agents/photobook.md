@@ -2,6 +2,8 @@
 
 Owner request (December 2026): "Làm thiệp couple như ảnh photobook". A flip-through photo book for any couple, separate from `Wedding`, `PLANS` and the handwritten letters. Free so far; the owner has not set a price.
 
+**Nothing to do with weddings** (owner request, 24 December 2026: "nhớ là không liên quan gì đến phần thiệp cưới"). No wedding wording, no wedding photos (never `public/mau`), its own menu group, its own tables. The sample photos are drawn date scenes in `public/photobook`, made by `node scripts/gen-photobook-samples.mjs`.
+
 - **Routes:** `/photobook` (12 designs, a working sample book in the hero), `/photobook/make/[design]` (editor; login only when uploading photos or saving, the draft survives signup in `sessionStorage`), `/book/[slug]` (what the recipient opens), `/dashboard/photobook` + `[id]` (the user's books).
 - **Designs** (`src/photobook/designs.ts`): 12 designs × 3 colors, stored as `Photobook.designId` = `linen.be`. **Never rename a design, color or layout key.** A design = its own cover (`Cover` in `BookPage.tsx`, `cv-*` CSS), photo frame (`pb-f-*`), page background, two fonts and stickers.
 - **Faces** (`facesOf` in `model.ts`): cover, endpaper, title, photo pages, (days counter when the count is odd), letter, endpaper, back. The count is always even because every leaf has two sides.
