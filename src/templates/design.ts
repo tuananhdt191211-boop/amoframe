@@ -272,7 +272,7 @@ export function applyDesign(t: Template, d: Design | null | undefined): Template
     nameFont: font(d.nameFont) ?? t.nameFont,
     headingFont: font(d.headingFont) ?? t.headingFont,
     // Chọn màn mở khác thì bỏ màn mở bằng ảnh / video thật của mẫu (nó luôn thắng `opening`)
-    ...(d.opening && { opening: d.opening, photoOpening: undefined }),
+    ...(d.opening && { opening: d.opening, photoOpening: undefined, variant: undefined }),
     effect: d.effect ?? t.effect,
     effectColor: d.effectColor ?? t.effectColor,
     ornament: d.ornament ?? t.ornament,

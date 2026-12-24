@@ -383,6 +383,7 @@ export function Invitation({
               emboss={template.emboss}
               craft={template.craft}
               motifSalt={template.id}
+              variant={template.variant}
             />
           )}
         </>
