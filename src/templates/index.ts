@@ -15,7 +15,13 @@ import {
   playfair,
 } from "./fonts";
 import { CATALOG } from "./catalog";
+import { CATALOG_CRAFT } from "./catalog-craft";
 import { CATALOG_MORE } from "./catalog-more";
+import { CATALOG_SHOT } from "./catalog-shot";
+import type { CraftColors, CraftKind } from "./craft-paint";
+import type { Shot } from "./HeroShot";
+import type { SamplePhotoId } from "./sample-photo";
+import type { ShotKind } from "./ShotOpening";
 import type { Flower } from "./flowers";
 import type { SealDesign, SealFinish } from "./Europe";
 
@@ -65,7 +71,11 @@ export type Layout =
   | "triptych"
   | "clothesline"
   | "grid6"
-  | "layered";
+  | "layered"
+  // HeroShot.tsx: ảnh cưới làm chủ, sáu kiểu bìa (Template.shot)
+  | "anhcuoi"
+  // Nghề Việt (Craft.tsx): thêu lụa, khảm trai, mộc bản Đông Hồ; hoa văn riêng từng cặp (motif.ts)
+  | CraftKind;
 
 /**
  * Kiểu thân thiệp (các mục sau phần mở đầu), Invitation.tsx + bodies.css:
@@ -114,6 +124,10 @@ export type Opening =
   | "photos"
   | "foldcard"
   | "emboss"
+  // Ảnh cưới của chính hai bạn (ShotOpening.tsx): lấy nét, nắng qua cửa sổ, khe ảnh, lụa mỏng
+  | ShotKind
+  // Nghề Việt (three/craft.ts): món đồ được làm ra trước mắt khách, hoa văn riêng từng cặp
+  | CraftKind
   // Phong bì hai cánh viền lượn sóng, hoa văn dập nổi, niêm sáp giữa (OpeningsStory.tsx)
   | "gatefold";
 
@@ -165,6 +179,13 @@ export const OPENING_LABEL: Record<Opening, string> = {
   photos: "Xấp ảnh kỷ niệm",
   foldcard: "Thiệp gập ruy băng",
   emboss: "Phong bì dập nổi",
+  theu: "Thêu tên trên lụa",
+  kham: "Khảm trai sơn mài",
+  moc: "In tranh mộc bản",
+  laynet: "Lấy nét",
+  nang: "Nắng qua cửa sổ",
+  khe: "Khe ảnh",
+  voan: "Lụa mỏng",
   gatefold: "Phong bì hai cánh",
 };
 
@@ -198,6 +219,13 @@ const OPENING_LABEL_EN: Record<Opening, string> = {
   photos: "Photo stack",
   foldcard: "Ribbon fold card",
   emboss: "Embossed envelope",
+  theu: "Silk embroidery",
+  kham: "Mother-of-pearl inlay",
+  moc: "Woodblock print",
+  laynet: "Coming into focus",
+  nang: "Window sunlight",
+  khe: "Photo slit",
+  voan: "Sheer silk",
   gatefold: "Gatefold envelope",
 };
 export const openingLabel = (o: Opening, lang: "vi" | "en" = "vi") => (lang === "en" ? OPENING_LABEL_EN[o] : OPENING_LABEL[o]);
@@ -214,9 +242,13 @@ export type Category =
   | "thien-nhien"
   | "hien-dai"
   | "vui-tuoi"
-  | "chau-au";
+  | "chau-au"
+  | "anh-cuoi"
+  | "nghe-viet";
 
 export const CATEGORY_LABEL: Record<Category, string> = {
+  "anh-cuoi": "Ảnh cưới",
+  "nghe-viet": "Nghề Việt",
   "chau-au": "Châu Âu",
   "hoa-tuoi": "Hoa tươi",
   "toi-gian": "Tối giản",
@@ -231,6 +263,8 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 };
 
 const CATEGORY_LABEL_EN: Record<Category, string> = {
+  "anh-cuoi": "Your photos",
+  "nghe-viet": "Vietnamese crafts",
   "chau-au": "European",
   "hoa-tuoi": "Floral",
   "toi-gian": "Minimal",
@@ -306,6 +340,12 @@ export type Template = {
   sealFinish?: SealFinish;
   /** Hoa văn dập nổi trên nắp phong bì cách tân (màn mở "emboss"); mặc định baroque */
   emboss?: "baroque" | "lace";
+  /** Màu chỉ / vỏ trai / mực in của bộ Nghề Việt; mặc định CRAFT_DEFAULT */
+  craft?: CraftColors;
+  /** Kiểu bìa của bộ "Ảnh cưới" (layout anhcuoi); mặc định full */
+  shot?: Shot;
+  /** Ảnh minh họa cố định của mẫu; mặc định samplePhotoOf tự chọn */
+  sample?: SamplePhotoId;
   /** Màn mở bằng ảnh / video thật (photo-openings.ts); có thì thay cho `opening` */
   photoOpening?: PhotoOpeningId;
   /** Mục chủ thiệp ẩn đi khi tự thiết kế (design.ts); mẫu gốc không dùng */
@@ -348,6 +388,10 @@ export const LAYOUT_LABEL: Record<Layout, string> = {
   clothesline: "Dây kẹp ảnh",
   grid6: "Lưới 6 ô",
   layered: "Ảnh chồng lớp",
+  theu: "Thêu lụa",
+  kham: "Khảm trai",
+  moc: "Tranh mộc bản",
+  anhcuoi: "Ảnh cưới",
 };
 
 const LAYOUT_CATEGORY: Record<Layout, Category> = {
@@ -386,6 +430,10 @@ const LAYOUT_CATEGORY: Record<Layout, Category> = {
   clothesline: "vui-tuoi",
   grid6: "han-quoc",
   layered: "hien-dai",
+  theu: "nghe-viet",
+  kham: "nghe-viet",
+  moc: "nghe-viet",
+  anhcuoi: "anh-cuoi",
 };
 
 export function categoryOf(t: Template): Category {
@@ -429,6 +477,10 @@ const LAYOUT_BODY: Record<Layout, Body> = {
   clothesline: "journal",
   grid6: "seoul",
   layered: "editorial",
+  theu: "vn",
+  kham: "editorial",
+  moc: "suite",
+  anhcuoi: "editorial",
 };
 
 export const BODY_LABEL: Record<Body, string> = {
@@ -967,7 +1019,7 @@ const BASE: Template[] = [
   },
 ];
 
-export const TEMPLATES: Template[] = [...BASE, ...CATALOG, ...CATALOG_MORE];
+export const TEMPLATES: Template[] = [...BASE, ...CATALOG, ...CATALOG_MORE, ...CATALOG_CRAFT, ...CATALOG_SHOT];
 
 export const DEFAULT_TEMPLATE_ID = "polaroid";
 

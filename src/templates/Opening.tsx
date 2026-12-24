@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import type { CraftColors } from "./craft-paint";
+import { CraftFallback } from "./CraftOpening";
 import type { Flower } from "./flowers";
 import type { SealDesign, SealFinish } from "./Europe";
 import type { Opening as OpeningKind } from "./index";
+import { ShotOpening } from "./ShotOpening";
 import { MoreOpening } from "./OpeningsMore";
 import { EuropeOpening } from "./OpeningsEurope";
 import { Gatefold } from "./OpeningsStory";
@@ -30,6 +33,9 @@ export type OpeningProps = {
   sealFinish?: SealFinish;
   /** Hoa văn dập nổi của phong bì cách tân (màn emboss) */
   emboss?: "baroque" | "lace";
+  /** Màn "Nghề Việt" (theu, kham, moc) */
+  craft?: CraftColors;
+  motifSalt?: string;
 };
 
 type Stage = "closed" | "opening" | "leaving" | "open";
@@ -56,6 +62,17 @@ export function Opening(props: OpeningProps) {
     case "seal":
     case "vellum":
       return <EuropeOpening {...props} />;
+    // Nghề Việt (three/craft.ts): hoa văn riêng sinh từ tên hai bạn
+    case "theu":
+    case "kham":
+    case "moc":
+      return <Opening3D {...props} kind={props.kind} fallback={<CraftFallback {...props} kind={props.kind} />} />;
+    // Ảnh cưới của chính hai bạn (shot-gl.ts, shot.css)
+    case "laynet":
+    case "nang":
+    case "khe":
+    case "voan":
+      return <ShotOpening {...props} kind={props.kind} />;
     case "gatefold":
       return <Gatefold {...props} />;
     // Các màn mở đầu bổ sung: OpeningsMore.tsx

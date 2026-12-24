@@ -115,6 +115,8 @@ async function main() {
       const tab = await (await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" })).json();
       const page = await cdp(tab.webSocketDebuggerUrl);
       await page.send("Page.enable");
+      // Nhiều tab song song: tab nền bị Chrome dừng requestAnimationFrame, hoa văn vẽ bằng canvas (Craft.tsx) sẽ dở dang
+      await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
       await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 2, mobile: true });
       for (let id = queue.shift(); id; id = queue.shift()) {
         try {
