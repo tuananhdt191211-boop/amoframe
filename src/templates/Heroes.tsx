@@ -503,43 +503,42 @@ function BotanicalHero({ template: t, groomName, brideName, shortDate, images }:
   );
 }
 
-/** Cành lá: thân tự vẽ (stroke-dash) rồi lá nảy ra lần lượt */
+/** Lá mọc từ thân: [x, y gốc lá trên thân, góc, độ dài] */
+const BRANCH_LEAVES: [number, number, number, number][] = [
+  [30, 107, -95, 24],
+  [41, 97, 5, 26],
+  [54, 85, -92, 27],
+  [66, 73, 2, 26],
+  [79, 60, -88, 24],
+  [92, 47, -2, 22],
+  [104, 35, -84, 19],
+  [115, 24, -8, 16],
+  [127, 12, -46, 16],
+];
+
+/** Cành lá: thân tự vẽ (stroke-dash) rồi lá mọc ra lần lượt từ thân */
 function Branch({ className = "", delay = 0 }: { className?: string; delay?: number }) {
-  const leaves: [number, number, number][] = [
-    [30, 92, -50],
-    [46, 74, -20],
-    [40, 100, 15],
-    [62, 58, -60],
-    [70, 76, 0],
-    [84, 42, -30],
-    [96, 56, 20],
-    [104, 28, -55],
-  ];
   return (
-    <svg viewBox="0 0 140 130" className={className} aria-hidden>
-      <g className="draw" style={{ animationDelay: `${delay}s` }}>
+    <svg viewBox="-6 -10 160 145" className={className} aria-hidden>
+      <g className="draw">
         <path
           d="M10 125 C 40 100, 70 70, 130 10"
           pathLength={1}
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.6"
+          strokeWidth="1.1"
+          strokeLinecap="round"
           style={{ animationDelay: `${delay}s` }}
         />
       </g>
-      {leaves.map(([x, y, r], i) => (
-        <ellipse
-          key={i}
-          className="pop"
-          cx={x}
-          cy={y}
-          rx="11"
-          ry="4.2"
-          fill="currentColor"
-          opacity={0.55 + (i % 3) * 0.15}
-          transform={`rotate(${r} ${x} ${y})`}
-          style={{ animationDelay: `${delay + 0.5 + i * 0.14}s` }}
-        />
+      {/* Vị trí và góc đặt ở <g> ngoài: .pop đổi transform-origin nên không được mang thuộc tính transform */}
+      {BRANCH_LEAVES.map(([x, y, r, len], i) => (
+        <g key={i} transform={`translate(${x} ${y}) rotate(${r}) scale(${len / 24})`}>
+          <g className="pop" style={{ transformOrigin: "left center", animationDelay: `${delay + 0.5 + i * 0.12}s` }}>
+            <path d="M0 0 C 6 -6.5, 16 -6, 24 0 C 16 4.5, 6 5, 0 0Z" fill="currentColor" opacity={0.6 + (i % 3) * 0.12} />
+            <path d="M1 0 Q 12 -1.6 21 -0.2" fill="none" stroke="var(--bg)" strokeWidth="0.6" opacity="0.7" />
+          </g>
+        </g>
       ))}
     </svg>
   );

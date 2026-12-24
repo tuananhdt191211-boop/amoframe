@@ -23,6 +23,8 @@ export type SceneData = {
   note?: { from: string; paper: string; deep: string };
   /** Hoa văn dập nổi trên nắp phong bì cách tân (cảnh emboss) */
   emboss?: "baroque" | "lace";
+  /** Lót phong bì trơn, chữ in chìm bằng mực thay cho giấy in hoa và nhũ (cảnh envelope) */
+  letterpress?: boolean;
   /** Màn "Nghề Việt": bảng màu chỉ / trai / mực / men, và id mẫu để hoa văn mỗi mẫu một khác */
   craft?: CraftColors;
   motifSalt?: string;

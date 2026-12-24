@@ -478,7 +478,7 @@ export const TEMPLATE_COVERS: Record<string, string> = {
   "vuon-anh": "b78075a8",
   "vuon-cam-dat": "0664e961",
   "vuon-champagne": "ab33ed8f",
-  "vuon-hoa": "69d81754",
+  "vuon-hoa": "cd2cda7c",
   "vuon-hong-co": "8f61e3cb",
   "vuon-hong-tro": "42953193",
   "vuon-luc-bao-nhat": "4edb7c85",
