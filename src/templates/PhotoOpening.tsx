@@ -11,12 +11,14 @@ const FADE = 900;
 const ZOOM = 1250;
 /** Video có in chữ lên tấm thiệp: giữ khung cuối thêm chừng này (ms) cho khách đọc */
 const HOLD = 1500;
+/** Chờ video tải sau cú chạm tối đa chừng này (ms), quá thì phóng vào con dấu */
+const LOAD_WAIT = 6000;
 
 /**
  * Màn mở thiệp bằng ảnh thật (photo-openings.ts): phong bì chụp / dựng thật trên nền vải,
  * tên hai bạn ở khoảng trống phía trên, ngày cưới và tên khách phía dưới.
  * Lúc chờ: máy quay đẩy rất chậm, một vệt sáng lướt qua giấy, con dấu lấp lánh vài lần (không chạy mãi).
- * Chạm: có video thì chạy video mở phong bì rồi mờ sang thiệp; không có (hay video chưa tải kịp)
+ * Chạm: có video thì chạy video mở phong bì rồi mờ sang thiệp; không có (hay video lỗi, tải quá lâu)
  * thì phóng vào con dấu và lóe sáng màu nền thiệp. Giảm chuyển động: chỉ mờ dần.
  * CSS (lớp po-*) ở cuối extras.css.
  */
@@ -68,19 +70,35 @@ export function PhotoOpening({
       exit();
       return;
     }
-    // Video đã có đủ dữ liệu: chạy nó; chưa tải kịp thì dùng hiệu ứng phóng để khách không phải chờ
-    if (el && el.readyState >= 3) {
-      setMode("video");
-      el.play().catch(() => {
-        setMode("zoom");
-        setTimeout(exit, ZOOM);
-      });
-      // Phòng khi video treo giữa chừng
-      setTimeout(exit, ((el.duration || 6) + 1.5) * 1000 + hold);
-    } else {
+    if (!el) {
       setMode("zoom");
       setTimeout(exit, ZOOM);
+      return;
     }
+    // Gọi play() ngay trong cú chạm, không xét readyState: iPhone (nhất là khi bật Chế độ nguồn điện
+    // thấp hay dùng 4G) không tải trước video, chỉ tải khi có người chạm. Ảnh tĩnh trùng khung đầu
+    // nên khách vẫn thấy phong bì trong lúc chờ; lỗi hoặc chờ quá lâu mới dùng hiệu ứng phóng.
+    let settled = false;
+    const zoom = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(slow);
+      el.pause();
+      setMode("zoom");
+      setTimeout(exit, ZOOM);
+    };
+    const slow = setTimeout(zoom, LOAD_WAIT);
+    const playing = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(slow);
+      setMode("video");
+      // Phòng khi video treo giữa chừng
+      setTimeout(exit, ((el.duration || 6) + 3) * 1000 + hold);
+    };
+    el.addEventListener("playing", playing, { once: true });
+    el.addEventListener("error", zoom, { once: true });
+    el.play().catch(zoom);
   };
 
   if (stage === "open") return null;
@@ -128,7 +146,6 @@ export function PhotoOpening({
             playsInline
             preload="none"
             onEnded={() => setTimeout(exit, hold)}
-            onError={() => setMode((m) => (m === "video" ? "zoom" : m))}
             className="po-video"
           />
         )}
