@@ -303,24 +303,21 @@ void main(){vec2 u=U();float asp=R.x/R.y,w=min(asp,.62);vec2 q=(u-.5)*vec2(asp,1
   vec2 y=vec2(x.x+(x.y-yb)*.55+.004*sin(t*.3),(x.y-yb)*.86+.01);vec2 k=(y-c0)/sz;vec2 kf=k-floor(k+.5);float bl=.010+.10*(x.y-yb);float dl=hole(kf)*sz;float s=smoothstep(bl,-bl,dl)*smoothstep(.17,.0,x.y-yb);c*=mix(vec3(.945,.945,.955),vec3(1.05,1.03,.99),s);c*=1.-.16*smoothstep(.007,.0,x.y-yb);}
  c=mix(c,ph(u),smoothstep(.72,1.,p));put(c,1.);}`;
 
-/** Trống đồng: các vòng hoa văn mặt trống dập nổi cùng màu nền, quay thật chậm; chạm thì vòng mở ra từ ngôi sao giữa */
-const trongdong = `
-float bd(float r,float a,float b){return smoothstep(.0012,-.0012,max(a-r,r-b));}
-float ln(float r,float a){return smoothstep(.0020,.0006,abs(r-a));}
-float Hh(vec2 d){float r=length(d),a=atan(d.y,d.x);float sp=t*.018,m=0.;float A0=a+sp;
- float sN=V.x;float sa=abs(mod(A0,2.*PI/sN)-PI/sN);float ray=(PI/sN-sa);float star=smoothstep(.0012,-.0012,ray*r-.0105*(1.-r/.088))*step(r,.088);m=max(m,max(star,smoothstep(.0255,.0235,r)));
- m=max(m,ln(r,.096));m=max(m,ln(r,.102));
- float N=54.;float f=fract((a-sp)/(2.*PI)*N)-.5;m=max(m,smoothstep(.0009,-.0006,length(vec2(f/N*2.*PI*.112,r-.112))-.0038));m=max(m,ln(r,.122));
- f=abs(fract((a+sp*.6)/(2.*PI)*42.)-.5)*2.;m=max(m,smoothstep(.0010,-.0010,abs(r-.136+.018*(f-.5))-.0013)*bd(r,.123,.150));m=max(m,ln(r,.150));m=max(m,ln(r,.156));
- // chim lạc giản lược: thân hình lá, cánh vút, bay ngược chiều kim đồng hồ
- float NB=V.y;float bf=(fract((a-sp*1.4)/(2.*PI)*NB)-.5)/NB*2.*PI*.196;vec2 b=vec2(bf,r-.194);float body=abs(b.y+.0025*sin(b.x*60.))-.0052*smoothstep(.043,.0,abs(b.x+.004))*1.1;float beak=max(abs(b.y+.001)-.0011,abs(b.x-.043)-.013);vec2 wg=rot(b-vec2(-.006,.010),.85);float wing=max(abs(wg.y)-.0052*(1.-abs(wg.x)/.030),abs(wg.x)-.028);vec2 tl=rot(b-vec2(-.036,-.003),-.10);float tail=max(abs(tl.y)-.0050*smoothstep(.022,-.020,tl.x),abs(tl.x)-.020);
- float bird=min(min(body,beak),min(wing,tail));m=max(m,smoothstep(.0011,-.0009,bird));
- m=max(m,ln(r,.230));m=max(m,ln(r,.236));f=fract((a+sp*.8)/(2.*PI)*72.)-.5;m=max(m,smoothstep(.0009,-.0006,abs(length(vec2(f/72.*2.*PI*.247,r-.247))-.0056)-.0008));m=max(m,smoothstep(.0007,-.0006,length(vec2(f/72.*2.*PI*.247,r-.247))-.0014));m=max(m,ln(r,.258));
- f=abs(fract((a-sp*.5)/(2.*PI)*120.)-.5)*2.;m=max(m,smoothstep(.55,.35,f)*bd(r,.262,.276));m=max(m,ln(r,.281));f=abs(fract((a+sp*.4)/(2.*PI)*90.)-.5)*2.;m=max(m,smoothstep(.0010,-.0010,abs(r-.293+.015*(f-.5))-.0011)*bd(r,.283,.304));m=max(m,ln(r,.305));m=max(m,ln(r,.311));return m;}
-void main(){vec2 u=U();float asp=R.x/R.y;vec2 q=(u-.5)*vec2(asp,1.);float e=ez(p);float k=min(asp/.462,1.12)*V.z;vec2 ce=vec2(0.,-.145);vec2 d=(q-ce)/k;float r=length(d);float rr=r/(1.+e*2.2);d*=rr/max(r,1e-4);float ep=1.1*D/R.y/k;
- float m=Hh(d),mx=Hh(d+vec2(ep,ep)*.9);float rl=mx-m;vec3 b=K*(.96+.07*fb(q*5.+V.w)+.02*n(q*300.));vec2 L=vec2(cos(t*.12),sin(t*.12));float sw=.55+.45*dot(normalize(d+1e-4),normalize(vec2(-.6,-.8)));
- vec3 c=mix(b,mix(b,mix(A,vec3(1.,.93,.80),.35),.46),m*(.42+.58*sw));c*=1.+clamp(rl,-1.,1.)*.20;c+=b*.10*exp(-dot(q-vec2(-.1,-.35),q-vec2(-.1,-.35))*5.);
- float R0=e*1.25;float dst=length(q-ce*(1.-e*.5));float al=p<=0.?1.:smoothstep(R0-.045,R0+.002,dst);c+=mix(A,vec3(1.,.9,.7),.4)*.22*exp(-pow((dst-R0)/.03,2.))*step(.001,p);put(c,al);}`;
+/** Cửa mây đan: cánh cửa lùa đan mây mắt cáo che trước ảnh; chạm thì kéo cửa sang bên rồi bước tới */
+const maydan = `
+void main(){vec2 u=U();float asp=R.x/R.y,w=min(asp,.60);vec2 q=(u-.5)*vec2(asp,1.);float sl=ez(p/.56),e=ez((p-.36)/.64);
+ vec2 ce=vec2(0.,-.140),b=vec2(w*.385,.245);float z=pow(max(asp*.5/b.x,.5/b.y)*1.02,e);vec2 x=(q-ce*(1.-e))/z;
+ float pl=fb(x*8.+V.w)*.6+fb(x*41.)*.4;vec3 wall=mix(S,vec3(1.),.08)*(.94+.10*pl);wall*=1.-.26*smoothstep(.026,-.004,sdBox(x-vec2(.007,.012),b+.012));
+ float d=sdBox(x,b),fr=sdBox(x,b+.012);vec3 wd=K*(.94+.12*n(x*vec2(36.,300.)));vec3 c=wall;if(fr<0.)c=wd*(1.06-.25*smoothstep(.004,0.,d));
+ if(d<0.){vec2 s=x/b*.5+.5;float bx=b.x/b.y;vec3 f=mix(texture(T,cov(s,bx)).rgb,textureLod(T,cov(s,bx),2.6).rgb,1.-sl);c=f*(1.-.28*smoothstep(-.03,0.,d)*(1.-e));
+  float dir=V.y<.5?1.:-1.;vec2 y=x-vec2(dir*sl*b.x*2.04,0.);float dp=sdBox(y,b);float sha=smoothstep(.020,-.004,sdBox(y-vec2(.004,.004),b));c*=1.-.10*sha;
+  if(dp<0.){float fw=.0125;if(dp>-fw||abs(y.y-b.y*.42)<fw*.5){float ed=dp>-fw?abs(dp+fw*.5)/(fw*.5):abs(y.y-b.y*.42)/(fw*.5);c=wd*(1.18-.30*ed*ed);}
+   else{float N=V.x;float cs=2.*b.x/N;vec2 g=fract(vec2(y.x+b.x,y.y+b.y)/cs)-.5;vec2 a=abs(g);float hw=.052;float dv=abs(a.x-.355),dh=abs(a.y-.355),dg=abs(a.x+a.y-.5)*.7071;
+    vec2 g2=fract(vec2(y.x+b.x-.0030,y.y+b.y-.0045)/cs)-.5;vec2 a2=abs(g2);float sh=min(min(abs(a2.x-.355),abs(a2.y-.355)),abs(a2.x+a2.y-.5)*.7071);c*=1.-.30*smoothstep(hw*1.5,hw*.5,sh);
+    vec3 cane=mix(S,vec3(.87,.72,.48),V.z)*(.94+.10*n(y*vec2(210.,210.)));float aa=1.2/(cs*z*R.y);
+    float m=smoothstep(hw+aa,hw-aa,dv);c=mix(c,cane*(1.02-.42*pow(dv/hw,2.))*.90,m);m=smoothstep(hw+aa,hw-aa,dh);c=mix(c,cane*(1.04-.42*pow(dh/hw,2.))*.96,m);m=smoothstep(hw+aa,hw-aa,dg);c=mix(c,cane*(1.10-.42*pow(dg/hw,2.)),m);
+    float gl=exp(-pow((y.x*.8+y.y-.3*sin(t*.35))*6.,2.));c*=1.+.10*gl;c*=1.-.25*smoothstep(-fw-.008,-fw,dp);}}}
+ put(c,1.);}`;
 
 /** Bóng cau: bóng tàu cau đung đưa trên tường quét vôi trong nắng; chạm thì nắng bừng lên thành tấm ảnh */
 const bongcau = `
@@ -348,6 +345,6 @@ void main(){vec2 u=U();float asp=R.x/R.y;vec2 q=(u-.5)*vec2(asp,1.);float nx=max
  float gl=exp(-pow(q.x*.7+q.y-.55*sin(t*.2),2.)*7.);c+=.050*gl*(1.-l);if(p<=0.)in_=1.;c+=(h(gl_FragCoord.xy)-.5)*.010;o=vec4(clamp(c,0.,1.)*in_,max(in_,.10*(1.-l)*step(.001,p)));}`;
 
 export const SCENES: Record<SceneKind, string> = {
-  cuachop, manhtre, giaydo, songhy, denlong, sonmai, gam, nonla, gachgio, trongdong, bongcau, gachbong,
+  cuachop, manhtre, giaydo, songhy, denlong, sonmai, gam, nonla, gachgio, maydan, bongcau, gachbong,
   lattrang, cuonphim, quatgiay, bokeh, saodem, sactroi, ovom, satin, chudap, anhly, chamin, tohong, phacchi,
 };

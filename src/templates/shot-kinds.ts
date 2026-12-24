@@ -37,7 +37,7 @@ export const SCENE = def({
   gam: { vi: "Gấm hoa cúc", en: "Woven silk brocade", tap: ["Chạm để vén gấm", "Tap to draw the brocade"], at: "mid", light: true, ends: "clear", s: 1.9, from: 0.5, v: [4.6, 0, 0.3] },
   nonla: { vi: "Nón lá", en: "Conical leaf hat", tap: ["Chạm để nâng vành nón", "Tap to lift the hat"], at: "low", ends: "photo", s: 1.9, v: [0, 0.6, 0] },
   gachgio: { vi: "Gạch thông gió", en: "Breeze-block wall", tap: ["Chạm để bước qua", "Tap to step through"], at: "low", ends: "photo", s: 2, v: [0, 4, 0] },
-  trongdong: { vi: "Trống đồng", en: "Bronze drum", tap: ["Chạm vào mặt trống", "Touch the drum"], at: "low", light: true, ends: "clear", s: 1.9, from: 0.5, v: [14, 10, 0.72] },
+  maydan: { vi: "Cửa mây đan", en: "Woven rattan door", tap: ["Chạm để kéo cửa", "Tap to slide the door"], at: "low", ends: "photo", s: 2.1, v: [11, 0, 0.7] },
   bongcau: { vi: "Bóng cau", en: "Areca palm shadows", tap: ["Chạm để nắng lên", "Tap to let the sun in"], at: "mid", ends: "photo", s: 1.9, v: [0, 26, 0] },
   gachbong: { vi: "Gạch bông", en: "Cement tiles", tap: ["Chạm để lật gạch", "Tap to turn the tiles"], at: "mid", ends: "clear", s: 2, from: 0.5, v: [0, 6, 1] },
   lattrang: { vi: "Lật trang", en: "Turning page", tap: ["Chạm để lật trang", "Tap to turn the page"], at: "low", ends: "clear", s: 1.9, from: 0.6, v: [2, -0.35, 0.4], needs: ["T", "P"] },
