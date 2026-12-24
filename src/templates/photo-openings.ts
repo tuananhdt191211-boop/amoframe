@@ -1,3 +1,6 @@
+import { ENVELOPE_TRACK } from "./envelope-track";
+import { ROSE_CLAY_TRACK } from "./rose-clay-track";
+
 /**
  * Màn mở thiệp dựng từ ảnh / video thật (PhotoOpening.tsx), thay cho màn vẽ bằng code.
  * Mỗi bộ là các file trong public/mo-thiep/<id>/:
@@ -41,12 +44,28 @@ export type PhotoOpeningSpec = {
     guest: PrintCell;
     date: PrintCell;
     /**
-     * Tấm thiệp trắng lộ ra trong video (% khung hình, mép trên y, cao h) và giây nó hiện rõ (at):
-     * in tên hai bạn + ngày cưới lên đó, rồi giữ khung cuối thêm một chút cho khách kịp đọc.
+     * Tấm thiệp trắng trong video (% khung hình ở khung cuối, mép trên y, cao h): in tên hai bạn +
+     * ngày cưới lên đó, rồi giữ khung cuối thêm một chút cho khách kịp đọc. Chữ có sẵn trên giấy từ
+     * lúc nắp hé, trượt theo thiệp và bị nắp / túi phong bì che như thật nhờ `track`.
      */
-    card?: PrintCell & { h: number; at: number };
+    card?: PrintCell & { h: number; track: CardTrack };
   };
 
+};
+
+/** Đường đi của tấm thiệp và phần giấy đang lộ ra, theo từng khung hình của video (mọi số là % khung hình) */
+export type CardTrack = {
+  /** Số hàng dữ liệu mỗi giây */
+  fps: number;
+  /** [tâm thiệp y, rộng, cao] từng khung; không có = thiệp nằm yên */
+  card?: number[][];
+  /** Các cột x của top / bottom; cột cuối là 50 thì nửa phải đối xứng nửa trái */
+  cols: number[];
+  /** Mép trên và mép dưới phần giấy lộ ra, từng khung (hết hàng thì giữ hàng cuối) */
+  top: number[][];
+  bottom: number[][];
+  /** Từ khung này không còn gì che thiệp */
+  out: number;
 };
 
 type PrintCell = { x: number; y: number; w: number };
@@ -105,7 +124,7 @@ const hongDat: PhotoOpeningSpec = {
     color: "#4a111c",
     guest: { x: 50, y: 38.3, w: 46 },
     date: { x: 50, y: 56.6, w: 32 },
-    card: { x: 50.3, y: 39.8, w: 58, h: 22.9, at: 2.1 },
+    card: { x: 50.3, y: 39.8, w: 58, h: 22.9, track: ROSE_CLAY_TRACK },
   },
 };
 
@@ -113,7 +132,7 @@ const hongDat: PhotoOpeningSpec = {
  * Phong bì giấy đặt trên khăn lanh, nến dấu nổi hình (nhành lá, đôi nhẫn hoặc song hỷ), nắng xiên. Dựng 3D dò tia bằng
  * scripts/render-envelope.py rồi pha màu cho từng mẫu bằng scripts/tint-envelope.py (hình tự làm, không dùng ảnh người khác);
  * mọi bộ chung một chuyển động nên chung toạ độ. Dấu không vỡ: nắp mở ra mang theo con dấu, thiệp trượt ra rồi nằm yên
- * từ giây 3,9. `cloth`: màu khăn, `ink`: mực trên thiệp (và trên khăn sáng), `dark`: khăn tối, `light`: giấy phong bì đậm.
+ * từ giây 3,9 (đường đi: envelope-track.ts, sinh bằng render-envelope.py --track). `cloth`: màu khăn, `ink`: mực trên thiệp (và trên khăn sáng), `dark`: khăn tối, `light`: giấy phong bì đậm.
  */
 const paper = (id: string, cloth: string, ink: string, accent: string, o: { dark?: true; light?: true } = {}): PhotoOpeningSpec => ({
   still: `${DIR}/giay-${id}/still.webp`,
@@ -128,7 +147,7 @@ const paper = (id: string, cloth: string, ink: string, accent: string, o: { dark
     ...(o.light && { onEnvelope: "#fbeed8" }),
     guest: { x: 50, y: 36.6, w: 46 },
     date: { x: 50, y: 55.8, w: 34 },
-    card: { x: 50, y: 35.4, w: 62, h: 26.6, at: 3.5 },
+    card: { x: 50, y: 35.4, w: 62, h: 26.6, track: ENVELOPE_TRACK },
   },
 });
 

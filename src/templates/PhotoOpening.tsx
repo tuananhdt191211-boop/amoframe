@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useInvText } from "./InvLang";
 import { useOpening } from "./Opening";
-import type { PhotoOpeningSpec } from "./photo-openings";
+import type { CardTrack, PhotoOpeningSpec } from "./photo-openings";
 
 /** Thời gian (ms) màn mờ dần sang thiệp, sau khi phong bì đã mở */
 const FADE = 900;
@@ -13,6 +13,29 @@ const ZOOM = 1250;
 const HOLD = 1500;
 /** Chờ video tải sau cú chạm tối đa chừng này (ms), quá thì phóng vào con dấu */
 const LOAD_WAIT = 6000;
+
+/** Vị trí chữ (transform) và phần giấy không bị phong bì che (clip-path) ở giây t của video */
+function cardAt(track: CardTrack, t: number) {
+  const f = Math.max(0, Math.round(t * track.fps));
+  const row = (rows: number[][]) => rows[Math.min(f, rows.length - 1)];
+  let transform = "none";
+  if (track.card) {
+    const [y, w, h] = row(track.card);
+    const [y1, w1, h1] = track.card[track.card.length - 1];
+    transform = `translateY(${(y - y1).toFixed(2)}%) scale(${(w / w1).toFixed(4)}, ${(h / h1).toFixed(4)})`;
+  }
+  if (f >= track.out) return { transform, clip: "none" };
+  const top = row(track.top);
+  const bottom = row(track.bottom).map((b, i) => Math.max(b, top[i]));
+  const mirrored = track.cols[track.cols.length - 1] === 50;
+  const edge = (ys: number[]) => {
+    const half = ys.map((y, i) => [track.cols[i], y]);
+    return mirrored ? [...half, ...half.slice(0, -1).reverse().map(([x, y]) => [100 - x, y])] : half;
+  };
+  // Nét gấp diện tích 0 tới góc dưới: khung bao của vùng cắt phủ cả ảnh, tránh Chrome để lọt một hàng điểm ở đáy vùng cắt
+  const points = [[0, 0], [100, 100], [0, 0], ...edge(top), ...edge(bottom).reverse()];
+  return { transform, clip: `polygon(${points.map(([x, y]) => `${x}% ${y}%`).join(",")})` };
+}
 
 /**
  * Màn mở thiệp bằng ảnh thật (photo-openings.ts): phong bì chụp / dựng thật trên nền vải,
@@ -42,6 +65,7 @@ export function PhotoOpening({
   const tx = useInvText();
   const { stage, begin, leave } = useOpening(0, FADE);
   const video = useRef<HTMLVideoElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const left = useRef(false);
   const [mode, setMode] = useState<"zoom" | "video" | null>(null);
 
@@ -59,6 +83,30 @@ export function PhotoOpening({
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     if (!saveData && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) el.preload = "auto";
   }, []);
+
+  // Chữ trên thiệp bám theo đúng khung hình đang hiện (requestVideoFrameCallback; máy cũ thì theo currentTime)
+  const track = spec.print?.card?.track;
+  useEffect(() => {
+    const el = video.current;
+    const box = card.current;
+    if (mode !== "video" || !el || !box || !track) return;
+    const byFrame = typeof el.requestVideoFrameCallback === "function";
+    let id = 0;
+    const draw = (t: number) => {
+      const at = cardAt(track, t);
+      box.style.clipPath = at.clip;
+      (box.firstElementChild as HTMLElement).style.transform = at.transform;
+      box.style.opacity = "1";
+    };
+    const next = () => {
+      id = byFrame
+        ? el.requestVideoFrameCallback((_, meta) => (draw(meta.mediaTime), next()))
+        : requestAnimationFrame(() => (draw(el.currentTime), next()));
+    };
+    draw(el.currentTime);
+    next();
+    return () => (byFrame ? el.cancelVideoFrameCallback(id) : cancelAnimationFrame(id));
+  }, [mode, track]);
 
   const onOpen = () => {
     if (stage !== "closed") return;
@@ -164,24 +212,26 @@ export function PhotoOpening({
           </div>
         )}
         {print?.card && spec.video && (
-          <div
-            className="po-card"
-            aria-hidden
-            style={{
-              left: `${print.card.x}%`,
-              top: `${print.card.y}%`,
-              width: `${print.card.w}%`,
-              height: `${print.card.h}%`,
-              animationDelay: `${print.card.at}s`,
-            }}
-          >
-            <p className={`${headingFont} po-cap`}>{tx.invitation}</p>
-            <p className={`${nameFont} po-card-names`}>
-              {groomName}
-              <span className="po-card-amp">&amp;</span>
-              {brideName}
-            </p>
-            <p className={`${headingFont} po-date`}>{dateText}</p>
+          <div ref={card} className="po-card" aria-hidden>
+            <div className="po-card-move" style={{ transformOrigin: `50% ${print.card.y + print.card.h / 2}%` }}>
+              <div
+                className="po-card-text"
+                style={{
+                  left: `${print.card.x}%`,
+                  top: `${print.card.y}%`,
+                  width: `${print.card.w}%`,
+                  height: `${print.card.h}%`,
+                }}
+              >
+                <p className={`${headingFont} po-cap`}>{tx.invitation}</p>
+                <p className={`${nameFont} po-card-names`}>
+                  {groomName}
+                  <span className="po-card-amp">&amp;</span>
+                  {brideName}
+                </p>
+                <p className={`${headingFont} po-date`}>{dateText}</p>
+              </div>
+            </div>
           </div>
         )}
         <span className="po-sheen" aria-hidden />

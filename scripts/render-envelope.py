@@ -26,6 +26,7 @@ ap.add_argument("--part", default="0/1")
 ap.add_argument("--light", default="leaves", choices=["leaves", "window", "soft"], help="bóng lá, nắng qua ô cửa sổ, nắng dịu")
 ap.add_argument("--seal", default="sprig", choices=["sprig", "rings", "hy"], help="nhành lá, đôi nhẫn, song hỷ")
 ap.add_argument("--master", action="store_true", help="giấy màu trung tính, lưu EXR để scripts/tint-envelope.py pha màu cho nhiều mẫu")
+ap.add_argument("--track", default="", help="ghi đường đi của tấm thiệp ra file .ts (chữ HTML bám theo thiệp), không dựng ảnh")
 A = ap.parse_args()
 
 DUR = 4.2  # giây
@@ -556,6 +557,70 @@ def pose(t):
     z = 0.165 + CY * math.sin(tilt) + 4.2 * lift
     card.matrix_world = Matrix.Translation((0, y, z)) @ Matrix.Rotation(tilt, 4, "X")
 
+
+def write_track(path):
+    """Mỗi khung hình: tâm thiệp, độ phóng, độ dẹt; kèm mép túi phong bì và mép nắp để cắt phần chữ bị giấy che"""
+    RW, RH = 1080, 1920
+    COLS = [round(v) for v in np.linspace(0.09, 0.5, 15) * RW]  # nửa trái, nửa phải đối xứng
+
+    def project(p):
+        k = CAM_Z / (CAM_Z - p[..., 2]) / VIEW_W * RW
+        return np.stack([RW / 2 + p[..., 0] * k, RH / 2 - p[..., 1] * k], -1)
+
+    def mask(obs):
+        im = Image.new("L", (RW, RH), 0)
+        d = ImageDraw.Draw(im)
+        for ob in obs:
+            co = np.empty(len(ob.data.vertices) * 3, dtype=np.float32)
+            ob.data.vertices.foreach_get("co", co)
+            m = np.array(ob.matrix_world)
+            q = project(co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3])
+            for f in ob.data.polygons:
+                d.polygon([tuple(q[i]) for i in f.vertices], fill=255)
+        return np.asarray(im) > 0
+
+    pct = lambda v: round(float(v) / RH * 100, 2)
+    pose(0)
+    m = mask([bpy.data.objects[n] for n in ("side-l", "side-r", "bottom")])
+    pocket = [pct(np.argmax(m[:, c])) for c in COLS]
+    n = int(DUR * A.fps) + 1
+    frames, flap = [], []
+    for i in range(n):
+        t = i / A.fps
+        pose(t)
+        bpy.context.view_layer.update()
+        mw = np.array(card.matrix_world)
+        a, b, r = (project(mw[:3, :3] @ np.array(v) + mw[:3, 3]) for v in ((0, CY, 0), (0, -CY, 0), (CX, 0, 0)))
+        frames.append([pct((a[1] + b[1]) / 2), round(float(r[0] - RW / 2) / RW * 200, 2), pct(b[1] - a[1])])
+        if ease(t, 0.15, 1.5) < 0.5:
+            m = mask([top, inner, seal])
+            flap.append([pct(RH - np.argmax(m[::-1, c])) if m[:, c].any() else 0 for c in COLS])
+    flap.append([0] * len(COLS))  # nắp đã dựng đứng: không che thiệp nữa
+    out = next(i for i in range(n) if ease(i / A.fps, 1.25, 2.55) > 0.985)
+    j = lambda v: "[" + ", ".join(f"{x:g}" for x in v) + "]"
+    rows = lambda v: "[\n" + "".join(f"    {j(x)},\n" for x in v) + "  ]"
+    with open(path, "w") as f:
+        f.write(
+            "/**\n * Đường đi của tấm thiệp trong phim open.mp4 của các bộ giay-…, để chữ HTML nằm sẵn trên giấy và trượt cùng thiệp.\n"
+            " * Sinh bằng scripts/render-envelope.py --track (cùng cảnh với phim), không sửa tay. Mọi số là % khung hình.\n */\n"
+            "import type { CardTrack } from \"./photo-openings\";\n\n"
+            f"export const ENVELOPE_TRACK: CardTrack = {{\n  fps: {A.fps},\n"
+            "  /** Mỗi khung: [tâm thiệp y, rộng, cao] */\n"
+            f"  card: {rows(frames)},\n"
+            "  /** Các cột x (nửa trái, nửa phải đối xứng) của top và bottom */\n"
+            f"  cols: {j([round(c / RW * 100, 2) for c in COLS])},\n"
+            "  /** Mép dưới của nắp, từng khung, tới khi nắp dựng đứng */\n"
+            f"  top: {rows(flap)},\n"
+            "  /** Mép trên của túi phong bì: thiệp nằm dưới mép này thì bị che */\n"
+            f"  bottom: {rows([pocket])},\n"
+            "  /** Từ khung này thiệp đã ra hẳn khỏi phong bì, không còn bị che */\n"
+            f"  out: {out},\n}};\n"
+        )
+
+
+if A.track:
+    write_track(A.track)
+    raise SystemExit
 
 EXT = ".exr" if A.master else ".png"
 os.makedirs(A.out, exist_ok=True)
