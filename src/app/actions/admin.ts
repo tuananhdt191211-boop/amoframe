@@ -17,6 +17,7 @@ import { EmailError, emailLayout, isEmailFrom, sendEmail } from "@/lib/email";
 import { SITE_NAME } from "@/lib/site";
 import { MOMENTS_TAG } from "@/lib/moments";
 import { slugsUsingTrack } from "@/lib/music";
+import { bookSlugsUsingTrack, bookTag } from "@/lib/photobooks";
 import { recordPayment } from "@/lib/payments";
 import { getSettings, saveSettings } from "@/lib/settings";
 import { isBankBin } from "@/lib/vietqr";
@@ -151,6 +152,7 @@ export async function updateLibraryTrack(trackId: string, _prev: FormState, form
   if (!(await libraryTrack(trackId))) return { message: "Không tìm thấy bài" };
   await db.track.update({ where: { id: trackId }, data: parsed.data });
   for (const slug of await slugsUsingTrack(trackId)) updateTag(weddingTag(slug));
+  for (const slug of await bookSlugsUsingTrack(trackId)) updateTag(bookTag(slug));
   refresh();
   return { ok: true, message: "Đã lưu", values: raw };
 }
@@ -160,12 +162,13 @@ export async function deleteLibraryTrack(trackId: string) {
   const actor = await requirePermission("music:manage");
   const track = await libraryTrack(trackId);
   if (!track) return;
-  const slugs = await slugsUsingTrack(trackId);
+  const [slugs, books] = await Promise.all([slugsUsingTrack(trackId), bookSlugsUsingTrack(trackId)]);
   await db.track.delete({ where: { id: trackId } });
   await logAdminAction({ actorId: actor.id, action: "TRACK_DELETE", targetType: "TRACK", targetId: trackId, note: track.title });
   // Bài Jamendo không có file trên kho lưu trữ
   if (track.storageKey) await deleteFile(track.storageKey);
   for (const slug of slugs) updateTag(weddingTag(slug));
+  for (const slug of books) updateTag(bookTag(slug));
   refresh();
 }
 

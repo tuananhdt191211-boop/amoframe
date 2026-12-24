@@ -39,6 +39,7 @@ This file holds the commands and the rules that apply everywhere. Each feature h
 - [docs/agents/invitations.md](docs/agents/invitations.md): invitation sections, invitation language, guest list, multiple ceremonies, adding a wedding field, the wedding form (live preview, draft autosave).
 - [docs/agents/templates.md](docs/agents/templates.md): the 453 templates, layouts, bodies, openings (incl. 3D/WebGL), effects, decor, readability rules.
 - [docs/agents/cards.md](docs/agents/cards.md): Thiệp thư tay (`/cards`, `/letter/[slug]`): the catalogue, letters, papers, art, limits.
+- [docs/agents/photobook.md](docs/agents/photobook.md): the couple photobook (`/photobook`, `/book/[slug]`): designs, page-flip reader, auto layout, photo uploads.
 - [docs/agents/media.md](docs/agents/media.md): photo and music uploads, storage, `SmartPhoto`, the music station, Jamendo, bank QR, gift box.
 - [docs/agents/payments.md](docs/agents/payments.md): VietQR bank-transfer upgrades, SePay webhook, `recordPayment`.
 - [docs/agents/studio.md](docs/agents/studio.md): Creator Studio: roles, files, `albumAccess`, originals, proofing, booking, contracts, video, Drive import, photo QC, custom domains.
@@ -61,6 +62,7 @@ This file holds the commands and the rules that apply everywhere. Each feature h
   - `/invite/[slug]` is the public invitation guests open.
   - `/slideshow/[token]` is the reception slideshow (secret link, no login), managed at `/dashboard/[id]/slideshow`.
   - `/cards` (+ `/cards/[theme]`, `/cards/write/[id]`) is the handwritten-letter gallery and editor, `/letter/[slug]` the letter its recipient opens, `/dashboard/cards` the user's own letters.
+  - `/photobook` (+ `/photobook/make/[design]`) is the couple photobook gallery and editor, `/book/[slug]` the book its recipient opens, `/dashboard/photobook` the user's own books.
   - `/admin/login` is the admin login (ADMIN and STAFF). `/admin/(panel)/**` is the admin panel, grouped menu in `src/app/admin/(panel)/nav.ts` (see `docs/agents/admin.md`).
   - `/moments` is the public photo wall.
   - `/community` (+ `/community/[id]`) is the creators' community feed, `/admin/(panel)/community` where admins handle reports (see `docs/agents/community.md`).

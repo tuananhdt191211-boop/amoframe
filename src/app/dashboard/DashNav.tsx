@@ -10,10 +10,11 @@ import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
  * Menu chính khi đã đăng nhập: "Thiệp của tôi" + các trang công khai của web.
  * Chức năng cá nhân (Studio, blog, dịch vụ, tài khoản…) nằm trong menu ảnh đại diện (AccountMenu).
  */
-const ITEMS: { href: string; label: L; match: (p: string) => boolean }[] = [
-  { href: "/dashboard", label: { vi: "Thiệp của tôi", en: "My invitations" }, match: (p) => p === "/dashboard" || /^\/dashboard\/(?!studio|blog|vendors|account|budget|plan|cards)/.test(p) },
+const ITEMS: { href: string; label: L; match: (p: string) => boolean; /** Chỉ hiện ở hàng cuộn điện thoại: header máy tính hết chỗ, đã có trong menu tài khoản */ mobileOnly?: boolean }[] = [
+  { href: "/dashboard", label: { vi: "Thiệp của tôi", en: "My invitations" }, match: (p) => p === "/dashboard" || /^\/dashboard\/(?!studio|blog|vendors|account|budget|plan|cards|photobook)/.test(p) },
   { href: "/templates", label: { vi: "Mẫu thiệp", en: "Templates" }, match: (p) => p.startsWith("/templates") },
   { href: "/cards", label: { vi: "Thiệp thư tay", en: "Letters" }, match: (p) => p.startsWith("/cards") || p.startsWith("/dashboard/cards") },
+  { href: "/photobook", label: { vi: "Photobook", en: "Photobook" }, match: (p) => p.startsWith("/photobook") || p.startsWith("/dashboard/photobook"), mobileOnly: true },
   { href: "/vendors", label: { vi: "Studio cưới", en: "Wedding studios" }, match: (p) => p.startsWith("/vendors") },
   { href: "/explore", label: { vi: "Khám phá", en: "Explore" }, match: (p) => p.startsWith("/explore") || p.startsWith("/studio/") },
   { href: "/community", label: { vi: "Cộng đồng", en: "Community" }, match: (p) => p.startsWith("/community") },
@@ -36,7 +37,7 @@ export function DashNav({ mobile = false }: { mobile?: boolean }) {
     >
       {mobile && <SiteLangSwitch />}
       {ITEMS.map((item) => (
-        <Link key={item.href} href={item.href} aria-current={item.match(path) ? "page" : undefined} className="shrink-0 whitespace-nowrap hover:text-stone-900">
+        <Link key={item.href} href={item.href} aria-current={item.match(path) ? "page" : undefined} className={`shrink-0 whitespace-nowrap hover:text-stone-900 ${item.mobileOnly && !mobile ? "hidden" : ""}`}>
           <TL t={item.label} />
         </Link>
       ))}

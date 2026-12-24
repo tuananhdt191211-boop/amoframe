@@ -48,6 +48,11 @@ export default function CardsPage() {
           </div>
         </section>
 
+        <p className="mx-auto w-full max-w-6xl px-5 pb-10 text-stone-600">
+          <T vi="Muốn gửi cả ảnh của hai bạn?" en="Want to send your photos too?" />{" "}
+          <Link href="/photobook" className="whitespace-nowrap font-semibold text-rose-700"><T vi="Làm photobook lật trang" en="Make a flip-through photobook" /> →</Link>
+        </p>
+
         {THEMES.map((theme) => {
           const all = templatesOf(theme.key);
           return (
