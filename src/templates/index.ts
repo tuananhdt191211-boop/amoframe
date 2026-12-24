@@ -17,10 +17,12 @@ import {
 import { CATALOG } from "./catalog";
 import { CATALOG_CRAFT } from "./catalog-craft";
 import { CATALOG_MORE } from "./catalog-more";
+import { CATALOG_SCENES } from "./catalog-scenes";
 import { CATALOG_SHOT } from "./catalog-shot";
 import type { CraftColors, CraftKind } from "./craft-paint";
 import type { Shot } from "./HeroShot";
 import type { SamplePhotoId } from "./sample-photo";
+import { sceneMap } from "./shot-kinds";
 import type { ShotKind } from "./ShotOpening";
 import type { Flower } from "./flowers";
 import type { SealDesign, SealFinish } from "./Europe";
@@ -72,7 +74,7 @@ export type Layout =
   | "clothesline"
   | "grid6"
   | "layered"
-  // HeroShot.tsx: ảnh cưới làm chủ, sáu kiểu bìa (Template.shot)
+  // HeroShot.tsx: ảnh cưới làm chủ, mười kiểu bìa (Template.shot)
   | "anhcuoi"
   // Nghề Việt (Craft.tsx): thêu lụa, khảm trai, mộc bản Đông Hồ; hoa văn riêng từng cặp (motif.ts)
   | CraftKind;
@@ -124,7 +126,7 @@ export type Opening =
   | "photos"
   | "foldcard"
   | "emboss"
-  // Ảnh cưới của chính hai bạn (ShotOpening.tsx): lấy nét, nắng qua cửa sổ, khe ảnh, lụa mỏng
+  // Ảnh cưới của chính hai bạn (ShotOpening.tsx): lấy nét, nắng qua cửa sổ, khe ảnh, lụa mỏng và 25 màn trong shot-kinds.ts
   | ShotKind
   // Nghề Việt (three/craft.ts): món đồ được làm ra trước mắt khách, hoa văn riêng từng cặp
   | CraftKind
@@ -186,6 +188,7 @@ export const OPENING_LABEL: Record<Opening, string> = {
   nang: "Nắng qua cửa sổ",
   khe: "Khe ảnh",
   voan: "Lụa mỏng",
+  ...sceneMap((k) => k.vi),
   gatefold: "Phong bì hai cánh",
 };
 
@@ -226,6 +229,7 @@ const OPENING_LABEL_EN: Record<Opening, string> = {
   nang: "Window sunlight",
   khe: "Photo slit",
   voan: "Sheer silk",
+  ...sceneMap((k) => k.en),
   gatefold: "Gatefold envelope",
 };
 export const openingLabel = (o: Opening, lang: "vi" | "en" = "vi") => (lang === "en" ? OPENING_LABEL_EN[o] : OPENING_LABEL[o]);
@@ -248,7 +252,7 @@ export type Category =
 
 export const CATEGORY_LABEL: Record<Category, string> = {
   "anh-cuoi": "Ảnh cưới",
-  "nghe-viet": "Nghề Việt",
+  "nghe-viet": "Chất Việt",
   "chau-au": "Châu Âu",
   "hoa-tuoi": "Hoa tươi",
   "toi-gian": "Tối giản",
@@ -264,7 +268,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 
 const CATEGORY_LABEL_EN: Record<Category, string> = {
   "anh-cuoi": "Your photos",
-  "nghe-viet": "Vietnamese crafts",
+  "nghe-viet": "Vietnamese style",
   "chau-au": "European",
   "hoa-tuoi": "Floral",
   "toi-gian": "Minimal",
@@ -344,6 +348,8 @@ export type Template = {
   craft?: CraftColors;
   /** Kiểu bìa của bộ "Ảnh cưới" (layout anhcuoi); mặc định full */
   shot?: Shot;
+  /** Biến thể của màn mở trong shot-kinds.ts: ba số của shader và hạt giống; mặc định SCENE[kind].v */
+  variant?: [number, number, number, number];
   /** Ảnh minh họa cố định của mẫu; mặc định samplePhotoOf tự chọn */
   sample?: SamplePhotoId;
   /** Màn mở bằng ảnh / video thật (photo-openings.ts); có thì thay cho `opening` */
@@ -1019,7 +1025,7 @@ const BASE: Template[] = [
   },
 ];
 
-export const TEMPLATES: Template[] = [...BASE, ...CATALOG, ...CATALOG_MORE, ...CATALOG_CRAFT, ...CATALOG_SHOT];
+export const TEMPLATES: Template[] = [...BASE, ...CATALOG, ...CATALOG_MORE, ...CATALOG_CRAFT, ...CATALOG_SHOT, ...CATALOG_SCENES];
 
 export const DEFAULT_TEMPLATE_ID = "polaroid";
 

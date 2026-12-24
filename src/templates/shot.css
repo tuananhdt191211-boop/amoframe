@@ -1,5 +1,5 @@
 /*
- * Bộ "Ảnh cưới": màn mở (ShotOpening.tsx, sh-*) và sáu kiểu bìa (HeroShot.tsx, sc-*).
+ * Bộ "Ảnh cưới": màn mở (ShotOpening.tsx, sh-*) và mười kiểu bìa (HeroShot.tsx, sc-*).
  * Danh sách prefers-reduced-motion ở cuối file. Không animation nào chạy mãi.
  */
 
@@ -32,7 +32,7 @@
 .sh.is-loading .sh-text {
   opacity: 0;
 }
-.sh:is([data-kind="nang"], [data-kind="laynet"]).is-leaving .sh-canvas {
+.sh:is([data-kind="nang"], [data-kind="laynet"], [data-ends="photo"]).is-leaving .sh-canvas {
   opacity: 0;
 }
 .sh-text {
@@ -92,6 +92,33 @@
 .sh.is-dark .sh-lua,
 .sh.is-dark[data-kind="voan"] .sh-foot {
   color: #fff;
+}
+
+/* 25 màn trong shot-kinds.ts: chữ theo nền của mẫu, hoặc trắng ngà trên nền đậm; `sh-low` khi nửa trên là ảnh hay vật */
+.sh[data-ends] .sh-lua {
+  color: inherit;
+}
+.sh[data-ends].is-light {
+  color: #fdf8f0;
+}
+.sh[data-ends="photo"].is-light {
+  background: var(--env);
+}
+.sh[data-ends="photo"].is-light.is-open {
+  background: transparent;
+}
+.sh-lua.sh-low {
+  inset: 63cqh 0 calc(max(2.4rem, 6cqh) + 2.9rem); /* chừa chỗ cho tên khách và lời mời chạm */
+}
+.sh[data-ends] .sh-foot span {
+  opacity: 1;
+}
+.sh-low p {
+  margin-top: min(0.9rem, 1.6cqh);
+}
+/* Chữ dập chìm: canvas vẽ lại chữ ngay tại chỗ này (drawPress), chữ HTML chỉ giữ chỗ và cho trình đọc màn hình */
+.sh[data-ends] .sh-press {
+  color: transparent;
 }
 
 /* Khe ảnh: khe hẹp mở rộng ra kín màn hình */

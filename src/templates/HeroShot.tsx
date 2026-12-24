@@ -8,9 +8,10 @@ import { nameFit } from "./name-fit";
 /**
  * Bộ "Ảnh cưới" (layout `anhcuoi`): một khung chữ gọn, để ảnh của hai bạn làm chủ. `Template.shot` chọn kiểu bìa:
  * full (ảnh kín màn hình), matted (ảnh đặt trong lề giấy), offset (hai ảnh lệch nhau), half (ảnh trên, chữ dưới),
- * strip (dải màu dọc mang tên bên ảnh), headline (tên thật to, ảnh tràn đáy).
+ * strip (dải màu dọc mang tên bên ảnh), headline (tên thật to, ảnh tràn đáy), arch (ảnh trong ô vòm), circle (ảnh tròn),
+ * band (dải màu ngang mang tên giữa hai ảnh), poster (ảnh trong khung màu đậm kín màn hình).
  */
-export type Shot = "full" | "matted" | "offset" | "half" | "strip" | "headline";
+export type Shot = "full" | "matted" | "offset" | "half" | "strip" | "headline" | "arch" | "circle" | "band" | "poster";
 
 /** Ảnh cắt gọn trong khung thay vì hiện trọn trên nền mờ; ảnh ngang trong khung dọc màn hình điện thoại (0,69) vẫn hiện trọn */
 const MAX_CROP = 0.62;
@@ -129,6 +130,66 @@ export function ShotHero({ template: t, groomName, brideName, shortDate, images,
             <Photo maxCrop={MAX_CROP} src={images[0]} className="sc-zoom absolute inset-0" />
           </div>
         </>,
+      );
+    case "arch":
+    case "circle":
+      return root(
+        "flex flex-col items-center justify-center gap-8 pb-[4.5rem] pt-8 text-center",
+        <>
+          <div
+            className={`overflow-hidden ${t.shot === "arch" ? "w-[min(calc(100vw-5rem),25rem,38svh)] rounded-t-full" : "w-[min(calc(100vw-3.5rem),27rem,48svh)] rounded-full"}`}
+          >
+            <Photo maxCrop={MAX_CROP} src={images[0]} className={`sc-zoom w-full ${t.shot === "arch" ? "aspect-[5/7]" : "aspect-square"}`} />
+          </div>
+          <div>
+            <h1 className={t.nameFont} style={fit("3.4rem", `${COL} - 3rem`)}>
+              {line(0)}
+              {line(1, "& ")}
+            </h1>
+            <p className="fade-up mt-5 text-[0.82rem]" style={{ animationDelay: "1.3s" }}>
+              {date}
+              {timeText && ` · ${timeText}`}
+            </p>
+          </div>
+        </>,
+      );
+    case "band":
+      return root(
+        "flex flex-col text-left",
+        <>
+          <div className="h-[56svh] overflow-hidden">
+            <Photo maxCrop={MAX_CROP} src={images[0]} className="sc-zoom h-full w-full" />
+          </div>
+          <div className="bg-[var(--panel)] py-6 text-white">
+            <div className="mx-auto w-full max-w-lg px-6">
+              <h1 className={t.nameFont} style={fit("3rem", `${COL} - 3rem`)}>
+                {line(0)}
+                {line(1, "& ")}
+              </h1>
+              {meta("mt-4")}
+            </div>
+          </div>
+          <div className="relative min-h-[18svh] flex-1 overflow-hidden">
+            {/* Dải thấp: ảnh dọc cũng cắt kín, không để viền mờ hai bên */}
+            <Photo maxCrop={0.86} src={images[1] ?? images[0]} className="absolute inset-0" />
+          </div>
+        </>,
+      );
+    case "poster":
+      return root(
+        "flex bg-[var(--panel)]! text-white",
+        <div className="mx-auto flex min-h-[100svh] w-full max-w-lg flex-col gap-6 px-5 pb-[4.75rem] pt-5 text-left">
+          <div className="relative min-h-0 flex-1 overflow-hidden">
+            <Photo maxCrop={MAX_CROP} src={images[0]} className="sc-zoom absolute inset-0" />
+          </div>
+          <div>
+            <h1 className={t.nameFont} style={fit("3.4rem", `${COL} - 2.5rem`)}>
+              {line(0)}
+              {line(1, "& ")}
+            </h1>
+            {meta("sc-rule mt-5")}
+          </div>
+        </div>,
       );
     default:
       return root(

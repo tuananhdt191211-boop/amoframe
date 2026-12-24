@@ -9,6 +9,9 @@ Tất cả ảnh lấy từ Unsplash, theo Unsplash License (miễn phí, đư�
 | white | HACA Wedding Film | https://unsplash.com/photos/av1yhGtIQHI |
 | aodai (cắt từ ảnh `white`) | HACA Wedding Film | https://unsplash.com/photos/av1yhGtIQHI |
 | tea | Quan Jing | https://unsplash.com/photos/SHIdO6T33sM |
+| quat (cắt từ ảnh `red`) | HACA Wedding Film | https://unsplash.com/photos/EmyDjJPUm5A |
+| hoa (cắt từ ảnh `bouquet`) | Duong Ngan | https://unsplash.com/photos/cfk4k2QQ0Wk |
+| thu (cắt từ ảnh `letter`) | Duong Ngan | https://unsplash.com/photos/1jhCf0gZXoc |
 | letter | Duong Ngan | https://unsplash.com/photos/1jhCf0gZXoc |
 | bouquet | Duong Ngan | https://unsplash.com/photos/cfk4k2QQ0Wk |
 | rings | McFollis | https://unsplash.com/photos/qGW9MTqpkLs |
