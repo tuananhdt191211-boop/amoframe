@@ -507,8 +507,8 @@
 }
 .is-open .tl-w,
 .is-writing.is-open .tl-w {
-  animation: tl-write 0.55s ease-out both;
-  animation-delay: calc(0.5s + var(--i) * 42ms);
+  animation: tl-write 0.38s ease-out both;
+  animation-delay: calc(var(--w0, 0.7s) + var(--i) * var(--wd, 75ms));
 }
 @keyframes tl-write {
   from {
@@ -525,6 +525,257 @@
 .tl.is-done .tl-w {
   animation: none;
   opacity: 1;
+}
+
+/* ---------- Lá thư cử động (motion.ts, play.ts), chỉ khi người nhận mở ---------- */
+
+/* Tờ giấy hạ xuống bàn */
+.tl-sheet.is-open {
+  animation: tl-sheet 1s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes tl-sheet {
+  from {
+    transform: perspective(60rem) rotateX(24deg) translateY(4rem) scale(0.9);
+  }
+}
+
+/* Hình nhảy vào lần lượt (--o), rồi cử động theo loại. Máy cảm ứng chạy vài nhịp rồi dừng; máy có chuột chạy tiếp (cuối đoạn này). */
+.is-open .tl-img,
+.is-open .tl-stamp,
+.is-open .tl-seal {
+  --n: 5;
+  --in: calc(0.35s + var(--o, 5) * 0.16s);
+  animation:
+    tl-pop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) var(--in) backwards,
+    var(--m, tl-tilt) var(--md, 4s) ease-in-out calc(var(--in) + 0.8s) var(--n);
+}
+@keyframes tl-pop {
+  from {
+    scale: 0;
+    opacity: 0;
+  }
+}
+.is-open .tl-img[data-m="sway"] {
+  --m: tl-sway;
+  --md: 5s;
+}
+.is-open .tl-img[data-m="bob"] {
+  --m: tl-bob;
+}
+.is-open .tl-img[data-m="beat"],
+.is-open .tl-seal {
+  --m: tl-beat;
+  --md: 1.8s;
+  --n: 10;
+}
+.is-open .tl-img[data-m="flutter"] {
+  --m: tl-flutter;
+  --md: 3.2s;
+  --n: 6;
+}
+.is-open .tl-img[data-m="twinkle"] {
+  --m: tl-twinkle;
+  --md: 2.6s;
+  --n: 8;
+}
+.is-open .tl-img[data-m="ring"] {
+  --m: tl-ring;
+  --md: 3.6s;
+}
+.is-open .tl-img[data-m="hop"] {
+  --m: tl-hop;
+  --md: 3s;
+  --n: 6;
+}
+.is-open .tl-img[data-m="spin"] {
+  --m: tl-spin;
+  --md: 6s;
+  --n: 3;
+}
+.is-open .tl-img[data-m="drive"] {
+  --m: tl-drive;
+  --md: 5s;
+}
+/* Cành ở góc và dây ở mép trên: chỉ dịch ra phía mép giấy để không hở chân */
+.is-open .tl-img[data-m="breeze"],
+.is-open .tl-img[data-m="drop"] {
+  animation:
+    tl-drop 1s cubic-bezier(0.2, 0.9, 0.3, 1) var(--in) backwards,
+    tl-breeze 6s ease-in-out calc(var(--in) + 1s) var(--n);
+}
+@keyframes tl-drop {
+  from {
+    translate: 0 -40%;
+    opacity: 0;
+  }
+}
+@keyframes tl-breeze {
+  30% {
+    translate: 0 -0.5em;
+    rotate: 1.1deg;
+  }
+  70% {
+    translate: 0 -0.3em;
+    rotate: -0.7deg;
+  }
+}
+@keyframes tl-tilt {
+  30% {
+    rotate: -5deg;
+  }
+  70% {
+    rotate: 5deg;
+  }
+}
+@keyframes tl-sway {
+  25% {
+    rotate: 5deg;
+    translate: 0.4em 0;
+  }
+  75% {
+    rotate: -4deg;
+    translate: -0.4em 0;
+  }
+}
+@keyframes tl-bob {
+  50% {
+    translate: 0.5em -1.8em;
+    rotate: 4deg;
+  }
+}
+@keyframes tl-beat {
+  0%,
+  45%,
+  100% {
+    scale: 1;
+  }
+  12% {
+    scale: 1.16;
+  }
+  24% {
+    scale: 1.02;
+  }
+  34% {
+    scale: 1.12;
+  }
+}
+@keyframes tl-flutter {
+  0%,
+  24%,
+  48%,
+  100% {
+    scale: 1;
+  }
+  12%,
+  36% {
+    scale: 0.55 1;
+  }
+  30% {
+    translate: 1.2em -2em;
+    rotate: 10deg;
+  }
+  70% {
+    translate: -0.8em -1em;
+    rotate: -8deg;
+  }
+}
+@keyframes tl-twinkle {
+  50% {
+    scale: 0.8;
+    rotate: 14deg;
+    opacity: 0.65;
+  }
+}
+@keyframes tl-ring {
+  0%,
+  60%,
+  100% {
+    rotate: 0deg;
+  }
+  10% {
+    rotate: 13deg;
+  }
+  22% {
+    rotate: -11deg;
+  }
+  34% {
+    rotate: 7deg;
+  }
+  46% {
+    rotate: -4deg;
+  }
+}
+@keyframes tl-hop {
+  0%,
+  40%,
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+  8% {
+    scale: 1.08 0.9;
+  }
+  20% {
+    translate: 0 -1.8em;
+    scale: 0.96 1.06;
+    rotate: -5deg;
+  }
+  32% {
+    translate: 0 0;
+    scale: 1.06 0.94;
+  }
+}
+@keyframes tl-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes tl-drive {
+  30% {
+    translate: 1.8em -0.3em;
+    rotate: -3deg;
+  }
+  50% {
+    translate: 2em 0;
+  }
+  80% {
+    translate: -0.8em -0.2em;
+    rotate: 2deg;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .is-open .tl-img,
+  .is-open .tl-stamp,
+  .is-open .tl-seal {
+    --n: infinite !important;
+  }
+}
+
+/* Cây bút theo dòng chữ và lớp hình tung ra khi chạm (tọa độ khung nhìn) */
+.tl-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tl-bit {
+  position: absolute;
+  max-width: none;
+  object-fit: contain;
+}
+.tl-pen {
+  position: fixed;
+  left: 0;
+  /* Ngòi bút ở góc dưới bên trái của hình */
+  top: -3.2rem;
+  width: 3.2rem;
+  height: 3.2rem;
+  z-index: 41;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 5px rgb(40 20 10 / 0.3));
+  transition: opacity 0.3s ease;
 }
 
 /* ---------- Màn mở thư (LetterReveal.tsx) ---------- */
@@ -682,6 +933,17 @@
   .is-writing.is-open .tl-w {
     animation: none;
     opacity: 1;
+  }
+  .tl-sheet.is-open,
+  .is-open .tl-img,
+  .is-open .tl-img[data-m],
+  .is-open .tl-stamp,
+  .is-open .tl-seal {
+    animation: none;
+  }
+  .tl-sky,
+  .tl-pen {
+    display: none;
   }
   .lo-hint,
   .li-hint {

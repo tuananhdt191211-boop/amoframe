@@ -275,10 +275,9 @@ const GROUPS: Group[] = [
       {
         t: { vi: "Thiệp thư tay", en: "Handwritten letters" },
         d: {
-          vi: `${CARD_TEMPLATES.length.toLocaleString("vi-VN")} mẫu cho ${THEMES.length} dịp: tỏ tình, gửi người yêu, sinh nhật, Giáng Sinh, chúc Tết, 8/3, Valentine. Có sẵn lời thư để sửa, gửi bằng một link.`,
-          en: `${CARD_TEMPLATES.length.toLocaleString("en-US")} designs for ${THEMES.length} occasions: confessions, love notes, birthdays, Christmas, Lunar New Year, Women's Day, Valentine's. Sent as one link.`,
+          vi: `${CARD_TEMPLATES.length.toLocaleString("vi-VN")} mẫu cho ${THEMES.length} dịp: tỏ tình, gửi người yêu, sinh nhật, Giáng Sinh, chúc Tết, 8/3, Valentine, kỷ yếu. Có sẵn lời thư để sửa, có nhạc và intro 3D. Viết và xem thử miễn phí, trả một lần khi lấy link gửi.`,
+          en: `${CARD_TEMPLATES.length.toLocaleString("en-US")} designs for ${THEMES.length} occasions: confessions, love notes, birthdays, Christmas, Lunar New Year, Women's Day, Valentine's, yearbooks. With music and a 3D intro. Free to write and preview, pay once to get the link.`,
         },
-        tag: "free",
       },
       {
         t: { vi: "Khoảnh khắc cưới", en: "Wedding moments" },

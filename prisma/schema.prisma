@@ -105,6 +105,9 @@ model User {
   planDate         String?
   planTasks        PlanTask[]
   letterCards      LetterCard[]
+  photobooks       Photobook[]
+  photobookPhotos  PhotobookPhoto[]
+  letterOrders LetterOrder[]
 }
 
 /// Tài khoản Google/Facebook liên kết với một User (đăng nhập không cần mật khẩu). Một User có thể có nhiều.
@@ -271,6 +274,7 @@ model Track {
   wedding     Wedding?       @relation(fields: [weddingId], references: [id], onDelete: Cascade)
   createdAt   DateTime       @default(now())
   playlists   WeddingTrack[]
+  photobooks  Photobook[]
 
   @@index([ownerId])
   @@index([weddingId])
@@ -1925,8 +1929,80 @@ model LetterCard {
   body       String
   closing    String
   fromName   String
+  /// Nhạc nền: trống = bài theo mẫu, "off" = tắt, "t:<bài>" = bài trong src/cards/music.ts, "k:<id>" = bài trong kho nhạc chung
+  music      String?
+  /// Lúc mở link gửi (trả tiền, giá 0đ, admin). Trống = chưa trả, người khác chưa mở được thư
+  paidAt     DateTime?
+  orders     LetterOrder[]
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@index([userId, createdAt])
+}
+
+/// Photobook cho cặp đôi (/photobook, src/photobook): sách ảnh lật trang, không liên quan đám cưới.
+/// Người có link /book/{slug} xem được; slug ngẫu nhiên dài nên không đoán được.
+model Photobook {
+  id        String           @id @default(cuid())
+  slug      String           @unique
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "{kiểu}.{màu}" trong src/photobook/designs.ts
+  designId  String
+  title     String
+  nameA     String
+  nameB     String
+  /// Ngày yêu nhau "2023-09-12", trống = không ghi
+  since     String
+  letter    String
+  /// { cover, pages, note }: ảnh trên bìa và từng trang (BookContent trong src/photobook/model.ts)
+  content   Json
+  /// Nhạc nền, chọn từ kho nhạc chung
+  trackId   String?
+  track     Track?           @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  photos    PhotobookPhoto[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([trackId])
+}
+
+/// Ảnh tải lên cho photobook. bookId trống = vừa tải lên, chưa lưu sách (dọn sau 7 ngày).
+model PhotobookPhoto {
+  id        String     @id @default(cuid())
+  ownerId   String
+  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  bookId    String?
+  book      Photobook? @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  /// "book/{userId}/{tên}": file thật thêm -lg.webp / -sm.webp
+  key       String     @unique
+  width     Int
+  height    Int
+  createdAt DateTime   @default(now())
+
+  @@index([bookId])
+  @@index([ownerId, bookId, createdAt])
+}
+
+/// Đơn mở link gửi của một lá thư tay. Xóa thư hay không thì đơn vẫn còn để tính doanh thu
+model LetterOrder {
+  id         String      @id @default(cuid())
+  /// Mã ghi trong nội dung chuyển khoản, tiền tố WDT
+  code       String      @unique
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  letterId   String?
+  letter     LetterCard? @relation(fields: [letterId], references: [id], onDelete: SetNull)
+  amount     Int
+  status     OrderStatus @default(PENDING)
+  paidAmount Int?
+  paidAt     DateTime?
+  bankRef    String?     @unique
+  note       String?
+  createdAt  DateTime    @default(now())
+
+  @@index([userId])
+  @@index([letterId])
+  @@index([status, createdAt])
 }

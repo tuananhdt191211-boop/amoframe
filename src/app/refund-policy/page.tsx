@@ -23,7 +23,7 @@ const PAYOUT_DAYS = 7;
 const TOC: Toc = [
   ["goi-thiep", { vi: "Gói thiệp Premium / VIP", en: "Premium / VIP invitation plans" }],
   ["chuyen-nham", { vi: "Chuyển khoản nhầm, thừa hoặc trùng", en: "Wrong, extra or duplicate transfers" }],
-  ["anh-goc", { vi: "Creator Studio: ảnh gốc và gói dung lượng", en: "Creator Studio: originals and storage plans" }],
+  ["anh-goc", { vi: "Creator Studio và thiệp thư tay", en: "Creator Studio and handwritten letters" }],
   ["khong-hoan", { vi: "Trường hợp không hoàn tiền", en: "When we do not refund" }],
   ["cach-yeu-cau", { vi: "Cách gửi yêu cầu", en: "How to ask for a refund" }],
   ["lien-he", { vi: "Người bán và liên hệ", en: "Seller and contact" }],
@@ -93,6 +93,10 @@ export default function RefundPolicyPage() {
           vi={`Gói dung lượng (Studio Pro, Studio Max): chủ Studio được hoàn toàn bộ tiền của đơn nếu đổi ý trong ${CHANGE_MIND_DAYS} ngày kể từ khi thanh toán. Phần thời gian của đơn đó kết thúc ngay, ảnh và album vẫn được giữ. Sau thời hạn này chúng tôi không hoàn phần thời gian chưa dùng.`}
           en={`Storage plans (Studio Pro, Studio Max): the Studio owner gets the full amount of an order back when they change their mind within ${CHANGE_MIND_DAYS} days of paying. The time bought with that order ends at once; photos and albums are kept. After that we do not refund unused time.`}
         />
+        <P
+          vi={`Thiệp thư tay: bạn viết và xem thử đầy đủ trước khi trả, nên chúng tôi không hoàn tiền vì đổi ý khi link gửi đã mở. Chúng tôi hoàn tiền khi bạn đã trả mà link không mở được và chúng tôi không khắc phục trong ${FIX_DAYS} ngày làm việc.`}
+          en={`Handwritten letters: you can write and preview the whole letter before paying, so we do not refund a change of mind once the link is unlocked. We refund when you paid but the link does not open and we cannot fix it within ${FIX_DAYS} working days.`}
+        />
       </LegalSection>
 
       <LegalSection toc={TOC} n={4}>
@@ -132,8 +136,8 @@ export default function RefundPolicyPage() {
       <LegalSection toc={TOC} n={5}>
         <ol>
           <Li
-            vi="Gửi email hoặc nhắn Zalo hỗ trợ (mục 6), ghi: email tài khoản, mã đơn (bắt đầu bằng WDL cho gói thiệp, WDS cho ảnh gốc Studio, WDP cho gói dung lượng Studio), lý do, kèm ảnh biên lai chuyển khoản."
-            en="Email us or message support on Zalo (section 6) with: your account email, the order code (WDL… for invitation plans, WDS… for Studio originals, WDP… for Studio storage plans), the reason, and a photo of the transfer receipt."
+            vi="Gửi email hoặc nhắn Zalo hỗ trợ (mục 6), ghi: email tài khoản, mã đơn (bắt đầu bằng WDL cho gói thiệp, WDS cho ảnh gốc Studio, WDP cho gói dung lượng Studio, WDT cho thư tay), lý do, kèm ảnh biên lai chuyển khoản."
+            en="Email us or message support on Zalo (section 6) with: your account email, the order code (WDL… for invitation plans, WDS… for Studio originals, WDP… for Studio storage plans, WDT… for handwritten letters), the reason, and a photo of the transfer receipt."
           />
           <Li
             vi="Ghi số tài khoản nhận lại tiền. Chúng tôi chỉ hoàn về tài khoản đứng tên người đã chuyển."

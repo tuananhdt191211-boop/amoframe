@@ -50,6 +50,8 @@ export const SETTING_KEYS = [
   "PRICE_VIP",
   "STUDIO_PRICE_PRO",
   "STUDIO_PRICE_MAX",
+  // Giá mở link gửi một lá thư tay (src/lib/letter-price.ts); 0 = miễn phí
+  "PRICE_LETTER",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];

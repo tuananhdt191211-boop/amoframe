@@ -16,11 +16,14 @@ import { JamendoError, searchJamendoTracks } from "@/lib/jamendo";
 import { EmailError, emailLayout, isEmailFrom, sendEmail } from "@/lib/email";
 import { SITE_NAME } from "@/lib/site";
 import { MOMENTS_TAG } from "@/lib/moments";
+import { letterTrackTag } from "@/lib/letter-cards";
+import { DEFAULT_LETTER_PRICE, letterPriceError } from "@/lib/letter-price";
 import { slugsUsingTrack } from "@/lib/music";
+import { bookSlugsUsingTrack, bookTag } from "@/lib/photobooks";
 import { recordPayment } from "@/lib/payments";
 import { getSettings, saveSettings } from "@/lib/settings";
 import { isBankBin } from "@/lib/vietqr";
-import { PLAN_PRICES_TAG, currentPlanPrices, currentStudioPrices } from "@/lib/plan-prices";
+import { PLAN_PRICES_TAG, currentPlanPrices, currentLetterPrice, currentStudioPrices } from "@/lib/plan-prices";
 import { DEFAULT_STUDIO_PRICES, studioPriceErrors } from "@/lib/studio-plans";
 import { DEFAULT_PLAN_PRICES, PLANS, formatVnd, planPriceErrors, upgradePrice } from "@/lib/plans";
 import { weddingTag } from "@/lib/public-data";
@@ -151,6 +154,8 @@ export async function updateLibraryTrack(trackId: string, _prev: FormState, form
   if (!(await libraryTrack(trackId))) return { message: "Không tìm thấy bài" };
   await db.track.update({ where: { id: trackId }, data: parsed.data });
   for (const slug of await slugsUsingTrack(trackId)) updateTag(weddingTag(slug));
+  for (const slug of await bookSlugsUsingTrack(trackId)) updateTag(bookTag(slug));
+  updateTag(letterTrackTag(trackId));
   refresh();
   return { ok: true, message: "Đã lưu", values: raw };
 }
@@ -160,12 +165,14 @@ export async function deleteLibraryTrack(trackId: string) {
   const actor = await requirePermission("music:manage");
   const track = await libraryTrack(trackId);
   if (!track) return;
-  const slugs = await slugsUsingTrack(trackId);
+  const [slugs, books] = await Promise.all([slugsUsingTrack(trackId), bookSlugsUsingTrack(trackId)]);
   await db.track.delete({ where: { id: trackId } });
   await logAdminAction({ actorId: actor.id, action: "TRACK_DELETE", targetType: "TRACK", targetId: trackId, note: track.title });
   // Bài Jamendo không có file trên kho lưu trữ
   if (track.storageKey) await deleteFile(track.storageKey);
   for (const slug of slugs) updateTag(weddingTag(slug));
+  for (const slug of books) updateTag(bookTag(slug));
+  updateTag(letterTrackTag(trackId));
   refresh();
 }
 
@@ -337,6 +344,23 @@ export async function updateStudioPrices(_prev: FormState, formData: FormData): 
     note: `Studio Pro ${formatVnd(old.PRO)} → ${formatVnd(next.PRO)}, Studio Max ${formatVnd(old.MAX)} → ${formatVnd(next.MAX)} (mỗi tháng)`,
     metadata: { from: old, to: next },
   });
+  updateTag(PLAN_PRICES_TAG);
+  refresh();
+  return { ok: true, message: "Đã lưu. Khách thấy giá mới ngay.", values };
+}
+
+/** Admin đổi giá một lá thư tay (0 = miễn phí). Thư đã mở link và đơn đã tạo không đổi. */
+export async function updateLetterPrice(_prev: FormState, formData: FormData): Promise<FormState> {
+  const actor = await requireSettings();
+  const raw = formToObject(formData);
+  const next = priceReader(raw)("PRICE_LETTER", DEFAULT_LETTER_PRICE);
+  const error = letterPriceError(next);
+  if (error) return invalid({ PRICE_LETTER: [error] }, raw);
+  const old = await currentLetterPrice();
+  const values = { PRICE_LETTER: String(next) };
+  if (old === next) return { ok: true, message: "Giá không đổi.", values };
+  await saveSettings(values);
+  await logAdminAction({ actorId: actor.id, action: "PLAN_PRICE", targetType: "SETTINGS", targetId: "letter-price", note: `Thư tay ${formatVnd(old)} → ${formatVnd(next)} (mỗi lá)`, metadata: { from: old, to: next } });
   updateTag(PLAN_PRICES_TAG);
   refresh();
   return { ok: true, message: "Đã lưu. Khách thấy giá mới ngay.", values };
