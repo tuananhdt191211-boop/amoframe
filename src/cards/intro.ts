@@ -40,6 +40,10 @@ const SCENES: Record<CardTemplate["theme"], Record<string, string>> = {
     "so-co-la": "ghv", "hong-nhung": "qhv", "mui-ten": "hfg", "tim-nhu": "hgv", "nhan-doi": "goh", "nu-hon": "hgv",
     "dau-tay": "gho", "ruou-vang": "vgl", "chia-khoa": "hgo", cherry: "gho", "hong-leo": "qhg", "trang-sao": "flv",
   },
+  "ky-yeu": {
+    "canh-phuong": "vgf", "mu-cu-nhan": "gbf", "san-truong": "bof", "cuon-phim": "vgo", "chong-sach": "gvo", "hoa-tot-nghiep": "qgb",
+    "ba-lo": "gfb", "ghi-ta": "vfl", "doi-cu-nhan": "bog", "huong-duong": "qvb", "cup-vang": "gbl", "bay-xa": "fbl",
+  },
 };
 
 export function introOf(t: CardTemplate): IntroKind {

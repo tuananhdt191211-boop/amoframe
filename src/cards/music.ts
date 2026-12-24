@@ -25,6 +25,8 @@ export const TUNES = {
   "xuan-sang": ["Xuân sang", "Spring Arrives", "Amoframe"],
   "tra-xuan": ["Trà xuân", "Spring Tea", "Amoframe"],
   "hoi-xuan": ["Hội xuân", "Spring Festival", "Amoframe"],
+  "mua-phuong": ["Mùa phượng", "Flame Tree Season", "Amoframe"],
+  "tan-truong": ["Tan trường", "After School", "Amoframe"],
 } as const satisfies Record<string, readonly [vi: string, en: string, by: string]>;
 
 export type TuneKey = keyof typeof TUNES;
@@ -65,6 +67,11 @@ const BY_ART: Record<CardTemplate["theme"], Record<string, readonly [TuneKey, Tu
     "so-co-la": ["nhieu-sao", "vong-xoay"], "hong-nhung": ["canon", "elise"], "mui-ten": ["vong-xoay", "nang-som"], "tim-nhu": ["elise", "gymnopedie"],
     "nhan-doi": ["canon", "gymnopedie"], "nu-hon": ["nhieu-sao", "canon"], "dau-tay": ["nang-som", "vong-xoay"], "ruou-vang": ["gymnopedie", "nhieu-sao"],
     "chia-khoa": ["vong-xoay", "elise"], cherry: ["nang-som", "nhieu-sao"], "hong-leo": ["greensleeves", "canon"], "trang-sao": ["nhieu-sao", "gymnopedie"],
+  },
+  "ky-yeu": {
+    "canh-phuong": ["mua-phuong", "auld"], "mu-cu-nhan": ["tan-truong", "canon"], "san-truong": ["tan-truong", "mua-phuong"], "cuon-phim": ["auld", "mua-phuong"],
+    "chong-sach": ["mua-phuong", "nang-som"], "hoa-tot-nghiep": ["canon", "mua-phuong"], "ba-lo": ["tan-truong", "nang-som"], "ghi-ta": ["mua-phuong", "tan-truong"],
+    "doi-cu-nhan": ["tan-truong", "canon"], "huong-duong": ["nang-som", "tan-truong"], "cup-vang": ["tan-truong", "auld"], "bay-xa": ["nhieu-sao", "tan-truong"],
   },
 };
 

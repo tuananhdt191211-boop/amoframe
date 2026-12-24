@@ -417,10 +417,42 @@ def hoi():
     return s
 
 
+def phuong():
+    """Tự viết: Mùa phượng, guitar mộc chậm, bâng khuâng"""
+    s = Song(76, 4)
+    a = "r:.5 E5 D C E:2 | r:.5 D C B4 D5:2 | r:.5 C B4 A C5:1.5 E:.5 | G:1 F:.5 E D:2 | r:.5 E D C G:2 | r:.5 A G E G:1.5 E:.5 | F:.5 E D C D:1 E:.5 D | C:4"
+    b = "A5:1.5 G:.5 E:1 G | F:.5 E D E F:2 | G:1.5 F:.5 E:1 C | D:.5 E D B4 G:2 | A5:1.5 G:.5 E:1 C6 | B5:.5 A G E G:2 | F:.5 E D C A4:1 B | C5:4"
+    ca, cb = "C | G/B | Am | G | C | Am | F G | C", "F | Dm | C | G | F C | Em | Dm G | C"
+    for i, (m, c, p) in enumerate([(a, ca, GUITAR), (b, cb, PIANO), (a, ca, FLUTE)]):
+        at, ch = i * 32, chords(c, 4)
+        s.back("arp", GUITAR, ch, at, 50), s.tune(p, melody(m, 4)[0], at, 74), i and s.back("pad", STRINGS, ch, at, 28)
+        if i == 2:
+            s.tune(PIANO, melody(m, 4)[0], at, 50)
+    return s
+
+
+def tan_truong():
+    """Tự viết: Tan trường, vui và nhẹ, guitar quạt, chuông và vỗ tay"""
+    s = Song(116, 4)
+    a = "G5:.5 E G A G:1 E | F:.5 D F G F:1 D | E:.5 C E G A:1 G:.5 E | D:3 r:1 | G:.5 E G A G:1 C6 | A5:.5 F A B C6:1 A5 | G:.5 F E D E:1 D | C:3 r:1"
+    b = "A5:1 A:.5 G A:1 C6 | G5:1 G:.5 E G:2 | F:1 F:.5 E F:1 A | G:3 r:1 | A:1 A:.5 G A:1 C6 | B5:.5 A G E G:2 | F:.5 E D F E:1 D | C:3 r:1"
+    ca, cb = "C | Dm | C Am | G | C | F | C G | C", "F | C | Dm | G | F | Em | Dm G | C"
+    kit = [(0, 36, 48), (1, 39, 34), (2, 36, 42), (2.5, 36, 30), (3, 39, 36)] + [(x / 2, 70, 26) for x in range(8)]
+    for i, (m, c, p) in enumerate([(a, ca, GLOCK), (b, cb, FLUTE), (a, ca, PIANO)]):
+        at, ch = i * 32, chords(c, 4)
+        s.tune(p, melody(m, 4)[0], at, 72), s.back("strum", GUITAR, ch, at, 54), s.back("low", BASS, ch, at, 60), s.drum(kit, 7 if i == 2 else 8, at)
+        if i:
+            s.back("pad", STRINGS, ch, at, 26)
+        if i == 2:
+            s.tune(GLOCK, melody(m, 4)[0], at, 52)
+    return s
+
+
 SONGS = {
     "canon": canon, "elise": elise, "gymnopedie": satie, "minuet": minuet, "greensleeves": greensleeves, "ru": lullaby,
     "sinh-nhat": birthday, "bong-bong": party, "jingle": jingle, "dem-thanh": silent, "merry": wewish, "tannenbaum": tannenbaum,
     "auld": auld, "nang-som": guitar, "nhieu-sao": stars, "vong-xoay": waltz, "xuan-sang": xuan, "tra-xuan": tra, "hoi-xuan": hoi,
+    "mua-phuong": phuong, "tan-truong": tan_truong,
 }
 
 if __name__ == "__main__":

@@ -8,13 +8,15 @@ vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 import { CARD_TEMPLATES, HAND_COUNT, LAYOUT_KEYS, LETTERS_PER_THEME, LIMITS, PALETTES, THEMES, assetUrl, getCardTemplate, templatesOf } from "@/cards/catalog";
 import { TUNE_KEYS, tuneFor, tuneOf, tuneSrc } from "@/cards/music";
 import { introArt, introOf } from "@/cards/intro";
+import { motionNames, motionOf } from "@/cards/motion";
+import { writeStep } from "@/cards/play";
 import { LETTERS, letterText } from "@/cards/letters";
 import { cleanLetter, newLetterSlug } from "@/lib/letter-cards";
 import { PHOTO_OPENINGS } from "@/templates/photo-openings";
 
 describe("danh mục thiệp thư tay", () => {
-  it("7 chủ đề, mỗi chủ đề 120 đến 250 mẫu", () => {
-    expect(THEMES).toHaveLength(7);
+  it("8 chủ đề, mỗi chủ đề 120 đến 250 mẫu", () => {
+    expect(THEMES).toHaveLength(8);
     for (const t of THEMES) {
       const n = templatesOf(t.key).length;
       expect(n).toBeGreaterThanOrEqual(120);
@@ -77,6 +79,20 @@ describe("intro theo từng mẫu", () => {
       expect(art.length, c.id).toBeGreaterThanOrEqual(3);
       if (introOf(c) === "bouquet") expect(art[0], c.id).toMatch(/^\/hoa\//);
     }
+  });
+});
+
+describe("lá thư cử động", () => {
+  it("tên hình trong bảng cử động đều có trong danh mục", () => {
+    const used = new Set(THEMES.flatMap((t) => t.arts.flatMap((a) => [a.main, a.second, ...a.small])));
+    for (const n of motionNames) expect(used.has(n), n).toBe(true);
+    expect(motionOf("s:tim")).toBe("beat");
+    expect(motionOf("f:tulip")).toBe("sway");
+    expect(motionOf("r:canh-phuong")).toBe("breeze");
+  });
+  it("thư dài nhất cũng viết xong trong khoảng 15 giây", () => {
+    expect(writeStep(100)).toBe(75);
+    expect(writeStep(900) * 900).toBeLessThan(15000);
   });
 });
 
