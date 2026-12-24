@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { CORNER, GARLAND, PALETTES, artOf, assetUrl, type Asset, type CardTemplate, type LetterText } from "./catalog";
 import { HANDS } from "./fonts";
+import { motionOf } from "./motion";
 import "./cards.css";
 
 /**
@@ -37,8 +38,9 @@ function place(s: Slot): CSSProperties {
   };
 }
 
-function Img({ a, slot, kind }: { a: Asset; slot: Slot; kind?: "corner" | "garland" }) {
-  return <img src={assetUrl(a)} alt="" loading="lazy" decoding="async" draggable={false} className={`tl-img ${kind ? `tl-${kind}` : ""} ${a[0] === "s" ? "tl-sticker" : ""}`} style={place(slot)} />;
+/** order: thứ tự nhảy vào khi mở thư; data-m: cách cử động (chỉ chạy trong .is-open) */
+function Img({ a, slot, kind, order }: { a: Asset; slot: Slot; kind?: "corner" | "garland"; order: number }) {
+  return <img data-m={motionOf(a)} src={assetUrl(a)} alt="" loading="lazy" decoding="async" draggable={false} className={`tl-img ${kind ? `tl-${kind}` : ""} ${a[0] === "s" ? "tl-sticker" : ""}`} style={{ ...place(slot), "--o": order } as CSSProperties} />;
 }
 
 function Decor({ t }: { t: CardTemplate }) {
@@ -60,15 +62,15 @@ function Decor({ t }: { t: CardTemplate }) {
   return (
     <div className="tl-decor" aria-hidden>
       {CORNER.has(art.main) ? (
-        <Img a={art.main} kind="corner" slot={{ t: 0, ...(right ? { r: 0 } : { l: 0 }), w: hero ? 70 : 54, flip: right }} />
+        <Img order={0} a={art.main} kind="corner" slot={{ t: 0, ...(right ? { r: 0 } : { l: 0 }), w: hero ? 70 : 54, flip: right }} />
       ) : GARLAND.has(art.main) ? (
-        <Img a={art.main} kind="garland" slot={{ t: 0, l: 0, w: 100 }} />
+        <Img order={0} a={art.main} kind="garland" slot={{ t: 0, l: 0, w: 100 }} />
       ) : (
-        free(pose.main) && <Img a={art.main} slot={fit(pose.main)} />
+        free(pose.main) && <Img order={0} a={art.main} slot={fit(pose.main)} />
       )}
       {/* Cành dùng làm hình phụ: vẫn bám góc trên, phía đối diện hình lớn */}
-      {CORNER.has(art.second) ? <Img a={art.second} kind="corner" slot={{ t: 0, ...(t.pose === 0 ? { l: 0 } : { r: 0 }), w: 44, flip: t.pose !== 0 }} /> : free(second) && <Img a={art.second} slot={fit(second)} />}
-      {small.map((s, i) => free(s) && <Img key={i} a={art.small[i]} slot={fit(s)} />)}
+      {CORNER.has(art.second) ? <Img order={1} a={art.second} kind="corner" slot={{ t: 0, ...(t.pose === 0 ? { l: 0 } : { r: 0 }), w: 44, flip: t.pose !== 0 }} /> : free(second) && <Img order={1} a={art.second} slot={fit(second)} />}
+      {small.map((s, i) => free(s) && <Img key={i} order={i + 2} a={art.small[i]} slot={fit(s)} />)}
     </div>
   );
 }

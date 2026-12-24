@@ -6,8 +6,10 @@ import { sampleOf } from "@/cards/letters";
 import { letterGraph } from "@/cards/meta";
 import { PageIntro, SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import { T } from "@/components/T";
+import { getLetterPrice } from "@/lib/plan-prices";
+import { moneyIn } from "@/lib/site-lang";
 
-const description = `${CARD_TEMPLATES.length.toLocaleString("vi-VN")} mẫu thiệp thư tay miễn phí: tỏ tình, gửi người yêu, sinh nhật, Giáng Sinh, chúc Tết, 8/3, Valentine. Chọn mẫu, viết lời của bạn, gửi bằng một link.`;
+const description = `${CARD_TEMPLATES.length.toLocaleString("vi-VN")} mẫu thiệp thư tay: tỏ tình, gửi người yêu, sinh nhật, Giáng Sinh, chúc Tết, 8/3, Valentine, kỷ yếu. Chọn mẫu, viết lời của bạn, có nhạc và intro 3D, gửi bằng một link.`;
 export const metadata: Metadata = {
   title: "Thiệp thư tay · Handwritten letters",
   description,
@@ -18,7 +20,8 @@ export const metadata: Metadata = {
 /** Ba lá thư xòe ở đầu trang */
 const HERO = ["giang-sinh.canh-thong.khung", "to-tinh.thu-tim.o-ly", "chuc-tet.canh-dao.cuon"].map((id) => getCardTemplate(id)!);
 
-export default function CardsPage() {
+export default async function CardsPage() {
+  const price = await getLetterPrice();
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="thu-tay" />
@@ -27,10 +30,15 @@ export default function CardsPage() {
           <PageIntro align="left" eyebrow={<T vi="Viết tay, gửi bằng link" en="Written by hand, sent as a link" />} title={<T vi="Thiệp thư tay" en="Handwritten letters" />}>
             <p>
               <T
-                vi={`${CARD_TEMPLATES.length.toLocaleString("vi-VN")} mẫu cho ${THEMES.length} dịp trong năm. Chọn giấy, sửa lời thư có sẵn hoặc tự viết, rồi gửi link qua Zalo, Messenger. Mỗi mẫu có một intro 3D riêng cho người nhận mở.`}
-                en={`${CARD_TEMPLATES.length.toLocaleString("en-US")} designs for ${THEMES.length} occasions. Pick the paper, edit a ready-made letter or write your own, then share the link. Each design opens with its own 3D intro.`}
+                vi={`${CARD_TEMPLATES.length.toLocaleString("vi-VN")} mẫu cho ${THEMES.length} dịp trong năm. Chọn giấy, sửa lời thư có sẵn hoặc tự viết, rồi gửi link qua Zalo, Messenger. Mỗi mẫu có intro 3D và nhạc riêng cho người nhận mở.`}
+                en={`${CARD_TEMPLATES.length.toLocaleString("en-US")} designs for ${THEMES.length} occasions. Pick the paper, edit a ready-made letter or write your own, then share the link. Each design opens with its own 3D intro and music.`}
               />
             </p>
+            {price > 0 && (
+              <p className="mt-3 text-base font-semibold text-stone-800">
+                <T vi={`Viết và xem thử miễn phí, ${moneyIn("vi", price)} một lá khi lấy link gửi.`} en={`Free to write and preview, ${moneyIn("en", price)} per letter when you get the link.`} />
+              </p>
+            )}
             <nav className="mt-7 flex flex-wrap gap-2 text-base">
               {THEMES.map((t) => (
                 <Link key={t.key} href={`/cards/${t.key}`} className="br-chip whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-700 ring-1 ring-stone-200 transition hover:text-rose-700 hover:ring-rose-300">

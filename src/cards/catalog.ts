@@ -3,10 +3,10 @@ import type { PhotoOpeningId } from "@/templates/photo-openings";
 import type { Effect } from "@/templates";
 
 /**
- * Danh mục thiệp thư tay: 7 chủ đề × 12 bộ hình × 15 kiểu giấy = 1.260 mẫu.
+ * Danh mục thiệp thư tay: 8 chủ đề × 12 bộ hình × 15 kiểu giấy = 1.440 mẫu.
  * Mỗi mẫu là một cặp (bộ hình, kiểu giấy) không lặp trong chủ đề; màu, nét chữ, cách bày hình và lời thư xoay theo mẫu.
  * LetterCard.templateId lưu id mẫu ("to-tinh.hong-do.ke"): đừng đổi khóa chủ đề, bộ hình, kiểu giấy đã có.
- * Thêm mẫu: thêm một bộ hình (được 15 mẫu) hoặc một kiểu giấy (được 12 mẫu mỗi chủ đề). File này chạy được ở client.
+ * Thêm chủ đề: đặt ở cuối THEMES (nét chữ, lời thư xoay theo thứ tự chủ đề). Thêm mẫu: thêm một bộ hình (được 15 mẫu) hoặc một kiểu giấy (được 12 mẫu mỗi chủ đề). File này chạy được ở client.
  */
 
 export const LAYOUTS = {
@@ -53,7 +53,7 @@ export type PaletteKey = keyof typeof PALETTES;
  * CORNER bám góc giấy, GARLAND trải ngang mép trên, còn lại đặt tự do.
  */
 export type Asset = `f:${Flower}` | `s:${string}` | `r:${string}`;
-export const CORNER = new Set<Asset>(["r:canh-dao", "r:canh-mai", "r:canh-thong", "r:thong-qua-chau"]);
+export const CORNER = new Set<Asset>(["r:canh-dao", "r:canh-mai", "r:canh-thong", "r:thong-qua-chau", "r:canh-phuong"]);
 export const GARLAND = new Set<Asset>(["r:day-thong", "r:giay-vun", "r:giay-vun-vang"]);
 export const assetUrl = (a: Asset) => (a[0] === "f" ? `/hoa/${a.slice(2)}.webp` : `/thiep-tay/${a.slice(2)}.webp`);
 
@@ -63,7 +63,7 @@ export type Art = { id: string; vi: string; en: string; main: Asset; second: Ass
 const A = (id: string, vi: string, en: string, main: Asset, second: Asset, small: [Asset, Asset, Asset], pal: P3, fx: Effect): Art => ({ id, vi, en, main, second, small, pal, fx });
 
 export type Theme = { key: ThemeKey; vi: string; en: string; noteVi: string; noteEn: string; arts: Art[] };
-export type ThemeKey = "to-tinh" | "nguoi-yeu" | "sinh-nhat" | "giang-sinh" | "chuc-tet" | "mung-8-3" | "valentine";
+export type ThemeKey = "to-tinh" | "nguoi-yeu" | "sinh-nhat" | "giang-sinh" | "chuc-tet" | "mung-8-3" | "valentine" | "ky-yeu";
 
 export const THEMES: Theme[] = [
   {
@@ -211,6 +211,27 @@ export const THEMES: Theme[] = [
       A("cherry", "Đôi cherry", "Cherries", "s:cherry", "s:no", ["s:tim", "s:hai-tim", "s:dau-tay"], ["do", "la", "hong"], "hearts"),
       A("hong-leo", "Hồng leo", "Climbing roses", "f:rose-pink-stem", "f:rose-peach-2", ["s:thu-tim", "s:buom", "s:tim"], ["dao", "hong", "kem"], "petals"),
       A("trang-sao", "Trăng và sao", "Moon and stars", "s:trang", "r:sao-vang", ["s:hai-tim", "s:ngoi-sao", "s:may"], ["navy", "tim", "do"], "stars"),
+    ],
+  },
+  {
+    key: "ky-yeu",
+    vi: "Thư kỷ yếu, tốt nghiệp",
+    en: "Yearbook and graduation",
+    noteVi: "Lưu bút cho bạn bè, thầy cô, bố mẹ ngày ra trường",
+    noteEn: "Yearbook notes for classmates, teachers and parents",
+    arts: [
+      A("canh-phuong", "Cành phượng", "Flame tree", "r:canh-phuong", "s:xe-dap", ["s:buom", "s:luu-but", "s:sach"], ["kem", "do", "la"], "petals"),
+      A("mu-cu-nhan", "Mũ cử nhân", "Graduation cap", "s:mu-tot-nghiep", "s:bang-khen", ["s:ngoi-sao", "s:phao-giay", "s:huy-chuong"], ["navy", "vang", "kem"], "confetti"),
+      A("san-truong", "Sân trường", "Schoolyard", "s:truong-hoc", "s:xe-dap", ["s:may", "s:la-phong", "s:buom"], ["troi", "vang", "la"], "leaves"),
+      A("cuon-phim", "Cuộn phim cũ", "Old film roll", "s:may-anh", "s:cuon-phim", ["s:ghim", "s:hai-tim", "s:ngoi-sao"], ["than", "kem", "nude"], "gold"),
+      A("chong-sach", "Chồng sách", "Stack of books", "s:chong-sach", "s:but-chi", ["s:thuoc-ke", "s:la-phong", "s:ca-phe"], ["la", "kem", "troi"], "leaves"),
+      A("hoa-tot-nghiep", "Bó hoa ngày ra trường", "Graduation bouquet", "f:bouquet-pastel", "s:mu-tot-nghiep", ["s:buom", "s:ngoi-sao", "s:no"], ["hong", "troi", "nude"], "petals"),
+      A("ba-lo", "Ba lô ngày ấy", "The old backpack", "s:ba-lo", "s:luu-but", ["s:but-chi", "s:thuoc-ke", "s:tra-sua"], ["hong", "troi", "dao"], "hearts"),
+      A("ghi-ta", "Khúc hát cuối cấp", "Last-year song", "s:ghi-ta", "s:not-nhac", ["s:bang-hinh", "s:ngoi-sao", "s:hai-tim"], ["dao", "tim", "than"], "sparkles"),
+      A("doi-cu-nhan", "Đôi bạn cử nhân", "Two graduates", "s:co-cu-nhan", "s:cau-cu-nhan", ["s:mu-tot-nghiep", "s:phao-giay", "s:hai-tim"], ["troi", "tim", "vang"], "confetti"),
+      A("huong-duong", "Hướng dương", "Sunflowers", "f:sunflowers", "s:chong-sach", ["s:huong-duong", "s:mu-tot-nghiep", "s:buom"], ["vang", "la", "troi"], "leaves"),
+      A("cup-vang", "Chiếc cúp vàng", "Golden trophy", "s:cup-vang", "s:bong-ro", ["s:huy-chuong", "s:ngoi-sao", "s:phao-giay"], ["than", "do", "navy"], "gold"),
+      A("bay-xa", "Ước mơ bay xa", "Dreams take off", "s:ten-lua", "s:mu-tot-nghiep", ["s:may", "s:ngoi-sao", "s:may-bay"], ["navy", "troi", "dao"], "stars"),
     ],
   },
 ];

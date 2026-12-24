@@ -39,13 +39,13 @@ function envOf(kind: IntroKind, key: PaletteKey, day: boolean) {
   return `color-mix(in oklab, ${p.deep} 72%, ${p.accent})`;
 }
 
-export function LetterIntro({ template, text, onOpen, fallback }: { template: CardTemplate; text: LetterText; onOpen: () => void; fallback: ReactNode }) {
+export function LetterIntro({ template, text, onTap, onOpen, fallback }: { template: CardTemplate; text: LetterText; /** ngay trong cú chạm, trước khi cảnh chạy */ onTap: () => void; onOpen: () => void; fallback: ReactNode }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <>{fallback}</>;
-  return <Scene template={template} text={text} onOpen={onOpen} onFail={() => setFailed(true)} />;
+  return <Scene template={template} text={text} onTap={onTap} onOpen={onOpen} onFail={() => setFailed(true)} />;
 }
 
-function Scene({ template, text, onOpen, onFail }: { template: CardTemplate; text: LetterText; onOpen: () => void; onFail: () => void }) {
+function Scene({ template, text, onTap, onOpen, onFail }: { template: CardTemplate; text: LetterText; onTap: () => void; onOpen: () => void; onFail: () => void }) {
   const [stage, setStage] = useState<"wait" | "play" | "gone">("wait");
   const [ready, setReady] = useState(false);
   const host = useRef<HTMLDivElement>(null);
@@ -154,6 +154,7 @@ function Scene({ template, text, onOpen, onFail }: { template: CardTemplate; tex
         type="button"
         disabled={stage !== "wait"}
         onClick={() => {
+          onTap();
           if (api.current) play();
           else early.current = true;
         }}

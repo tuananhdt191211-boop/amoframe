@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
+import { letterTag } from "@/lib/letter-cards";
+import { findLetterOrderCode, recordLetterPayment } from "@/lib/letter-orders";
 import { findOrderCode, paymentAccount, recordPayment, sepayKey } from "@/lib/payments";
 import { weddingTag } from "@/lib/public-data";
 import { findStudioPlanCode, recordStudioPlanPayment } from "@/lib/studio-plan-orders";
@@ -75,6 +77,21 @@ export async function POST(req: Request) {
           note: `SePay ${amount.toLocaleString("vi-VN")}đ${txn.referenceCode ? ` (${txn.referenceCode})` : ""}`,
         });
         return ok(r.paid ? "đã mở gói Studio" : "đã ghi nhận, chưa đủ tiền");
+      }
+      // Đơn mở link thư tay (mã WDT…)
+      const letterCode = findLetterOrderCode(text);
+      if (letterCode) {
+        if (bankRef && (await db.letterOrder.findUnique({ where: { bankRef }, select: { id: true } }))) return ok("đã ghi nhận trước đó");
+        const letterOrder = await db.letterOrder.findUnique({ where: { code: letterCode }, select: { id: true, status: true } });
+        if (!letterOrder) return ok("bỏ qua: không tìm thấy đơn");
+        if (letterOrder.status === "PAID") return ok("đơn đã thanh toán");
+        const r = await recordLetterPayment(letterOrder.id, {
+          amount,
+          bankRef,
+          note: `SePay ${amount.toLocaleString("vi-VN")}đ${txn.referenceCode ? ` (${txn.referenceCode})` : ""}`,
+        });
+        if (r.slug) revalidateTag(letterTag(r.slug), { expire: 0 });
+        return ok(r.paid ? "đã mở link thư tay" : "đã ghi nhận, chưa đủ tiền");
       }
       // Đơn nạp Kim Cương cho mini game /restaurant (mã WDG…)
       const gemCode = findGameGemOrderCode(text);
