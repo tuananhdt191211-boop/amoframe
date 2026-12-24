@@ -88,7 +88,13 @@ export async function adminSearch(user: AuthUserLike, raw: string, take = 5): Pr
           orderBy: { createdAt: "desc" },
           take,
         }),
-      ]).then(([orders, studio, plans]) => ({
+        db.letterOrder.findMany({
+          where: { OR: [{ code: { contains: code } }, { user: { email: ci } }] },
+          select: { code: true, amount: true, status: true },
+          orderBy: { createdAt: "desc" },
+          take,
+        }),
+      ]).then(([orders, studio, plans, letters]) => ({
         key: "orders",
         label: "Đơn hàng",
         hits: [
@@ -106,6 +112,11 @@ export async function adminSearch(user: AuthUserLike, raw: string, take = 5): Pr
             title: o.code,
             sub: `Gói ${STUDIO_PLANS[o.plan].label} · ${formatVnd(o.amount)} · ${ORDER_STATUS[o.status]}`,
             href: `/admin/orders?${new URLSearchParams({ ds: "goi-studio", q: o.code, loc: "tat-ca" })}`,
+          })),
+          ...letters.map((o) => ({
+            title: o.code,
+            sub: `Thư tay · ${formatVnd(o.amount)} · ${ORDER_STATUS[o.status]}`,
+            href: `/admin/orders?${new URLSearchParams({ ds: "thu-tay", q: o.code, loc: "tat-ca" })}`,
           })),
         ].slice(0, take),
       })),

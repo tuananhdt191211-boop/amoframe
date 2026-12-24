@@ -6,6 +6,7 @@ import { LETTERS, sampleOf } from "@/cards/letters";
 import { letterGraph } from "@/cards/meta";
 import { LetterEditor } from "@/cards/LetterEditor";
 import { SiteHeader } from "@/components/site/Brand";
+import { getLetterPrice } from "@/lib/plan-prices";
 
 // Dựng sẵn một mẫu mỗi chủ đề, các mẫu còn lại dựng khi có người mở
 export const generateStaticParams = () => THEMES.map((t) => ({ id: templatesOf(t.key)[0].id }));
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/cards/write/[id]"
 async function Writer({ params }: Pick<PageProps<"/cards/write/[id]">, "params">) {
   const t = find((await params).id);
   if (!t) notFound();
-  return <LetterEditor key={t.id} templateId={t.id} initial={sampleOf(t)} letters={LETTERS[t.theme]} />;
+  return <LetterEditor key={t.id} templateId={t.id} initial={sampleOf(t)} letters={LETTERS[t.theme]} price={await getLetterPrice()} />;
 }
 
 export default function WritePage({ params }: PageProps<"/cards/write/[id]">) {

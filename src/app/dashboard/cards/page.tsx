@@ -16,7 +16,7 @@ export default async function MyLettersPage() {
   const user = await requireUser();
   const [t, cards] = await Promise.all([
     getTr(),
-    db.letterCard.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true, slug: true, templateId: true, ...LETTER_TEXT } }),
+    db.letterCard.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true, slug: true, templateId: true, paidAt: true, ...LETTER_TEXT } }),
   ]);
   return (
     <>
@@ -38,13 +38,13 @@ export default async function MyLettersPage() {
         </div>
       ) : (
         <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
-          {cards.map(({ id, slug, templateId, ...text }) => (
+          {cards.map(({ id, slug, templateId, paidAt, ...text }) => (
             <li key={id} className="min-w-0">
               <Link href={`/dashboard/cards/${id}`} className="br-lift block overflow-hidden rounded-xl shadow-md" aria-label={t(`Sửa thư: ${text.title}`, `Edit letter: ${text.title}`)}>
                 <LetterCard template={getCardTemplate(templateId) ?? CARD_TEMPLATES[0]} text={text} thumb />
               </Link>
               <p className="mt-2 truncate px-1 text-sm text-stone-700">{t("Gửi", "To")} {text.toName}</p>
-              <LetterActions id={id} url={letterUrl(slug)} />
+              <LetterActions id={id} url={paidAt ? letterUrl(slug) : null} />
             </li>
           ))}
         </ul>

@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/cards/[theme]">):
   const { theme } = await params;
   if (!isThemeKey(theme)) return {};
   const t = themeOf(theme);
-  const description = `${templatesOf(theme).length} mẫu ${t.vi.toLowerCase()} kiểu thư viết tay, có sẵn lời hay để sửa. ${t.noteVi}. Miễn phí, gửi bằng một link.`;
+  const description = `${templatesOf(theme).length} mẫu ${t.vi.toLowerCase()} kiểu thư viết tay, có sẵn lời hay để sửa. ${t.noteVi}. Có nhạc và intro 3D, gửi bằng một link.`;
   return { title: `${t.vi} · ${t.en}`, description, alternates: { canonical: `/cards/${theme}` }, openGraph: letterGraph(t.vi, description) };
 }
 

@@ -56,13 +56,14 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
   const since = new Date(`${days[0]}T00:00:00+07:00`);
 
   const bought = { status: "PAID", paidAt: { gte: since } } as const;
-  const [stats, users, weddings, paid, adUsers, adOrders, adPlanOrders] = await Promise.all([
+  const [stats, users, weddings, paid, adUsers, adOrders, adLetterOrders, adPlanOrders] = await Promise.all([
     statsFor(days),
     db.user.count({ where: { createdAt: { gte: since }, role: "USER" } }),
     db.wedding.count({ where: { createdAt: { gte: since } } }),
     db.order.count({ where: { status: "PAID", paidAt: { gte: since } } }),
     db.user.findMany({ where: { createdAt: { gte: since }, adSource: { not: null } }, select: { adSource: true, _count: { select: { weddings: true } } } }),
     db.order.findMany({ where: { ...bought, user: { adSource: { not: null } } }, select: { amount: true, userId: true, user: { select: { adSource: true } } } }),
+    db.letterOrder.findMany({ where: { ...bought, user: { adSource: { not: null } } }, select: { amount: true, userId: true, user: { select: { adSource: true } } } }),
     db.studioPlanOrder.findMany({
       where: { ...bought, profile: { user: { adSource: { not: null } } } },
       select: { amount: true, profile: { select: { userId: true, user: { select: { adSource: true } } } } },
@@ -98,7 +99,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
     row.buyers.add(userId);
     row.revenue += amount;
   };
-  for (const o of adOrders) buy(o.user.adSource!, o.userId, o.amount);
+  for (const o of [...adOrders, ...adLetterOrders]) buy(o.user.adSource!, o.userId, o.amount);
   for (const o of adPlanOrders) buy(o.profile.user.adSource!, o.profile.userId, o.amount);
   const adRows = [...ads].sort(([, a], [, b]) => b.revenue - a.revenue || b.signups - a.signups || b.clicks - a.clicks);
 

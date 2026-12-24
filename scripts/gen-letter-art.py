@@ -4,7 +4,8 @@ Tạo hình trang trí cho thiệp thư tay (public/thiep-tay/*.webp):
   2. hình dựng bằng code: cành thông, vòng thông, cành mai, cành đào, quả châu, bông tuyết, giấy vụn, pháo hoa, sao.
 
 Chạy:  npm pack @lobehub/fluent-emoji-3d && tar xzf lobehub-*.tgz -C /tmp/fluent
-       python3 scripts/gen-letter-art.py /tmp/fluent/package/assets
+       python3 scripts/gen-letter-art.py /tmp/fluent/package/assets [tên nhãn dán hoặc canh-phuong ...]
+Có tên thì chỉ tạo những hình đó; không có thì tạo lại tất cả.
 File được cache 30 ngày: đổi hình thì đặt tên mới.
 """
 import functools, math, os, random, sys
@@ -28,6 +29,9 @@ STICKERS = {
     "sach": "1f4d6", "vay": "1f457", "son": "1f484", "tui-xach": "1f45c", "co-bon-la": "1f340", "la": "1f33f", "tra": "1f375", "may-bay": "2708-fe0f",
     "xe-dap": "1f6b2", "vong-quay": "1f3a1", "ten-lua": "1f680", "chia-khoa": "1f511", "xe-may": "1f6f5", "kem": "1f368", "tra-sua": "1f9cb",
     "rai-ca": "1f9a6", "tai-nghe": "1f3a7", "hong-hac": "1f9a9", "dua-hau": "1f349", "sen-3d": "1fab7", "am-tra": "1fad6",
+    "mu-tot-nghiep": "1f393", "truong-hoc": "1f3eb", "chong-sach": "1f4da", "ba-lo": "1f392", "but-chi": "270f-fe0f", "bang-khen": "1f4dc",
+    "huy-chuong": "1f3c5", "cup-vang": "1f3c6", "ghi-ta": "1f3b8", "bong-ro": "1f3c0", "thuoc-ke": "1f4d0", "co-cu-nhan": "1f469-200d-1f393",
+    "cau-cu-nhan": "1f468-200d-1f393", "ghim": "1f4cc", "la-phong": "1f341", "bang-hinh": "1f4fc", "cuon-phim": "1f39e-fe0f", "luu-but": "1f4dd",
 }
 
 
@@ -209,6 +213,67 @@ def branch(name, flower, tint=None, n=15, seed=3):
     save(im, name, 640)
 
 
+def poinciana(name, seed=5):
+    """Cành phượng: lá kép lông chim xanh, từng chùm hoa đỏ cam (hoa thật trong public/hoa nhuộm màu) và nụ"""
+    r = random.Random(seed)
+    W, H = 1240, 1040
+    im = Image.new("RGBA", (W, H))
+
+    def leaf(d, x, y, a, l, shade):
+        """Một lá: gân cong, hai hàng lá chét nhỏ dần về ngọn"""
+        n, bend = int(l / 15), r.uniform(-0.35, 0.35)
+        for i in range(n):
+            t = i / n
+            nx, ny = x + math.cos(a) * 15, y + math.sin(a) * 15
+            d.line([(x, y), (nx, ny)], fill=(96, 118, 58, 255), width=4)
+            q = 50 * math.sin(math.pi * min(1, 0.25 + t * 0.72))
+            for side in (-1, 1):
+                b = a + side * 1.18
+                ex, ey = nx + math.cos(b) * q, ny + math.sin(b) * q
+                ox, oy = -math.sin(b) * 5.5, math.cos(b) * 5.5
+                mx, my = (nx + ex) / 2, (ny + ey) / 2
+                c = lerp((44, 92, 48), (128, 172, 84), r.random() * 0.6 + (0 if shade else 0.3))
+                d.polygon([(nx, ny), (mx + ox, my + oy), (ex, ey), (mx - ox, my - oy)], fill=c + (255,))
+            x, y, a = nx, ny, a + bend / n
+
+    d = ImageDraw.Draw(im)
+    stem, x, y, a = [], 0, 150, 0.42
+    for _ in range(62):
+        stem.append((x, y, a))
+        x, y, a = x + math.cos(a) * 14, y + math.sin(a) * 14, a - 0.0045
+    for k, (sx, sy, sa) in enumerate(stem[4::5]):
+        side = 1 if k % 2 else -1
+        leaf(d, sx, sy, sa + side * r.uniform(0.55, 0.95), r.uniform(300, 430) * (1 - k * 0.03), k % 3 == 0)
+    leaf(d, *stem[-1], 330, False)
+    for i in range(len(stem) - 1):
+        d.line([stem[i][:2], stem[i + 1][:2]], fill=(98, 72, 48, 255), width=int(20 - i * 0.22))
+    fl = Image.open(os.path.join(HOA, "peach-blossom.webp")).convert("RGBA")
+    g = ImageEnhance.Contrast(fl.convert("L")).enhance(1.2)
+    dark, mid, light = (134, 14, 12), (226, 52, 28), (255, 168, 96)
+    lut = [[lerp(dark, mid, v / 140)[k] if v < 140 else lerp(mid, light, (v - 140) / 115)[k] for v in range(256)] for k in range(3)]
+    red = Image.merge("RGBA", (*[g.point(lut[k]) for k in range(3)], fl.getchannel("A")))
+    spots = []
+    for cx, cy, n, R0 in ((170, 250, 9, 135), (480, 370, 9, 135), (800, 440, 6, 105)):
+        for i in range(n):
+            t, rr = i * 2.4, R0 * math.sqrt(i / n)
+            spots.append((cx + math.cos(t) * rr, cy + math.sin(t) * rr * 0.85, r.randint(120, 185)))
+    for cx, cy in ((930, 500), (640, 440), (330, 340)):
+        for _ in range(4):
+            s = r.randint(28, 46)
+            im.alpha_composite(ball(s, (208, 40, 26), dark=0.5), (int(cx + r.uniform(-24, 24)), int(cy + r.uniform(-24, 24))))
+    r.shuffle(spots)
+    for x, y, s in spots:
+        f = red.resize((s, int(s * red.height / red.width)), Image.LANCZOS).rotate(r.uniform(0, 360), expand=True, resample=Image.BICUBIC)
+        px, py, pad = max(20, int(x - f.width / 2)), max(20, int(y - f.height / 2)), 16
+        sh = Image.new("L", (f.width + pad * 2, f.height + pad * 2))
+        sh.paste(f.getchannel("A").point(lambda v: v // 3), (pad, pad))
+        shade = Image.new("RGBA", sh.size, (50, 14, 10, 0))
+        shade.putalpha(sh.filter(ImageFilter.GaussianBlur(7)))
+        im.alpha_composite(shade, (px - pad + 5, py - pad + 10))
+        im.alpha_composite(f, (px, py))
+    save(im.crop(im.getchannel("A").getbbox()), name, 640)
+
+
 GOLD = ((150, 104, 44), (214, 170, 92), (250, 226, 160))
 
 
@@ -326,7 +391,14 @@ def confetti(name, cols):
     save(im, name, 760)
 
 
-def main(assets):
+def main(assets, only=()):
+    if only:
+        for name in only:
+            if name == "canh-phuong":
+                poinciana(name)
+            else:
+                sticker(os.path.join(assets, STICKERS[name] + ".webp"), name)
+        return
     if assets:
         for name, code in STICKERS.items():
             sticker(os.path.join(assets, code + ".webp"), name)
@@ -337,6 +409,7 @@ def main(assets):
     fir("day-thong", 1900, 560, [(950, 70, 0.12, 860), (950, 70, pi - 0.12, 860), (950, 90, 0.42, 560), (950, 90, pi - 0.42, 560), (560, 150, down + 0.3, 200), (1340, 150, down - 0.3, 200), (950, 90, down, 210)], berries=3)
     branch("canh-dao", "peach-blossom", n=30, seed=4)
     branch("canh-mai", "peach-blossom", tint=((176, 96, 8), (250, 190, 24), (255, 243, 160)), n=30, seed=9)
+    poinciana("canh-phuong")
     for n, col in (("chau-do", (190, 24, 36)), ("chau-vang", (212, 164, 78)), ("chau-xanh", (28, 104, 76)), ("chau-bac", (205, 210, 220))):
         b = Image.new("RGBA", (340, 400))
         dd = ImageDraw.Draw(b)
@@ -354,4 +427,4 @@ def main(assets):
     confetti("giay-vun-vang", [(214, 170, 92), (240, 212, 140), (176, 126, 58), (250, 236, 208)])
 
 
-main(sys.argv[1] if len(sys.argv) > 1 else None)
+main(sys.argv[1] if len(sys.argv) > 1 else None, sys.argv[2:])

@@ -6,6 +6,8 @@ import { FEED_TAG } from "@/lib/community";
 import { forgetHost } from "@/lib/custom-domain";
 import { logAdminAction, requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { letterTag } from "@/lib/letter-cards";
+import { recordLetterPayment } from "@/lib/letter-orders";
 import { recordStudioPlanPayment } from "@/lib/studio-plan-orders";
 import { STUDIO_PLANS } from "@/lib/studio-plans";
 import { recordStudioPayment } from "@/lib/studio-payments";
@@ -66,6 +68,31 @@ export async function cancelStudioPlanOrder(orderId: string) {
   const actor = await requirePermission("order:confirm");
   const { count } = await db.studioPlanOrder.updateMany({ where: { id: orderId, status: "PENDING" }, data: { status: "CANCELLED" } });
   if (count) await logAdminAction({ actorId: actor.id, action: "STUDIO_PLAN_CANCEL", targetType: "STUDIO_PLAN_ORDER", targetId: orderId });
+  refresh();
+}
+
+/* ---------------- Đơn mở link thư tay ---------------- */
+
+/** Xác nhận đã nhận tiền một lá thư tay: đơn PAID, link gửi mở được ngay */
+export async function confirmLetterOrder(orderId: string, rawNote = "") {
+  const actor = await requirePermission("order:confirm");
+  const order = await db.letterOrder.findUnique({ where: { id: orderId }, select: { amount: true, paidAmount: true, status: true } });
+  if (!order || order.status === "PAID") return;
+  const note = clean(rawNote, 200);
+  const { slug } = await recordLetterPayment(orderId, {
+    amount: Math.max(0, order.amount - (order.paidAmount ?? 0)),
+    force: true,
+    note: `Xác nhận tay bởi ${actor.email}${note ? `: ${note}` : ""}`,
+  });
+  if (slug) updateTag(letterTag(slug));
+  await logAdminAction({ actorId: actor.id, action: "LETTER_ORDER_CONFIRM", targetType: "LETTER_ORDER", targetId: orderId, note: note || null });
+  refresh();
+}
+
+export async function cancelLetterOrder(orderId: string) {
+  const actor = await requirePermission("order:confirm");
+  const { count } = await db.letterOrder.updateMany({ where: { id: orderId, status: "PENDING" }, data: { status: "CANCELLED" } });
+  if (count) await logAdminAction({ actorId: actor.id, action: "LETTER_ORDER_CANCEL", targetType: "LETTER_ORDER", targetId: orderId });
   refresh();
 }
 

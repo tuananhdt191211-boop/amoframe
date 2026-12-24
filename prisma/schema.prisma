@@ -105,6 +105,7 @@ model User {
   planDate         String?
   planTasks        PlanTask[]
   letterCards      LetterCard[]
+  letterOrders LetterOrder[]
 }
 
 /// Tài khoản Google/Facebook liên kết với một User (đăng nhập không cần mật khẩu). Một User có thể có nhiều.
@@ -1925,8 +1926,35 @@ model LetterCard {
   body       String
   closing    String
   fromName   String
+  /// Nhạc nền: trống = bài theo mẫu, "off" = tắt, "t:<bài>" = bài trong src/cards/music.ts, "k:<id>" = bài trong kho nhạc chung
+  music      String?
+  /// Lúc mở link gửi (trả tiền, giá 0đ, admin). Trống = chưa trả, người khác chưa mở được thư
+  paidAt     DateTime?
+  orders     LetterOrder[]
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@index([userId, createdAt])
+}
+
+/// Đơn mở link gửi của một lá thư tay. Xóa thư hay không thì đơn vẫn còn để tính doanh thu
+model LetterOrder {
+  id         String      @id @default(cuid())
+  /// Mã ghi trong nội dung chuyển khoản, tiền tố WDT
+  code       String      @unique
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  letterId   String?
+  letter     LetterCard? @relation(fields: [letterId], references: [id], onDelete: SetNull)
+  amount     Int
+  status     OrderStatus @default(PENDING)
+  paidAmount Int?
+  paidAt     DateTime?
+  bankRef    String?     @unique
+  note       String?
+  createdAt  DateTime    @default(now())
+
+  @@index([userId])
+  @@index([letterId])
+  @@index([status, createdAt])
 }

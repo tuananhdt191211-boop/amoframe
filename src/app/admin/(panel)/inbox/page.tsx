@@ -2,7 +2,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { moderatePhoto } from "@/app/actions/admin";
-import { cancelStudioOrder, cancelStudioPlanOrder, confirmStudioOrder, confirmStudioPlanOrder } from "@/app/actions/admin-studio";
+import { cancelLetterOrder, cancelStudioOrder, cancelStudioPlanOrder, confirmLetterOrder, confirmStudioOrder, confirmStudioPlanOrder } from "@/app/actions/admin-studio";
 import { moderateBlogPost } from "@/app/actions/blog";
 import { adminDismissFeedReports, adminSetFeedHidden } from "@/app/actions/community";
 import { moderateVendor } from "@/app/actions/vendors";
@@ -36,7 +36,7 @@ export default async function InboxPage() {
   const total = totalQueued(counts);
   const cutoff = orderCutoff();
 
-  const [photos, orders, studioOrders, studioPlanOrders, blog, feed, vendors, claims, owed] = await Promise.all([
+  const [photos, orders, studioOrders, studioPlanOrders, letterOrders, blog, feed, vendors, claims, owed] = await Promise.all([
     can("photos")
       ? db.photo.findMany({
           where: { shareStatus: "PENDING" },
@@ -67,6 +67,14 @@ export default async function InboxPage() {
           orderBy: { createdAt: "desc" },
           take: SHOW,
           select: { id: true, code: true, plan: true, months: true, amount: true, paidAmount: true, createdAt: true, profile: { select: { displayName: true } } },
+        })
+      : [],
+    can("letterOrders")
+      ? db.letterOrder.findMany({
+          where: { status: "PENDING", createdAt: { gt: cutoff } },
+          orderBy: { createdAt: "desc" },
+          take: SHOW,
+          select: { id: true, code: true, amount: true, paidAmount: true, createdAt: true, user: { select: { email: true } } },
         })
       : [],
     can("blog")
@@ -202,6 +210,33 @@ export default async function InboxPage() {
                         ✓ Đã nhận
                       </PromptButton>
                       <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelStudioPlanOrder.bind(null, o.id)}>
+                        Hủy
+                      </ActionButton>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Queue>
+        )}
+
+        {letterOrders.length > 0 && (
+          <Queue k="letterOrders" count={counts.letterOrders}>
+            <ul className="divide-y divide-stone-100 text-sm">
+              {letterOrders.map((o) => (
+                <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <div className="min-w-0">
+                    <span className="font-mono font-semibold">{o.code}</span> · <b>{formatVnd(o.amount)}</b>
+                    <p className="truncate text-xs text-stone-500">
+                      {o.user.email} · {dateTimeFmt.format(o.createdAt)}
+                    </p>
+                  </div>
+                  {canConfirm && (
+                    <div className="flex gap-2">
+                      <PromptButton tone="primary" question={`Xác nhận đã nhận ${formatVnd(o.amount - (o.paidAmount ?? 0))} cho đơn ${o.code}?\nGhi chú:`} action={confirmLetterOrder.bind(null, o.id)}>
+                        ✓ Đã nhận
+                      </PromptButton>
+                      <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelLetterOrder.bind(null, o.id)}>
                         Hủy
                       </ActionButton>
                     </div>
