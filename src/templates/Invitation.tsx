@@ -381,7 +381,6 @@ export function Invitation({
               sealDesign={template.sealDesign}
               sealFinish={template.sealFinish}
               emboss={template.emboss}
-              letterpress={template.letterpress}
               craft={template.craft}
               motifSalt={template.id}
             />

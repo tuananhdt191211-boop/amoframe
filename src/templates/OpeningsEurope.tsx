@@ -79,35 +79,6 @@ function CardFace({ headingFont, nameFont, groomName, brideName, dateText, small
 
 /* ---------------- Phong bì niêm sáp ---------------- */
 
-/** Lớp lót phong bì: giấy nhuộm màu sáp in ảnh hoa thật mờ, chừa viền giấy như lót thật */
-const LINER_SPOTS = [
-  [-4, -10, -20],
-  [30, 6, 35],
-  [64, -8, 160],
-  [88, 18, -60],
-  [12, 40, 110],
-  [46, 50, -140],
-  [78, 62, 20],
-  [-6, 78, 70],
-  [30, 92, -30],
-  [66, 100, 200],
-];
-
-function Liner({ flowers, className }: { flowers: Flower[]; className: string }) {
-  return (
-    <div className={`eu-liner ${className}`}>
-      {LINER_SPOTS.map(([x, y, r], i) => (
-        <FlowerPic
-          key={i}
-          name={flowers[i % flowers.length]}
-          className="eu-liner-print"
-          style={{ left: `${x}%`, top: `${y}%`, transform: `rotate(${r}deg)` }}
-        />
-      ))}
-    </div>
-  );
-}
-
 function SealEnvelope(props: OpeningProps) {
   const tx = useInvText();
   const { headingFont, nameFont, groomName, brideName, dateText, guestName } = props;
@@ -124,9 +95,9 @@ function SealEnvelope(props: OpeningProps) {
 
       <div className="eu-stage eu-enter relative mt-10" style={{ animationDelay: "0.15s" }}>
         <div className="eu-env">
-          {/* Lòng phong bì: giấy + lớp lót in hoa (lộ ra khi mở nắp) */}
+          {/* Lòng phong bì: giấy + lớp lót trơn nhuộm màu sáp (lộ ra khi mở nắp) */}
           <div className="eu-env-back eu-paper eu-env-drop">
-            <Liner flowers={flowers} className="eu-liner-back" />
+            <div className="eu-liner eu-liner-back" />
           </div>
 
           <div className="eu-env-card eu-env-card-out eu-paper eu-card-shadow">
@@ -155,7 +126,7 @@ function SealEnvelope(props: OpeningProps) {
               </div>
               <div className="eu-flap-in">
                 <div className="eu-face eu-paper eu-face-flap">
-                  <Liner flowers={flowers} className="eu-liner-flap" />
+                  <div className="eu-liner eu-liner-flap" />
                 </div>
               </div>
             </div>

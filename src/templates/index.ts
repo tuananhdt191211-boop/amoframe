@@ -340,8 +340,6 @@ export type Template = {
   sealFinish?: SealFinish;
   /** Hoa văn dập nổi trên nắp phong bì cách tân (màn mở "emboss"); mặc định baroque */
   emboss?: "baroque" | "lace";
-  /** Phong bì 3D (màn mở "envelope") kiểu thiệp in thủ công: lót giấy trơn cùng tông thay cho giấy in hoa, chữ in chìm bằng mực thay cho nhũ */
-  letterpress?: boolean;
   /** Màu chỉ / vỏ trai / mực in của bộ Nghề Việt; mặc định CRAFT_DEFAULT */
   craft?: CraftColors;
   /** Kiểu bìa của bộ "Ảnh cưới" (layout anhcuoi); mặc định full */
@@ -521,7 +519,6 @@ const BASE: Template[] = [
   {
     id: "vuon-hoa",
     name: "Vườn hoa",
-    letterpress: true,
     sample: "white",
     description: "Cành lá tự vẽ quanh ảnh, lá xanh rơi",
     premium: false,

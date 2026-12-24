@@ -7,7 +7,6 @@ import {
   lerp,
   linenMaterial,
   luminance,
-  loadImage,
   mix,
   normalizeUV,
   phase,
@@ -19,8 +18,8 @@ import {
 
 /**
  * Phong bì giấy thật nằm trên khăn lanh, nhìn từ trên xuống (flat-lay).
- * `letterpress`: bản tinh giản (lót giấy trơn, chữ in chìm bằng mực, không hoa, không nhũ).
- * Chạm: nắp phong bì lật lên (con dấu sáp theo nắp), tấm thiệp ép nhũ trượt ra rồi nâng lên trước mắt khách.
+ * Lót giấy trơn, chữ in chìm bằng mực như thiệp in thủ công: chủ dự án không thích hoa trong phong bì, đừng in hoa lại.
+ * Chạm: nắp phong bì lật lên (con dấu sáp theo nắp), tấm thiệp trượt ra rồi nâng lên trước mắt khách.
  */
 
 const W = 16; // rộng phong bì
@@ -273,7 +272,7 @@ function waxSeal(ctx: Ctx, wax: THREE.Color) {
     const cycle = (t % 4.2) / 4.2; // 4,2 giây một lần
     const sweep = Math.min(1, cycle / 0.35); // lướt qua trong ~1,5 giây đầu chu kỳ
     glintTex.offset.x = lerp(1, -0.5, sweep);
-    glintMat.opacity = k * Math.sin(sweep * Math.PI) * (data.letterpress ? 0.35 : 0.9);
+    glintMat.opacity = k * Math.sin(sweep * Math.PI) * 0.35;
   };
   return { group, animate };
 }
@@ -281,8 +280,6 @@ function waxSeal(ctx: Ctx, wax: THREE.Color) {
 export async function envelopeScene(ctx: Ctx): Promise<Handle> {
   const { scene, camera, renderer, palette, data, tex } = ctx;
   const paperCss = rgbCss(mix(palette.paper, "#ffffff", 0.15));
-  const inkCss = rgbCss(mix(palette.text, palette.accent, 0.15));
-  const fine = !!data.letterpress;
 
   /* ---- Bàn phủ khăn lanh ---- */
   const table = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), linenMaterial(ctx, mix(palette.env, "#ffffff", 0.08), 14));
@@ -327,41 +324,16 @@ export async function envelopeScene(ctx: Ctx): Promise<Handle> {
   back.castShadow = true;
   env.add(back);
 
-  // Lót phong bì: giấy in hoa thật; kiểu in chìm thì giấy trơn cùng tông, đậm hơn phong bì
-  const linerCss = rgbCss(fine ? mix(mix(palette.accent, palette.text, 0.35), "#f5eee1", 0.1) : mix(palette.paper, palette.accent, 0.12));
-  const flowerImgs = fine ? [] : (await Promise.all(data.flowers.slice(0, 4).map((f) => loadImage(f).catch(() => null)))).filter(
-    (x): x is HTMLImageElement => !!x,
-  );
-  const liner = new Print(W * 48, H * 48, linerCss, undefined);
-  {
-    const rand = rng(7);
-    const g = liner.g;
-    if (flowerImgs.length) {
-      for (let i = 0; i < 26; i++) {
-        const img = flowerImgs[i % flowerImgs.length];
-        const s = 110 + rand() * 90;
-        const k = s / Math.max(img.width, img.height);
-        g.save();
-        g.translate(((i % 6) + rand() * 0.8) * (liner.W / 6), (Math.floor(i / 6) + rand() * 0.8) * (liner.H / 4.3));
-        g.rotate(rand() * Math.PI * 2);
-        g.globalAlpha = 0.9;
-        g.drawImage(img, (-img.width * k) / 2, (-img.height * k) / 2, img.width * k, img.height * k);
-        g.restore();
-      }
-    }
-    g.save();
-    g.globalCompositeOperation = "multiply";
-    g.drawImage(tex.paperImg, 0, 0, liner.W, liner.H);
-    g.restore();
-  }
-  const linerMat = liner.material(renderer, 0.5);
+  // Lót phong bì: giấy trơn cùng tông, đậm hơn phong bì sáng, nhạt hơn phong bì đậm để luôn tách lớp
+  const linerCss = rgbCss(lightEnv ? mix(mix(palette.accent, "#2a2a26", 0.35), "#f5eee1", 0.1) : mix(palette.accent, "#f5eee1", 0.55));
+  const linerMat = new Print(W * 48, H * 48, linerCss, tex.paperImg, 0.6).material(renderer, 0.5);
   const linerIn = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.5, H - 0.4), linerMat);
   linerIn.position.set(0, 0.1, 0.06);
   env.add(linerIn);
 
-  /* ---- Tấm thiệp ép nhũ ---- */
+  /* ---- Tấm thiệp in chìm ---- */
   const cp = new Print(Math.round(CW * 80), Math.round(CH * 80), paperCss, tex.paperImg, 0.8, 0.85);
-  if (fine) {
+  {
     // In letterpress: khung bản kẽm lún xuống giấy (không mực), chữ mực đậm cùng tông
     const cx = cp.W / 2;
     const u = cp.H / 100;
@@ -374,7 +346,7 @@ export async function envelopeScene(ctx: Ctx): Promise<Handle> {
     cp.gb.fillRect(...box);
     cp.gb.restore();
     // Mép lõm: cạnh trên/trái khuất sáng, cạnh dưới/phải bắt sáng (đèn chiếu từ trên trái)
-    for (const [dx, color] of [[1.5, "rgba(255,255,255,0.9)"], [0, "rgba(70,60,45,0.42)"]] as const) {
+    for (const [dx, color] of [[1.5, `rgba(255,255,255,${luminance(palette.paper) > 0.4 ? 0.9 : 0.25})`], [0, "rgba(70,60,45,0.42)"]] as const) {
       cp.g.strokeStyle = color;
       cp.g.lineWidth = 2;
       cp.g.strokeRect(box[0] + dx, box[1] + dx, box[2], box[3]);
@@ -384,17 +356,6 @@ export async function envelopeScene(ctx: Ctx): Promise<Handle> {
     cp.text("&", cx, u * 51, { family: data.nameFamily, size: u * 8, color: rgbCss(palette.accent) });
     cp.text(data.brideName, cx, u * 64, { family: data.nameFamily, size: u * 14.5, color: ink, max: cp.W * 0.76 });
     cp.text(data.dateText, cx, u * 82, { family: data.headingFamily, size: u * 6.2, weight: 700, spacing: u * 1.1, color: ink });
-  } else {
-    const cx = cp.W / 2;
-    const u = cp.H / 100;
-    cp.frame(26, { foil: true, width: 3 });
-    cp.frame(38, { foil: true, width: 1.2 });
-    cp.text("Save the date", cx, u * 15, { family: data.headingFamily, size: u * 4.8, weight: 600, spacing: u * 1.3, upper: true, color: inkCss });
-    cp.text(data.groomName, cx, u * 34, { family: data.nameFamily, size: u * 14, foil: true, max: cp.W * 0.82 });
-    cp.text("&", cx, u * 49, { family: data.nameFamily, size: u * 9, foil: true });
-    cp.text(data.brideName, cx, u * 64, { family: data.nameFamily, size: u * 14, foil: true, max: cp.W * 0.82 });
-    cp.rule(cx - u * 12, cx + u * 12, u * 77, { foil: true, width: 2 });
-    cp.text(data.dateText, cx, u * 86, { family: data.headingFamily, size: u * 5.4, weight: 600, spacing: u * 1.1, color: inkCss });
   }
   const cardFace = cp.material(renderer, 1.4);
   const cardEdge = new THREE.MeshStandardMaterial({ color: palette.paper, roughness: 0.9 });
@@ -431,8 +392,8 @@ export async function envelopeScene(ctx: Ctx): Promise<Handle> {
     };
     g.save();
     g.filter = "blur(6px)";
-    g.strokeStyle = fine ? "rgba(40,36,20,0.16)" : "rgba(0,0,0,0.22)";
-    g.lineWidth = fine ? 7 : 14;
+    g.strokeStyle = "rgba(40,36,20,0.16)";
+    g.lineWidth = 7;
     g.translate(0, -6);
     edge(g);
     g.stroke();
@@ -455,7 +416,7 @@ export async function envelopeScene(ctx: Ctx): Promise<Handle> {
   pocket.castShadow = true;
   env.add(pocket);
 
-  /* ---- Nắp phong bì (bản lề ở mép trên), mặt trong in hoa lót ---- */
+  /* ---- Nắp phong bì (bản lề ở mép trên), mặt trong dán lót ---- */
   const flapShape = new THREE.Shape();
   flapShape.moveTo(-W / 2, 0);
   flapShape.lineTo(W / 2, 0);
@@ -496,36 +457,33 @@ export async function envelopeScene(ctx: Ctx): Promise<Handle> {
     g.restore();
   }
   const flapFront = new THREE.Mesh(flapGeo, fp.material(renderer, 0.8));
-  let flapBackMat = linerMat.clone();
-  if (fine) {
-    // Lót dán lùi vào trong, chừa viền giấy phong bì quanh mép nắp như thiệp thật
-    const lp = new Print(fp.W, fp.H, envColor, tex.paperImg, 0.6);
-    const g = lp.g;
-    const k = 0.86;
-    g.save();
-    g.translate((lp.W * (1 - k)) / 2, 0);
-    g.scale(k, k);
-    flapPath(g, lp.W, lp.H);
-    g.restore();
-    g.save();
-    g.shadowColor = "rgba(0,0,0,0.3)";
-    g.shadowBlur = 5;
-    g.fillStyle = linerCss;
-    g.fill();
-    g.restore();
-    g.save();
-    g.clip();
-    g.globalCompositeOperation = "multiply";
-    g.drawImage(tex.paperImg, 0, 0, lp.W, lp.H);
-    g.restore();
-    // Nếp gấp ở bản lề
-    const fold = g.createLinearGradient(0, 0, 0, lp.H * 0.09);
-    fold.addColorStop(0, "rgba(0,0,0,0.28)");
-    fold.addColorStop(1, "rgba(0,0,0,0)");
-    g.fillStyle = fold;
-    g.fillRect(0, 0, lp.W, lp.H * 0.09);
-    flapBackMat = lp.material(renderer, 0.6);
-  }
+  // Lót dán lùi vào trong, chừa viền giấy phong bì quanh mép nắp như thiệp thật
+  const lp = new Print(fp.W, fp.H, envColor, tex.paperImg, 0.6);
+  const lg = lp.g;
+  const k = 0.86;
+  lg.save();
+  lg.translate((lp.W * (1 - k)) / 2, 0);
+  lg.scale(k, k);
+  flapPath(lg, lp.W, lp.H);
+  lg.restore();
+  lg.save();
+  lg.shadowColor = "rgba(0,0,0,0.3)";
+  lg.shadowBlur = 5;
+  lg.fillStyle = linerCss;
+  lg.fill();
+  lg.restore();
+  lg.save();
+  lg.clip();
+  lg.globalCompositeOperation = "multiply";
+  lg.drawImage(tex.paperImg, 0, 0, lp.W, lp.H);
+  lg.restore();
+  // Nếp gấp ở bản lề
+  const fold = lg.createLinearGradient(0, 0, 0, lp.H * 0.09);
+  fold.addColorStop(0, "rgba(0,0,0,0.28)");
+  fold.addColorStop(1, "rgba(0,0,0,0)");
+  lg.fillStyle = fold;
+  lg.fillRect(0, 0, lp.W, lp.H * 0.09);
+  const flapBackMat = lp.material(renderer, 0.6);
   flapBackMat.side = THREE.BackSide;
   const flapBack = new THREE.Mesh(flapGeo, flapBackMat);
   flapFront.castShadow = true;

@@ -41,23 +41,14 @@
     0 32px 60px -30px rgba(40, 25, 10, 0.45);
 }
 
-/* Lót phong bì: hoa văn chấm nhỏ màu sáp trên nền giấy */
-/* Lót phong bì: giấy nhuộm nhẹ màu sáp, in mờ ảnh hoa thật (như giấy lót in hoa của phong bì cao cấp) */
+/* Lót phong bì: giấy trơn nhuộm màu sáp, không in hoa */
 .eu-liner {
   position: absolute;
   overflow: hidden;
-  background-color: color-mix(in oklab, var(--seal) 16%, var(--paper, var(--surface)));
+  background-color: color-mix(in oklab, var(--seal) 48%, var(--paper, var(--surface)));
   background-image: url("/giay/paper.webp");
   background-size: 380px;
   background-blend-mode: multiply;
-}
-/* Hoa in rải đều như giấy lót in hoa: mỗi bông một vị trí, góc xoay (Liner trong OpeningsEurope.tsx) */
-.eu-liner-print {
-  position: absolute;
-  width: 22%;
-  opacity: 0.75;
-  mix-blend-mode: multiply;
-  filter: saturate(0.85) contrast(1.05);
 }
 
 /* Hoa thật đặt trên bàn: có bóng đổ như vật thật */

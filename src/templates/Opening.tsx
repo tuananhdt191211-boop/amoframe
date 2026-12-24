@@ -33,8 +33,6 @@ export type OpeningProps = {
   sealFinish?: SealFinish;
   /** Hoa văn dập nổi của phong bì cách tân (màn emboss) */
   emboss?: "baroque" | "lace";
-  /** Phong bì 3D lót giấy trơn, chữ in chìm (màn envelope) */
-  letterpress?: boolean;
   /** Màn "Nghề Việt" (theu, kham, moc) */
   craft?: CraftColors;
   motifSalt?: string;
