@@ -93,6 +93,7 @@ export function PhotoOpening({
     "--ss": `${spec.seal.size}%`,
     "--po-bg": spec.backdrop,
     "--po-accent": spec.accent,
+    "--po-text": spec.text,
     "--po-ink": spec.print?.color ?? spec.backdrop,
   } as CSSProperties;
   const print = spec.print;

@@ -27,6 +27,8 @@ export type PhotoOpeningSpec = {
   hint?: "letter";
   /** Nền sáng (bàn kem, vải sáng): chữ màu mực sẫm có viền sáng thay cho chữ ngà có bóng tối */
   ink?: "dark";
+  /** Màu mực của chữ trên nền sáng khi ink = "dark" (mặc định đỏ rượu sẫm) */
+  text?: string;
   /**
    * In chữ lên phần giấy trống của phong bì (% ảnh): ô "Kính gửi" + tên khách và ô ngày cưới,
    * mỗi ô có tâm ngang x, mép trên y, rộng w. Có print thì phía dưới phong bì chỉ còn lời mời
@@ -105,6 +107,28 @@ const hongDat: PhotoOpeningSpec = {
   },
 };
 
+/**
+ * Phong bì giấy xanh lá nhạt, lót giấy ngà, nến dấu xanh đậm in nhành lá, trên khăn lanh dưới bóng lá.
+ * Dựng 3D dò tia bằng scripts/render-envelope.py (hình tự làm, không dùng ảnh người khác); toạ độ tính từ
+ * kích thước trong file đó. Dấu không vỡ: nắp mở ra mang theo con dấu, thiệp trượt ra rồi nằm yên từ giây 3,9.
+ */
+const xanhLa: PhotoOpeningSpec = {
+  still: `${DIR}/phong-bi-xanh-la/still.webp`,
+  video: `${DIR}/phong-bi-xanh-la/open.mp4`,
+  envelope: { top: 34.6, bottom: 65.4 },
+  seal: { x: 50, y: 48.7, size: 13 },
+  backdrop: "#cbc1b4",
+  accent: "#4c5f3a",
+  ink: "dark",
+  text: "#2b3525",
+  print: {
+    color: "#25331f",
+    guest: { x: 50, y: 36.6, w: 46 },
+    date: { x: 50, y: 55.8, w: 34 },
+    card: { x: 50, y: 35.4, w: 62, h: 26.6, at: 3.5 },
+  },
+};
+
 export const PHOTO_OPENINGS = {
   "thu-hong-sap-do": rose("thu-hong-sap-do", "#4a1015", "#e8c9a0"),
   "thu-hong-navy": rose("thu-hong-navy", "#1a2338"),
@@ -130,6 +154,7 @@ export const PHOTO_OPENINGS = {
   "thu-gap-tim": letter("thu-gap-tim", "#4a3e52"),
   "thu-gap-than": letter("thu-gap-than", "#36332f"),
   "phong-bi-hong-dat": hongDat,
+  "phong-bi-xanh-la": xanhLa,
 } satisfies Record<string, PhotoOpeningSpec>;
 
 export type PhotoOpeningId = keyof typeof PHOTO_OPENINGS;

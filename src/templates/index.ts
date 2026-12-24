@@ -519,6 +519,7 @@ const BASE: Template[] = [
   {
     id: "vuon-hoa",
     name: "Vườn hoa",
+    photoOpening: "phong-bi-xanh-la",
     sample: "white",
     description: "Cành lá tự vẽ quanh ảnh, lá xanh rơi",
     premium: false,
