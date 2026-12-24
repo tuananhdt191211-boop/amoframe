@@ -1,4 +1,4 @@
-import type { PhotoOpeningId } from "./photo-openings";
+import { PHOTO_OPENINGS, type PhotoOpeningId } from "./photo-openings";
 import type { HideKey } from "./design";
 import {
   beVietnam,
@@ -519,7 +519,6 @@ const BASE: Template[] = [
   {
     id: "vuon-hoa",
     name: "Vườn hoa",
-    photoOpening: "phong-bi-xanh-la",
     sample: "white",
     description: "Cành lá tự vẽ quanh ảnh, lá xanh rơi",
     premium: false,
@@ -1021,7 +1020,13 @@ const BASE: Template[] = [
   },
 ];
 
-export const TEMPLATES: Template[] = [...BASE, ...CATALOG, ...CATALOG_MORE, ...CATALOG_CRAFT, ...CATALOG_SHOT];
+/** Mẫu mở phong bì có bộ ảnh + phim riêng `giay-{id}` thì dùng bộ đó thay cảnh vẽ bằng code */
+const withPaper = (t: Template): Template => {
+  const id = `giay-${t.id}`;
+  return !t.photoOpening && id in PHOTO_OPENINGS ? { ...t, photoOpening: id as PhotoOpeningId } : t;
+};
+
+export const TEMPLATES: Template[] = [...BASE, ...CATALOG, ...CATALOG_MORE, ...CATALOG_CRAFT, ...CATALOG_SHOT].map(withPaper);
 
 export const DEFAULT_TEMPLATE_ID = "polaroid";
 

@@ -36,6 +36,8 @@ export type PhotoOpeningSpec = {
    */
   print?: {
     color?: string;
+    /** Mực trên phong bì khi giấy đậm màu (chữ sáng, không nhân màu); tấm thiệp bên trong vẫn dùng color */
+    onEnvelope?: string;
     guest: PrintCell;
     date: PrintCell;
     /**
@@ -108,26 +110,27 @@ const hongDat: PhotoOpeningSpec = {
 };
 
 /**
- * Phong bì giấy xanh lá nhạt, lót giấy ngà, nến dấu xanh đậm in nhành lá, trên khăn lanh dưới bóng lá.
- * Dựng 3D dò tia bằng scripts/render-envelope.py (hình tự làm, không dùng ảnh người khác); toạ độ tính từ
- * kích thước trong file đó. Dấu không vỡ: nắp mở ra mang theo con dấu, thiệp trượt ra rồi nằm yên từ giây 3,9.
+ * Phong bì giấy đặt trên khăn lanh, nến dấu nổi hình (nhành lá, đôi nhẫn hoặc song hỷ), nắng xiên. Dựng 3D dò tia bằng
+ * scripts/render-envelope.py rồi pha màu cho từng mẫu bằng scripts/tint-envelope.py (hình tự làm, không dùng ảnh người khác);
+ * mọi bộ chung một chuyển động nên chung toạ độ. Dấu không vỡ: nắp mở ra mang theo con dấu, thiệp trượt ra rồi nằm yên
+ * từ giây 3,9. `cloth`: màu khăn, `ink`: mực trên thiệp (và trên khăn sáng), `dark`: khăn tối, `light`: giấy phong bì đậm.
  */
-const xanhLa: PhotoOpeningSpec = {
-  still: `${DIR}/phong-bi-xanh-la/still.webp`,
-  video: `${DIR}/phong-bi-xanh-la/open.mp4`,
+const paper = (id: string, cloth: string, ink: string, accent: string, o: { dark?: true; light?: true } = {}): PhotoOpeningSpec => ({
+  still: `${DIR}/giay-${id}/still.webp`,
+  video: `${DIR}/giay-${id}/open.mp4`,
   envelope: { top: 34.6, bottom: 65.4 },
   seal: { x: 50, y: 48.7, size: 13 },
-  backdrop: "#cbc1b4",
-  accent: "#4c5f3a",
-  ink: "dark",
-  text: "#2b3525",
+  backdrop: cloth,
+  accent,
+  ...(o.dark ? {} : { ink: "dark" as const, text: ink }),
   print: {
-    color: "#25331f",
+    color: ink,
+    ...(o.light && { onEnvelope: "#fbeed8" }),
     guest: { x: 50, y: 36.6, w: 46 },
     date: { x: 50, y: 55.8, w: 34 },
     card: { x: 50, y: 35.4, w: 62, h: 26.6, at: 3.5 },
   },
-};
+});
 
 export const PHOTO_OPENINGS = {
   "thu-hong-sap-do": rose("thu-hong-sap-do", "#4a1015", "#e8c9a0"),
@@ -154,7 +157,46 @@ export const PHOTO_OPENINGS = {
   "thu-gap-tim": letter("thu-gap-tim", "#4a3e52"),
   "thu-gap-than": letter("thu-gap-than", "#36332f"),
   "phong-bi-hong-dat": hongDat,
-  "phong-bi-xanh-la": xanhLa,
+  "giay-vuon-hoa": paper("vuon-hoa", "#cbc1b4", "#25331f", "#2e3d25"),
+  "giay-toi-gian": paper("toi-gian", "#c9c5bf", "#1c1917", "#23211f"),
+  "giay-thu-tay": paper("thu-tay", "#d9cbb8", "#3e3327", "#613423"),
+  "giay-xanh-reu": paper("xanh-reu", "#5f7a63", "#1a2c20", "#e6c78a", { dark: true }),
+  "giay-song-hy": paper("song-hy", "#dcc7ab", "#4b1a14", "#5c311d", { light: true }),
+  "giay-bien-xanh": paper("bien-xanh", "#dad6cc", "#142e32", "#174c57"),
+  "giay-hoa-hong": paper("hoa-hong", "#e0d2cc", "#4a262e", "#6f2f3e"),
+  "giay-keo-ngot": paper("keo-ngot", "#e8dad4", "#4a3742", "#693c49"),
+  "giay-buom-xuan": paper("buom-xuan", "#dcd4dc", "#3c304a", "#503a74"),
+  "giay-seoul": paper("seoul", "#d0c6b9", "#352e27", "#45392c"),
+  "giay-hong-dao": paper("hong-dao", "#e5d5c6", "#4a2c22", "#6e3726"),
+  "giay-vuon-anh": paper("vuon-anh", "#cfc9b6", "#32362a", "#39402e"),
+  "giay-duong-xi": paper("duong-xi", "#d3cebf", "#2a3225", "#2e4525"),
+  "giay-be-sua": paper("be-sua", "#e0d6c8", "#2d251d", "#573f27"),
+  "giay-rung-thong": paper("rung-thong", "#47604f", "#142019", "#e6c78a", { dark: true }),
+  "giay-hong-mua-dong": paper("hong-mua-dong", "#cdd2d9", "#272e36", "#5a2c40", { light: true }),
+  "giay-versailles": paper("versailles", "#d6c9b8", "#3e2e24", "#4e3928"),
+  "giay-thanh-diep": paper("thanh-diep", "#d6d5ca", "#222a26", "#28493a", { light: true }),
+  "giay-nau-moc": paper("nau-moc", "#d8cab7", "#322820", "#4f2f1c", { light: true }),
+  "giay-lam-pastel": paper("lam-pastel", "#d8d9d9", "#202a34", "#2a4768"),
+  "giay-song-hy-nhung": paper("song-hy-nhung", "#c9ada0", "#351415", "#45251b", { light: true }),
+  "giay-ngoc-bich": paper("ngoc-bich", "#d2d3ca", "#1d2a28", "#14463f", { light: true }),
+  "giay-tap-chi-xam": paper("tap-chi-xam", "#cfccc7", "#222326", "#333b48"),
+  "giay-tem-thu-xanh": paper("tem-thu-xanh", "#c6cdd4", "#1d2632", "#1f406a"),
+  "giay-ba-khung-ngoc": paper("ba-khung-ngoc", "#ddd1c4", "#322a26", "#513e2f"),
+  "giay-ba-khung-do-ruou": paper("ba-khung-do-ruou", "#cdbdb0", "#341e20", "#691724"),
+  "giay-thu-in-lam-ngoc": paper("thu-in-lam-ngoc", "#dcdacf", "#1e2e2c", "#1f4f4b"),
+  "giay-mau-nuoc-champagne": paper("mau-nuoc-champagne", "#ddd1bd", "#322b22", "#544023"),
+  "giay-chuyen-bay-xanh-dem": paper("chuyen-bay-xanh-dem", "#3d4a66", "#0e121e", "#e6c78a", { dark: true }),
+  "giay-tem-lam-suong": paper("tem-lam-suong", "#d6d6da", "#212734", "#304177"),
+  "giay-da-tiec-so-co-la": paper("da-tiec-so-co-la", "#6a5140", "#18110c", "#e6c78a", { dark: true }),
+  "giay-so-tay-champagne": paper("so-tay-champagne", "#cbb999", "#322b22", "#3c3226"),
+  "giay-neon-den-vang-kim": paper("neon-den-vang-kim", "#4a4642", "#0f0e0c", "#e6c78a", { dark: true }),
+  "giay-thu-in-xam-khoi": paper("thu-in-xam-khoi", "#dcd9d4", "#262626", "#41474e"),
+  "giay-bien-lam-ngoc": paper("bien-lam-ngoc", "#dccfb9", "#1e2e2c", "#1c4844"),
+  "giay-thu-in-cam-dat": paper("thu-in-cam-dat", "#dccab8", "#36271e", "#62311a"),
+  "giay-thuan-xam-khoi": paper("thuan-xam-khoi", "#c4c3c1", "#262626", "#34383d"),
+  "giay-song-hy-hong-hy": paper("song-hy-hong-hy", "#ecd3cb", "#4b1c20", "#891729", { light: true }),
+  "giay-thu-in-o-liu": paper("thu-in-o-liu", "#d9d3c0", "#2a2d21", "#3e481f"),
+  "giay-bien-trang-la": paper("bien-trang-la", "#ccd0c4", "#242a21", "#2f4728"),
 } satisfies Record<string, PhotoOpeningSpec>;
 
 export type PhotoOpeningId = keyof typeof PHOTO_OPENINGS;

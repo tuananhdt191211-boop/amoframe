@@ -1230,6 +1230,13 @@ html:not([data-inv-open]) .decor-frame {
   text-align: center;
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.45);
 }
+/* Phong bì giấy đậm màu: mực sáng, không nhân màu, bóng tối mảnh phía trên như in chìm */
+.po-print-light {
+  mix-blend-mode: normal;
+}
+.po-print-light .po-cell {
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.28);
+}
 .po-cell.po-in {
   animation-name: po-ink;
   animation-duration: 1.6s;

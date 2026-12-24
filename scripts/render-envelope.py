@@ -23,6 +23,9 @@ ap.add_argument("--samples", type=int, default=48)
 ap.add_argument("--t", default="")
 ap.add_argument("--fps", type=int, default=24)
 ap.add_argument("--part", default="0/1")
+ap.add_argument("--light", default="leaves", choices=["leaves", "window", "soft"], help="bóng lá, nắng qua ô cửa sổ, nắng dịu")
+ap.add_argument("--seal", default="sprig", choices=["sprig", "rings", "hy"], help="nhành lá, đôi nhẫn, song hỷ")
+ap.add_argument("--master", action="store_true", help="giấy màu trung tính, lưu EXR để scripts/tint-envelope.py pha màu cho nhiều mẫu")
 A = ap.parse_args()
 
 DUR = 4.2  # giây
@@ -39,9 +42,20 @@ LINER = (0.78, 0.69, 0.53)
 CARD = (0.96, 0.88, 0.74)
 CLOTH = (0.72, 0.625, 0.50)
 WAX = (0.022, 0.060, 0.026)
+if A.master:
+    # tint-envelope.py đọc đúng các số này (OLD)
+    ENVELOPE, LINER, CARD, CLOTH, WAX = (0.36,) * 3, (0.62,) * 3, (0.80,) * 3, (0.62,) * 3, (0.12,) * 3
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
+
+
+def mark(m, rgb, rest=(0, 0, 0)):
+    """Ghi vùng của vật liệu ra kênh riêng: maskA = (phong bì, lót, sáp), maskB = (thiệp, khăn, 0)"""
+    for name, col in (("maskA", rgb), ("maskB", rest)):
+        n = m.node_tree.nodes.new("ShaderNodeOutputAOV")
+        n.aov_name = name
+        n.inputs[0].default_value = (*col, 1)
 
 
 # ---------- Vật liệu ----------
@@ -101,9 +115,16 @@ w = wax.node_tree.nodes["Principled BSDF"]
 w.inputs["Base Color"].default_value = (*WAX, 1)
 w.inputs["Roughness"].default_value = 0.36
 w.inputs["Subsurface Weight"].default_value = 0.25
-w.inputs["Subsurface Radius"].default_value = (0.05, 0.12, 0.05)
+w.inputs["Subsurface Radius"].default_value = (0.08, 0.08, 0.08) if A.master else (0.05, 0.12, 0.05)
 w.inputs["Coat Weight"].default_value = 0.25
 w.inputs["Coat Roughness"].default_value = 0.22
+
+
+mark(M_ENV, (1, 0, 0))
+mark(M_LINER, (0, 1, 0))
+mark(wax, (0, 0, 1))
+mark(M_CARD, (0, 0, 0), (1, 0, 0))
+mark(M_CLOTH, (0, 0, 0), (0, 1, 0))
 
 
 # ---------- Lưới ----------
@@ -223,6 +244,53 @@ inner = grid_mesh("inner", np.zeros((*IS2.shape, 3)), np.stack([ILAT + 11, IS2],
 
 
 # ---------- Con dấu sáp ----------
+def rings(S=900):
+    """Đôi nhẫn lồng nhau, một trái tim nhỏ phía trên"""
+    im = Image.new("L", (S, S), 0)
+    d = ImageDraw.Draw(im)
+    c = S / 2
+    d.ellipse([c - 0.345 * S, c - 0.345 * S, c + 0.345 * S, c + 0.345 * S], outline=170, width=7)
+    R = 0.135 * S
+    for sx in (-1, 1):
+        x, y = c + sx * 0.085 * S, c + 0.05 * S
+        d.ellipse([x - R, y - R, x + R, y + R], outline=235, width=int(0.026 * S))
+    # Chỗ lồng: nhẫn trái đè nhẫn phải ở giao điểm trên
+    x, y = c - 0.085 * S, c + 0.05 * S
+    d.arc([x - R - 6, y - R - 6, x + R + 6, y + R + 6], -72, -32, fill=0, width=int(0.040 * S))
+    d.arc([x - R, y - R, x + R, y + R], -74, -30, fill=235, width=int(0.026 * S))
+    pts = []
+    for k in np.linspace(0, 2 * math.pi, 80):
+        pts.append((c + S * 0.0042 * 16 * math.sin(k) ** 3, c - 0.185 * S - S * 0.0042 * (13 * math.cos(k) - 5 * math.cos(2 * k) - 2 * math.cos(3 * k) - math.cos(4 * k))))
+    d.polygon(pts, fill=235)
+    return np.asarray(im.filter(ImageFilter.GaussianBlur(5)), dtype=np.float32) / 255
+
+
+def song_hy(S=900):
+    """Chữ song hỷ vẽ bằng nét thẳng (không phụ thuộc phông chữ trên máy)"""
+    im = Image.new("L", (S, S), 0)
+    d = ImageDraw.Draw(im)
+    c = S / 2
+    d.ellipse([c - 0.345 * S, c - 0.345 * S, c + 0.345 * S, c + 0.345 * S], outline=170, width=7)
+    u = S * 0.0225
+    top = c - 10.5 * u
+    bar = lambda x0, y0, x1, y1: d.rectangle([c + x0 * u, top + y0 * u, c + x1 * u, top + y1 * u], fill=235)
+    w = 1.15
+    for sx in (-1, 1):
+        m = sx * 4.75
+        bar(m - 3.9, 2.0, m + 3.9, 2.0 + w)
+        bar(m - w / 2, 0, m + w / 2, 5.2)
+        bar(m - 2.9, 4.6, m + 2.9, 4.6 + w)
+        for y0, h, half in ((7.2, 3.6, 3.0), (15.6, 4.6, 3.4)):  # hai ô vuông
+            bar(m - half, y0, m + half, y0 + w)
+            bar(m - half, y0 + h - w, m + half, y0 + h)
+            bar(m - half, y0, m - half + w, y0 + h)
+            bar(m + half - w, y0, m + half, y0 + h)
+        bar(m - 2.0, 11.1, m - 2.0 + w, 13.0)
+        bar(m + 2.0 - w, 11.1, m + 2.0, 13.0)
+    bar(-9.2, 12.8, 9.2, 12.8 + w)  # nét ngang dài nối hai chữ
+    return np.asarray(im.filter(ImageFilter.GaussianBlur(4)), dtype=np.float32) / 255
+
+
 def sprig(S=900):
     """Bản đồ độ cao mặt ấn: một nhành lá trong vòng chỉ mảnh"""
     im = Image.new("L", (S, S), 0)
@@ -253,7 +321,7 @@ def sprig(S=900):
 
 
 def make_seal():
-    face = sprig()
+    face = {"sprig": sprig, "rings": rings, "hy": song_hy}[A.seal]()
     S = face.shape[0]
     R, G = 230, 420
     r = np.linspace(0, 1, R)[:, None]
@@ -323,7 +391,7 @@ make_cloth()
 SUN = Vector((-0.66, 0.52, 0.46)).normalized()
 sun = bpy.data.lights.new("sun", "SUN")
 sun.energy = 6.0
-sun.angle = math.radians(0.95)
+sun.angle = math.radians({"leaves": 0.95, "window": 0.8, "soft": 5}[A.light])
 sun.color = (1.0, 0.89, 0.74)
 so = bpy.data.objects.new("sun", sun)
 so.rotation_euler = SUN.to_track_quat("Z", "Y").to_euler()
@@ -383,7 +451,37 @@ def foliage():
     scene.collection.objects.link(ob)
 
 
-foliage()
+def window():
+    """Khung cửa sổ: nắng lọt qua sáu ô kính, đổ xiên trên bàn (toạ độ là vị trí bóng trên mặt bàn, cm)"""
+    V, F = [], []
+    a = math.radians(-17)
+
+    def quad(x0, y0, x1, y1):
+        i = len(V)
+        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            X, Y = x + 0.30 * y, y
+            V.append(tuple(SUN * 60 + Vector((X * math.cos(a) - Y * math.sin(a) + 0.5, X * math.sin(a) + Y * math.cos(a), 0))))
+        F.append((i, i + 1, i + 2, i + 3))
+
+    x0, x1, y0, y1 = -8.6, 10.0, -16.5, 17.5
+    B = 90
+    quad(-B, -B, x0, B), quad(x1, -B, B, B), quad(x0, y1, x1, B), quad(x0, -B, x1, y0)
+    m = 0.55
+    quad((x0 + x1) / 2 - m, y0, (x0 + x1) / 2 + m, y1)
+    for k in (1, 2):
+        y = y0 + (y1 - y0) * k / 3
+        quad(x0, y - m, x1, y + m)
+    me = bpy.data.meshes.new("window")
+    me.from_pydata(V, [], F)
+    ob = bpy.data.objects.new("window-frame", me)
+    ob.visible_camera = ob.visible_diffuse = ob.visible_glossy = False
+    scene.collection.objects.link(ob)
+
+
+if A.light == "leaves":
+    foliage()
+elif A.light == "window":
+    window()
 
 # ---------- Máy ảnh ----------
 W, H = (int(v) for v in A.size.split("x"))
@@ -411,6 +509,16 @@ c.seed = 3
 scene.render.use_persistent_data = True
 scene.render.resolution_x, scene.render.resolution_y = W, H
 scene.render.image_settings.file_format = "PNG"
+if A.master:
+    vl = scene.view_layers[0]
+    for name in ("maskA", "maskB"):
+        aov = vl.aovs.add()
+        aov.name, aov.type = name, "COLOR"
+    vl.use_pass_glossy_direct = vl.use_pass_glossy_indirect = vl.use_pass_glossy_color = True
+    scene.render.image_settings.media_type = "MULTI_LAYER_IMAGE"
+    scene.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"
+    scene.render.image_settings.color_depth = "16"
+    scene.render.image_settings.exr_codec = "DWAA"
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - High Contrast"
 scene.view_settings.exposure = 0.12
@@ -449,6 +557,7 @@ def pose(t):
     card.matrix_world = Matrix.Translation((0, y, z)) @ Matrix.Rotation(tilt, 4, "X")
 
 
+EXT = ".exr" if A.master else ".png"
 os.makedirs(A.out, exist_ok=True)
 if A.t:
     jobs = [(f"t{float(v):.2f}", float(v)) for v in A.t.split(",")]
@@ -457,24 +566,24 @@ else:
     jobs = [(f"f{k:04d}", k / A.fps) for k in range(int(DUR * A.fps) + 1) if k % n == i]
 if not A.t:
     # Phần khăn phía dưới không đổi suốt đoạn phim: chỉ vẽ lại vùng có phong bì, ghép với khung đầu
-    base = os.path.join(A.out, "base.png")
+    base = os.path.join(A.out, "base" + EXT)
     if not os.path.exists(base):
         pose(0)
         scene.render.filepath = base
         bpy.ops.render.render(write_still=True)
-    BASE = Image.open(base).convert("RGB")
+    BASE = None if A.master else Image.open(base).convert("RGB")
     CUT = int(H * 0.70)
     scene.render.use_border = scene.render.use_crop_to_border = True
     scene.render.border_min_x, scene.render.border_max_x = 0, 1
     scene.render.border_min_y, scene.render.border_max_y = 1 - CUT / H, 1
 for name, t in jobs:
-    path = os.path.join(A.out, name + ".png")
+    path = os.path.join(A.out, name + EXT)
     if not A.t and os.path.exists(path):
         continue
     pose(t)
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
-    if not A.t:
+    if not A.t and not A.master:
         im = Image.open(path).convert("RGB")
         full = BASE.copy()
         full.paste(im, (0, 0))
