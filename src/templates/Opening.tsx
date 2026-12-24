@@ -2,7 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import type { CraftColors } from "./craft-paint";
+import type { PalaceColors } from "./palace";
 import { CraftFallback } from "./CraftOpening";
+import { PalaceFallback } from "./PalaceOpening";
 import type { Flower } from "./flowers";
 import type { SealDesign, SealFinish } from "./Europe";
 import type { Opening as OpeningKind } from "./index";
@@ -32,9 +34,11 @@ export type OpeningProps = {
   sealFinish?: SealFinish;
   /** Hoa văn dập nổi của phong bì cách tân (màn emboss) */
   emboss?: "baroque" | "lace";
-  /** Màn "Nghề Việt" (theu, kham, moc, lam) */
+  /** Màn "Nghề Việt" (theu, kham, moc) */
   craft?: CraftColors;
   motifSalt?: string;
+  /** Cửa cung điện châu Âu (palace) */
+  palace?: PalaceColors;
 };
 
 type Stage = "closed" | "opening" | "leaving" | "open";
@@ -65,8 +69,9 @@ export function Opening(props: OpeningProps) {
     case "theu":
     case "kham":
     case "moc":
-    case "lam":
       return <Opening3D {...props} kind={props.kind} fallback={<CraftFallback {...props} kind={props.kind} />} />;
+    case "palace":
+      return <Opening3D {...props} kind="palace" fallback={<PalaceFallback {...props} />} />;
     case "gatefold":
       return <Gatefold {...props} />;
     // Các màn mở đầu bổ sung: OpeningsMore.tsx

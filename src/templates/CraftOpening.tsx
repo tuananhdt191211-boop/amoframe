@@ -9,7 +9,7 @@ import "./craft.css";
 /** Mực chữ hướng dẫn đặt trên nền của món đồ: sẫm trên lụa / giấy sáng, ngà trên nền tối */
 export const craftInk = (light: boolean) => (light ? { color: "#3a2418", cls: "op-on-light" } : { color: "#f6e7cb", cls: "op-on-dark" });
 
-/** Bản dự phòng của bốn màn "Nghề Việt" khi máy không có WebGL: cùng hoa văn, cùng chất liệu, vẽ phẳng */
+/** Bản dự phòng của ba màn "Nghề Việt" khi máy không có WebGL: cùng hoa văn, cùng chất liệu, vẽ phẳng */
 export function CraftFallback({ kind, craft, motifSalt, nameFont, headingFont, groomName, brideName, dateText, guestName }: OpeningProps & { kind: CraftKind }) {
   const tx = useInvText();
   const { stage, open } = useOpening(500, 1400);

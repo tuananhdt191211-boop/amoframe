@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { CraftColors } from "../craft-paint";
+import type { PalaceColors } from "../palace";
 
 /**
  * Đồ nghề chung cho các màn mở đầu 3D (WebGL, Three.js).
@@ -26,6 +27,8 @@ export type SceneData = {
   /** Màn "Nghề Việt": bảng màu chỉ / trai / mực / men, và id mẫu để hoa văn mỗi mẫu một khác */
   craft?: CraftColors;
   motifSalt?: string;
+  /** Cửa cung điện: màu tường và màu vàng */
+  palace?: PalaceColors;
 };
 
 export type Palette = {

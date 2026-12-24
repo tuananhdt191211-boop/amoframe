@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { CRAFT_DEFAULT, craftOps, makeMotif, type CraftColors, type CraftKind, type MotifSeed, type MotifShape } from "./craft-paint";
 
 /**
- * Hoa văn riêng của cặp đôi vẽ lên canvas 2D bằng đúng chất liệu của mẫu (chỉ thêu, vỏ trai, mực in, men lam).
+ * Hoa văn riêng của cặp đôi vẽ lên canvas 2D bằng đúng chất liệu của mẫu (chỉ thêu, vỏ trai, mực in).
  * `live`: vẽ dần từng nét khi khách vừa mở thiệp; không thì vẽ một lần khi cuộn tới. Thuần trang trí nên aria-hidden.
  */
 export function MotifCanvas({

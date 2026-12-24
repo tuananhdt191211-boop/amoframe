@@ -88,28 +88,6 @@
   text-shadow: none;
 }
 
-/* ================= Men lam ================= */
-.cr-glaze {
-  background:
-    radial-gradient(70% 45% at 50% 40%, color-mix(in oklab, white 70%, transparent), transparent 75%),
-    var(--bg);
-}
-.cr-plate {
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, transparent 55%, rgba(20, 35, 60, 0.1) 57.5%, transparent 61%, rgba(255, 255, 255, 0.5) 66%, rgba(20, 35, 60, 0.12) 70.7%),
-    var(--plate);
-  box-shadow:
-    0 26px 44px -18px rgba(15, 25, 50, 0.5),
-    0 4px 10px rgba(15, 25, 50, 0.18);
-}
-/* vệt sáng trên men, chỉ ở vành đĩa để không che mặt người trong ảnh */
-.cr-gloss {
-  background: conic-gradient(from 200deg, transparent 0 8%, rgba(255, 255, 255, 0.75) 16%, transparent 26% 62%, rgba(255, 255, 255, 0.4) 70%, transparent 78%);
-  -webkit-mask: radial-gradient(circle, transparent 56%, black 60%, black 68%, transparent 70%);
-  mask: radial-gradient(circle, transparent 56%, black 60%, black 68%, transparent 70%);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .cr-sheen {
     animation: none;

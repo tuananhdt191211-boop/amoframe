@@ -8,6 +8,7 @@ import { BoardingHero, FilmCalHero, ScrapbookHero, SeoulHero } from "./HeroesSty
 import { DiptychHero, GlassHero, HeartFrameHero, HyRedHero, RibbonHero, StampHero } from "./HeroesPhoto";
 import { ClotheslineHero, Grid6Hero, LayeredHero, MosaicHero, TriptychHero } from "./HeroesCollage";
 import { CraftHero } from "./HeroesCraft";
+import { PalaceHero } from "./HeroPalace";
 import { parseFit, type PhotoFit } from "@/lib/section-photos";
 import { SmartPhoto } from "./SmartPhoto";
 import type { Template } from "./index";
@@ -106,8 +107,9 @@ export function Hero(props: HeroProps) {
     case "theu":
     case "kham":
     case "moc":
-    case "lam":
       return <CraftHero {...props} />;
+    case "palace":
+      return <PalaceHero {...props} />;
     default:
       return <ClassicHero {...props} />;
   }

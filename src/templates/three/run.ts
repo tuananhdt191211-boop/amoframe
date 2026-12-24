@@ -25,7 +25,7 @@ const SCENES: Record<SceneKind, () => Promise<Builder>> = {
   theu: () => import("./craft").then((m) => m.theuScene),
   kham: () => import("./craft").then((m) => m.khamScene),
   moc: () => import("./craft").then((m) => m.mocScene),
-  lam: () => import("./craft").then((m) => m.lamScene),
+  palace: () => import("./palace").then((m) => m.palaceScene),
   cake: () => import("./cake").then((m) => m.cakeScene),
   bouquet: () => import("./bouquet").then((m) => m.bouquetScene),
   flight: () => import("./flight").then((m) => m.flightScene),

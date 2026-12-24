@@ -1,15 +1,14 @@
 import * as THREE from "three";
 import { CRAFT_DEFAULT, craftOps, craftText, isLight, makeMotif, PLATES, type CraftColors, type CraftKind, type MotifShape, type Op } from "../craft-paint";
-import { clamp01, easeIn, easeInOut, easeOut, fitDistance, glowSprite, initialOf, lerp, mix, phase, rng, splitName, studio, type Ctx, type Handle } from "./kit";
+import { clamp01, easeIn, easeInOut, easeOut, fitDistance, glowSprite, initialOf, lerp, mix, phase, rng, splitName, type Ctx, type Handle } from "./kit";
 
 /**
- * Bốn màn mở "Nghề Việt": món đồ được làm ra ngay trước mắt khách, mang hoa văn riêng sinh từ tên hai bạn và ngày cưới
+ * Ba màn mở "Nghề Việt": món đồ được làm ra ngay trước mắt khách, mang hoa văn riêng sinh từ tên hai bạn và ngày cưới
  * (motif.ts). Mọi nét được vẽ sẵn lên hai canvas (màu + thứ tự làm / hướng sợi / độ nổi, xem craft-paint.ts), shader chỉ
- * việc hiện dần theo thứ tự nên nhẹ máy, còn ánh sáng trên chỉ tơ, vỏ trai, giấy điệp, men gốm tính thật theo từng điểm.
+ * việc hiện dần theo thứ tự nên nhẹ máy, còn ánh sáng trên chỉ tơ, vỏ trai, giấy điệp tính thật theo từng điểm.
  * - theu: kim chỉ thêu trên lụa; chạm: tấm lụa tung lên lộ thiệp
  * - kham: mảnh trai ghép vào sơn mài; chạm: các mảnh bay lên lấp lánh, mặt sơn mở ra từ giữa
  * - moc: ván gỗ in từng màu lên giấy điệp; chạm: bóc tờ giấy
- * - lam: bút vẽ men lam lên đĩa sứ xoay trên bàn; chạm: lại gần lòng đĩa
  * Khách chạm sớm thì phần còn lại làm nhanh trong 0,6 giây.
  */
 
@@ -46,16 +45,14 @@ async function paintLayers(ctx: Ctx, kind: CraftKind, shape: MotifShape, px: num
     }
   }
   const light = isLight(colors.ground);
-  const ink = kind === "moc" ? (light ? "#261a16" : "#faeed6") : kind === "kham" ? "#e6c477" : kind === "lam" ? colors.tones[5] : colors.tones[light ? 1 : 0];
+  const ink = kind === "moc" ? (light ? "#261a16" : "#faeed6") : kind === "kham" ? "#e6c477" : colors.tones[light ? 1 : 0];
   const deepInk = kind === "theu" && light ? rgbHex(mix(new THREE.Color(ink), "#2a0a12", 0.42)) : ink;
   const soft = kind === "moc" ? ink : kind === "theu" ? colors.tones[light ? 5 : 6] : ink;
-  const round = shape === "round";
-  const cy = round ? 47 : 66;
-  const u = round ? 0.82 : 1;
+  const cy = 66;
   const t = (k: number) => (kind === "moc" ? (PLATES - 0.5) / PLATES : lerp(textAt, 1, k));
   const line = (text: string, y: number, size: number, k0: number, k1: number, o: { family?: string; color?: string; plain?: boolean; spacing?: number; weight?: number } = {}) =>
     craftText(L, px, kind, text, {
-      x: 50, y: cy + y * u, size: size * u, max: (round ? 50 : 50) * 1, family: o.family ?? data.nameFamily, color: o.color ?? deepInk,
+      x: 50, y: cy + y, size, max: 50, family: o.family ?? data.nameFamily, color: o.color ?? deepInk,
       t0: t(k0), t1: t(k1), plain: o.plain, spacing: o.spacing, weight: o.weight,
     });
   // Tên đầy đủ dài: xuống hai dòng (cùng cách chia với các màn khác) thay vì co nhỏ tới mức không đọc được
@@ -70,7 +67,7 @@ async function paintLayers(ctx: Ctx, kind: CraftKind, shape: MotifShape, px: num
   name(data.groomName, -13, 0, 0.35);
   line("&", 0, 9, 0.35, 0.42, { color: soft });
   name(data.brideName, 12.5, 0.42, 0.8);
-  line(data.dateText, 27, kind === "lam" ? 5 : 4.4, 0.82, 1, { family: data.headingFamily, plain: true, spacing: 0.5, weight: 600, color: soft });
+  line(data.dateText, 27, 4.4, 0.82, 1, { family: data.headingFamily, plain: true, spacing: 0.5, weight: 600, color: soft });
 
   const aniso = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy());
   const map = new THREE.CanvasTexture(L.g.canvas);
@@ -107,15 +104,14 @@ function maker() {
 }
 
 /** Vị trí tay thợ theo tiến độ */
-function tipAt(ops: Op[], p: number, textAt: number, shape: MotifShape): [number, number] {
+function tipAt(ops: Op[], p: number, textAt: number): [number, number] {
   if (p >= textAt) {
     // Đang viết tên: chạy ngang từng dòng
     const k = (p - textAt) / (1 - textAt);
-    const [cy, u] = shape === "round" ? [47, 0.82] : [66, 1];
     const rows: [number, number, number][] = [[0, 0.35, -13], [0.35, 0.42, 0], [0.42, 0.8, 12.5], [0.8, 1.01, 26]];
     const r = rows.find((x) => k < x[1]) ?? rows[3];
     const s = clamp01((k - r[0]) / (r[1] - r[0]));
-    return [50 + (s - 0.5) * (r[2] === 0 ? 6 : 42) * u, cy + r[2] * u];
+    return [50 + (s - 0.5) * (r[2] === 0 ? 6 : 42), 66 + r[2]];
   }
   let lo = 0;
   let hi = ops.length - 1;
@@ -315,7 +311,7 @@ export async function theuScene(ctx: Ctx): Promise<Handle> {
       u.uLight.value.set(Math.sin(t * 0.5) * 8 - 2, 7 + Math.cos(t * 0.4) * 3, 12);
       cam.update(t);
       const done = p >= 1 || reduced;
-      const [mx, my] = tipAt(l.ops, p, l.textAt, "frame");
+      const [mx, my] = tipAt(l.ops, p, l.textAt);
       const [x, y] = toWorld(mx, my, l.motif.w, l.motif.h, HW);
       const beat = Math.abs(Math.sin(t * 9));
       goal.set(x, y, 0.08 + beat * 0.55);
@@ -691,160 +687,6 @@ export async function mocScene(ctx: Ctx): Promise<Handle> {
       inkMat.color.set(inks[i]);
       block.visible = p < 1 && p > 0;
       u.uShade.value.set(block.position.x, block.position.y, block.visible ? 0.2 + block.position.z : 60);
-    },
-  };
-}
-
-/* ───────────── Men lam ───────────── */
-
-export async function lamScene(ctx: Ctx): Promise<Handle> {
-  const { scene, camera, palette, reduced } = ctx;
-  const l = await paintLayers(ctx, "lam", "round", 13);
-  const lo = l.colors.tones[5];
-  const key = studio(ctx, { key: [-9, 17, 9], intensity: 2.05, near: 6, far: 50, table: mix(palette.env, "#ffffff", 0.04) });
-  key.angle = 0.7;
-  scene.environmentIntensity = 0.6;
-
-  // Đĩa sứ: lòng phẳng, vành loe, tráng men dày
-  const RP = 6.1;
-  const prof: [number, number][] = [
-    [0, 0.32], [2, 0.32], [3.9, 0.34], [4.45, 0.42], [4.8, 0.62], [5.4, 0.92], [5.95, 1.06], [6.08, 1.1], [RP, 1.05],
-    [6.0, 0.95], [5.4, 0.76], [4.7, 0.42], [4.1, 0.08], [3.6, 0.02], [0, 0.02],
-  ];
-  const curve = new THREE.CatmullRomCurve3(prof.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, "centripetal");
-  const geo = new THREE.LatheGeometry(curve.getPoints(110).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y)), 128);
-  // UV theo mặt phẳng nhìn từ trên xuống, để hoa văn nằm đúng lòng đĩa
-  const pa = geo.attributes.position;
-  const uv = new Float32Array(pa.count * 2);
-  for (let i = 0; i < pa.count; i++) {
-    uv[i * 2] = pa.getX(i) / (2 * RP) + 0.5;
-    uv[i * 2 + 1] = -pa.getZ(i) / (2 * RP) + 0.5;
-  }
-  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-
-  // Nét kẻ vành: hai chỉ lam và dải sóng nước chạy quanh miệng đĩa
-  const rim = document.createElement("canvas");
-  rim.width = rim.height = 1300;
-  const g = rim.getContext("2d")!;
-  g.translate(650, 650);
-  g.strokeStyle = lo;
-  g.lineCap = "round";
-  const unit = 650 / RP;
-  const circle = (r: number, w: number, a = 0.9) => {
-    g.globalAlpha = a;
-    g.lineWidth = w;
-    g.beginPath();
-    g.arc(0, 0, r * unit, 0, Math.PI * 2);
-    g.stroke();
-  };
-  circle(5.98, 17);
-  circle(5.78, 5);
-  circle(5.0, 5);
-  circle(4.86, 9);
-  const waves = 44;
-  for (let i = 0; i < waves; i++) {
-    g.save();
-    g.rotate((i / waves) * Math.PI * 2);
-    for (const [r, w] of [[0.34, 6], [0.23, 4.6], [0.12, 4]] as const) {
-      g.globalAlpha = 0.85;
-      g.lineWidth = w;
-      g.beginPath();
-      g.arc(0, -5.06 * unit, r * unit * 1.12, Math.PI * 1.02, Math.PI * 1.98);
-      g.stroke();
-    }
-    g.restore();
-  }
-  const rimTex = new THREE.CanvasTexture(rim);
-  rimTex.colorSpace = THREE.SRGBColorSpace;
-  rimTex.anisotropy = l.map.anisotropy;
-
-  const uProg = { value: 0 };
-  const glaze = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(l.colors.ground).multiply(new THREE.Color(0.94, 0.98, 1.06)), roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1 });
-  glaze.defines = { ...glaze.defines, USE_UV: "" };
-  // Lòng đĩa bán kính 4,8: hoa văn (vuông) nằm gọn trong đó
-  const MR = 5.15;
-  glaze.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tMap: { value: l.map }, tData: { value: l.dat }, tRim: { value: rimTex }, uProg });
-    s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", `#include <common>\nuniform sampler2D tMap; uniform sampler2D tData; uniform sampler2D tRim; uniform float uProg;`)
-      .replace(
-        "#include <map_fragment>",
-        `
-        vec2 mu = (vUv - 0.5) * ${(RP / MR).toFixed(4)} + 0.5;
-        vec4 ink = texture2D(tMap, mu);
-        vec4 dt = texture2D(tData, mu);
-        float ok = step(0.0, mu.x) * step(mu.x, 1.0) * step(0.0, mu.y) * step(mu.y, 1.0);
-        float seen = uProg >= 0.999 ? 1.0 : smoothstep(dt.r * 1.02 - 0.01, dt.r * 1.02 + 0.012, uProg) * step(0.3, dt.a);
-        diffuseColor.rgb = mix(diffuseColor.rgb, ink.rgb * 0.62, ink.a * ok * seen);
-        // Vành được kẻ khi đĩa xoay một vòng
-        vec4 rm = texture2D(tRim, vUv);
-        float an = atan(vUv.y - 0.5, vUv.x - 0.5) / 6.28318 + 0.5;
-        float rs = smoothstep(an - 0.01, an + 0.01, uProg * 1.6);
-        diffuseColor.rgb = mix(diffuseColor.rgb, rm.rgb * 0.62, rm.a * rs * 0.92);`,
-      );
-  };
-  const plate = new THREE.Mesh(geo, glaze);
-  plate.castShadow = plate.receiveShadow = true;
-  const turn = new THREE.Group();
-  turn.add(plate);
-  scene.add(turn);
-  // Bàn xoay gỗ
-  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.7, 0.5, 80), new THREE.MeshStandardMaterial({ map: woodTexture(3, "#7a4e2d"), roughness: 0.6 }));
-  wheel.position.y = -0.27;
-  wheel.castShadow = wheel.receiveShadow = true;
-  turn.add(wheel);
-  turn.position.y = 0.55;
-
-  // Bút lông
-  const pen = new THREE.Group();
-  const bamboo = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 6.4, 20), new THREE.MeshStandardMaterial({ color: 0xc79a5b, roughness: 0.45 }));
-  bamboo.position.y = 4.7;
-  const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.19, 0.5, 20), new THREE.MeshStandardMaterial({ color: 0x3a2213, roughness: 0.4 }));
-  ferrule.position.y = 1.4;
-  const hair = new THREE.Mesh(
-    new THREE.LatheGeometry([[0, 0], [0.05, 0.14], [0.15, 0.46], [0.21, 0.85], [0.18, 1.2]].map(([x, y]) => new THREE.Vector2(x, y)), 24),
-    new THREE.MeshStandardMaterial({ color: mix(new THREE.Color(lo), "#0a1230", 0.35), roughness: 0.35 }),
-  );
-  pen.add(bamboo, ferrule, hair);
-  pen.traverse((o) => void ((o as THREE.Mesh).castShadow = true));
-  pen.rotation.set(0.42, 0, -0.36);
-  scene.add(pen);
-  const pos = new THREE.Vector3(6, 5, 3);
-  const goal = new THREE.Vector3();
-  const axis = new THREE.Vector3(0, 1, 0);
-
-  const m = maker();
-  let dist = 30;
-  const from = new THREE.Vector3();
-  const look = new THREE.Vector3();
-  return {
-    resize() {
-      dist = fitDistance(camera, 12.7, 19);
-    },
-    open: (t) => m.open(t),
-    update(t, dt) {
-      const p = reduced ? 1 : m.at(t);
-      const s = Math.max(0, m.since(t));
-      uProg.value = p;
-      // Đĩa xoay chậm lại dần, dừng đúng lúc tên ngay ngắn trước mặt khách
-      const spin = reduced ? 0 : (1 - easeOut(p)) * -2.4;
-      turn.rotation.y = spin + (reduced ? 0 : Math.sin(t * 0.5) * 0.03 * p);
-      const z = easeInOut(phase(s, 0, 2.1));
-      const tilt = lerp(1.13, 1.46, z);
-      const dd = lerp(dist, 3.2, easeIn(phase(s, 0, 2.2)) * 0.5 + z * 0.5);
-      from.set(Math.sin(t * 0.3) * 0.9 * (1 - z), Math.sin(tilt) * dd, Math.cos(tilt) * dd);
-      look.set(0, 0.6, lerp(0.5, -0.1, z));
-      camera.position.copy(from.add(look));
-      camera.lookAt(look);
-      const done = p >= 1;
-      const [mx, my] = tipAt(l.ops, p, l.textAt, "round");
-      const k = MR / 50;
-      goal.set((mx - 50) * k, 0.92, (my - 50) * k).applyAxisAngle(axis, turn.rotation.y);
-      goal.y += Math.abs(Math.sin(t * 7)) * 0.12;
-      if (done) goal.set(11, 8, 2);
-      pos.lerp(goal, 1 - Math.exp(-dt * (done ? 2.4 : 14)));
-      pen.position.copy(pos);
-      pen.visible = !reduced && pos.x < 10;
     },
   };
 }

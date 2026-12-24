@@ -16,8 +16,10 @@ import {
 } from "./fonts";
 import { CATALOG } from "./catalog";
 import { CATALOG_CRAFT } from "./catalog-craft";
+import { CATALOG_PALACE } from "./catalog-palace";
 import { CATALOG_MORE } from "./catalog-more";
 import type { CraftColors, CraftKind } from "./craft-paint";
+import type { PalaceColors } from "./palace";
 import type { Flower } from "./flowers";
 import type { SealDesign, SealFinish } from "./Europe";
 
@@ -68,7 +70,9 @@ export type Layout =
   | "clothesline"
   | "grid6"
   | "layered"
-  // Nghề Việt (Craft.tsx): thêu lụa, khảm trai, mộc bản Đông Hồ, đĩa men lam; hoa văn riêng từng cặp (motif.ts)
+  // HeroPalace.tsx: khung vòm dát vàng trên tường cung điện, hoa thật
+  | "palace"
+  // Nghề Việt (Craft.tsx): thêu lụa, khảm trai, mộc bản Đông Hồ; hoa văn riêng từng cặp (motif.ts)
   | CraftKind;
 
 /**
@@ -118,6 +122,8 @@ export type Opening =
   | "photos"
   | "foldcard"
   | "emboss"
+  // Cửa cung điện châu Âu (three/palace.ts)
+  | "palace"
   // Nghề Việt (three/craft.ts): món đồ được làm ra trước mắt khách, hoa văn riêng từng cặp
   | CraftKind
   // Phong bì hai cánh viền lượn sóng, hoa văn dập nổi, niêm sáp giữa (OpeningsStory.tsx)
@@ -174,7 +180,7 @@ export const OPENING_LABEL: Record<Opening, string> = {
   theu: "Thêu tên trên lụa",
   kham: "Khảm trai sơn mài",
   moc: "In tranh mộc bản",
-  lam: "Vẽ men lam",
+  palace: "Cửa cung điện",
   gatefold: "Phong bì hai cánh",
 };
 
@@ -211,7 +217,7 @@ const OPENING_LABEL_EN: Record<Opening, string> = {
   theu: "Silk embroidery",
   kham: "Mother-of-pearl inlay",
   moc: "Woodblock print",
-  lam: "Blue-glaze porcelain",
+  palace: "Palace doors",
   gatefold: "Gatefold envelope",
 };
 export const openingLabel = (o: Opening, lang: "vi" | "en" = "vi") => (lang === "en" ? OPENING_LABEL_EN[o] : OPENING_LABEL[o]);
@@ -323,8 +329,10 @@ export type Template = {
   sealFinish?: SealFinish;
   /** Hoa văn dập nổi trên nắp phong bì cách tân (màn mở "emboss"); mặc định baroque */
   emboss?: "baroque" | "lace";
-  /** Màu chỉ / vỏ trai / mực in / men của bộ Nghề Việt; mặc định CRAFT_DEFAULT */
+  /** Màu chỉ / vỏ trai / mực in của bộ Nghề Việt; mặc định CRAFT_DEFAULT */
   craft?: CraftColors;
+  /** Màu tường và màu vàng của bộ Cung điện châu Âu; mặc định PALACE_DEFAULT */
+  palace?: PalaceColors;
   /** Màn mở bằng ảnh / video thật (photo-openings.ts); có thì thay cho `opening` */
   photoOpening?: PhotoOpeningId;
   /** Mục chủ thiệp ẩn đi khi tự thiết kế (design.ts); mẫu gốc không dùng */
@@ -370,7 +378,7 @@ export const LAYOUT_LABEL: Record<Layout, string> = {
   theu: "Thêu lụa",
   kham: "Khảm trai",
   moc: "Tranh mộc bản",
-  lam: "Đĩa men lam",
+  palace: "Cung điện châu Âu",
 };
 
 const LAYOUT_CATEGORY: Record<Layout, Category> = {
@@ -412,7 +420,7 @@ const LAYOUT_CATEGORY: Record<Layout, Category> = {
   theu: "nghe-viet",
   kham: "nghe-viet",
   moc: "nghe-viet",
-  lam: "nghe-viet",
+  palace: "chau-au",
 };
 
 export function categoryOf(t: Template): Category {
@@ -459,7 +467,7 @@ const LAYOUT_BODY: Record<Layout, Body> = {
   theu: "vn",
   kham: "editorial",
   moc: "suite",
-  lam: "vn",
+  palace: "suite",
 };
 
 export const BODY_LABEL: Record<Body, string> = {
@@ -998,7 +1006,7 @@ const BASE: Template[] = [
   },
 ];
 
-export const TEMPLATES: Template[] = [...BASE, ...CATALOG, ...CATALOG_MORE, ...CATALOG_CRAFT];
+export const TEMPLATES: Template[] = [...BASE, ...CATALOG, ...CATALOG_MORE, ...CATALOG_CRAFT, ...CATALOG_PALACE];
 
 export const DEFAULT_TEMPLATE_ID = "polaroid";
 

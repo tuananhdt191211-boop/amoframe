@@ -33,8 +33,8 @@ export type Shape = (Leaf | Stem | Dot) & { o?: number; span?: number };
 
 export type Motif = { w: number; h: number; shapes: Shape[]; groom: Species; bride: Species };
 
-/** frame: khung dọc quanh ảnh / tên; round: vòng tròn (lòng đĩa); spray: nhánh ngang mảnh ngăn các mục; band: nhánh ngang hoa lớn ở chân ảnh */
-export type MotifShape = "frame" | "round" | "spray" | "band";
+/** frame: khung dọc quanh ảnh / tên; spray: nhánh ngang mảnh ngăn các mục; band: nhánh ngang hoa lớn ở chân ảnh */
+export type MotifShape = "frame" | "spray" | "band";
 
 /* ───────── Số giả ngẫu nhiên từ chữ ───────── */
 
@@ -199,7 +199,7 @@ export function makeMotif(seed: MotifSeed, shape: MotifShape): Motif {
   if (bride === groom) bride = SPECIES[(SPECIES.indexOf(groom) + 1) % SPECIES.length];
   const day = Math.min(31, Math.max(1, Number(/\d+/.exec(seed.date)?.[0]) || 7));
 
-  const [w, h] = shape === "frame" ? [100, 142] : shape === "round" ? [100, 100] : shape === "band" ? [100, 42] : [120, 34];
+  const [w, h] = shape === "frame" ? [100, 142] : shape === "band" ? [100, 42] : [120, 34];
   const flatLay = shape === "spray" || shape === "band";
   const out = { stems: [] as Shape[], leaves: [] as Shape[], dots: [] as Shape[], small: [] as Shape[], big: [] as Shape[], birds: [] as Shape[] };
 
@@ -216,7 +216,7 @@ export function makeMotif(seed: MotifSeed, shape: MotifShape): Motif {
     // Đường đi của nhánh: t 0 (chân) → 1 (ngọn); trả điểm và hướng ra ngoài
     const at = (t: number): [number, number] => {
       if (flatLay) return [w / 2 + side * (5 + t * (shape === "band" ? 40 : 50) * reach), h * 0.56 + Math.sin(t * wav * Math.PI + ph * 0.3) * 3.2 * t - t * 3];
-      const [cx, cy, rx, ry] = shape === "frame" ? [50, 71, 40, 58] : [50, 50, 38.5, 38.5];
+      const [cx, cy, rx, ry] = [50, 71, 40, 58];
       const a = Math.PI / 2 - side * (0.08 + t * 2.62 * reach);
       const k = 1 + (Math.sin(t * wav * TAU + ph) * amp) / 48;
       return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k];
@@ -231,7 +231,7 @@ export function makeMotif(seed: MotifSeed, shape: MotifShape): Motif {
     const n = 26;
     out.stems.push({ k: "stem", pts: Array.from({ length: n + 1 }, (_, i) => at(i / n).map(r2) as [number, number]), w: shape === "spray" ? 0.7 : 1, a: 5, o: 1.2, span: 1.8 });
 
-    const scale = shape === "frame" ? 1 : shape === "round" ? 0.8 : shape === "band" ? 1.05 : 0.62;
+    const scale = shape === "frame" ? 1 : shape === "band" ? 1.05 : 0.62;
     // Hoa vừa và nụ: vị trí theo tên, luôn cách đều để không dồn cục
     const count = flatLay ? 1 : 2 + (R() > 0.5 ? 1 : 0);
     const spots: { t: number; r: number }[] = [];
@@ -280,8 +280,8 @@ export function makeMotif(seed: MotifSeed, shape: MotifShape): Motif {
       out.dots.push({ k: "dot", x: r2(x + Math.cos(a) * L), y: r2(y + Math.sin(a) * L), r: r2((0.55 + R() * 0.25) * scale), a: 6, o: 1.3 + t * 1.8 });
     }
     // Bông lớn ở chân khung, hai bông chạm nhau
-    const R0 = (shape === "frame" ? 12.5 : shape === "round" ? 9 : shape === "band" ? 12 : 7.2) * (0.95 + R() * 0.1);
-    const [bx, by] = flatLay ? [w / 2 + side * R0 * 0.8, h * 0.54] : [50 + side * R0 * 0.86, (shape === "frame" ? 127.5 : 87) + side * 0.6];
+    const R0 = (shape === "frame" ? 12.5 : shape === "band" ? 12 : 7.2) * (0.95 + R() * 0.1);
+    const [bx, by] = flatLay ? [w / 2 + side * R0 * 0.8, h * 0.54] : [50 + side * R0 * 0.86, 127.5 + side * 0.6];
     const up = -Math.PI / 2 + side * 0.34;
     for (const [da, k] of [[-0.9, 1.5], [0.9, 1.45], [1.5, 1.3], [-1.5, 1.3]] as const) {
       const a = up + side * 0.5 + da;
@@ -294,9 +294,9 @@ export function makeMotif(seed: MotifSeed, shape: MotifShape): Motif {
 
   if (!flatLay) {
     const R = rand(hg ^ hb);
-    const y = shape === "frame" ? 12.5 : 12;
-    const s = shape === "frame" ? 5.4 : 3.9;
-    const gap = shape === "frame" ? 10.5 : 7.4;
+    const y = 12.5;
+    const s = 5.4;
+    const gap = 10.5;
     out.birds.push(...swallow(50 - gap, y + R() * 2, s, 1, 0.12 + R() * 0.25), ...swallow(50 + gap, y + 1 + R() * 2, s * 0.94, -1, 0.05 + R() * 0.3));
   }
   out.birds = bloom(out.birds, 3.2, 0.3);

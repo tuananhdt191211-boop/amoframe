@@ -775,8 +775,7 @@ function Body({ t }: { t: Template }) {
     // Nghề Việt: vòng hoa của mẫu quanh ảnh (thẻ trong bộ sưu tập dùng ảnh chụp thật, đây chỉ là bản thay thế)
     case "theu":
     case "kham":
-    case "moc":
-    case "lam": {
+    case "moc": {
       const m = makeMotif({ groom: "Khang", bride: "Thu Hà", date: "20", salt: t.id }, "frame");
       const tones = (t.craft ?? CRAFT_DEFAULT[t.layout]).tones;
       return (

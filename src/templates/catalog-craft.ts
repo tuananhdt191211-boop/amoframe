@@ -1,11 +1,11 @@
-import { alexBrush, bonheur, cormorant, corinthia, dancing, garamond, greatVibes, lora, notoDisplay, pinyon, playfair, prata, yeseva } from "./fonts";
+import { alexBrush, bonheur, cormorant, corinthia, garamond, greatVibes, lora, notoDisplay, pinyon, playfair, prata, yeseva } from "./fonts";
 import type { CraftKind } from "./craft-paint";
 import type { Template } from "./index";
 
 /**
  * Bộ sưu tập "Nghề Việt" (tháng 12/2026): chủ web muốn màn mở và bìa có gu riêng chỉ Amoframe có.
  * Mỗi thiệp mang hoa văn sinh từ tên hai bạn và ngày cưới (motif.ts), làm bằng một nghề thủ công Việt:
- * thêu lụa, khảm trai, in mộc bản Đông Hồ, vẽ men lam. `id` đã phát hành thì không đổi.
+ * thêu lụa, khảm trai, in mộc bản Đông Hồ. `id` đã phát hành thì không đổi.
  */
 
 type Row = {
@@ -66,20 +66,6 @@ const ROWS: Row[] = [
   { id: "moc-cham-tram", name: "Mộc bản chàm trầm", d: "Giấy ngà in hai sắc chàm và hồng đất, trầm và hiện đại", k: "moc", e: "leaves", r: "slide",
     c: ["#ece8dd", "#f8f5ed", "#1f2a3a", "#5d6675", "#b2553f", "#22334a", "#2f4866"], ground: "#ebe6d8",
     tones: ["#dc9a86", "#b2553f", "#8fa9c4", "#34557d", "#8a9a86", "#4a6158", "#c98f4a", "#24405f"], f: [prata, garamond] },
-
-  // ───────── Men lam ─────────
-  { id: "lam-bat-trang", name: "Men lam Bát Tràng", d: "Đĩa sứ trắng vẽ men lam, bút lông viết tên hai bạn khi đĩa xoay", free: true, k: "lam", e: "none",
-    c: ["#eef1f3", "#fbfcfc", "#17284a", "#596884", "#1f4a9c", "#1b2c4e", "#1d3f86"], ground: "#f6f7f5",
-    tones: ["#7fa3d8", "#1f4aa0", "#8fb0de", "#17408f", "#4a78bf", "#16367c", "#1f4aa0", "#122f70"], f: [dancing, cormorant] },
-  { id: "lam-chu-dau", name: "Gốm hoa nâu", d: "Men ngà vẽ hoa nâu và hoa lam, chất gốm Chu Đậu xưa", k: "lam", e: "leaves",
-    c: ["#f0e6d4", "#fbf5e9", "#3b2417", "#7a6350", "#93431f", "#46291a", "#70361c"], ground: "#f3ead8",
-    tones: ["#cf8a5c", "#93431f", "#7d9cc4", "#2c5290", "#8d8a52", "#565a2c", "#93431f", "#5a2a16"], f: [bonheur, garamond] },
-  { id: "lam-men-ngoc", name: "Men ngọc", d: "Đĩa men ngọc xanh dịu, nét vẽ lục đậm, dáng thanh", k: "lam", e: "feathers", r: "blur",
-    c: ["#e3ece4", "#f5faf5", "#1d352d", "#587066", "#2f7360", "#1c3a31", "#2b5f50"], ground: "#d9e8dc",
-    tones: ["#7fb59f", "#2a6b58", "#94bfae", "#1f5a4a", "#5c9a80", "#1f5243", "#2a6b58", "#173f35"], f: [alexBrush, lora] },
-  { id: "lam-phan-hong", name: "Sứ phấn hồng", d: "Sứ trắng vẽ phấn hồng và lam nhạt, ngọt và cổ", k: "lam", e: "petals", r: "zoom",
-    c: ["#f8efee", "#fffafa", "#43262e", "#836570", "#b5476a", "#4e2836", "#96395a"], ground: "#fbf7f5",
-    tones: ["#eda3b6", "#b5476a", "#9fb8e0", "#4a6db0", "#86ad8c", "#3f7460", "#d59a3a", "#4a5f9c"], f: [corinthia, playfair] },
 ];
 
 export const CATALOG_CRAFT: Template[] = ROWS.map((r) => {

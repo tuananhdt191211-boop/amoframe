@@ -13,6 +13,7 @@ import { Cover, Guest, Hint, LIGHT, Sparkle, useOpening, type OpeningProps } fro
 import { CRAFT_DEFAULT, CRAFTS, isLight, type CraftKind } from "./craft-paint";
 import { craftInk } from "./CraftOpening";
 import type { Kind3D } from "./three/kinds";
+import { PALACE_DEFAULT, PALACE_FLOWERS } from "./palace";
 import { useInvText } from "./InvLang";
 export type { Kind3D };
 
@@ -39,7 +40,7 @@ const TIMING: Record<Kind3D, [number, number]> = {
   theu: [1200, 2700],
   kham: [1300, 3000],
   moc: [1300, 2800],
-  lam: [2300, 3000],
+  palace: [1300, 2750],
 };
 
 /** Cảnh có chữ tên ở trên, lời mời ở dưới, nền trong suốt (mở ra là thấy chính tấm thiệp) */
@@ -86,6 +87,7 @@ function Stage3D({
   emboss,
   craft,
   motifSalt,
+  palace,
   onFail,
 }: OpeningProps & { kind: Kind3D; onFail: () => void }) {
   const tx = useInvText();
@@ -136,7 +138,8 @@ function Stage3D({
             emboss,
             craft,
             motifSalt,
-            flowers: (flowers?.length ? flowers : DEFAULT_FLOWERS).map(flowerUrl),
+            palace,
+            flowers: (flowers?.length ? flowers : kind === "palace" ? PALACE_FLOWERS : DEFAULT_FLOWERS).map(flowerUrl),
             photos: photoUrls?.length ? photoUrls : coverUrl ? [coverUrl] : [],
           },
           onReady: () => !disposed && setReady(true),
@@ -170,12 +173,12 @@ function Stage3D({
 
   const closed = stage === "closed";
   // Rèm, cổng: nền trong suốt khi cảnh đã vẽ, để rèm kéo ra / cổng mở là lộ chính tấm thiệp
-  // Nghề Việt: lụa tung lên, mặt sơn tan ra, tờ tranh bóc đi cũng lộ thiệp; đĩa men lam nằm trên bàn nên giữ nền
+  // Nghề Việt: lụa tung lên, mặt sơn tan ra, tờ tranh bóc đi cũng lộ thiệp; cửa cung điện mở ra cũng vậy
   const craftKind = CRAFTS.find((c): c is CraftKind => c === kind);
-  const craftText = craftKind && craftInk(craftKind === "lam" ? false : isLight((craft ?? CRAFT_DEFAULT[craftKind]).ground));
-  const clears = !!craftKind && craftKind !== "lam";
+  const ground = craftKind ? (craft ?? CRAFT_DEFAULT[craftKind]).ground : kind === "palace" ? (palace ?? PALACE_DEFAULT).wall : "var(--env)";
+  const craftText = (craftKind || kind === "palace") && craftInk(isLight(ground));
+  const clears = !!craftText;
   // Chỉ trong suốt từ lúc chạm, để thiệp không lộ ra khi cảnh đang hiện dần
-  const ground = clears ? (craft ?? CRAFT_DEFAULT[craftKind]).ground : "var(--env)";
   const bg = (kind === "curtain" || FRAMED[kind] || (clears && !closed)) && ready ? "transparent" : ground;
   const fadeText = `transition-opacity duration-500 ${closed ? "" : "opacity-0"}`;
   const shadow = "[text-shadow:0_1px_14px_rgba(0,0,0,0.55)]";
@@ -194,7 +197,11 @@ function Stage3D({
         // Tên, ngày do chính món đồ mang; chữ phủ chỉ còn lời mời và tên khách
         <div
           className={`op-fit pointer-events-none relative z-20 flex h-full flex-col items-center justify-between px-6 pb-[4.5vh] pt-[5vh] text-center ${craftText.cls} ${fadeText}`}
-          style={{ color: craftText.color }}
+          style={{
+            color: craftText.color,
+            // Cửa cung điện có phào chỉ, sàn đá sau chữ: phủ màu tường mờ dần ở hai đầu cho dễ đọc
+            backgroundImage: kind === "palace" ? `linear-gradient(${ground} 5%, transparent 13%, transparent 74%, ${ground}e6 88%)` : undefined,
+          }}
         >
           <p className={`${headingFont} text-[11px] font-semibold uppercase tracking-[0.42em]`}>{tx.open3d[kind][0]}</p>
           <div>

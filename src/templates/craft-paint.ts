@@ -1,21 +1,20 @@
 import { edge, makeMotif, type Leaf, type Motif, type MotifSeed, type MotifShape, type Shape, type Stem, type Tone } from "./motif";
 
 /**
- * Vẽ hoa văn riêng của cặp đôi (motif.ts) theo bốn nghề Việt lên canvas:
+ * Vẽ hoa văn riêng của cặp đôi (motif.ts) theo ba nghề Việt lên canvas:
  * - theu: chỉ tơ thêu lụa, từng sợi một
  * - kham: mảnh trai khảm trên sơn mài
  * - moc: in mộc bản Đông Hồ, mỗi màu một bản, nét đen sau cùng
- * - lam: bút lông vẽ men lam lên gốm trắng
  * Màn mở 3D (three/craft.ts) và bìa thiệp (Craft.tsx) dùng chung file này nên intro và thiệp luôn khớp nhau.
  */
 
-export type CraftKind = "theu" | "kham" | "moc" | "lam";
-export const CRAFTS: readonly CraftKind[] = ["theu", "kham", "moc", "lam"];
+export type CraftKind = "theu" | "kham" | "moc";
+export const CRAFTS: readonly CraftKind[] = ["theu", "kham", "moc"];
 
 export type CraftColors = {
   /** 8 màu theo vai (Tone trong motif.ts) */
   tones: readonly string[];
-  /** màu lụa / sơn / giấy / men nền */
+  /** màu lụa / sơn / giấy nền */
   ground: string;
 };
 
@@ -24,7 +23,6 @@ export const CRAFT_DEFAULT: Record<CraftKind, CraftColors> = {
   theu: { tones: ["#f9d5d6", "#c94f68", "#fdf0d5", "#dd9a45", "#93ac7a", "#54703f", "#d8a840", "#33466e"], ground: "#f3ead9" },
   kham: { tones: ["#ffe3ea", "#d7b4d9", "#e3fbef", "#a9d4d6", "#cfeedd", "#8fc3b0", "#e9c46a", "#dfe9ff"], ground: "#120d0c" },
   moc: { tones: ["#e8806a", "#cf3a2c", "#f3c24f", "#e39a26", "#7fa06a", "#3f6b4f", "#e8b53c", "#2f5d7c"], ground: "#f4e8cf" },
-  lam: { tones: ["#7fa3d8", "#1f4aa0", "#8fb0de", "#17408f", "#4a78bf", "#16367c", "#1f4aa0", "#122f70"], ground: "#f6f7f5" },
 };
 
 /** g: màu (nền trong suốt); d: dữ liệu cho shader (R thứ tự làm, G hướng sợi / số riêng của mảnh, B độ nổi), chỉ màn 3D cần */
@@ -360,72 +358,6 @@ function keyLine(L: Layers, s: Shape, ink: RGB, t: number) {
   }
 }
 
-/* ───────── Men lam ───────── */
-
-function brush(L: Layers, s: Shape, lo: RGB, hi: RGB, t0: number, t1: number, id: number) {
-  const { g, d } = L;
-  if (d) dataFill(d, s, t0, t1, 128, 128, 0.35);
-  g.lineJoin = "round";
-  g.lineCap = "round";
-  if (s.k === "stem") {
-    // Nét bút: chân đậm to, ngọn thanh dần
-    for (let i = 1; i < s.pts.length; i++) {
-      const k = i / s.pts.length;
-      g.strokeStyle = css(mixc(lo, hi, 0.2 + jitter(id, i) * 0.25), 0.92);
-      g.lineWidth = s.w * (1.15 - k * 0.6);
-      g.beginPath();
-      g.moveTo(...s.pts[i - 1]);
-      g.lineTo(...s.pts[i]);
-      g.stroke();
-    }
-    return;
-  }
-  // Lót men trắng để cánh trước che cánh sau
-  tracePath(g, s);
-  g.fillStyle = "rgba(247,249,250,1)";
-  g.fill();
-  if (s.k === "dot" || s.k === "bird") {
-    g.fillStyle = css(lo, 0.95);
-    g.fill();
-    return;
-  }
-  const j = jitter(id, 9);
-  g.fillStyle = along(
-    g,
-    s,
-    s.k === "leaf"
-      ? [[0, css(lo, 0.95)], [0.55, css(mixc(lo, hi, 0.55), 0.8)], [1, css(hi, 0.6)]]
-      : [[0, css(lo, 0.92)], [0.3 + j * 0.1, css(mixc(lo, hi, 0.6), 0.62)], [0.72, css(hi, 0.24)], [1, css(hi, 0.05)]],
-  );
-  g.fill();
-  g.strokeStyle = css(lo, 0.45);
-  g.lineWidth = 0.55;
-  g.stroke();
-  g.strokeStyle = css(lo, 0.95);
-  g.lineWidth = 0.27;
-  g.stroke();
-  if (s.k === "leaf") {
-    g.strokeStyle = "rgba(247,249,250,0.75)";
-    veins(g, s, 0.16);
-  } else {
-    // Gân cánh vuốt bút mảnh
-    g.strokeStyle = css(lo, 0.5);
-    g.lineWidth = 0.14;
-    const n = Math.min(5, Math.max(1, Math.round(s.wid / 1.6)));
-    for (let i = 1; i <= n; i++) {
-      const u = i / (n + 1);
-      g.beginPath();
-      for (let k = 0.1; k <= 0.72; k += 0.12) {
-        const [a, b] = [edge(s, 0, k), edge(s, 1, k)];
-        const p: [number, number] = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-        if (k === 0.1) g.moveTo(...p);
-        else g.lineTo(...p);
-      }
-      g.stroke();
-    }
-  }
-}
-
 /* ───────── Danh sách nét, theo đúng thứ tự làm ───────── */
 
 /** Bản in của mỗi vai màu: đỏ, vàng, xanh; bản thứ tư là nét đen */
@@ -498,8 +430,7 @@ export function craftOps(craft: CraftKind, motif: Motif, colors: CraftColors, en
             knot(L.g, s.x, s.y, s.r, a);
             if (L.d) dataFill(L.d, s, t0, t1, 60, 230, 0.05);
           } else stitchLeaf(L, s, s.k === "bird" ? mixc(a, BLACK, 0.25) : a, s.k === "bird" ? mixc(b, WHITE, 0.16) : b, t0, t1, i);
-        } else if (craft === "kham") inlay(L, s, b, ground, t0, t1, i);
-        else brush(L, s, a, b, t0, t1, i);
+        } else inlay(L, s, b, ground, t0, t1, i);
       },
     });
   }
@@ -567,12 +498,6 @@ export function craftText(
     const gr = g.createLinearGradient(cx - half, 0, cx + half, g.canvas.height);
     if (o.plain) for (const [k, c] of [[0, "#c99a45"], [0.45, "#f3dc9c"], [0.6, "#d9ae58"], [1, "#b98836"]] as const) gr.addColorStop(k, c);
     else for (let i = 0; i <= 8; i++) gr.addColorStop(i / 8, css(mixc(NACRE[i % 5], WHITE, 0.25)));
-    g.fillStyle = gr;
-    g.fillRect(0, 0, g.canvas.width, g.canvas.height);
-  } else if (craft === "lam") {
-    const gr = g.createLinearGradient(0, cy - size * px * 0.6, 0, cy + size * px * 0.6);
-    gr.addColorStop(0, css(mixc(base, BLACK, 0.1)));
-    gr.addColorStop(1, css(mixc(base, WHITE, 0.22)));
     g.fillStyle = gr;
     g.fillRect(0, 0, g.canvas.width, g.canvas.height);
   }

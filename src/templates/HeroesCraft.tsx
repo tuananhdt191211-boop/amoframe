@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AnimatedText } from "./AnimatedText";
 import { MotifCanvas } from "./Craft";
 import { CRAFTS, type CraftKind } from "./craft-paint";
@@ -8,11 +8,10 @@ import type { MotifSeed } from "./motif";
 import type { Template } from "./index";
 
 /**
- * Bốn bìa "Nghề Việt" (CSS trong craft.css, lớp cr-*), cùng hoa văn với màn mở (three/craft.ts):
+ * Ba bìa "Nghề Việt" (CSS trong craft.css, lớp cr-*), cùng hoa văn với màn mở (three/craft.ts):
  * - theu: khung thêu bầu dục trên lụa, ảnh ở giữa vòng hoa thêu
  * - kham: tấm sơn mài tràn màn hình, ảnh viền vàng, hoa trai ôm mép ảnh
  * - moc: tờ tranh in mộc bản viền mực đôi, triện đỏ khắc chữ cái đầu của hai bạn
- * - lam: đĩa sứ vẽ men lam, ảnh tròn trong lòng đĩa
  */
 
 export const craftOf = (t: Template): CraftKind | undefined => CRAFTS.find((c) => c === t.layout);
@@ -40,8 +39,6 @@ export function CraftHero(props: HeroProps) {
       return <KhamHero {...props} />;
     case "moc":
       return <MocHero {...props} />;
-    case "lam":
-      return <LamHero {...props} />;
     default:
       return <TheuHero {...props} />;
   }
@@ -162,45 +159,6 @@ function MocHero(props: HeroProps) {
           </div>
         </div>
         <OwnMotif {...props} className="mt-4 text-[var(--muted)]" />
-      </div>
-    </header>
-  );
-}
-
-function LamHero(props: HeroProps) {
-  const { template: t, shortDate, images, tx, lang } = props;
-  const { d, m, y, wd } = dateParts(shortDate, lang);
-  return (
-    <header className="await-open cr-glaze relative left-1/2 w-screen -translate-x-1/2 overflow-hidden text-center">
-      <div className="mx-auto flex min-h-[100svh] max-w-xl flex-col items-center justify-center py-10">
-        <Rise delay={0.1} className={`${t.headingFont} px-6 text-[11px] font-semibold uppercase tracking-[0.42em] text-[var(--accent)]`}>
-          {tx.invitation}
-        </Rise>
-        <div className="cr-plate relative mt-7 aspect-square w-[min(94vw,27rem)]" style={{ "--plate": t.craft?.ground ?? "#f6f7f5" } as CSSProperties}>
-          <svg viewBox="-50 -50 100 100" className="absolute inset-0 h-full w-full text-[var(--accent)]" aria-hidden>
-            <g fill="none" stroke="currentColor">
-              <circle r="48.6" strokeWidth="1.1" />
-              <circle r="46.9" strokeWidth="0.3" />
-              <circle r="40.4" strokeWidth="0.3" />
-              <circle r="39.5" strokeWidth="0.5" />
-              {Array.from({ length: 40 }, (_, i) => (
-                <g key={i} transform={`rotate(${i * 9})`}>
-                  <path d="M-3.3 -41.1A3.3 3.6 0 0 1 3.3 -41.1M-2.1 -41.1A2.1 2.4 0 0 1 2.1 -41.1M-1 -41.1A1 1.2 0 0 1 1 -41.1" strokeWidth="0.32" />
-                </g>
-              ))}
-            </g>
-          </svg>
-          <div className="absolute inset-[24.5%_27%_29.5%] overflow-hidden rounded-full ring-1 ring-[var(--accent)]/60 ring-offset-2 ring-offset-[var(--plate)]">
-            <Photo src={images[0]} className="h-full w-full" />
-          </div>
-          <MotifCanvas kind="lam" colors={t.craft} seed={seedOf(props)} shape="round" live className="absolute inset-[10%] h-[80%] w-[80%]" />
-          <span className="cr-gloss absolute inset-0 rounded-full" aria-hidden />
-        </div>
-        <Names {...props} className="mt-8 px-4" />
-        <Rise delay={2} className={`${t.headingFont} mt-4 text-sm font-semibold uppercase tracking-[0.24em]`}>
-          {wd} · {d}.{m}.{y}
-        </Rise>
-        <OwnMotif {...props} className="mt-5 px-6 text-[var(--muted)]" />
       </div>
     </header>
   );

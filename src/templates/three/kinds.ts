@@ -20,7 +20,7 @@ export const KINDS_3D = [
   "theu",
   "kham",
   "moc",
-  "lam",
+  "palace",
 ] as const;
 
 export type Kind3D = (typeof KINDS_3D)[number];

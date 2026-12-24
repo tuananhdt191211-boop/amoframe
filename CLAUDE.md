@@ -37,7 +37,7 @@ This file holds the commands and the rules that apply everywhere. Each feature h
 - [docs/agents/pages.md](docs/agents/pages.md): landing page, personal home (`/home`), `/templates`, privacy page, PWA install, Web Push.
 - [docs/agents/auth.md](docs/agents/auth.md): Google / Facebook login, account avatar and its sync with the Studio avatar.
 - [docs/agents/invitations.md](docs/agents/invitations.md): invitation sections, invitation language, guest list, multiple ceremonies, adding a wedding field, the wedding form (live preview, draft autosave).
-- [docs/agents/templates.md](docs/agents/templates.md): the 469 templates (incl. the signature "Nghề Việt" crafts), layouts, bodies, openings (incl. 3D/WebGL), effects, decor, readability rules.
+- [docs/agents/templates.md](docs/agents/templates.md): the 469 templates (incl. the signature "Nghề Việt" crafts and "Cung điện châu Âu"), layouts, bodies, openings (incl. 3D/WebGL), effects, decor, readability rules.
 - [docs/agents/cards.md](docs/agents/cards.md): Thiệp thư tay (`/cards`, `/letter/[slug]`): the catalogue, letters, papers, art, limits.
 - [docs/agents/photobook.md](docs/agents/photobook.md): the couple photobook (`/photobook`, `/book/[slug]`): designs, page-flip reader, auto layout, photo uploads.
 - [docs/agents/media.md](docs/agents/media.md): photo and music uploads, storage, `SmartPhoto`, the music station, Jamendo, bank QR, gift box.

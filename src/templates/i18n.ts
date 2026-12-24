@@ -102,7 +102,7 @@ const VI = {
     theu: ["Thiệp mời cưới", "Chạm để vén tấm lụa"],
     kham: ["Thiệp mời cưới", "Chạm để mở thiệp"],
     moc: ["Thiệp mời cưới", "Chạm để bóc tờ tranh"],
-    lam: ["Thiệp mời cưới", "Chạm vào đĩa sứ"],
+    palace: ["Thiệp mời cưới", "Chạm để mở cửa"],
   } as Record<string, [string, string]>,
 
   // Phần đầu (hero)
@@ -344,7 +344,7 @@ const EN: InvText = {
     theu: ["Wedding invitation", "Tap to lift the silk"],
     kham: ["Wedding invitation", "Tap to open"],
     moc: ["Wedding invitation", "Tap to peel the print"],
-    lam: ["Wedding invitation", "Tap the plate"],
+    palace: ["Wedding invitation", "Tap to open the doors"],
   },
 
   ownMotif: (a: string, b: string) => `A pattern of our own, grown from the names ${a} and ${b}`,
