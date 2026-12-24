@@ -1,0 +1,179 @@
+"""
+Pha màu giấy / lót / sáp / khăn cho nhiều mẫu từ một lần dựng trung tính (render-envelope.py --master), đỡ phải dò tia lại
+từng mẫu. Mỗi điểm ảnh: (màu dựng - bóng gương) x (màu mới / màu trung tính) + bóng gương, rồi mới qua tông màu AgX.
+
+  bv/bin/pip install OpenEXR opencolorio
+  bv/bin/python scripts/tint-envelope.py --masters /tmp/m --sheet /tmp/sheet.jpg        # xem nhanh mọi mẫu
+  bv/bin/python scripts/tint-envelope.py --masters /tmp/m --write public/mo-thiep [id…]  # ghi still.webp + open.mp4
+
+--masters có thư mục con leaves / window / soft (f0000.exr…, base.exr) và still-<cảnh>.exr. Bảng màu: PALETTES.
+"""
+import argparse, glob, os, subprocess
+from concurrent.futures import ProcessPoolExecutor
+import bpy, numpy as np, OpenEXR
+import PyOpenColorIO as OCIO
+from PIL import Image
+
+CARD = (0.96, 0.88, 0.74)
+OLD = dict(env=0.36, liner=0.62, wax=0.12, card=0.80, cloth=0.62)  # khớp nhánh --master của render-envelope.py
+
+# id mẫu: cảnh, giấy phong bì, giấy lót, sáp, khăn (màu mong muốn trên màn hình ở chỗ có nắng)
+PALETTES = {
+    "toi-gian": ("window", "#e9e6e0", "#3a3836", "#23211f", "#c9c5bf"),
+    "thu-tay": ("window", "#cfa88f", "#efe3d2", "#8a3420", "#d9cbb8"),
+    "xanh-reu": ("leaves", "#dfcfaa", "#4d6b52", "#a9853f", "#5f7a63"),
+    "song-hy": ("soft", "#b3372f", "#efd9b4", "#c79a4a", "#dcc7ab"),
+    "bien-xanh": ("window", "#8fbcc4", "#f0ece2", "#17606f", "#dad6cc"),
+    "hoa-hong": ("leaves", "#e2b4bb", "#f5e9e4", "#a63c55", "#e0d2cc"),
+    "keo-ngot": ("window", "#f0bccb", "#fbf0ea", "#cf5f83", "#e8dad4"),
+    "buom-xuan": ("leaves", "#c0afd4", "#f1eaf0", "#5d4090", "#dcd4dc"),
+    "seoul": ("window", "#ddd2c3", "#a88e72", "#80633f", "#d0c6b9"),
+    "hong-dao": ("leaves", "#edb79e", "#f8ebdf", "#b9543a", "#e5d5c6"),
+    "vuon-anh": ("leaves", "#ede6d4", "#8b9b6b", "#50632f", "#cfc9b6"),
+    "duong-xi": ("leaves", "#8fa77f", "#f0ead8", "#2f5225", "#d3cebf"),
+    "be-sua": ("leaves", "#d8c3a8", "#f3e9da", "#6b4a2b", "#e0d6c8"),
+    "rung-thong": ("leaves", "#e6d3a6", "#38574a", "#b08a42", "#47604f"),
+    "hong-mua-dong": ("window", "#b98d9b", "#f0e8e6", "#5a2c40", "#cdd2d9"),
+    "versailles": ("leaves", "#efe5d6", "#c4a877", "#a67f3e", "#d6c9b8"),
+    "thanh-diep": ("leaves", "#7f9c86", "#f0ecdf", "#28493a", "#d6d5ca"),
+    "nau-moc": ("window", "#a98668", "#f0e4d1", "#4f2f1c", "#d8cab7"),
+    "lam-pastel": ("window", "#a3b9d0", "#f3f0e9", "#2f5480", "#d8d9d9"),
+    "song-hy-nhung": ("soft", "#8e2028", "#d9b878", "#c79a4a", "#c9ada0"),
+    "ngoc-bich": ("leaves", "#5f978f", "#efe8d8", "#14463f", "#d2d3ca"),
+    "tap-chi-xam": ("window", "#9ea5af", "#efece6", "#333b48", "#cfccc7"),
+    "tem-thu-xanh": ("window", "#eef0f1", "#5d88b9", "#1f4d85", "#c6cdd4"),
+    "ba-khung-ngoc": ("window", "#f1e7da", "#d3b495", "#a37a56", "#ddd1c4"),
+    "ba-khung-do-ruou": ("window", "#f0e4d8", "#7d2a36", "#701624", "#cdbdb0"),
+    "thu-in-lam-ngoc": ("leaves", "#a5cbc5", "#f5f0e4", "#1f6b66", "#dcdacf"),
+    "mau-nuoc-champagne": ("leaves", "#e3cba2", "#f8efdf", "#a07733", "#ddd1bd"),
+    "chuyen-bay-xanh-dem": ("window", "#e2d2ad", "#26355a", "#20305a", "#3d4a66"),
+    "tem-lam-suong": ("window", "#b0bcdb", "#f2efe9", "#34488a", "#d6d6da"),
+    "da-tiec-so-co-la": ("leaves", "#d9b98a", "#523726", "#4f2c1a", "#6a5140"),
+    "so-tay-champagne": ("window", "#f2e7d3", "#c9a469", "#b18539", "#cbb999"),
+    "neon-den-vang-kim": ("window", "#d8bd7e", "#2b2723", "#1d1a17", "#4a4642"),
+    "thu-in-xam-khoi": ("window", "#c9c9c8", "#f2efe9", "#454b54", "#dcd9d4"),
+    "bien-lam-ngoc": ("window", "#7fb5b0", "#f3ecdd", "#1c5e5a", "#dccfb9"),
+    "thu-in-cam-dat": ("leaves", "#cf8a64", "#f6e8d8", "#8a3a18", "#dccab8"),
+    "thuan-xam-khoi": ("leaves", "#efedea", "#8b9099", "#3d434c", "#c4c3c1"),
+    "song-hy-hong-hy": ("soft", "#d65a68", "#f8dfcf", "#a5142c", "#ecd3cb"),
+    "thu-in-o-liu": ("leaves", "#a9b184", "#f3edda", "#47551f", "#d9d3c0"),
+    "bien-trang-la": ("leaves", "#f1f1ea", "#7c9672", "#35552b", "#ccd0c4"),
+}
+
+cfg = OCIO.Config.CreateFromFile(os.path.join(bpy.utils.system_resource("DATAFILES"), "colormanagement", "config.ocio"))
+
+dv = OCIO.DisplayViewTransform(src="Linear Rec.709", display="sRGB", view="AgX")
+lv = OCIO.LegacyViewingPipeline()
+lv.setDisplayViewTransform(dv)
+lv.setLooksOverrideEnabled(True)
+lv.setLooksOverride("AgX - High Contrast")
+VIEW = lv.getProcessor(cfg).getDefaultCPUProcessor()
+EXPO = 2**0.12
+
+
+def show(lin):
+    a = np.ascontiguousarray(np.maximum(lin, 0) * EXPO, dtype=np.float32)
+    VIEW.applyRGB(a)
+    return np.clip(a, 0, 1)
+
+
+def load(path):
+    ch = {k: v for part in OpenEXR.File(path).parts for k, v in part.channels.items()}
+    g = lambda k: ch["ViewLayer." + k].pixels[..., :3].astype(np.float32)
+    a, b = g("maskA"), g("maskB")
+    gloss = (g("Glossy Direct") + g("Glossy Indirect")) * g("Glossy Color")
+    comb = g("Combined")
+    return comb, np.minimum(gloss, comb) * a[..., 2:3], a, b
+
+
+def hexrgb(h):
+    return np.array([int(h[i : i + 2], 16) / 255 for i in (1, 3, 5)], dtype=np.float32)
+
+
+def solve(target, light, old, mute=0.22):
+    """Tìm màu vật liệu để chỗ có nắng hiện đúng màu `target` sau khi qua AgX"""
+    al = target**2.2
+    for _ in range(60):
+        d = show((al * light / old).reshape(1, 1, 3))[0, 0]
+        al = np.clip(al * (np.maximum(target, 0.01) / np.maximum(d, 0.01)) ** 1.3, 0.002, 0.97)
+    # Giấy thật nhuộm không tươi bằng màu màn hình: rút bớt độ rực, nhất là ở vùng bóng đổ
+    gray = float(al @ np.array([0.2126, 0.7152, 0.0722]))
+    return al + (gray - al) * mute
+
+
+_ref = {}
+
+
+def materials(masters, name):
+    scene, env, liner, wax, cloth = PALETTES[name]
+    if scene not in _ref:
+        comb, gl, a, b = load(os.path.join(masters, f"still-{scene}.exr"))
+        lit = lambda m, q: np.percentile((comb - gl)[m > 0.99], q, axis=0)
+        _ref[scene] = (lit(a[..., 0], 60), lit(b[..., 1], 70), lit(a[..., 2], 70))
+    le, lc, lw = _ref[scene]
+    return dict(
+        env=solve(hexrgb(env), le, OLD["env"]),
+        liner=solve(hexrgb(liner), le * OLD["liner"] / OLD["env"], OLD["liner"]),
+        wax=solve(hexrgb(wax), lw, OLD["wax"], 0.1),
+        cloth=solve(hexrgb(cloth), lc, OLD["cloth"]),
+        card=np.array(CARD),
+    )
+
+
+def tint(data, mat):
+    comb, gl, a, b = data
+    parts = [(a[..., 0:1], "env"), (a[..., 1:2], "liner"), (a[..., 2:3], "wax"), (b[..., 0:1], "card"), (b[..., 1:2], "cloth")]
+    num = sum(m * mat[k].astype(np.float32) for m, k in parts)
+    den = sum(m * OLD[k] for m, k in parts)
+    out = show((comb - gl) * num / np.maximum(den, 1e-4) + gl)
+    return (out * 255 + 0.5).astype(np.uint8)
+
+
+def write(job):
+    masters, out, name = job
+    scene = PALETTES[name][0]
+    mat = materials(masters, name)
+    d = os.path.join(out, "giay-" + name)
+    os.makedirs(d, exist_ok=True)
+    im = Image.fromarray(tint(load(os.path.join(masters, f"still-{scene}.exr")), mat))
+    im.save(os.path.join(d, "still.webp"), quality=78, method=6)
+    base = tint(load(os.path.join(masters, scene, "base.exr")), mat)
+    h, w = base.shape[:2]
+    ff = subprocess.Popen(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-framerate", "24", "-i", "-", "-an",
+         "-c:v", "libx264", "-threads", "1", "-crf", "22", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", os.path.join(d, "open.mp4")],
+        stdin=subprocess.PIPE,
+    )
+    for f in sorted(glob.glob(os.path.join(masters, scene, "f*.exr"))):
+        part = tint(load(f), mat)
+        base[: part.shape[0]] = part
+        ff.stdin.write(base.tobytes())
+    ff.stdin.close()
+    ff.wait()
+    return name
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("ids", nargs="*")
+    ap.add_argument("--masters", default="/tmp/m")
+    ap.add_argument("--sheet")
+    ap.add_argument("--write")
+    A = ap.parse_args()
+    ids = A.ids or list(PALETTES)
+    if A.sheet:
+        tw, th, cols = 216, 300, 10
+        sheet = Image.new("RGB", (tw * cols, th * ((len(ids) + cols - 1) // cols)))
+        cache = {}
+        for i, n in enumerate(ids):
+            s = PALETTES[n][0]
+            if s not in cache:
+                cache[s] = load(os.path.join(A.masters, f"still-{s}.exr"))
+            im = Image.fromarray(tint(cache[s], materials(A.masters, n)))
+            w, h = im.size
+            sheet.paste(im.crop((0, int(h * 0.11), w, int(h * 0.89))).resize((tw, th)), ((i % cols) * tw, i // cols * th))
+        sheet.save(A.sheet, quality=90)
+    if A.write:
+        with ProcessPoolExecutor(4) as ex:
+            for n in ex.map(write, [(A.masters, A.write, n) for n in ids]):
+                print(n, flush=True)

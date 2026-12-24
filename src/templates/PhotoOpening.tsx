@@ -93,6 +93,7 @@ export function PhotoOpening({
     "--ss": `${spec.seal.size}%`,
     "--po-bg": spec.backdrop,
     "--po-accent": spec.accent,
+    "--po-text": spec.text,
     "--po-ink": spec.print?.color ?? spec.backdrop,
   } as CSSProperties;
   const print = spec.print;
@@ -132,7 +133,7 @@ export function PhotoOpening({
           />
         )}
         {print && (
-          <div className="po-print" aria-hidden>
+          <div className={`po-print ${print.onEnvelope ? "po-print-light" : ""}`} style={{ color: print.onEnvelope }} aria-hidden>
             <div className="po-cell po-in" style={{ ...cell(print.guest), animationDelay: "1.2s" }}>
               <p className={`${headingFont} po-cap`}>{tx.dear}</p>
               <p className={`${nameFont} po-guest`} style={{ fontSize: `calc(var(--w) * ${guestSize})` }}>
