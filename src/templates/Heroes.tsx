@@ -7,8 +7,8 @@ import { ArchHero, CoverHero, SongHyHero } from "./HeroesVN";
 import { BoardingHero, FilmCalHero, ScrapbookHero, SeoulHero } from "./HeroesStyle";
 import { DiptychHero, GlassHero, HeartFrameHero, HyRedHero, RibbonHero, StampHero } from "./HeroesPhoto";
 import { ClotheslineHero, Grid6Hero, LayeredHero, MosaicHero, TriptychHero } from "./HeroesCollage";
+import { ShotHero } from "./HeroShot";
 import { CraftHero } from "./HeroesCraft";
-import { PalaceHero } from "./HeroPalace";
 import { parseFit, type PhotoFit } from "@/lib/section-photos";
 import { SmartPhoto } from "./SmartPhoto";
 import type { Template } from "./index";
@@ -104,12 +104,12 @@ export function Hero(props: HeroProps) {
       return <Grid6Hero {...props} />;
     case "layered":
       return <LayeredHero {...props} />;
+    case "anhcuoi":
+      return <ShotHero {...props} />;
     case "theu":
     case "kham":
     case "moc":
       return <CraftHero {...props} />;
-    case "palace":
-      return <PalaceHero {...props} />;
     default:
       return <ClassicHero {...props} />;
   }

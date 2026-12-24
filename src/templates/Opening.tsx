@@ -2,12 +2,11 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import type { CraftColors } from "./craft-paint";
-import type { PalaceColors } from "./palace";
 import { CraftFallback } from "./CraftOpening";
-import { PalaceFallback } from "./PalaceOpening";
 import type { Flower } from "./flowers";
 import type { SealDesign, SealFinish } from "./Europe";
 import type { Opening as OpeningKind } from "./index";
+import { ShotOpening } from "./ShotOpening";
 import { MoreOpening } from "./OpeningsMore";
 import { EuropeOpening } from "./OpeningsEurope";
 import { Gatefold } from "./OpeningsStory";
@@ -37,8 +36,6 @@ export type OpeningProps = {
   /** Màn "Nghề Việt" (theu, kham, moc) */
   craft?: CraftColors;
   motifSalt?: string;
-  /** Cửa cung điện châu Âu (palace) */
-  palace?: PalaceColors;
 };
 
 type Stage = "closed" | "opening" | "leaving" | "open";
@@ -70,8 +67,12 @@ export function Opening(props: OpeningProps) {
     case "kham":
     case "moc":
       return <Opening3D {...props} kind={props.kind} fallback={<CraftFallback {...props} kind={props.kind} />} />;
-    case "palace":
-      return <Opening3D {...props} kind="palace" fallback={<PalaceFallback {...props} />} />;
+    // Ảnh cưới của chính hai bạn (shot-gl.ts, shot.css)
+    case "laynet":
+    case "nang":
+    case "khe":
+    case "voan":
+      return <ShotOpening {...props} kind={props.kind} />;
     case "gatefold":
       return <Gatefold {...props} />;
     // Các màn mở đầu bổ sung: OpeningsMore.tsx

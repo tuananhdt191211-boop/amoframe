@@ -40,10 +40,10 @@ import "./modern.css";
 import "./photo.css";
 import "./collage.css";
 import "./craft.css";
-import "./palace.css";
+import "./shot.css";
 
 /** Bố cục tự vẽ hoa hoặc lấy ảnh tràn màn hình: không rải hoa trang trí lên phần mở đầu */
-const NO_HERO_DECOR = new Set<Template["layout"]>(["floral", "cover", "songhy", "ribbon", "glass", "hyred", "mosaic", "grid6", "layered", "clothesline", "theu", "kham", "moc", "palace"]);
+const NO_HERO_DECOR = new Set<Template["layout"]>(["floral", "cover", "songhy", "ribbon", "glass", "hyred", "mosaic", "grid6", "layered", "clothesline", "theu", "kham", "moc", "anhcuoi"]);
 /** Tên ô của từng ảnh đầu thiệp, theo thứ tự `images` của Hero */
 const HERO_SLOTS = ["hero", "hero2", "hero3", "hero4", "hero5", "hero6"] as const;
 
@@ -383,7 +383,6 @@ export function Invitation({
               emboss={template.emboss}
               craft={template.craft}
               motifSalt={template.id}
-              palace={template.palace}
             />
           )}
         </>

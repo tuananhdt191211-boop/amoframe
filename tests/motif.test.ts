@@ -2,7 +2,6 @@ import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CRAFTS, craftOps, CRAFT_DEFAULT } from "@/templates/craft-paint";
 import { makeMotif, type MotifShape } from "@/templates/motif";
-import { garland } from "@/templates/palace";
 
 const couple = { groom: "Minh Khang", bride: "Thu Hà", date: "20 . 12 . 2027", salt: "theu-lua-nga" };
 const key = (s: Parameters<typeof makeMotif>[0], shape: MotifShape = "frame") => JSON.stringify(makeMotif(s, shape).shapes);
@@ -49,29 +48,9 @@ describe("hoa văn riêng của cặp đôi", () => {
   // Đọc thẳng mã nguồn: các file mẫu nhập next/font, không chạy được trong Vitest
   it("id mẫu không trùng, mỗi nghề có một mẫu miễn phí", () => {
     const read = (f: string) => fs.readFileSync(`src/templates/${f}`, "utf8");
-    const ids = ["index.ts", "catalog.ts", "catalog-more.ts", "catalog-craft.ts", "catalog-palace.ts"].flatMap((f) => [...read(f).matchAll(/^\s*(?:\{ )?id: "([^"]+)"/gm)].map((m) => m[1]));
+    const ids = ["index.ts", "catalog.ts", "catalog-more.ts", "catalog-craft.ts", "catalog-shot.ts"].flatMap((f) => [...read(f).matchAll(/^\s*(?:\{ )?id: "([^"]+)"/gm)].map((m) => m[1]));
     expect(ids.length).toBeGreaterThan(460);
     expect(new Set(ids).size).toBe(ids.length);
     for (const c of CRAFTS) expect(read("catalog-craft.ts")).toMatch(new RegExp(`free: true, k: "${c}"`));
-  });
-});
-
-describe("vòng hoa khung cung điện", () => {
-  it("cùng cặp đôi luôn xếp như nhau, đổi tên thì xếp khác, hoa ôm sát viền khung", () => {
-    const seen = new Set<string>();
-    for (let i = 0; i < 100; i++) {
-      const seed = { groom: `Chú rể ${i}`, bride: "Thu Hà", date: "20 . 12 . 2027", salt: "cung-dien-nga" };
-      const g = garland(seed, 5);
-      expect(garland({ ...seed }, 5)).toEqual(g);
-      seen.add(JSON.stringify(g));
-      for (const b of g) {
-        const r = Math.hypot(b.x, b.y);
-        expect(r).toBeGreaterThan(0.9);
-        expect(r).toBeLessThan(1.2);
-        expect(b.f).toBeGreaterThanOrEqual(0);
-        expect(b.f).toBeLessThan(5);
-      }
-    }
-    expect(seen.size).toBe(100);
   });
 });

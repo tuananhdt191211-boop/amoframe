@@ -8,10 +8,8 @@ import { lightness } from "./palette";
  * Mẫu truyền thống luôn dùng ảnh áo dài đỏ; mẫu nền tối có ảnh nhẫn cưới, mẫu nền sáng có hoa cưới, thư tay.
  * Thêm ảnh: bỏ `{tên}-sm.webp` + `{tên}-lg.webp` vào public/mau, khai báo ở SAMPLE_PHOTOS (src/app/templates/TemplateFrame.tsx) rồi thêm vào nhóm dưới.
  */
-export type SamplePhotoId = "white" | "red" | "bouquet" | "letter" | "rings" | "roses" | "tea";
+export type SamplePhotoId = "white" | "red" | "bouquet" | "letter" | "rings" | "roses" | "tea" | "aodai";
 
-/** Tường sẫm màu: ảnh áo dài đỏ sáng và nổi nhất */
-const RED_ON: ReadonlySet<string> = new Set(["cung-dien-ngoc-luc", "cung-dien-ruou-vang"]);
 const TRADITIONAL = new Set<Template["layout"]>(["oriental", "songhy", "hyred", "kham"]);
 // Ảnh đôi trắng lặp lại để ảnh có người xuất hiện nhiều hơn ảnh chi tiết
 const LIGHT: SamplePhotoId[] = ["white", "bouquet", "white", "letter", "roses"];
@@ -23,8 +21,9 @@ function hash(s: string) {
   return h >>> 0;
 }
 
-export function samplePhotoOf(t: Pick<Template, "id" | "layout" | "colors">): SamplePhotoId {
-  if (TRADITIONAL.has(t.layout) || RED_ON.has(t.id)) return "red";
+export function samplePhotoOf(t: Pick<Template, "id" | "layout" | "colors" | "sample">): SamplePhotoId {
+  if (t.sample) return t.sample;
+  if (TRADITIONAL.has(t.layout)) return "red";
   const pool = lightness(t.colors.bg) < 0.4 ? DARK : LIGHT;
   return pool[hash(t.id) % pool.length];
 }

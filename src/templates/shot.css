@@ -1,0 +1,208 @@
+/*
+ * Bộ "Ảnh cưới": màn mở (ShotOpening.tsx, sh-*) và sáu kiểu bìa (HeroShot.tsx, sc-*).
+ * Danh sách prefers-reduced-motion ở cuối file. Không animation nào chạy mãi.
+ */
+
+/* ---------------- Màn mở ---------------- */
+.sh {
+  container-type: size;
+  --cw: min(81cqw, 40cqh, 380px); /* bề ngang tấm thiệp "Nắng qua cửa sổ", khớp uniform C trong shot-gl.ts */
+  color: var(--text);
+  background: var(--bg);
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+.sh.is-open {
+  background: transparent;
+}
+.sh h1 {
+  font-weight: 300;
+  font-variant-ligatures: none;
+  line-height: 1.12;
+  letter-spacing: 0;
+}
+.sh-canvas {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.8s;
+}
+.sh.is-loading .sh-canvas,
+.sh.is-loading .sh-text {
+  opacity: 0;
+}
+.sh:is([data-kind="nang"], [data-kind="laynet"]).is-leaving .sh-canvas {
+  opacity: 0;
+}
+.sh-text {
+  position: absolute;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+.sh.is-open .sh-text {
+  opacity: 0;
+  transition-duration: 0.35s;
+}
+.sh-foot {
+  inset: auto max(1.75rem, calc(50cqw - 20rem)) max(2.4rem, 6cqh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+.sh[data-kind="laynet"] {
+  color: #fff;
+  background: var(--env);
+}
+.sh[data-kind="laynet"].is-open {
+  background: transparent;
+}
+.sh-card {
+  left: 50%;
+  top: calc(44.5cqh + var(--cw) * 0.345);
+  width: var(--cw);
+  translate: -50% 0;
+  text-align: center;
+  color: #3c3833;
+  font-size: calc(var(--cw) * 0.037);
+}
+.sh-card h1 {
+  line-height: 1.16;
+}
+.sh-card p {
+  margin-top: 0.8em;
+}
+.sh-lua {
+  inset: 0 0 9cqh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #33302c;
+}
+.sh-lua p {
+  margin-top: 1.4rem;
+}
+.sh[data-kind="voan"] .sh-foot {
+  color: #33302c;
+}
+.sh[data-kind="laynet"] .sh-lua,
+.sh.is-dark .sh-lua,
+.sh.is-dark[data-kind="voan"] .sh-foot {
+  color: #fff;
+}
+
+/* Khe ảnh: khe hẹp mở rộng ra kín màn hình */
+.sh-slit {
+  position: absolute;
+  top: 12cqh;
+  left: 50%;
+  width: min(46cqw, 27cqh);
+  height: 46cqh;
+  translate: -50% 0;
+  overflow: hidden;
+  transition: 1.3s cubic-bezier(0.7, 0, 0.18, 1);
+  transition-property: top, width, height, opacity;
+}
+.sh.is-open .sh-slit {
+  top: 0;
+  width: 100cqw;
+  height: 100cqh;
+}
+.sh.is-leaving .sh-slit {
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.sh-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: sh-drift 9s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+.sh-blank {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(165deg, color-mix(in oklab, var(--accent) 45%, var(--surface)), var(--env));
+}
+@keyframes sh-drift {
+  from {
+    transform: scale(1.12) translateY(2.5%);
+  }
+}
+.sh-khe {
+  inset: 63cqh 0 auto;
+  text-align: center;
+}
+.sh-khe p {
+  margin-top: 0.8rem;
+}
+
+/* ---------------- Bìa ---------------- */
+.sc {
+  background: var(--bg);
+  letter-spacing: 0.02em;
+}
+.sc h1 {
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+/* Chữ nằm trên nền phẳng: bỏ quầng sáng chung của bìa; chỉ bìa ảnh kín màn hình cần bóng mềm */
+.sc :is(h1, p, span) {
+  text-shadow: none;
+}
+.sc-on-photo :is(h1, p) :is(span, .letter) {
+  text-shadow: 0 1px 18px rgb(0 0 0 / 0.35);
+}
+.sc-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.82rem;
+}
+.sc-rule {
+  border-top: 1px solid color-mix(in oklab, currentColor 28%, transparent);
+  padding-top: 0.9rem;
+}
+/* Ảnh hiện dần từ dưới lên, đứng lại một lần */
+.sc-pic {
+  animation: sc-pic 1.4s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+@keyframes sc-pic {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.sc-zoom {
+  animation: sc-zoom 5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes sc-zoom {
+  from {
+    transform: scale(1.09);
+  }
+}
+
+/* Thân thiệp: tiêu đề và khung giản dị, không bóng dày */
+.skin-anhcuoi .inv-card {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-photo,
+  .sc-pic,
+  .sc-zoom {
+    animation: none;
+  }
+  .sh-slit {
+    transition: opacity 0.5s;
+  }
+  .sh.is-leaving .sh-canvas {
+    opacity: 0;
+  }
+}
