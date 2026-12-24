@@ -28,6 +28,7 @@ export function Interactions({ glyph, autoScroll = true }: { glyph: string; /** 
     let y = 0;
     let lastT: number | null = null;
     let applied = 0;
+    let leaving: MutationObserver | undefined;
 
     const stop = () => {
       if (frame.current !== null) cancelAnimationFrame(frame.current);
@@ -56,7 +57,18 @@ export function Interactions({ glyph, autoScroll = true }: { glyph: string; /** 
 
     const onOpen = () => {
       setOpened(true);
-      setTimeout(start, 3600); // sau khi màn mở đầu và animation phần đầu chạy xong
+      const tapped = Date.now();
+      // Sau khi màn mở đầu và animation phần đầu chạy xong. Màn mở dài (phim mở phong bì) thì đợi nó
+      // rời đi đã: cuộn trang bên dưới lúc phim còn chạy làm cả màn mở rung.
+      const root = document.documentElement;
+      const go = () => setTimeout(start, Math.max(3600 - (Date.now() - tapped), 2200));
+      if ("invOpen" in root.dataset) return void go();
+      leaving = new MutationObserver(() => {
+        if (!("invOpen" in root.dataset)) return;
+        leaving?.disconnect();
+        go();
+      });
+      leaving.observe(root, { attributes: true, attributeFilter: ["data-inv-open"] });
     };
     const onTouch = () => {
       if (frame.current !== null) {
@@ -83,6 +95,7 @@ export function Interactions({ glyph, autoScroll = true }: { glyph: string; /** 
     window.addEventListener(TOGGLE_EVENT, toggle);
     return () => {
       stop();
+      leaving?.disconnect();
       window.removeEventListener(OPEN_EVENT, onOpen);
       window.removeEventListener("touchstart", onTouch);
       window.removeEventListener("wheel", stop);

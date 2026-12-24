@@ -65,6 +65,8 @@ export function PhotoOpening({
   const tx = useInvText();
   const { stage, begin, leave } = useOpening(0, FADE);
   const video = useRef<HTMLVideoElement>(null);
+  const stageBox = useRef<HTMLDivElement>(null);
+  const film = useRef<HTMLCanvasElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const left = useRef(false);
   const [mode, setMode] = useState<"zoom" | "video" | null>(null);
@@ -84,7 +86,9 @@ export function PhotoOpening({
     if (!saveData && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) el.preload = "auto";
   }, []);
 
-  // Chữ trên thiệp bám theo đúng khung hình đang hiện (requestVideoFrameCallback; máy cũ thì theo currentTime)
+  // Chữ trên thiệp bám theo đúng khung hình đang hiện (requestVideoFrameCallback; máy cũ thì theo currentTime).
+  // Khung hình được chép sang <canvas> cùng lúc với đặt chữ: thẻ <video> tự hiện sớm / muộn hơn DOM một nhịp
+  // màn hình nên chữ đặt thẳng lên video bị rung khi thiệp trượt, còn canvas và DOM luôn hiện cùng nhịp.
   const track = spec.print?.card?.track;
   useEffect(() => {
     const el = video.current;
@@ -92,7 +96,14 @@ export function PhotoOpening({
     if (mode !== "video" || !el || !box || !track) return;
     const byFrame = typeof el.requestVideoFrameCallback === "function";
     let id = 0;
+    const canvas = film.current;
+    const ctx = canvas?.getContext("2d");
+    if (canvas && ctx) {
+      canvas.width = el.videoWidth;
+      canvas.height = el.videoHeight;
+    }
     const draw = (t: number) => {
+      if (canvas) ctx?.drawImage(el, 0, 0, canvas.width, canvas.height);
       const at = cardAt(track, t);
       box.style.clipPath = at.clip;
       (box.firstElementChild as HTMLElement).style.transform = at.transform;
@@ -140,6 +151,9 @@ export function PhotoOpening({
       if (settled) return;
       settled = true;
       clearTimeout(slow);
+      // Máy quay đang đẩy dở (po-drift): đưa êm về cỡ gốc, không giật một cái khi phim bắt đầu
+      const box = stageBox.current;
+      box?.animate([{ transform: getComputedStyle(box).transform }, { transform: "none" }], { duration: 1400, easing: "ease-in-out" });
       setMode("video");
       // Phòng khi video treo giữa chừng
       setTimeout(exit, ((el.duration || 6) + 3) * 1000 + hold);
@@ -183,7 +197,7 @@ export function PhotoOpening({
       {/* Nền ngoài khung ảnh: chính ảnh đó, phóng to và làm mờ như vải ngoài tiêu cự */}
       {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh đã tối ưu sẵn */}
       <img src={spec.still} alt="" aria-hidden className="po-back" />
-      <div className="po-stage">
+      <div ref={stageBox} className="po-stage">
         {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh đã tối ưu sẵn */}
         <img src={spec.still} alt="" className="po-still" />
         {spec.video && (
@@ -197,6 +211,7 @@ export function PhotoOpening({
             className="po-video"
           />
         )}
+        {track && <canvas ref={film} className="po-video" aria-hidden />}
         {print && (
           <div className={`po-print ${print.onEnvelope ? "po-print-light" : ""}`} style={{ color: print.onEnvelope }} aria-hidden>
             <div className="po-cell po-in" style={{ ...cell(print.guest), animationDelay: "1.2s" }}>
