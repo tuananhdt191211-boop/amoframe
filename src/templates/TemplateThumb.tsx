@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
+import { CRAFT_DEFAULT } from "./craft-paint";
 import { FlowerPic } from "./Decor";
 import type { Template } from "./index";
+import { makeMotif, shapePath } from "./motif";
 import { samplePhotoOf } from "./sample-photo";
 import "./skins.css";
 import "./europe.css";
@@ -770,6 +772,31 @@ function Body({ t }: { t: Template }) {
           </div>
         </>
       );
+    // Nghề Việt: vòng hoa của mẫu quanh ảnh (thẻ trong bộ sưu tập dùng ảnh chụp thật, đây chỉ là bản thay thế)
+    case "theu":
+    case "kham":
+    case "moc":
+    case "lam": {
+      const m = makeMotif({ groom: "Khang", bride: "Thu Hà", date: "20", salt: t.id }, "frame");
+      const tones = (t.craft ?? CRAFT_DEFAULT[t.layout]).tones;
+      return (
+        <Center className="gap-1 px-3">
+          <div className="relative w-[78%]" style={{ aspectRatio: "100 / 142" }}>
+            <Pic className="absolute inset-[18%_21%_24%] rounded-[50%]" />
+            <svg viewBox="0 0 100 142" className="absolute inset-0 h-full w-full">
+              {m.shapes.map((s, i) =>
+                s.k === "dot" ? null : s.k === "stem" ? (
+                  <path key={i} d={shapePath(s)} fill="none" stroke={tones[s.a]} strokeWidth={s.w} />
+                ) : (
+                  <path key={i} d={shapePath(s)} fill={tones[s.b]} stroke={tones[s.a]} strokeWidth="0.3" />
+                ),
+              )}
+            </svg>
+          </div>
+          <Names t={t} className="text-lg" />
+        </Center>
+      );
+    }
     default:
       return (
         <Center className="gap-2 px-4">

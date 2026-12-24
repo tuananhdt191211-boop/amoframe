@@ -10,7 +10,7 @@ import { lightness } from "./palette";
  */
 export type SamplePhotoId = "white" | "red" | "bouquet" | "letter" | "rings" | "roses" | "tea";
 
-const TRADITIONAL = new Set<Template["layout"]>(["oriental", "songhy", "hyred"]);
+const TRADITIONAL = new Set<Template["layout"]>(["oriental", "songhy", "hyred", "kham", "lam"]);
 // Ảnh đôi trắng lặp lại để ảnh có người xuất hiện nhiều hơn ảnh chi tiết
 const LIGHT: SamplePhotoId[] = ["white", "bouquet", "white", "letter", "roses"];
 const DARK: SamplePhotoId[] = ["white", "rings", "white", "red"];

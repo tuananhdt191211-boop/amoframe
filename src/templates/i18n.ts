@@ -99,9 +99,14 @@ const VI = {
     lacquer: ["Lễ thành hôn", "Chạm để mở nắp tráp"],
     photos: ["Những khoảnh khắc của chúng mình", "Chạm để xem thiệp"],
     foldcard: ["Thiệp mời cưới", "Chạm để mở thiệp"],
+    theu: ["Thiệp mời cưới", "Chạm để vén tấm lụa"],
+    kham: ["Thiệp mời cưới", "Chạm để mở thiệp"],
+    moc: ["Thiệp mời cưới", "Chạm để bóc tờ tranh"],
+    lam: ["Thiệp mời cưới", "Chạm vào đĩa sứ"],
   } as Record<string, [string, string]>,
 
   // Phần đầu (hero)
+  ownMotif: (a: string, b: string) => `Hoa văn riêng, sinh ra từ tên ${a} và ${b}`,
   scrollDown: "Cuộn xuống",
   yourPhoto: "Ảnh cưới của bạn",
   comingSoon: "Sắp công chiếu tại lễ cưới của chúng tôi",
@@ -336,8 +341,13 @@ const EN: InvText = {
     lacquer: ["Wedding ceremony", "Tap to open the lid"],
     photos: ["Our moments", "Tap to view the invitation"],
     foldcard: ["Wedding invitation", "Tap to open the card"],
+    theu: ["Wedding invitation", "Tap to lift the silk"],
+    kham: ["Wedding invitation", "Tap to open"],
+    moc: ["Wedding invitation", "Tap to peel the print"],
+    lam: ["Wedding invitation", "Tap the plate"],
   },
 
+  ownMotif: (a: string, b: string) => `A pattern of our own, grown from the names ${a} and ${b}`,
   scrollDown: "Scroll down",
   yourPhoto: "Your wedding photo",
   comingSoon: "Premiering at our wedding",

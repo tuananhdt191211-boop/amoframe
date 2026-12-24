@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { CraftColors } from "../craft-paint";
 
 /**
  * Đồ nghề chung cho các màn mở đầu 3D (WebGL, Three.js).
@@ -22,6 +23,9 @@ export type SceneData = {
   note?: { from: string; paper: string; deep: string };
   /** Hoa văn dập nổi trên nắp phong bì cách tân (cảnh emboss) */
   emboss?: "baroque" | "lace";
+  /** Màn "Nghề Việt": bảng màu chỉ / trai / mực / men, và id mẫu để hoa văn mỗi mẫu một khác */
+  craft?: CraftColors;
+  motifSalt?: string;
 };
 
 export type Palette = {

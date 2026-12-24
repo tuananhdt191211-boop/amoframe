@@ -10,6 +10,8 @@ import { Cover, Guest, Hint, LIGHT, Sparkle, useOpening, type OpeningProps } fro
  * Three.js chỉ tải khi thiệp dùng màn này. Máy không có WebGL thì dùng `fallback` (bản cũ).
  */
 
+import { CRAFT_DEFAULT, CRAFTS, isLight, type CraftKind } from "./craft-paint";
+import { craftInk } from "./CraftOpening";
 import type { Kind3D } from "./three/kinds";
 import { useInvText } from "./InvLang";
 export type { Kind3D };
@@ -33,6 +35,11 @@ const TIMING: Record<Kind3D, [number, number]> = {
   doors: [2300, 3000],
   iris: [2000, 2700],
   emboss: [2900, 3600],
+  // Lụa, mặt sơn, tờ tranh rời màn hình dần: thiệp bên dưới bắt đầu chạy ngay khi vừa lộ ra
+  theu: [1200, 2700],
+  kham: [1300, 3000],
+  moc: [1300, 2800],
+  lam: [2300, 3000],
 };
 
 /** Cảnh có chữ tên ở trên, lời mời ở dưới, nền trong suốt (mở ra là thấy chính tấm thiệp) */
@@ -77,6 +84,8 @@ function Stage3D({
   flowers,
   sealFinish,
   emboss,
+  craft,
+  motifSalt,
   onFail,
 }: OpeningProps & { kind: Kind3D; onFail: () => void }) {
   const tx = useInvText();
@@ -125,6 +134,8 @@ function Stage3D({
             guestName,
             sealFinish,
             emboss,
+            craft,
+            motifSalt,
             flowers: (flowers?.length ? flowers : DEFAULT_FLOWERS).map(flowerUrl),
             photos: photoUrls?.length ? photoUrls : coverUrl ? [coverUrl] : [],
           },
@@ -159,21 +170,40 @@ function Stage3D({
 
   const closed = stage === "closed";
   // Rèm, cổng: nền trong suốt khi cảnh đã vẽ, để rèm kéo ra / cổng mở là lộ chính tấm thiệp
-  const bg = (kind === "curtain" || FRAMED[kind]) && ready ? "transparent" : "var(--env)";
+  // Nghề Việt: lụa tung lên, mặt sơn tan ra, tờ tranh bóc đi cũng lộ thiệp; đĩa men lam nằm trên bàn nên giữ nền
+  const craftKind = CRAFTS.find((c): c is CraftKind => c === kind);
+  const craftText = craftKind && craftInk(craftKind === "lam" ? false : isLight((craft ?? CRAFT_DEFAULT[craftKind]).ground));
+  const clears = !!craftKind && craftKind !== "lam";
+  // Chỉ trong suốt từ lúc chạm, để thiệp không lộ ra khi cảnh đang hiện dần
+  const ground = clears ? (craft ?? CRAFT_DEFAULT[craftKind]).ground : "var(--env)";
+  const bg = (kind === "curtain" || FRAMED[kind] || (clears && !closed)) && ready ? "transparent" : ground;
   const fadeText = `transition-opacity duration-500 ${closed ? "" : "opacity-0"}`;
   const shadow = "[text-shadow:0_1px_14px_rgba(0,0,0,0.55)]";
 
   return (
     <div
       ref={hostRef}
-      className={`fixed inset-0 z-50 overflow-hidden transition-opacity duration-700 ${stage === "leaving" ? "opacity-0" : ""}`}
+      className={`fixed inset-0 z-50 overflow-hidden transition-opacity duration-700 ${stage === "leaving" && !clears ? "opacity-0" : ""}`}
       style={{ color: LIGHT, background: bg }}
     >
       {kind === "heart" && <Cover url={coverUrl} opacity="opacity-25" />}
       <div ref={canvasBox} className={`absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`} />
       <button type="button" onClick={onOpen} aria-label={tx.openInvitation} className="absolute inset-0 z-10 cursor-pointer" />
 
-      {kind === "emboss" ? (
+      {craftText ? (
+        // Tên, ngày do chính món đồ mang; chữ phủ chỉ còn lời mời và tên khách
+        <div
+          className={`op-fit pointer-events-none relative z-20 flex h-full flex-col items-center justify-between px-6 pb-[4.5vh] pt-[5vh] text-center ${craftText.cls} ${fadeText}`}
+          style={{ color: craftText.color }}
+        >
+          <p className={`${headingFont} text-[11px] font-semibold uppercase tracking-[0.42em]`}>{tx.open3d[kind][0]}</p>
+          <div>
+            <p className={`${headingFont} text-[11px] font-semibold uppercase tracking-[0.28em]`}>{tx.invited}</p>
+            <p className={`${nameFont} mt-1 text-[1.7rem] leading-tight`}>{guestName || tx.dearGuest}</p>
+            <p className={`${headingFont} pulse-text mt-4 text-[11px] font-semibold uppercase tracking-[0.28em]`}>{tx.open3d[kind][1]}</p>
+          </div>
+        </div>
+      ) : kind === "emboss" ? (
         // Phong bì cách tân: tên, ngày đã in trên giấy; chỉ còn lời mời chạm ở đáy, mực sẫm trên giấy sáng
         <div className={`op-fit pointer-events-none relative z-20 flex h-full flex-col items-center justify-end px-6 pb-[4.5vh] text-center ${fadeText}`}>
           {guestName && (
