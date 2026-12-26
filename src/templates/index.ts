@@ -1026,9 +1026,9 @@ const BASE: Template[] = [
   },
 ];
 
-/** Mẫu mở phong bì có bộ ảnh + phim riêng `giay-{id}` thì dùng bộ đó thay cảnh vẽ bằng code */
+/** Mẫu mở phong bì / cuộn thư có bộ ảnh + phim riêng `giay-{id}` / `cuon-{id}` thì dùng bộ đó thay cảnh vẽ bằng code */
 const withPaper = (t: Template): Template => {
-  const id = `giay-${t.id}`;
+  const id = `${t.opening === "scroll" ? "cuon" : "giay"}-${t.id}`;
   return !t.photoOpening && id in PHOTO_OPENINGS ? { ...t, photoOpening: id as PhotoOpeningId } : t;
 };
 

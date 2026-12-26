@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useInvText } from "./InvLang";
 import { useOpening } from "./Opening";
+import { nameFit } from "./name-fit";
 import type { CardTrack, PhotoOpeningSpec } from "./photo-openings";
 
 /** Thời gian (ms) màn mờ dần sang thiệp, sau khi phong bì đã mở */
@@ -212,7 +213,7 @@ export function PhotoOpening({
           />
         )}
         {track && <canvas ref={film} className="po-video" aria-hidden />}
-        {print && (
+        {print?.guest && print.date && (
           <div className={`po-print ${print.onEnvelope ? "po-print-light" : ""}`} style={{ color: print.onEnvelope }} aria-hidden>
             <div className="po-cell po-in" style={{ ...cell(print.guest), animationDelay: "1.2s" }}>
               <p className={`${headingFont} po-cap`}>{tx.dear}</p>
@@ -230,7 +231,7 @@ export function PhotoOpening({
           <div ref={card} className="po-card" aria-hidden>
             <div className="po-card-move" style={{ transformOrigin: `50% ${print.card.y + print.card.h / 2}%` }}>
               <div
-                className="po-card-text"
+                className={`po-card-text ${print.card.letter ? "po-letter" : ""}`}
                 style={{
                   left: `${print.card.x}%`,
                   top: `${print.card.y}%`,
@@ -239,7 +240,20 @@ export function PhotoOpening({
                 }}
               >
                 <p className={`${headingFont} po-cap`}>{tx.invitation}</p>
-                <p className={`${nameFont} po-card-names`}>
+                {print.card.letter && (
+                  <p className={`${headingFont} po-letter-to`}>
+                    {tx.dear}
+                    {/* Tối đa hai dòng */}
+                    <span className={nameFont} style={{ fontSize: nameFit([guest], "calc(var(--w) * 0.045)", `calc(var(--w) * ${(print.card.w * 0.0146).toFixed(3)})`) }}>
+                      {guest}
+                    </span>
+                  </p>
+                )}
+                {/* Tên dài thì nhỏ chữ lại cho mỗi tên nằm gọn một dòng trong tờ giấy */}
+                <p
+                  className={`${nameFont} po-card-names`}
+                  style={{ fontSize: nameFit([groomName, brideName], `calc(var(--w) * ${print.card.letter ? 0.074 : 0.062})`, `calc(var(--w) * ${(print.card.w * 0.0086).toFixed(3)})`) }}
+                >
                   {groomName}
                   <span className="po-card-amp">&amp;</span>
                   {brideName}
@@ -267,7 +281,7 @@ export function PhotoOpening({
 
       <div className="po-bottom op-fit">
         <span className="po-rule po-in" style={{ animationDelay: "1.1s" }} aria-hidden />
-        {print ? (
+        {print?.guest ? (
           // Ngày và tên khách đã in trên phong bì: phía dưới chỉ còn lời mời và lời nhắc
           <p className="po-in mt-3 text-[11px] font-semibold uppercase tracking-[0.3em] opacity-90" style={{ animationDelay: "1.5s" }}>
             {tx.invited}
@@ -286,7 +300,7 @@ export function PhotoOpening({
           </>
         )}
         <p className="po-in po-hint mt-6 text-[11px] font-semibold uppercase tracking-[0.3em]" style={{ animationDelay: "2s" }}>
-          {spec.hint === "letter" ? tx.tapWaxLetter : tx.tapWaxSeal}
+          {spec.hint === "scroll" ? tx.tapScroll : spec.hint === "letter" ? tx.tapWaxLetter : tx.tapWaxSeal}
         </p>
       </div>
     </div>

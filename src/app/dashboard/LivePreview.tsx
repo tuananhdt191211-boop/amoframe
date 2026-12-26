@@ -8,22 +8,30 @@ import { HIGHLIGHT_SLOT_MESSAGE, PHOTO_SLOTS_MESSAGE, PHOTO_SLOT_MESSAGE } from 
 /** Form muốn chỉ một ô ảnh trên thiệp: `n` đổi mỗi lần để chỉ lại cùng ô; `open` = mở lớp xem trước trên điện thoại */
 export type SlotFocus = { slot: string | null; n: number; open?: boolean };
 
+/** Đang xem thử màn mở: `n` đổi mỗi lần để phát lại từ đầu; `open` = mở lớp xem trước trên điện thoại */
+export type OpeningPlay = { n: number; open?: boolean };
+
 /**
  * Khung điện thoại hiện thiệp thật (iframe /preview) cạnh form.
  * - Mỗi lần nội dung đổi, `src` mới được nạp; giữ nguyên vị trí cuộn của lần trước.
  * - Đổi bước trong form thì cuộn tới mục tương ứng (`section` = id "inv-*", "top" = đầu thiệp).
  * Màn hình nhỏ: ẩn, mở bằng nút "Xem trước" thành lớp phủ toàn màn hình.
  * - Bấm vào ảnh trong thiệp (PhotoSlotPicker trong iframe gửi tin) thì gọi `onPickPhoto(slot)` để form mở đúng ô đổi ảnh.
+ * - `opening` khác null: thiệp nạp lại kèm màn mở để chủ thiệp chạm thử.
  * - Iframe báo thứ tự các ô ảnh đang hiện (`onSlots`, để form đánh cùng số); `focus` cuộn tới và làm nổi một ô trên thiệp.
  */
 export function LivePreview({
-  src,
+  src: base,
+  opening,
+  onPlayOpening,
   section,
   onPickPhoto,
   onSlots,
   focus,
 }: {
   src: string | null;
+  opening?: OpeningPlay | null;
+  onPlayOpening?: (on: boolean) => void;
   section: string;
   onPickPhoto?: (slot: string) => void;
   onSlots?: (slots: string[]) => void;
@@ -35,6 +43,7 @@ export function LivePreview({
   const shownSection = useRef<string | null>(null);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const src = base && opening ? `${base}&mo=${opening.n}` : base;
   const loading = src !== null && src !== loadedSrc;
 
   const scrollToSection = (smooth: boolean) => {
@@ -68,6 +77,11 @@ export function LivePreview({
   if (focus !== seenFocus) {
     setSeenFocus(focus);
     if (focus?.open && focus.slot) setOpen(true);
+  }
+  const [seenOpening, setSeenOpening] = useState(opening);
+  if (opening !== seenOpening) {
+    setSeenOpening(opening);
+    if (opening?.open) setOpen(true);
   }
   // Form chỉ một ô ảnh: báo iframe cuộn tới và làm nổi ảnh đó
   useEffect(() => {
@@ -110,6 +124,11 @@ export function LivePreview({
             {loading && <span className="ml-1 animate-pulse font-normal">· {tr("đang cập nhật…", "updating…")}</span>}
           </span>
           <span className="flex items-center gap-3">
+            {src && onPlayOpening && (
+              <button type="button" onClick={() => onPlayOpening(!opening)} className="hover:underline">
+                {opening ? tr("Vào thiệp", "Skip to invitation") : tr("Xem màn mở", "Play opening")}
+              </button>
+            )}
             {src && (
               <a href={src} target="_blank" rel="noopener" className="hover:underline">
                 {tr("Mở tab mới", "Open in new tab")} ↗

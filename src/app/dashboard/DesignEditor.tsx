@@ -13,7 +13,7 @@ import {
   FLOWER_CHOICES,
   FONT_CHOICES,
   HIDE_CHOICES,
-  OPENING_CHOICES,
+  OPENING_GROUPS,
   ORNAMENT_LABEL,
   PALETTES,
   REVEAL_LABEL,
@@ -23,6 +23,7 @@ import {
   applyDesign,
   contrast,
   fontKeyOf,
+  openingTones,
   parseDesign,
   type ColorKey,
   type Design,
@@ -31,13 +32,15 @@ import {
 } from "@/templates/design";
 import { flowerUrl, type Flower } from "@/templates/flowers";
 import type { SealDesign, SealFinish } from "@/templates/Europe";
+import { PHOTO_FAMILIES, familyOf, familySets, openingColors, openingThumb, type PhotoFamily } from "@/templates/photo-families";
 
 /**
  * Bước "Thiết kế" của form thiệp: chỉnh màu, phông, màn mở, hiệu ứng, hoa, ẩn mục trên nền mẫu đang chọn.
  * Ghi JSON vào input ẩn name="design" (src/templates/design.ts); đổi giá trị bằng code nên phải gọi `onChange`
  * (form không nhận sự kiện input). Gói chưa có PLANS.customDesign vẫn chỉnh và xem thử được.
+ * `onOpening`: bật khung xem trước kèm màn mở khi vừa chọn màn mở, tắt khi chỉnh thứ khác; `open` = mở lớp xem trước trên điện thoại.
  */
-export function DesignEditor({ defaultValue, templateId, allowed, upgradeHref, onChange }: { defaultValue: string; templateId: string; allowed: boolean; upgradeHref?: string; onChange: () => void }) {
+export function DesignEditor({ defaultValue, templateId, allowed, upgradeHref, onChange, onOpening }: { defaultValue: string; templateId: string; allowed: boolean; upgradeHref?: string; onChange: () => void; onOpening: (on: boolean, open?: boolean) => void }) {
   const tr = useTr();
   const ui = useSiteLang();
   const L = (x: { vi: string; en: string }) => (ui === "en" ? x.en : x.vi);
@@ -73,12 +76,14 @@ export function DesignEditor({ defaultValue, templateId, allowed, upgradeHref, o
 
   const base: Template = getTemplate(tid);
   const eff = useMemo(() => applyDesign(base, d), [base, d]);
-  const set = (patch: Partial<Design>) =>
+  const set = (patch: Partial<Design>) => {
+    onOpening("opening" in patch || "photoOpening" in patch);
     setD((cur) => {
       const next = { ...cur, ...patch } as Record<string, unknown>;
       for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k];
       return parseDesign(next) ?? {};
     });
+  };
   const setColor = (k: ColorKey, v: string | undefined) => set({ colors: { ...d.colors, [k]: v } });
 
   // Mẫu không đặt màu khung ngày lễ thì nó pha từ màu nhấn: hiện màu nhấn
@@ -99,6 +104,16 @@ export function DesignEditor({ defaultValue, templateId, allowed, upgradeHref, o
       warns.push({ text: `${tr(vi, en)} (${r.toFixed(1)}, ${tr("nên từ", "aim for")} ${min})`, fix: () => setColor(fg, fg === "muted" ? (dark ? "#57534e" : "#d6d3d1") : dark ? "#1c1917" : "#fafaf9") });
     }
   }
+
+  // Màn mở: nhóm dựng thật chọn thêm bộ màu; nhóm khác chỉ chọn kiểu
+  const family = eff.photoOpening && familyOf(eff.photoOpening);
+  const sets = family ? familySets(family, ...openingTones(eff)) : [];
+  const pickOpening = (v: string) => {
+    if (!v.startsWith("photo:")) return set({ opening: (v || undefined) as Opening | undefined, photoOpening: undefined });
+    const f = v.slice(6) as PhotoFamily;
+    const own = base.photoOpening && familyOf(base.photoOpening) === f ? base.photoOpening : undefined;
+    set({ opening: undefined, photoOpening: own ?? familySets(f, ...openingTones(eff))[0] });
+  };
 
   const decorMode: "template" | "none" | "custom" = d.decor === undefined ? "template" : d.decor === "none" ? "none" : "custom";
   const customDecor: Decor | undefined = typeof d.decor === "object" ? d.decor : undefined;
@@ -220,17 +235,56 @@ export function DesignEditor({ defaultValue, templateId, allowed, upgradeHref, o
 
       {/* Màn mở, hiệu ứng */}
       <section className={`${box} grid gap-4 sm:grid-cols-2`}>
-        <label className="block text-sm">
-          <span className={lbl}>{tr("Màn mở thiệp", "Opening screen")}</span>
-          <select value={d.opening ?? ""} onChange={(e) => set({ opening: (e.target.value || undefined) as Opening | undefined })} className={sel}>
-            <option value="">{fallback(base.photoOpening ? tr("ảnh thật của mẫu", "template photo") : openingLabel(base.opening, ui))}</option>
-            {OPENING_CHOICES.map((o) => (
-              <option key={o} value={o}>
-                {openingLabel(o, ui)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="min-w-0 text-sm sm:col-span-2">
+          <label className="block">
+            <span className={lbl}>{tr("Màn mở thiệp", "Opening screen")}</span>
+            <select value={d.photoOpening ? `photo:${familyOf(d.photoOpening)}` : d.opening ? (family ? `photo:${family}` : d.opening) : ""} onChange={(e) => pickOpening(e.target.value)} className={sel}>
+              <option value="">{fallback(base.photoOpening ? L(PHOTO_FAMILIES.find((f) => f.key === familyOf(base.photoOpening!))!) : openingLabel(base.opening, ui))}</option>
+              <optgroup label={tr("Giống thật, chọn được màu", "Lifelike, pick a colour")}>
+                {PHOTO_FAMILIES.map((f) => (
+                  <option key={f.key} value={`photo:${f.key}`}>
+                    {L(f)}
+                  </option>
+                ))}
+              </optgroup>
+              {OPENING_GROUPS.map((g) => (
+                <optgroup key={g.vi} label={L(g)}>
+                  {g.items.map((o) => (
+                    <option key={o} value={o}>
+                      {openingLabel(o, ui)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <button type="button" onClick={() => onOpening(true, true)} className="mt-2 rounded-full border border-stone-300 px-3 py-1 text-xs font-semibold hover:border-brand hover:text-brand">
+            ▶ {tr("Xem thử màn mở", "Try the opening")}
+          </button>
+          {eff.photoOpening && (
+            <div className="mt-3">
+              <p className="mb-2 text-xs text-stone-500">
+                {sets.length > 1 && <>{tr("Chọn màu, màu hợp với thiệp của bạn đứng trước.", "Pick a colour; the closest match to your invitation comes first.")} </>}
+                <span className="font-semibold text-stone-700">{openingColors(eff.photoOpening, ui)}</span>
+              </p>
+              <div className="grid max-h-64 grid-cols-4 gap-2 overflow-y-auto p-0.5 sm:grid-cols-7">
+                {sets.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => set({ opening: undefined, photoOpening: id })}
+                    aria-pressed={id === eff.photoOpening}
+                    aria-label={openingColors(id, ui)}
+                    title={openingColors(id, ui)}
+                    className={`overflow-hidden rounded-xl ring-offset-1 ${id === eff.photoOpening ? "ring-2 ring-brand" : "ring-1 ring-stone-200 hover:ring-stone-400"}`}
+                  >
+                    <img src={openingThumb(id)} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         <div className="block text-sm">
           <span className={lbl}>{tr("Hiệu ứng rơi", "Particle effect")}</span>
           <div className="flex gap-2">

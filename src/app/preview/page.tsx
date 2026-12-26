@@ -13,7 +13,8 @@ import { PhotoSlotPicker } from "./PhotoSlotPicker";
 
 /*
  * Khung xem trước trực tiếp của form tạo/sửa thiệp (nhúng bằng iframe trong WeddingForm).
- * ?d= là bản nháp form đã nén (src/lib/draft.ts), ?w= là id thiệp đang sửa (để lấy ảnh và nhạc riêng).
+ * ?d= là bản nháp form đã nén (src/lib/draft.ts), ?w= là id thiệp đang sửa (để lấy ảnh và nhạc riêng),
+ * ?mo= có giá trị thì hiện cả màn mở thiệp.
  * Không lưu gì; chỉ chủ thiệp xem được ảnh/nhạc riêng của thiệp mình.
  */
 export const instant = false;
@@ -63,6 +64,7 @@ export default async function LivePreviewPage({ searchParams }: PageProps<"/prev
         tracks,
       }}
       preview
+      previewOpening={!!one(sp.mo)}
       lang={draft.lang}
       placeholders
       showBranding={plan.branding}

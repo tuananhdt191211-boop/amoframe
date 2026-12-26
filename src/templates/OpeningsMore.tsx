@@ -24,8 +24,6 @@ export function MoreOpening(props: OpeningProps) {
   switch (props.kind) {
     case "bloom":
       return <Bloom {...props} />;
-    case "scroll":
-      return <ScrollOpen {...props} />;
     // Dựng 3D (WebGL); bản CSS chỉ làm dự phòng khi máy không có WebGL
     case "heart":
       return <Opening3D {...props} kind="heart" fallback={<Heart {...props} />} />;
@@ -149,36 +147,6 @@ function Bloom({ nameFont, headingFont, groomName, brideName, dateText, guestNam
         <p className={`${nameFont} mt-1 text-3xl text-[var(--accent)]`}>{guestName || tx.dearGuest}</p>
         <p className="op-soft pulse-text mt-6 text-[11px] font-semibold uppercase tracking-[0.3em]">{tx.tapFlower}</p>
       </div>
-    </Screen>
-  );
-}
-
-/* ---------------- Cuộn thư: hai trục gỗ tách ra, giấy mở dần ---------------- */
-
-function ScrollOpen({ nameFont, headingFont, groomName, brideName, dateText, guestName }: OpeningProps) {
-  const tx = useInvText();
-  const { stage, open } = useOpening(2600, 3300);
-  if (stage === "open") return null;
-  return (
-    <Screen stage={stage} className="bg-[var(--env)]" leaving="opacity-0 scale-110">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(0,0,0,0.5))]" aria-hidden />
-      <button type="button" onClick={open} aria-label={tx.openScroll} className="scroll-wrap relative w-[19rem] sm:w-[22rem]">
-        <span className="scroll-rod" />
-        <span className="scroll-paper">
-          <span className="scroll-inner">
-            <span className={`${headingFont} text-[11px] font-semibold uppercase tracking-[0.35em] text-[var(--accent)]`}>{tx.happyEvent}</span>
-            <span className="my-3 text-4xl text-[var(--accent)]">囍</span>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.3em]">{tx.invited}</span>
-            <span className={`${nameFont} text-2xl`}>{guestName || tx.dearGuest}</span>
-            <span className="mt-3 text-[10px] font-semibold uppercase tracking-[0.25em]">{tx.toMarriageOf}</span>
-            <Names nameFont={nameFont} groomName={groomName} brideName={brideName} className="mt-1 text-3xl" />
-            <span className="mt-2 text-[11px] font-semibold tracking-[0.3em]">{dateText}</span>
-          </span>
-        </span>
-        <span className="scroll-rod scroll-rod-b" />
-        <span className={`scroll-seal ${headingFont}`}>{tx.openLetter}</span>
-      </button>
-      {stage === "closed" && <Hint>{tx.tapScroll}</Hint>}
     </Screen>
   );
 }

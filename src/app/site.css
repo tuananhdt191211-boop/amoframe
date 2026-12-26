@@ -280,8 +280,10 @@
 }
 
 /* Mỗi lần chuyển trang: nội dung mới hiện nhẹ */
+/* backwards, không phải both: giữ khung cuối thì <main> còn transform, mọi lớp phủ / nút position: fixed bên trong
+   bị neo theo trang và nằm dưới thanh đầu trang */
 .ui-page {
-  animation: ui-page 0.6s var(--ui-ease) both;
+  animation: ui-page 0.6s var(--ui-ease) backwards;
 }
 @keyframes ui-page {
   from {
