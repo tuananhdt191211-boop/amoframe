@@ -1377,7 +1377,7 @@ html:not([data-inv-open]) .decor-frame {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 .po-names {
-  font-size: clamp(2.1rem, 10vw, 3.9rem);
+  font-size: clamp(1.9rem, min(10vw, 5.8svh), 3.9rem);
   line-height: 1.04;
 }
 .po-amp {

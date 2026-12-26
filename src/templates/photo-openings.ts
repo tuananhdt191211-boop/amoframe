@@ -215,7 +215,7 @@ const OBJECT_KINDS = {
   dia: [36, 85.5, [50, 50, 16], { dateOnTop: true }],
   lua: [29, 71, [50, 50, 14], { cover: true }],
   tuyet: [26, 76, [50, 44, 22], { lightFoot: true, cover: true }],
-  den: [32, 74, [50, 50, 18], { veil: "soft", cover: true }],
+  den: [32, 74, [50, 50, 18], { veil: "full", cover: true }],
   ly: [28, 76, [50, 40, 16], { veil: "soft", cover: true }],
   may: [32, 72, [50, 52, 18], { veil: "full", cover: true }],
 } satisfies Record<string, [number, number, [number, number, number], Partial<PhotoOpeningSpec>?]>;

@@ -44,7 +44,7 @@ export const PHOTO_SWATCHES = {
   "cuon-tra-my": ["#ddd8ce", "#72343d", "#d7cec5"],
   "cuon-vom-bac-ha": ["#ddd8ce", "#406d58", "#d5d6d1"],
   "cuon-xuan-sang": ["#ddd8ce", "#8a3933", "#d7cbbd"],
-  "den-dem": ["#ffffff", "#ffffff", "#0e182d"],
+  "den-dem": ["#ffffff", "#ffffff", "#3d2630"],
   "dia-den": ["#302f31", "#ffffff", "#27211d"],
   "dia-do": ["#93282c", "#ffffff", "#27211e"],
   "dia-kem": ["#c9b79c", "#ffffff", "#27211d"],

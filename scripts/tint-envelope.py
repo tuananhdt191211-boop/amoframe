@@ -154,6 +154,7 @@ def materials(masters, name):
         )
     if not name.startswith("giay-"):  # đồ vật: giữ đúng sắc đã chọn, cả màu rất đậm; nền dịu hơn vật
         return dict(
+            halo=scene == "den",
             env=solve(hexrgb(env), le, OLD["env"], 0.14, True),
             liner=solve(hexrgb(liner), ll, OLD["liner"], 0.16, True),
             wax=solve(hexrgb(wax), lw, OLD["wax"], 0.05, True),
@@ -169,8 +170,22 @@ def materials(masters, name):
     )
 
 
+def halo(comb):
+    """Quầng sáng quanh nguồn sáng (đèn trời): phần sáng loang ra ba cỡ, như ống kính chụp đêm"""
+    h, w = comb.shape[:2]
+    img = lambda x, size: np.stack([np.asarray(Image.fromarray(x[..., c]).resize(size, Image.BILINEAR)) for c in range(3)], -1)
+    s = img(np.maximum(comb - 0.10, 0).astype(np.float32), (w // 4, h // 4))
+    fy, fx = np.fft.fftfreq(2 * s.shape[0])[:, None, None], np.fft.rfftfreq(2 * s.shape[1])[None, :, None]
+    f = np.fft.rfft2(s, (2 * s.shape[0], 2 * s.shape[1]), (0, 1))
+    lens = sum(k * np.exp(-2 * (np.pi * w * r / 4) ** 2 * (fx**2 + fy**2)) for k, r in ((0.16, 0.008), (0.17, 0.03), (0.20, 0.09)))
+    g = np.maximum(np.fft.irfft2(f * lens, axes=(0, 1))[: s.shape[0], : s.shape[1]], 0)
+    return comb + img(g.astype(np.float32), (w, h))
+
+
 def tint(data, mat):
     comb, gl, a, b = data
+    if mat.get("halo"):
+        comb = halo(comb)
     parts = [(a[..., 0:1], "env"), (a[..., 1:2], "liner"), (a[..., 2:3], "wax"), (b[..., 0:1], "card"), (b[..., 1:2], "cloth")]
     num = sum(m * mat[k].astype(np.float32) for m, k in parts)
     den = sum(m * OLD[k] for m, k in parts)

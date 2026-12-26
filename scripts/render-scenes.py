@@ -212,14 +212,26 @@ elif KIND == "den":
     m.use_nodes = True
     N, L = m.node_tree.nodes, m.node_tree.links
     uv, sep, ramp, em, mix, add = N.new("ShaderNodeUVMap"), N.new("ShaderNodeSeparateXYZ"), N.new("ShaderNodeValToRGB"), N.new("ShaderNodeEmission"), N.new("ShaderNodeMixShader"), N.new("ShaderNodeAddShader")
-    for k, (p, c) in enumerate([(0.0, (1.0, 0.70, 0.34)), (0.12, (1.0, 0.52, 0.18)), (0.45, (0.80, 0.27, 0.07)), (0.8, (0.40, 0.105, 0.03)), (1.0, (0.20, 0.05, 0.02))]):
+    # Giấy đèn: nóng nhất ngay trên ngọn lửa, tắt dần lên đỉnh; mép ngoài tối hơn vì ánh sáng đi xiên qua giấy; nếp gấp dọc
+    for k, (p, c) in enumerate([(0.0, (1.0, 0.50, 0.13)), (0.16, (1.0, 0.40, 0.075)), (0.42, (0.74, 0.19, 0.022)), (0.72, (0.34, 0.062, 0.008)), (1.0, (0.13, 0.022, 0.005))]):
         q = ramp.color_ramp.elements[k] if k < 2 else ramp.color_ramp.elements.new(p)
         q.position, q.color = p, (*c, 1)
     L.new(uv.outputs[0], sep.inputs[0]), L.new(sep.outputs[1], ramp.inputs[0]), L.new(ramp.outputs[0], em.inputs[0])
-    nz, mm = N.new("ShaderNodeTexNoise"), N.new("ShaderNodeMapRange")
-    nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 5, 8
-    mm.inputs["To Min"].default_value, mm.inputs["To Max"].default_value = 0.9, 2.1
-    L.new(uv.outputs[0], nz.inputs["Vector"]), L.new(nz.outputs[0], mm.inputs[0]), L.new(mm.outputs[0], em.inputs[1])
+    nz, mm, mp = N.new("ShaderNodeTexNoise"), N.new("ShaderNodeMapRange"), N.new("ShaderNodeMapping")
+    nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 5, 7
+    mp.inputs["Scale"].default_value = (3.2, 0.7, 1)
+    mm.inputs["From Min"].default_value, mm.inputs["From Max"].default_value = 0.3, 0.7
+    mm.inputs["To Min"].default_value, mm.inputs["To Max"].default_value = 0.52, 1.0
+    lw, edge, geo, inner = N.new("ShaderNodeLayerWeight"), N.new("ShaderNodeMapRange"), N.new("ShaderNodeNewGeometry"), N.new("ShaderNodeMapRange")
+    lw.inputs["Blend"].default_value = 0.35
+    edge.inputs["To Min"].default_value, edge.inputs["To Max"].default_value = 1.0, 0.42
+    inner.inputs["To Min"].default_value, inner.inputs["To Max"].default_value = 1.0, 1.9  # mặt trong nhìn qua miệng đèn
+    m1, m2 = N.new("ShaderNodeMath"), N.new("ShaderNodeMath")
+    m1.operation = m2.operation = "MULTIPLY"
+    L.new(uv.outputs[0], mp.inputs[0]), L.new(mp.outputs[0], nz.inputs["Vector"]), L.new(nz.outputs[0], mm.inputs[0])
+    L.new(lw.outputs["Facing"], edge.inputs[0]), L.new(geo.outputs["Backfacing"], inner.inputs[0])
+    L.new(mm.outputs[0], m1.inputs[0]), L.new(edge.outputs[0], m1.inputs[1]), L.new(m1.outputs[0], m2.inputs[0]), L.new(inner.outputs[0], m2.inputs[1])
+    L.new(m2.outputs[0], em.inputs[1])
     L.new(em.outputs[0], N["Material Output"].inputs[0])
     mark(m, (0, 0, 0))
     M_RIM = plain("rim", (0.10, 0.05, 0.02), 0.8)
@@ -233,14 +245,15 @@ elif KIND == "den":
     LP = [(-5.2, 5.5, 2, 1.0), (5.0, 1.0, 3, 1.15), (-4.6, -7.0, 4, 1.25), (4.4, 11.2, -8, 0.8), (6.3, -11.0, -6, 0.85), (0.4, -16.5, 3, 1.05), (-8, 14.5, -20, 0.7), (0.6, 8.0, -26, 0.55), (-1.0, -3.0, -30, 0.5), (9.5, 7.5, -32, 0.5), (-10.5, -1.0, -32, 0.5), (2.8, 17.0, -34, 0.45), (-5.0, 11.0, -40, 0.36), (8.5, -4.6, -40, 0.36), (-9.0, -11.5, -36, 0.42), (2.2, -9.0, -42, 0.34), (-2.4, 14.6, -44, 0.3), (5.6, 5.6, -46, 0.28), (-6.4, 2.2, -46, 0.28)]
     for j, (bx, by, bz, sc) in enumerate(LP):
         n, a = 73, np.linspace(0, 2 * math.pi, 73)
-        vv = np.linspace(0, 1, 40)[:, None]
-        rad = np.interp(vv, [0, 0.3, 0.75, 0.9, 0.97, 1.0], [1.45, 1.85, 2.15, 1.85, 1.1, 0.0])
-        rad = rad * (1 + 0.07 * np.abs(np.cos(a * 4 + j))[None] + 0.02 * np.sin(a * 9 + vv * 5))
+        vv = (1 - (1 - np.linspace(0, 1, 40)) ** 1.6)[:, None]
+        rad = np.where(vv < 0.62, 1.42 + 0.72 * np.sin(np.minimum(vv / 0.62, 1) * math.pi / 2) ** 1.2, 2.14 * np.sqrt(np.clip(1 - ((vv - 0.62) / 0.38) ** 2.6, 0, 1)))
+        fold = 1 - np.clip(vv / 0.3, 0, 1) * 0.5  # nếp giấy rõ nhất gần miệng
+        rad = rad * (1 + fold * 0.035 * np.abs(np.cos(a * 4 + j))[None] + 0.012 * np.sin(a * 9 + vv * 5))
         Y = vv * 5.2 - 2.6
         o = grid_mesh(f"la{j}", np.stack([rad * np.cos(a), Y + 0 * rad, rad * np.sin(a)], -1), np.stack(np.broadcast_arrays(a[None] / 2 + j, vv), -1), 40, n, m)
         rim = tube(f"ri{j}", [(1.46 * math.cos(q), -2.6, 1.46 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 48)], 0.05, M_RIM)
         fl = ball(f"fl{j}", 0.30, (0, -2.35, 0), M_FL, 1.0)
-        fl.scale = (0.7, 1.3, 0.7)
+        fl.scale = (0.8, 1.9, 0.8)
         e = group(f"L{j}", [o, rim, fl])
         e.scale = (sc * 1.25,) * 3
         B.append((e, bx, by, bz, rng.uniform(0, 6.28)))
@@ -249,7 +262,7 @@ elif KIND == "den":
         for e, bx, by, bz, p in B:
             f = 1 / (1 + max(0, -bz) / 14)
             e.location = (bx + 0.5 * f * math.sin(p + t * 0.9), by + (1.0 * t + 1.35 * t * t) * f * 1.3, bz)
-            e.rotation_euler = (0.24 + 0.06 * math.sin(p + t), 0, 0.10 * math.sin(p + t * 1.1))
+            e.rotation_euler = (-0.40 + 0.06 * math.sin(p + t), 0, 0.10 * math.sin(p + t * 1.1))
 elif KIND == "tuyet":
     M_WALL = plain("wall", (0.62,) * 3, 0.95, 0.15, rest=(0, 1, 0))
     x, y = np.meshgrid(np.linspace(-40, 40, 3), np.linspace(-60, 60, 3))
@@ -373,10 +386,16 @@ elif KIND == "ly":
     slab("shelf", -30, -40, 30, -14.35, -6, 22, M_ST, 0.15)
     scene.cycles.max_bounces = scene.cycles.transmission_bounces = 12
     scene.cycles.transparent_max_bounces = 60
-    G, WINE = shell("g", 1.32, (0.97, 0.98, 0.98)), shell("wine", 1.2, (0.985, 0.90, 0.68))
+    G, WINE = shell("g", 1.32, (0.97, 0.98, 0.98)), shell("wine", 1.2, (1.0, 0.90, 0.66))
+    # Rượu tự sáng nhẹ: nắng tán trong rượu, nếu không thì màu tường hắt qua làm rượu xỉn
+    N, L = WINE.node_tree.nodes, WINE.node_tree.links
+    em, add, out = N.new("ShaderNodeEmission"), N.new("ShaderNodeAddShader"), N["Material Output"]
+    em.inputs[0].default_value, em.inputs[1].default_value = (1.0, 0.56, 0.15, 1), 0.11
+    src = out.inputs[0].links[0].from_socket
+    L.new(src, add.inputs[0]), L.new(em.outputs[0], add.inputs[1]), L.new(add.outputs[0], out.inputs[0])
     M_BUB = plain("bub", (1.0, 0.93, 0.74), 0.3, 0.5)
     M_FOAM = plain("foam", (0.95, 0.90, 0.78), 0.4, 0.5)
-    outer = [(0, -11.0), (3.0, -11.0), (3.05, -10.9), (2.6, -10.72), (1.0, -10.45), (0.35, -10.0), (0.22, -9.0), (0.20, -4.0), (0.24, -2.2), (0.55, -1.2), (1.2, 0.2), (1.62, 2.4), (1.75, 5.0), (1.66, 7.6), (1.50, 9.6)]
+    outer = [(0, -11.0), (2.65, -11.0), (2.7, -10.9), (2.3, -10.72), (1.0, -10.45), (0.35, -10.0), (0.22, -9.0), (0.20, -4.0), (0.24, -2.2), (0.55, -1.2), (1.2, 0.2), (1.62, 2.4), (1.75, 5.0), (1.66, 7.6), (1.50, 9.6)]
     # ly tulip: mặt ngoài và mặt trong khép kín
     from numpy import interp
     yy = np.linspace(-1.0, 9.6, 80)
@@ -393,10 +412,10 @@ elif KIND == "ly":
         for k in range(130):
             q = rng.uniform(0, 1)
             yb = -0.6 + 6.7 * q
-            r = np.interp(yb, yy, ro) - 0.2
-            a = rng.uniform(0, 6.28)
-            rr = r * rng.uniform(0, 1) ** 0.5
-            obs.append(ball(f"bu{s}{k}", rng.uniform(0.02, 0.05), (rr * math.cos(a), yb, rr * math.sin(a)), M_BUB))
+            a, f = rng.uniform(0, 6.28), rng.uniform(0, 1) ** 0.5
+            o = ball(f"bu{s}{k}", rng.uniform(0.02, 0.05), (0, 0, 0), M_BUB)
+            o["at"] = (yb, a, f)
+            obs.append(o)
         for k in range(90):
             a = rng.uniform(0, 6.28)
             r = np.interp(fy, yy, ro) - 0.14 - 0.12 * abs(rng.normal())
@@ -409,12 +428,14 @@ elif KIND == "ly":
         k = ease(t, 0.0, 1.1)
         b = 0.12 * math.exp(-4 * (t - 1.1)) * abs(math.sin(9 * (t - 1.1))) if t > 1.1 else 0
         for s, e in GL:
-            e.location = (s * (4.3 - 2.02 * k + b), 0, 3)
+            # Hai ly nghiêng vào nhau, miệng ly chạm nhau còn chân ly vẫn rời
+            e.location = (s * (4.3 - 1.45 * k + b), 0.32 * k, 3)
+            e.rotation_euler = (0, 0, s * 0.07 * k)
         for o in bpy.data.objects:
-            if o.name.startswith("bu"):
-                y0 = o.get("y0")
-                if y0 is None:
-                    o["y0"] = y0 = o.location.y
-                o.location.y = -0.6 + ((y0 + 0.6 + (2.2 + 1.5 * k) * t) % 6.7)
+            if o.name.startswith("bu"):  # bọt nổi lên theo lòng ly, không lọt ra ngoài
+                yb, a, f = o["at"]
+                h = -0.6 + ((yb + 0.6 + (2.2 + 1.5 * k) * t) % 6.7)
+                r = f * max(np.interp(h, yy, ro) - 0.26, 0.05)
+                o.location = (r * math.cos(a), h, r * math.sin(a))
 
 render(pose, DUR)
