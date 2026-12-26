@@ -11,24 +11,24 @@ vi.mock("@/templates/fonts", () => {
 
 import { OPENING_LABEL, TEMPLATES, getTemplate } from "@/templates";
 import { OPENING_GROUPS, applyDesign, parseDesign } from "@/templates/design";
-import { PHOTO_FAMILIES, familyOf, familySets, openingColors, openingThumb } from "@/templates/photo-families";
-import { PHOTO_OPENINGS, type PhotoOpeningId } from "@/templates/photo-openings";
+import { PHOTO_FAMILIES, REBUILT, familyOf, familySets, openingColors, openingThumb } from "@/templates/photo-families";
+import { PHOTO_OPENINGS, type PhotoOpeningId, type PhotoOpeningSpec } from "@/templates/photo-openings";
 
 const IDS = Object.keys(PHOTO_OPENINGS) as PhotoOpeningId[];
-const plain = TEMPLATES.find((t) => !t.photoOpening && t.opening === "curtain")!;
+const plain = TEMPLATES.find((t) => !t.photoOpening && t.opening === "nang")!;
 
 describe("chọn màn mở khi tự thiết kế", () => {
   it("mọi bộ dựng thật đều chọn được, có ảnh nhỏ và ảnh gốc", () => {
     expect(PHOTO_FAMILIES.flatMap((f) => familySets(f.key, "#aa3344", "#ffffff")).sort()).toEqual([...IDS].sort());
     for (const id of IDS) {
       for (const f of [openingThumb(id), PHOTO_OPENINGS[id].still, (PHOTO_OPENINGS[id] as { video?: string }).video]) if (f) expect(existsSync(join("public", f)), f).toBe(true);
-      expect(openingColors(id, "vi")).toMatch(/^Giấy .+, sáp .+, nền .+$/);
+      expect(openingColors(id, "vi")).toMatch(/^(Giấy .+, sáp .+, nền .+|Màu .+, nền .+|Nền .+)$/);
     }
   });
 
-  it("mọi kiểu màn mở còn lại đều nằm trong phần chọn, trừ ba kiểu đã dựng lại", () => {
+  it("mọi kiểu màn mở còn lại đều nằm trong phần chọn, trừ các kiểu đã dựng lại", () => {
     const listed = OPENING_GROUPS.flatMap((g) => g.items);
-    expect([...listed, "envelope", "seal", "scroll"].sort()).toEqual(Object.keys(OPENING_LABEL).sort());
+    expect([...listed, ...Object.keys(REBUILT)].sort()).toEqual(Object.keys(OPENING_LABEL).sort());
   });
 
   it("chỉ nhận bộ đã biết", () => {
@@ -40,13 +40,31 @@ describe("chọn màn mở khi tự thiết kế", () => {
   it("bộ đã chọn thắng màn mở của mẫu; chọn kiểu khác thì bỏ bộ của mẫu", () => {
     expect(applyDesign(plain, { photoOpening: "cuon-sen-trang" }).photoOpening).toBe("cuon-sen-trang");
     const withSet = TEMPLATES.find((t) => t.photoOpening)!;
-    expect(applyDesign(withSet, { opening: "curtain" })).toMatchObject({ opening: "curtain", photoOpening: undefined });
+    expect(applyDesign(withSet, { opening: "nang" })).toMatchObject({ opening: "nang", photoOpening: undefined });
   });
 
   it("thiệp cũ đã lưu phong bì / cuộn thư vẽ bằng code nay mở bằng bản dựng thật", () => {
     expect(familyOf(applyDesign(plain, { opening: "envelope" }).photoOpening!)).toBe("giay-");
     expect(familyOf(applyDesign(plain, { opening: "scroll" }).photoOpening!)).toBe("cuon-");
     expect(applyDesign(getTemplate("sen-trang"), { opening: "scroll" }).photoOpening).toBe("cuon-sen-trang");
+  });
+
+  it("mọi kiểu đã dựng lại đều có bộ màu, và không mẫu nào còn mở bằng cảnh vẽ của kiểu đó", () => {
+    for (const [kind, family] of Object.entries(REBUILT)) {
+      expect(familySets(family, "#aa3344", "#ffffff").length, kind).toBeGreaterThan(0);
+      expect(familyOf(applyDesign(plain, { opening: kind as keyof typeof REBUILT }).photoOpening!)).toBe(family);
+    }
+    expect(TEMPLATES.filter((t) => REBUILT[t.opening] && !t.photoOpening).map((t) => t.id)).toEqual([]);
+  });
+
+  it("chữ và ảnh trên giấy có đủ đường đi theo phim", () => {
+    for (const id of IDS) {
+      const card = (PHOTO_OPENINGS[id] as PhotoOpeningSpec).print?.card;
+      if (!card) continue;
+      expect(card.w, id).toBeGreaterThan(20);
+      expect(card.track.top.length, id).toBeGreaterThan(0);
+      for (const [l, r] of card.track.x ?? []) expect(l, id).toBeLessThanOrEqual(r);
+    }
   });
 
   it("màu gần nhất đứng trước", () => {
