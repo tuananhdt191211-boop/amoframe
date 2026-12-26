@@ -4,10 +4,14 @@
   - src/templates/photo-swatches.ts: [giấy, sáp, nền] của từng bộ, đo thẳng trên ảnh.
 Chạy lại mỗi khi thêm hay đổi một bộ: python3 scripts/opening-swatches.py (cần pillow, numpy).
 """
+import io
+import subprocess
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+from object_sets import OBJECTS, SKIES
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "public/mo-thiep"
@@ -24,6 +28,11 @@ SPOTS = {
 }
 
 
+# Đồ vật, khung cảnh: màu lấy thẳng từ bảng màu; ảnh nhỏ lấy ở giây này của phim (lúc đẹp nhất), không có = ảnh lúc đóng
+MAIN = {f"{o}-{k}": (v[0], v[2], v[3]) for o, t in OBJECTS.items() for k, v in t.items()} | {k: (v[4], v[3], v[1]) for k, v in SKIES.items()}
+SHOT = {"quat": 3.3, "hoa": 3.7, "gapba": 0.0, "dia": 3.0, "nhan": 3.0, "kinh": 1.2, "ve": 2.2, "phim": 0.7}
+
+
 def color(px):
     return "#%02x%02x%02x" % tuple(int(v) for v in np.median(px.reshape(-1, 3), axis=0))
 
@@ -32,6 +41,19 @@ def main():
     rows = []
     for d in sorted(SRC.iterdir()):
         if not (d / "still.webp").exists():
+            continue
+        if d.name in MAIN:
+            main_, wax, back = MAIN[d.name]
+            kind = d.name.split("-")[0]
+            im = Image.open(d / "still.webp").convert("RGB")
+            if SHOT.get(kind) and (d / "open.mp4").exists():
+                raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(SHOT[kind]), "-i", str(d / "open.mp4"), "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"], capture_output=True).stdout
+                im = Image.open(io.BytesIO(raw)).convert("RGB") if raw else im
+            w, h = im.size
+            if back == "#ffffff":  # mặt bàn cố định màu: đo trên ảnh
+                back = color(np.asarray(im)[int(h * 0.2) : int(h * 0.27)])
+            rows.append((d.name, main_, wax, back))
+            im.crop((int(0.05 * w), int(h / 2 - 0.45 * w), int(0.95 * w), int(h / 2 + 0.45 * w))).resize((200, 200), Image.LANCZOS).save(d / "thumb.webp", quality=78, method=6)
             continue
         paper, (sx, sy), (r0, r1) = next(v for k, v in SPOTS.items() if d.name.startswith(k))
         im = Image.open(d / "still.webp").convert("RGB")

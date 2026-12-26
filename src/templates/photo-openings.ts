@@ -1,3 +1,4 @@
+import { OBJECT_CARDS, OBJECT_COLORS, OBJECT_TRACKS } from "./photo-objects";
 import { ENVELOPE_TRACK } from "./envelope-track";
 import { SCROLL_TRACK } from "./scroll-track";
 import { ROSE_CLAY_TRACK } from "./rose-clay-track";
@@ -28,7 +29,15 @@ export type PhotoOpeningSpec = {
   /** Màu chữ nhấn ("&", đường kẻ): thường là màu nhũ của con dấu */
   accent: string;
   /** Lời nhắc chạm: phong bì (mặc định), lá thư hay cuộn thư */
-  hint?: "letter" | "scroll";
+  hint?: "letter" | "scroll" | "tap";
+  /** Cảnh kín khung (rèm, mây, bóng bay…): phủ màu nền ở trên và dưới cho chữ dễ đọc; soft: phủ rất nhẹ */
+  veil?: "soft" | "full";
+  /** Phần dưới ảnh luôn sáng (kệ gỗ dưới quả cầu tuyết) dù nền trên tối: chữ dưới dùng mực sẫm */
+  lightFoot?: true;
+  /** Vật động phủ kín khung: trên màn dài thì cắt hai bên thay vì nối nền mờ */
+  cover?: true;
+  /** Vật nằm dài xuống dưới (tua quạt): ngày cưới chuyển lên dưới tên, phía dưới chỉ còn tên khách và lời nhắc */
+  dateOnTop?: true;
   /** Nền sáng (bàn kem, vải sáng): chữ màu mực sẫm có viền sáng thay cho chữ ngà có bóng tối */
   ink?: "dark";
   /** Màu mực của chữ trên nền sáng khi ink = "dark" (mặc định đỏ rượu sẫm) */
@@ -54,6 +63,9 @@ export type PhotoOpeningSpec = {
       track: CardTrack;
       /** Tờ thư khổ đứng: thêm dòng "Kính gửi" + tên khách, chữ to hơn */
       letter?: true;
+      /** Thay chữ bằng ảnh cưới (tấm ảnh in, polaroid). develop: ảnh hiện dần như ảnh lấy ngay */
+      photo?: true;
+      develop?: true;
     };
   };
 
@@ -70,6 +82,8 @@ export type CardTrack = {
   /** Mép trên và mép dưới phần giấy lộ ra, từng khung (hết hàng thì giữ hàng cuối) */
   top: number[][];
   bottom: number[][];
+  /** Vật che mở sang ngang (bìa sách, hai cánh): [mép trái, mép phải] phần giấy lộ ra, từng khung */
+  x?: number[][];
   /** Từ khung này không còn gì che thiệp */
   out: number;
 };
@@ -174,6 +188,65 @@ const scroll = (id: string, cloth: string, ink: string, accent: string): PhotoOp
   print: { color: ink, card: { x: 50, y: 31, w: 54, h: 32.5, track: SCROLL_TRACK, letter: true } },
 });
 
+/** Vật và khung cảnh dựng thật: [mép trên, mép dưới của vật], điểm chạm [x, y, cỡ], thêm */
+const OBJECT_KINDS = {
+  quat: [38, 87, [50, 52, 16], { dateOnTop: true }],
+  hoa: [33, 68, [50, 50, 22]],
+  gapba: [41, 60, [50, 52, 14]],
+  tim: [29.5, 71, [50, 50, 16]],
+  sach: [29, 74, [50, 50, 14]],
+  gap: [30, 70, [50, 50, 14]],
+  canh: [29.5, 70.5, [50, 50, 14]],
+  rem: [32, 72, [50, 50, 14], { veil: "soft", cover: true }],
+  phim: [27, 73, [50, 34, 14]],
+  cua: [32, 76, [50, 53, 14], { veil: "soft", cover: true }],
+  kinh: [28, 73, [50, 50, 16]],
+  ve: [29, 83, [50, 60, 16], { dateOnTop: true }],
+  anh: [28.5, 71, [50, 50, 16]],
+  pola: [28.5, 71, [50, 46, 16]],
+  qua: [28, 72, [50, 50, 18]],
+  trap: [28, 72, [50, 50, 16]],
+  nhan: [35, 72, [50, 55, 16]],
+  bong: [32, 72, [50, 50, 16], { veil: "full", cover: true }],
+  dia: [36, 85.5, [50, 50, 16], { dateOnTop: true }],
+  lua: [29, 71, [50, 50, 14]],
+  tuyet: [26, 76, [50, 44, 22], { lightFoot: true, cover: true }],
+  den: [32, 74, [50, 50, 18], { veil: "soft", cover: true }],
+  ly: [28, 76, [50, 40, 16], { veil: "soft", cover: true }],
+  may: [32, 72, [50, 52, 18], { veil: "full", cover: true }],
+} satisfies Record<string, [number, number, [number, number, number], Partial<PhotoOpeningSpec>?]>;
+
+type ObjectKind = keyof typeof OBJECT_KINDS;
+type ObjectId = keyof typeof OBJECT_COLORS;
+
+/**
+ * Các bộ {kiểu}-{màu}: render-fan / flower / cards / objects / scenes / clouds.py, bảng màu object_sets.py. Màu chữ, ô chữ và đường đi
+ * của giấy đo trên phim thật bằng scripts/opening-objects.py (photo-objects.ts).
+ */
+function object(id: ObjectId): PhotoOpeningSpec {
+  const kind = id.slice(0, id.indexOf("-")) as ObjectKind;
+  const [top, bottom, [x, y, size], more] = OBJECT_KINDS[kind] as [number, number, [number, number, number], Partial<PhotoOpeningSpec>?];
+  const [backdrop, ink, accent, tone] = OBJECT_COLORS[id];
+  const card = (OBJECT_CARDS as Partial<Record<ObjectKind, PrintCell & { h: number }>>)[kind];
+  const track = (OBJECT_TRACKS as Partial<Record<ObjectKind, CardTrack>>)[kind];
+  return {
+    still: `${DIR}/${id}/still.webp`,
+    video: `${DIR}/${id}/open.mp4`,
+    envelope: { top, bottom },
+    seal: { x, y, size },
+    backdrop,
+    accent,
+    hint: "tap",
+    ...(tone === "light" && { ink: "dark" as const, text: ink }),
+    ...more,
+    ...(card && track && { print: { color: tone === "light" ? ink : "#33251f", card: { ...card, track, ...(kind === "anh" && { photo: true }), ...(kind === "pola" && { photo: true, develop: true }) } } }),
+    // Bảng quay phim: tên khách và ngày cưới viết phấn sẵn trên bảng
+    ...(kind === "phim" && { print: { color: "#f3efe6", onEnvelope: "#f3efe6", guest: { x: 50, y: 42.5, w: 62 }, date: { x: 50, y: 53, w: 62 } } }),
+  } as PhotoOpeningSpec;
+}
+
+const objects = Object.fromEntries((Object.keys(OBJECT_COLORS) as ObjectId[]).map((id) => [id, object(id)])) as Record<ObjectId, PhotoOpeningSpec>;
+
 export const PHOTO_OPENINGS = {
   "thu-hong-sap-do": rose("thu-hong-sap-do", "#4a1015", "#e8c9a0"),
   "thu-hong-navy": rose("thu-hong-navy", "#1a2338"),
@@ -253,6 +326,7 @@ export const PHOTO_OPENINGS = {
   "giay-song-hy-hong-hy": paper("song-hy-hong-hy", "#ecd3cb", "#4b1c20", "#891729", { light: true }),
   "giay-thu-in-o-liu": paper("thu-in-o-liu", "#d9d3c0", "#2a2d21", "#3e481f"),
   "giay-bien-trang-la": paper("bien-trang-la", "#ccd0c4", "#242a21", "#2f4728"),
+  ...objects,
 } satisfies Record<string, PhotoOpeningSpec>;
 
 export type PhotoOpeningId = keyof typeof PHOTO_OPENINGS;

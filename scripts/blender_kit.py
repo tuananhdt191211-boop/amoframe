@@ -97,6 +97,93 @@ def wax_material(color):
     return wax
 
 
+def plain(name, color, rough, spec=0.4, sheen=0.0, mask=(0, 0, 0), metal=0.0, rest=(0, 0, 0), coat=0.0):
+    """Vật liệu trơn; mask / rest trống = giữ nguyên màu khi pha (gỗ, kim loại, lá cây…)"""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*color, 1)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Specular IOR Level"].default_value = spec
+    b.inputs["Sheen Weight"].default_value = sheen
+    b.inputs["Metallic"].default_value = metal
+    b.inputs["Coat Weight"].default_value = coat
+    mark(m, mask, rest)
+    return m
+
+
+def noise_ramp(m, scale, stretch, stops, detail=7, distortion=0.6, bump=0.0, coord="UVMap", rough=None):
+    """Đổ màu theo vân nhiễu: stops = [(vị trí, màu)…]; bump = độ sâu gồ ghề (cm)"""
+    N, L = m.node_tree.nodes, m.node_tree.links
+    b = N["Principled BSDF"]
+    uv = N.new("ShaderNodeUVMap")
+    mp = N.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (*stretch, 1)
+    no = N.new("ShaderNodeTexNoise")
+    no.inputs["Scale"].default_value = scale
+    no.inputs["Detail"].default_value = detail
+    no.inputs["Distortion"].default_value = distortion
+    ra = N.new("ShaderNodeValToRGB")
+    e = ra.color_ramp.elements
+    while len(e) < len(stops):
+        e.new(0.5)
+    for el, (pos, col) in zip(e, stops):
+        el.position, el.color = pos, (*col, 1)
+    L.new(uv.outputs[0], mp.inputs[0]), L.new(mp.outputs[0], no.inputs["Vector"]), L.new(no.outputs[0], ra.inputs[0])
+    L.new(ra.outputs[0], b.inputs["Base Color"])
+    if bump:
+        bp = N.new("ShaderNodeBump")
+        bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 1, bump
+        L.new(no.outputs[0], bp.inputs["Height"]), L.new(bp.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def wood(name, a, b, rough=0.42, scale=1.6, stretch=(9, 0.5), coat=0.0, bump=0.004):
+    return noise_ramp(plain(name, a, rough, 0.45, coat=coat), scale, stretch, [(0.3, a), (0.72, b)], bump=bump)
+
+
+def table(kind, half=26):
+    """Mặt bàn thay cho khăn vải. stone: đá mài, tô màu được (vùng khăn); marble, walnut, oak, slate: màu cố định"""
+    n = 2
+    x, y = np.meshgrid(np.linspace(-half, half, n), np.linspace(-half, half, n))
+    if kind == "stone":
+        m = plain("table", (0.62,) * 3, 0.72, 0.3, rest=(0, 1, 0))
+        noise_ramp(m, 0.55, (1, 1), [(0.25, (0.52,) * 3), (0.5, (0.62,) * 3), (0.8, (0.70,) * 3)], detail=12, distortion=0.15, bump=0.04)
+    elif kind == "marble":
+        m = plain("table", (0.8,) * 3, 0.22, 0.45, rest=(0, 1, 0))
+        noise_ramp(m, 0.11, (1, 1.7), [(0.40, (0.62,) * 3), (0.485, (0.60,) * 3), (0.50, (0.44,) * 3), (0.515, (0.60,) * 3), (0.62, (0.64,) * 3)], detail=9, distortion=2.4)
+    elif kind == "slate":
+        m = plain("table", (0.05,) * 3, 0.55, 0.4)
+        noise_ramp(m, 0.5, (1, 1), [(0.3, (0.035, 0.036, 0.040)), (0.75, (0.075, 0.075, 0.080))], detail=13, distortion=0.0, bump=0.05)
+    else:
+        a, b = {"walnut": ((0.055, 0.026, 0.013), (0.155, 0.080, 0.042)), "oak": ((0.36, 0.23, 0.13), (0.55, 0.39, 0.25))}[kind]
+        m = wood("table", a, b, 0.48, 0.9, (0.22, 6), bump=0.006)
+    return grid_mesh("table", np.stack([x, y, x * 0], -1), np.stack([x, y], -1), n, n, m)
+
+
+def ball(name, r, loc, mat, sz=1.0):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=48, ring_count=24, location=loc)
+    o = bpy.context.object
+    o.name = name
+    o.scale.z = sz
+    bpy.ops.object.shade_smooth()
+    o.data.materials.append(mat)
+    return o
+
+
+def tube(name, pts, r, mat):
+    c = bpy.data.curves.new(name, "CURVE")
+    c.dimensions, c.bevel_depth, c.bevel_resolution = "3D", r, 3
+    s = c.splines.new("POLY")
+    s.points.add(len(pts) - 1)
+    for q, v in zip(s.points, pts):
+        q.co = (*v, 1)
+    c.materials.append(mat)
+    o = bpy.data.objects.new(name, c)
+    scene.collection.objects.link(o)
+    return o
+
+
 # ---------- Lưới ----------
 def grid_mesh(name, verts, uvs, rows, cols, mat, thick=0.0):
     me = bpy.data.meshes.new(name)

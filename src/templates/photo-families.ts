@@ -1,4 +1,6 @@
 import { PHOTO_SWATCHES } from "./photo-swatches";
+import { OBJECT_COLORS } from "./photo-objects";
+import type { Opening } from "./index";
 import type { PhotoOpeningId } from "./photo-openings";
 
 /**
@@ -13,14 +15,46 @@ export const PHOTO_FAMILIES = [
   { key: "thu-hong-", vi: "Phong bì dập nổi hoa văn", en: "Embossed floral envelope", match: 1, paper: false },
   { key: "bo-cau-", vi: "Phong bì sáp vàng bồ câu", en: "Envelope with a golden dove seal", match: 0, paper: false },
   { key: "phong-bi-hong-dat", vi: "Phong bì nắp lượn sóng", en: "Wavy-flap envelope", match: 0, paper: false },
+  // Đồ vật và khung cảnh (một màu chính, không có sáp)
+  { key: "quat-", vi: "Quạt giấy xoè", en: "Paper fan", match: 0, paper: false },
+  { key: "hoa-", vi: "Hoa nở trên mặt nước", en: "Flower opening on water", match: 0, paper: false },
+  { key: "canh-", vi: "Thiệp hai cánh dập nổi", en: "Embossed gatefold card", match: 0, paper: false },
+  { key: "gap-", vi: "Thiệp gập, đai lụa", en: "Folded card, silk band", match: 0, paper: false },
+  { key: "tim-", vi: "Thiệp trái tim", en: "Heart card", match: 0, paper: false },
+  { key: "sach-", vi: "Sách bọc vải", en: "Cloth-bound book", match: 0, paper: false },
+  { key: "gapba-", vi: "Thư gập ba, nến dấu", en: "Tri-fold letter, wax seal", match: 0, paper: false },
+  { key: "lua-", vi: "Giấy can, dải lụa", en: "Vellum and silk ribbon", match: 0, paper: false },
+  { key: "ve-", vi: "Vé trong bao da", en: "Ticket in a leather sleeve", match: 0, paper: false },
+  { key: "qua-", vi: "Hộp quà thắt nơ", en: "Gift box with a bow", match: 0, paper: false },
+  { key: "trap-", vi: "Tráp sơn mài", en: "Lacquer box", match: 0, paper: false },
+  { key: "nhan-", vi: "Hộp nhẫn nhung", en: "Velvet ring box", match: 0, paper: false },
+  { key: "rem-", vi: "Rèm nhung", en: "Velvet curtain", match: 0, paper: false },
+  { key: "cua-", vi: "Cửa gỗ mở ra vườn", en: "Wooden doors", match: 0, paper: false },
+  { key: "anh-", vi: "Xấp ảnh cưới", en: "Stack of photos", match: 0, paper: false },
+  { key: "pola-", vi: "Ảnh polaroid", en: "Polaroid", match: 2, paper: false },
+  { key: "phim-", vi: "Bảng quay phim", en: "Film clapperboard", match: 0, paper: false },
+  { key: "kinh-", vi: "Ống kính máy ảnh", en: "Camera lens", match: 0, paper: false },
+  { key: "dia-", vi: "Đĩa than", en: "Vinyl record", match: 0, paper: false },
+  { key: "bong-", vi: "Bóng bay", en: "Balloons", match: 0, paper: false },
+  { key: "may-", vi: "Mây trời", en: "Clouds", match: 2, paper: false },
+  { key: "den-", vi: "Đèn trời", en: "Sky lanterns", match: 2, paper: false },
+  { key: "tuyet-", vi: "Quả cầu tuyết", en: "Snow globe", match: 2, paper: false },
+  { key: "ly-", vi: "Ly sâm panh", en: "Champagne glasses", match: 2, paper: false },
 ] as const;
 
 export type PhotoFamily = (typeof PHOTO_FAMILIES)[number]["key"];
 
-const IDS = Object.keys(PHOTO_SWATCHES) as PhotoOpeningId[];
-
 export const familyOf = (id: PhotoOpeningId): PhotoFamily => PHOTO_FAMILIES.find((f) => id.startsWith(f.key))!.key;
+const BY_FAMILY = new Map<PhotoFamily, PhotoOpeningId[]>(PHOTO_FAMILIES.map((f) => [f.key, []]));
+for (const id of Object.keys(PHOTO_SWATCHES) as PhotoOpeningId[]) BY_FAMILY.get(familyOf(id))!.push(id);
 export const openingThumb = (id: PhotoOpeningId) => `/mo-thiep/${id}/thumb.webp`;
+
+/** Kiểu màn mở từng vẽ bằng code nay mở bằng bản dựng thật của nhóm này; thiệp cũ đã lưu và mẫu đều đi qua bảng */
+export const REBUILT: Partial<Record<Opening, PhotoFamily>> = {
+  envelope: "giay-", seal: "giay-", scroll: "cuon-", fan: "quat-", bloom: "hoa-", gatefold: "canh-", emboss: "canh-", foldcard: "gap-", heart: "tim-", book: "sach-",
+  letter: "gapba-", vellum: "lua-", silk: "lua-", ticket: "ve-", gift: "qua-", lacquer: "trap-", ringbox: "nhan-", curtain: "rem-", doors: "cua-", photos: "anh-", polaroid: "pola-",
+  film: "phim-", iris: "kinh-", vinyl: "dia-", balloons: "bong-", clouds: "may-", lanterns: "den-", snowglobe: "tuyet-", champagne: "ly-",
+};
 
 /** Hex sang Oklab: khoảng cách trong không gian này gần với mắt nhìn */
 function lab(hex: string) {
@@ -47,7 +81,7 @@ export function familySets(key: PhotoFamily, seal: string, paper: string): Photo
     const s = PHOTO_SWATCHES[id];
     return (HEX.test(seal) ? far(s[f.match], seal) : 0) + (f.paper && HEX.test(paper) ? far(s[0], paper) : 0);
   };
-  return IDS.filter((id) => familyOf(id) === key)
+  return BY_FAMILY.get(key)!
     .map((id) => [score(id), id] as const)
     .sort((a, b) => a[0] - b[0])
     .map(([, id]) => id);
@@ -89,8 +123,13 @@ function colorName(hex: string, lang: "vi" | "en") {
   return lang === "en" ? best[2] : best[1];
 }
 
-/** "Giấy kem, sáp xanh navy, nền be" */
+/** "Giấy kem, sáp xanh navy, nền be"; đồ vật và khung cảnh: "Màu đỏ rượu, nền kem" */
 export function openingColors(id: PhotoOpeningId, lang: "vi" | "en") {
+  if (id in OBJECT_COLORS) {
+    const [main, , back] = PHOTO_SWATCHES[id].map((c) => colorName(c, lang));
+    if (PHOTO_FAMILIES.find((f) => f.key === familyOf(id))!.match === 2) return lang === "en" ? `${back} backdrop` : `Nền ${back}`;
+    return lang === "en" ? `${main}, ${back} backdrop` : `Màu ${main}, nền ${back}`;
+  }
   const [paper, wax, cloth] = PHOTO_SWATCHES[id].map((c) => colorName(c, lang));
   return lang === "en" ? `${paper} paper, ${wax} seal, ${cloth} backdrop` : `Giấy ${paper}, sáp ${wax}, nền ${cloth}`;
 }

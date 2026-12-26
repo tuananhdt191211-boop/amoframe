@@ -1017,6 +1017,22 @@ html:not([data-inv-open]) .decor-frame {
   transform-origin: var(--sx) var(--sy);
   animation: po-drift 16s cubic-bezier(0.25, 0.1, 0.25, 1) both;
 }
+/* Cảnh kín khung (rèm, mây, bóng bay): lấp đầy màn dài hơn 9:16, cắt bớt hai bên thay vì nối nền mờ trên dưới */
+@media (max-aspect-ratio: 9/16) {
+  .po.po-cover {
+    --h: 100dvh;
+    --w: calc(100dvh * 9 / 16);
+    --band: 0px;
+  }
+  .po.po-cover .po-stage {
+    mask-image: none;
+  }
+}
+@media (min-aspect-ratio: 9/16) {
+  .po.po-cover .po-back {
+    filter: blur(48px);
+  }
+}
 /* Mép ảnh tan vào nền: trên/dưới ở màn dài hơn 9:16, trái/phải ở màn rộng hơn */
 @media (max-aspect-ratio: 9/16) {
   .po-stage {
@@ -1265,6 +1281,46 @@ html:not([data-inv-open]) .decor-frame {
   font-size: calc(var(--w) * 0.034);
 }
 
+/* Ảnh cưới in lên giấy ảnh (xấp ảnh, polaroid): không nhân màu */
+.po-card-real {
+  mix-blend-mode: normal;
+}
+.po-card-photo {
+  position: absolute;
+  object-fit: cover;
+  filter: brightness(0.93) contrast(0.96) saturate(0.94);
+}
+.po.is-video .po-develop {
+  animation: po-develop 2.8s cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+@keyframes po-develop {
+  from {
+    opacity: 0;
+    filter: brightness(0.35) saturate(0.1) sepia(0.5) blur(3px);
+  }
+  45% {
+    opacity: 0.75;
+    filter: brightness(0.7) saturate(0.45) sepia(0.4) blur(1px);
+  }
+}
+
+/* Cảnh kín khung: màu nền phủ nhẹ sau chữ, tan khi mở */
+.po-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--po-bg) 78%, transparent), color-mix(in srgb, var(--po-bg) 58%, transparent) 22%, transparent 42%),
+    linear-gradient(to top, color-mix(in srgb, var(--po-bg) 82%, transparent), color-mix(in srgb, var(--po-bg) 62%, transparent) 20%, transparent 38%);
+  transition: opacity 0.7s ease;
+}
+.po-veil-soft {
+  opacity: 0.45;
+}
+.po.is-open .po-veil {
+  opacity: 0;
+}
+
 /* Video không có chữ in: chữ tan đi khi dấu sáp bắt đầu vỡ */
 .po.is-video .po-print {
   opacity: 0;
@@ -1397,6 +1453,11 @@ html:not([data-inv-open]) .decor-frame {
     0 0 1px rgb(255 250 244 / 0.9),
     0 0 10px rgb(255 248 240 / 0.85),
     0 0 22px rgb(255 248 240 / 0.6);
+}
+.po .po-foot-dark {
+  --po-accent: #5a3c22;
+  color: #35241a;
+  text-shadow: 0 0 10px rgb(255 248 240 / 0.6);
 }
 .po-ink-dark .po-back {
   filter: blur(10px);

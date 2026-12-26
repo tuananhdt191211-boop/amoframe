@@ -26,6 +26,10 @@ function cardAt(track: CardTrack, t: number) {
     transform = `translateY(${(y - y1).toFixed(2)}%) scale(${(w / w1).toFixed(4)}, ${(h / h1).toFixed(4)})`;
   }
   if (f >= track.out) return { transform, clip: "none" };
+  if (track.x) {
+    const [l, r] = row(track.x);
+    return { transform, clip: `inset(0 ${(100 - Math.max(l, r)).toFixed(2)}% 0 ${l.toFixed(2)}%)` };
+  }
   const top = row(track.top);
   const bottom = row(track.bottom).map((b, i) => Math.max(b, top[i]));
   const mirrored = track.cols[track.cols.length - 1] === 50;
@@ -54,6 +58,7 @@ export function PhotoOpening({
   brideName,
   dateText,
   guestName,
+  photoUrl,
 }: {
   spec: PhotoOpeningSpec;
   nameFont: string;
@@ -62,6 +67,8 @@ export function PhotoOpening({
   brideName: string;
   dateText: string;
   guestName?: string;
+  /** Ảnh bìa của cặp đôi, cho màn mở bằng ảnh in / polaroid */
+  photoUrl?: string;
 }) {
   const tx = useInvText();
   const { stage, begin, leave } = useOpening(0, FADE);
@@ -193,7 +200,7 @@ export function PhotoOpening({
       onClick={onOpen}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen()}
       style={vars}
-      className={`po ${spec.ink === "dark" ? "po-ink-dark" : ""} fixed inset-0 z-50 cursor-pointer overflow-hidden ${stage !== "closed" ? "is-open" : ""} ${mode ? `is-${mode}` : ""} ${stage === "leaving" ? "is-leaving" : ""}`}
+      className={`po ${spec.ink === "dark" ? "po-ink-dark" : ""} fixed inset-0 z-50 cursor-pointer overflow-hidden ${stage !== "closed" ? "is-open" : ""} ${mode ? `is-${mode}` : ""} ${spec.cover ? "po-cover" : ""} ${stage === "leaving" ? "is-leaving" : ""}`}
     >
       {/* Nền ngoài khung ảnh: chính ảnh đó, phóng to và làm mờ như vải ngoài tiêu cự */}
       {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh đã tối ưu sẵn */}
@@ -228,8 +235,17 @@ export function PhotoOpening({
           </div>
         )}
         {print?.card && spec.video && (
-          <div ref={card} className="po-card" aria-hidden>
+          <div ref={card} className={`po-card ${print.card.photo && photoUrl ? "po-card-real" : ""}`} aria-hidden>
             <div className="po-card-move" style={{ transformOrigin: `50% ${print.card.y + print.card.h / 2}%` }}>
+              {print.card.photo && photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- ảnh của khách, cỡ nhỏ theo khung
+                <img
+                  src={photoUrl}
+                  alt=""
+                  className={`po-card-photo ${print.card.develop ? "po-develop" : ""}`}
+                  style={{ left: `${print.card.x - print.card.w / 2}%`, top: `${print.card.y}%`, width: `${print.card.w}%`, height: `${print.card.h}%` }}
+                />
+              ) : (
               <div
                 className={`po-card-text ${print.card.letter ? "po-letter" : ""}`}
                 style={{
@@ -260,14 +276,16 @@ export function PhotoOpening({
                 </p>
                 <p className={`${headingFont} po-date`}>{dateText}</p>
               </div>
+              )}
             </div>
           </div>
         )}
         <span className="po-sheen" aria-hidden />
-        <span className="po-seal" aria-hidden />
+        {spec.hint !== "tap" && <span className="po-seal" aria-hidden />}
         <span className="po-flash" aria-hidden />
       </div>
 
+      {spec.veil && <span className={`po-veil ${spec.veil === "soft" ? "po-veil-soft" : ""}`} aria-hidden />}
       <div className="po-top op-fit">
         <p className={`${headingFont} po-in text-[11px] font-semibold uppercase tracking-[0.42em]`} style={{ animationDelay: "0.4s" }}>
           {tx.invitation}
@@ -277,10 +295,15 @@ export function PhotoOpening({
           <span className="po-amp">&amp;</span>
           {brideName}
         </p>
+        {spec.dateOnTop && (
+          <p className="po-in mt-3 text-sm font-semibold tracking-[0.32em]" style={{ animationDelay: "1s" }}>
+            {dateText}
+          </p>
+        )}
       </div>
 
-      <div className="po-bottom op-fit">
-        <span className="po-rule po-in" style={{ animationDelay: "1.1s" }} aria-hidden />
+      <div className={`po-bottom op-fit ${spec.lightFoot ? "po-foot-dark" : ""}`}>
+        {!spec.dateOnTop && <span className="po-rule po-in" style={{ animationDelay: "1.1s" }} aria-hidden />}
         {print?.guest ? (
           // Ngày và tên khách đã in trên phong bì: phía dưới chỉ còn lời mời và lời nhắc
           <p className="po-in mt-3 text-[11px] font-semibold uppercase tracking-[0.3em] opacity-90" style={{ animationDelay: "1.5s" }}>
@@ -288,19 +311,23 @@ export function PhotoOpening({
           </p>
         ) : (
           <>
-            <p className="po-in mt-3 text-sm font-semibold tracking-[0.32em]" style={{ animationDelay: "1.2s" }}>
-              {dateText}
-            </p>
-            <p className="po-in mt-6 text-[11px] font-semibold uppercase tracking-[0.3em] opacity-90" style={{ animationDelay: "1.5s" }}>
-              {tx.invited}
-            </p>
+            {!spec.dateOnTop && (
+              <>
+                <p className="po-in mt-3 text-sm font-semibold tracking-[0.32em]" style={{ animationDelay: "1.2s" }}>
+                  {dateText}
+                </p>
+                <p className="po-in mt-6 text-[11px] font-semibold uppercase tracking-[0.3em] opacity-90" style={{ animationDelay: "1.5s" }}>
+                  {tx.invited}
+                </p>
+              </>
+            )}
             <p className={`${nameFont} po-in mt-1 text-[1.65rem] leading-tight`} style={{ animationDelay: "1.6s" }}>
               {guest}
             </p>
           </>
         )}
-        <p className="po-in po-hint mt-6 text-[11px] font-semibold uppercase tracking-[0.3em]" style={{ animationDelay: "2s" }}>
-          {spec.hint === "scroll" ? tx.tapScroll : spec.hint === "letter" ? tx.tapWaxLetter : tx.tapWaxSeal}
+        <p className={`po-in po-hint ${spec.dateOnTop ? "mt-2" : "mt-6"} text-[11px] font-semibold uppercase tracking-[0.3em]`} style={{ animationDelay: "2s" }}>
+          {spec.hint === "tap" ? tx.tapOpenCard : spec.hint === "scroll" ? tx.tapScroll : spec.hint === "letter" ? tx.tapWaxLetter : tx.tapWaxSeal}
         </p>
       </div>
     </div>

@@ -368,6 +368,7 @@ export function Invitation({
               brideName={data.brideName}
               dateText={shortDate}
               guestName={guestName}
+              photoUrl={heroImages[0] ?? undefined}
             />
           ) : (
             <Opening

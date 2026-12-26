@@ -6,6 +6,7 @@ từng mẫu. Mỗi điểm ảnh: (màu dựng - bóng gương) x (màu mới /
   bv/bin/python scripts/tint-envelope.py --masters /tmp/m --sheet /tmp/sheet.jpg        # xem nhanh mọi mẫu
   bv/bin/python scripts/tint-envelope.py --masters /tmp/m --write public/mo-thiep [giay-…]  # ghi still.webp + open.mp4
   bv/bin/python scripts/tint-envelope.py --masters /tmp/ms --write public/mo-thiep cuon-…   # cuộn thư (render-scroll.py)
+  bv/bin/python scripts/tint-envelope.py --masters /tmp/mo --write public/mo-thiep quat-…  # đồ vật, khung cảnh (object_sets.py)
 
 --masters có thư mục con leaves / window / soft (f0000.exr…, base.exr) và still-<cảnh>.exr. Bảng màu: PALETTES.
 """
@@ -14,8 +15,10 @@ from concurrent.futures import ProcessPoolExecutor
 import bpy, numpy as np, OpenEXR
 import PyOpenColorIO as OCIO
 from PIL import Image
+from object_sets import OBJECTS
 
 CARD = (0.96, 0.88, 0.74)
+REST = 0.12  # độ sáng áng chừng của gỗ, kim loại, lá (chỉ dùng ở mép vật)
 OLD = dict(env=0.36, liner=0.62, wax=0.12, card=0.80, cloth=0.62)  # khớp nhánh --master của render-envelope.py
 
 # id mẫu: cảnh, giấy phong bì, giấy lót, sáp, khăn (màu mong muốn trên màn hình ở chỗ có nắng)
@@ -79,6 +82,7 @@ SCROLLS = {
     "no-xam-khoi": ("window", "#8b919a", "#ffffff", "#33383f", "#cbc9c6"),
 }
 SETS = {f"giay-{k}": v for k, v in PALETTES.items()} | {f"cuon-{k}": v for k, v in SCROLLS.items()}
+SETS |= {f"{o}-{k}": (o, *v) for o, t in OBJECTS.items() for k, v in t.items()}
 
 cfg = OCIO.Config.CreateFromFile(os.path.join(bpy.utils.system_resource("DATAFILES"), "colormanagement", "config.ocio"))
 
@@ -130,16 +134,30 @@ _ref = {}
 def materials(masters, name):
     scene, env, liner, wax, cloth = SETS[name]
     if scene not in _ref:
-        comb, gl, a, b = load(os.path.join(masters, f"still-{scene}.exr"))
-        lit = lambda m, q: np.percentile((comb - gl)[m > 0.99], q, axis=0)
-        _ref[scene] = (lit(a[..., 0], 60), lit(b[..., 1], 70), lit(a[..., 2], 70))
-    le, lc, lw = _ref[scene]
+        # ref-<cảnh>.exr: cảnh đã mở. Mỗi vật liệu đo nắng ở ảnh thấy nó nhiều hơn (lúc đóng hay đã mở)
+        shots = [load(p) for p in (os.path.join(masters, f"{k}-{scene}.exr") for k in ("still", "ref")) if os.path.exists(p)]
+
+        def lit(which, ch, q):
+            best = max(shots, key=lambda s: float((s[which][..., ch] > 0.99).mean()))
+            m = best[which][..., ch] > 0.99
+            return np.percentile((best[0] - best[1])[m], q, axis=0) if m.sum() > 50 else np.ones(3)
+
+        _ref[scene] = (lit(2, 0, 60), lit(3, 1, 70), lit(2, 2, 70), lit(2, 1, 60))
+    le, lc, lw, ll = _ref[scene]
     if name.startswith("cuon-"):  # dải lụa phần lớn nằm trong bóng: lấy nắng đo trên khăn
         return dict(
             env=solve(hexrgb(env), lc * OLD["env"] / OLD["cloth"], OLD["env"], 0.25, True),
             liner=np.ones(3),
             wax=solve(hexrgb(wax), lw, OLD["wax"], 0.1, True),
             cloth=solve(hexrgb(cloth), lc, OLD["cloth"], 0.5, True),
+            card=np.array(CARD),
+        )
+    if not name.startswith("giay-"):  # đồ vật: giữ đúng sắc đã chọn, cả màu rất đậm; nền dịu hơn vật
+        return dict(
+            env=solve(hexrgb(env), le, OLD["env"], 0.14, True),
+            liner=solve(hexrgb(liner), ll, OLD["liner"], 0.16, True),
+            wax=solve(hexrgb(wax), lw, OLD["wax"], 0.05, True),
+            cloth=solve(hexrgb(cloth), lc, OLD["cloth"], 0.36, True),
             card=np.array(CARD),
         )
     return dict(
@@ -156,7 +174,8 @@ def tint(data, mat):
     parts = [(a[..., 0:1], "env"), (a[..., 1:2], "liner"), (a[..., 2:3], "wax"), (b[..., 0:1], "card"), (b[..., 1:2], "cloth")]
     num = sum(m * mat[k].astype(np.float32) for m, k in parts)
     den = sum(m * OLD[k] for m, k in parts)
-    out = show((comb - gl) * num / np.maximum(den, 1e-4) + gl)
+    rest = np.clip(1 - sum(m for m, _ in parts), 0, 1)  # gỗ, kim loại, lá: giữ nguyên màu dựng
+    out = show((comb - gl) * (num + rest * REST) / np.maximum(den + rest * REST, 1e-4) + gl)
     return (out * 255 + 0.5).astype(np.uint8)
 
 

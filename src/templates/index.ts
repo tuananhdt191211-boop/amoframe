@@ -1,3 +1,4 @@
+import { REBUILT, familySets } from "./photo-families";
 import { PHOTO_OPENINGS, type PhotoOpeningId } from "./photo-openings";
 import type { HideKey } from "./design";
 import {
@@ -1026,10 +1027,12 @@ const BASE: Template[] = [
   },
 ];
 
-/** Mẫu mở phong bì / cuộn thư có bộ ảnh + phim riêng `giay-{id}` / `cuon-{id}` thì dùng bộ đó thay cảnh vẽ bằng code */
+/** Kiểu mở đã dựng thật: bộ ảnh + phim riêng `giay-{id}` / `cuon-{id}` nếu có, không thì bộ gần màu mẫu nhất trong nhóm */
 const withPaper = (t: Template): Template => {
-  const id = `${t.opening === "scroll" ? "cuon" : "giay"}-${t.id}`;
-  return !t.photoOpening && id in PHOTO_OPENINGS ? { ...t, photoOpening: id as PhotoOpeningId } : t;
+  const family = REBUILT[t.opening];
+  if (t.photoOpening || !family) return t;
+  const id = `${family}${t.id}`;
+  return { ...t, photoOpening: id in PHOTO_OPENINGS ? (id as PhotoOpeningId) : familySets(family, t.seal ?? t.colors.accent, t.paper ?? t.colors.surface)[0] };
 };
 
 export const TEMPLATES: Template[] = [...BASE, ...CATALOG, ...CATALOG_MORE, ...CATALOG_CRAFT, ...CATALOG_SHOT, ...CATALOG_SCENES].map(withPaper);

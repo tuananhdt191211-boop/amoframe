@@ -2,7 +2,7 @@ import * as FONTS from "./fonts";
 import { FLOWERS, type Flower } from "./flowers";
 import { OPENING_LABEL, type Decor, type Effect, type Opening, type Template } from "./index";
 import type { SealDesign, SealFinish } from "./Europe";
-import { familySets } from "./photo-families";
+import { REBUILT, familySets } from "./photo-families";
 import { PHOTO_OPENINGS, type PhotoOpeningId } from "./photo-openings";
 import { SCENE_KINDS } from "./shot-kinds";
 
@@ -92,14 +92,12 @@ const FONT_BY_KEY = new Map(FONT_CHOICES.map((f) => [f.key, f]));
 export const fontKeyOf = (className: string) => FONT_CHOICES.find((f) => f.className === className)?.key;
 
 const OPENINGS = Object.keys(OPENING_LABEL) as Opening[];
-/** Ba kiểu này nay chỉ có bản dựng thật (nhóm giay- / cuon- trong photo-families.ts): thiệp cũ đã lưu vẫn đọc được, phần chọn không liệt kê */
-const REBUILT: Partial<Record<Opening, "giay-" | "cuon-">> = { envelope: "giay-", seal: "giay-", scroll: "cuon-" };
 const WITH_PHOTO: Opening[] = ["laynet", "nang", "khe", "voan", ...SCENE_KINDS];
-/** Màn mở ngoài nhóm dựng thật, chia theo cách làm để dễ tìm */
+/** Màn mở ngoài nhóm dựng thật (REBUILT trong photo-families.ts: thiệp cũ đã lưu vẫn đọc được, phần chọn không liệt kê), chia theo cách làm để dễ tìm */
 export const OPENING_GROUPS: { vi: string; en: string; items: Opening[] }[] = [
   { vi: "Từ ảnh cưới của hai bạn", en: "Made from your photos", items: WITH_PHOTO },
   { vi: "Hoạt cảnh khác", en: "Animated scenes", items: OPENINGS.filter((o) => !REBUILT[o] && !WITH_PHOTO.includes(o)) },
-];
+].filter((g) => g.items.length);
 
 export const EFFECT_LABEL: Record<Effect, { vi: string; en: string }> = {
   petals: { vi: "Cánh hoa rơi", en: "Falling petals" },
