@@ -4,11 +4,12 @@ từng mẫu. Mỗi điểm ảnh: (màu dựng - bóng gương) x (màu mới /
 
   bv/bin/pip install OpenEXR opencolorio
   bv/bin/python scripts/tint-envelope.py --masters /tmp/m --sheet /tmp/sheet.jpg        # xem nhanh mọi mẫu
-  bv/bin/python scripts/tint-envelope.py --masters /tmp/m --write public/mo-thiep [id…]  # ghi still.webp + open.mp4
+  bv/bin/python scripts/tint-envelope.py --masters /tmp/m --write public/mo-thiep [giay-…]  # ghi still.webp + open.mp4
+  bv/bin/python scripts/tint-envelope.py --masters /tmp/ms --write public/mo-thiep cuon-…   # cuộn thư (render-scroll.py)
 
 --masters có thư mục con leaves / window / soft (f0000.exr…, base.exr) và still-<cảnh>.exr. Bảng màu: PALETTES.
 """
-import argparse, glob, os, subprocess
+import argparse, glob, json, os, subprocess
 from concurrent.futures import ProcessPoolExecutor
 import bpy, numpy as np, OpenEXR
 import PyOpenColorIO as OCIO
@@ -60,6 +61,25 @@ PALETTES = {
     "bien-trang-la": ("leaves", "#f1f1ea", "#7c9672", "#35552b", "#ccd0c4"),
 }
 
+# Cuộn thư (render-scroll.py --master): cảnh, dải lụa, không dùng, sáp, khăn
+SCROLLS = {
+    "mau-don-ngoc": ("window", "#cbb291", "#ffffff", "#8a6a43", "#ddd2c3"),
+    "sen-trang": ("leaves", "#7f9a80", "#ffffff", "#2f4a34", "#d5d6cb"),
+    "xuan-sang": ("soft", "#b5382e", "#ffffff", "#8c1f18", "#dfcbb0"),
+    "tra-my": ("leaves", "#b5475a", "#ffffff", "#6e1c2b", "#dccdbd"),
+    "chieu-thu": ("soft", "#b98a3c", "#ffffff", "#7a2a14", "#d9c6a2"),
+    "hoa-hue": ("leaves", "#a9b596", "#ffffff", "#54663f", "#d9d8cf"),
+    "hoa-kho": ("leaves", "#b0805c", "#ffffff", "#6b4126", "#d2c2ac"),
+    "dong-lua": ("leaves", "#c4a24c", "#ffffff", "#775716", "#ddd2b6"),
+    "vom-bac-ha": ("leaves", "#8fc0ab", "#ffffff", "#25664b", "#d3d8d2"),
+    "tap-chi-sen-hong": ("window", "#dc93b0", "#ffffff", "#96335f", "#ddd1cf"),
+    "thu-in-hong-cam": ("window", "#e79a7f", "#ffffff", "#a8432a", "#e2d2c6"),
+    "kinh-tim-ca": ("window", "#9d74a2", "#ffffff", "#552b5a", "#cfc8cd"),
+    "co-dien-champagne": ("window", "#d2b98f", "#ffffff", "#94713c", "#d8cbb6"),
+    "no-xam-khoi": ("window", "#8b919a", "#ffffff", "#33383f", "#cbc9c6"),
+}
+SETS = {f"giay-{k}": v for k, v in PALETTES.items()} | {f"cuon-{k}": v for k, v in SCROLLS.items()}
+
 cfg = OCIO.Config.CreateFromFile(os.path.join(bpy.utils.system_resource("DATAFILES"), "colormanagement", "config.ocio"))
 
 dv = OCIO.DisplayViewTransform(src="Linear Rec.709", display="sRGB", view="AgX")
@@ -90,12 +110,15 @@ def hexrgb(h):
     return np.array([int(h[i : i + 2], 16) / 255 for i in (1, 3, 5)], dtype=np.float32)
 
 
-def solve(target, light, old, mute=0.22):
-    """Tìm màu vật liệu để chỗ có nắng hiện đúng màu `target` sau khi qua AgX"""
+def solve(target, light, old, mute=0.22, hue=False):
+    """Tìm màu vật liệu để chỗ có nắng hiện đúng màu `target` sau khi qua AgX. hue: màu quá sáng thì tối đều, không lệch sắc"""
     al = target**2.2
     for _ in range(60):
         d = show((al * light / old).reshape(1, 1, 3))[0, 0]
-        al = np.clip(al * (np.maximum(target, 0.01) / np.maximum(d, 0.01)) ** 1.3, 0.002, 0.97)
+        al = al * (np.maximum(target, 0.01) / np.maximum(d, 0.01)) ** (0.6 if hue else 1.3)
+        if hue:
+            al = al * min(1, 0.97 / al.max())
+        al = np.clip(al, 0.002, 0.97)
     # Giấy thật nhuộm không tươi bằng màu màn hình: rút bớt độ rực, nhất là ở vùng bóng đổ
     gray = float(al @ np.array([0.2126, 0.7152, 0.0722]))
     return al + (gray - al) * mute
@@ -105,12 +128,20 @@ _ref = {}
 
 
 def materials(masters, name):
-    scene, env, liner, wax, cloth = PALETTES[name]
+    scene, env, liner, wax, cloth = SETS[name]
     if scene not in _ref:
         comb, gl, a, b = load(os.path.join(masters, f"still-{scene}.exr"))
         lit = lambda m, q: np.percentile((comb - gl)[m > 0.99], q, axis=0)
         _ref[scene] = (lit(a[..., 0], 60), lit(b[..., 1], 70), lit(a[..., 2], 70))
     le, lc, lw = _ref[scene]
+    if name.startswith("cuon-"):  # dải lụa phần lớn nằm trong bóng: lấy nắng đo trên khăn
+        return dict(
+            env=solve(hexrgb(env), lc * OLD["env"] / OLD["cloth"], OLD["env"], 0.25, True),
+            liner=np.ones(3),
+            wax=solve(hexrgb(wax), lw, OLD["wax"], 0.1, True),
+            cloth=solve(hexrgb(cloth), lc, OLD["cloth"], 0.5, True),
+            card=np.array(CARD),
+        )
     return dict(
         env=solve(hexrgb(env), le, OLD["env"]),
         liner=solve(hexrgb(liner), le * OLD["liner"] / OLD["env"], OLD["liner"]),
@@ -131,14 +162,16 @@ def tint(data, mat):
 
 def write(job):
     masters, out, name = job
-    scene = PALETTES[name][0]
+    scene = SETS[name][0]
     mat = materials(masters, name)
-    d = os.path.join(out, "giay-" + name)
+    d = os.path.join(out, name)
     os.makedirs(d, exist_ok=True)
     im = Image.fromarray(tint(load(os.path.join(masters, f"still-{scene}.exr")), mat))
     im.save(os.path.join(d, "still.webp"), quality=78, method=6)
     base = tint(load(os.path.join(masters, scene, "base.exr")), mat)
     h, w = base.shape[:2]
+    rows = os.path.join(masters, scene, "rows.json")  # hàng bắt đầu của từng khung (mặc định từ mép trên)
+    rows = json.load(open(rows)) if os.path.exists(rows) else {}
     ff = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-framerate", "24", "-i", "-", "-an",
          "-c:v", "libx264", "-threads", "1", "-crf", "22", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", os.path.join(d, "open.mp4")],
@@ -146,7 +179,8 @@ def write(job):
     )
     for f in sorted(glob.glob(os.path.join(masters, scene, "f*.exr"))):
         part = tint(load(f), mat)
-        base[: part.shape[0]] = part
+        y = rows.get(os.path.basename(f)[:-4], 0)
+        base[y : y + part.shape[0]] = part
         ff.stdin.write(base.tobytes())
     ff.stdin.close()
     ff.wait()
@@ -160,13 +194,13 @@ if __name__ == "__main__":
     ap.add_argument("--sheet")
     ap.add_argument("--write")
     A = ap.parse_args()
-    ids = A.ids or list(PALETTES)
+    ids = A.ids or [k for k in SETS if k.startswith("giay-")]
     if A.sheet:
         tw, th, cols = 216, 300, 10
         sheet = Image.new("RGB", (tw * cols, th * ((len(ids) + cols - 1) // cols)))
         cache = {}
         for i, n in enumerate(ids):
-            s = PALETTES[n][0]
+            s = SETS[n][0]
             if s not in cache:
                 cache[s] = load(os.path.join(A.masters, f"still-{s}.exr"))
             im = Image.fromarray(tint(cache[s], materials(A.masters, n)))

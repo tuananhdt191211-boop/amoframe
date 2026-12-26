@@ -2,6 +2,9 @@ import * as FONTS from "./fonts";
 import { FLOWERS, type Flower } from "./flowers";
 import { OPENING_LABEL, type Decor, type Effect, type Opening, type Template } from "./index";
 import type { SealDesign, SealFinish } from "./Europe";
+import { familySets } from "./photo-families";
+import { PHOTO_OPENINGS, type PhotoOpeningId } from "./photo-openings";
+import { SCENE_KINDS } from "./shot-kinds";
 
 /**
  * Tự thiết kế trên mẫu (Wedding.design, gói có PLANS.customDesign): chủ thiệp đổi màu, phông chữ, màn mở,
@@ -19,6 +22,8 @@ export type Design = {
   nameFont?: FontKey;
   headingFont?: FontKey;
   opening?: Opening;
+  /** Màn mở dựng thật (photo-openings.ts), kèm luôn màu của nó; có thì thắng `opening` */
+  photoOpening?: PhotoOpeningId;
   effect?: Effect;
   effectColor?: string;
   ornament?: Template["ornament"];
@@ -86,7 +91,15 @@ const FONT_BY_KEY = new Map(FONT_CHOICES.map((f) => [f.key, f]));
 /** Khoá font của một className (để hiện lựa chọn hiện tại của mẫu) */
 export const fontKeyOf = (className: string) => FONT_CHOICES.find((f) => f.className === className)?.key;
 
-export const OPENING_CHOICES = Object.keys(OPENING_LABEL) as Opening[];
+const OPENINGS = Object.keys(OPENING_LABEL) as Opening[];
+/** Ba kiểu này nay chỉ có bản dựng thật (nhóm giay- / cuon- trong photo-families.ts): thiệp cũ đã lưu vẫn đọc được, phần chọn không liệt kê */
+const REBUILT: Partial<Record<Opening, "giay-" | "cuon-">> = { envelope: "giay-", seal: "giay-", scroll: "cuon-" };
+const WITH_PHOTO: Opening[] = ["laynet", "nang", "khe", "voan", ...SCENE_KINDS];
+/** Màn mở ngoài nhóm dựng thật, chia theo cách làm để dễ tìm */
+export const OPENING_GROUPS: { vi: string; en: string; items: Opening[] }[] = [
+  { vi: "Từ ảnh cưới của hai bạn", en: "Made from your photos", items: WITH_PHOTO },
+  { vi: "Hoạt cảnh khác", en: "Animated scenes", items: OPENINGS.filter((o) => !REBUILT[o] && !WITH_PHOTO.includes(o)) },
+];
 
 export const EFFECT_LABEL: Record<Effect, { vi: string; en: string }> = {
   petals: { vi: "Cánh hoa rơi", en: "Falling petals" },
@@ -237,7 +250,8 @@ export function parseDesign(raw: unknown): Design | null {
   const fontKeys = FONT_CHOICES.map((f) => f.key);
   d.nameFont = pick(o.nameFont, fontKeys);
   d.headingFont = pick(o.headingFont, fontKeys);
-  d.opening = pick(o.opening, OPENING_CHOICES);
+  d.opening = pick(o.opening, OPENINGS);
+  d.photoOpening = pick(o.photoOpening, Object.keys(PHOTO_OPENINGS) as PhotoOpeningId[]);
   d.effect = pick(o.effect, Object.keys(EFFECT_LABEL) as Effect[]);
   d.effectColor = hex(o.effectColor);
   d.ornament = pick(o.ornament, Object.keys(ORNAMENT_LABEL) as Template["ornament"][]);
@@ -262,6 +276,18 @@ export function parseDesign(raw: unknown): Design | null {
   return Object.keys(d).length ? d : null;
 }
 
+/** Màu sáp và màu giấy để chọn bộ màn mở hợp với thiệp */
+export const openingTones = (t: Template) => [t.seal ?? t.colors.accent, t.paper ?? t.colors.surface] as const;
+
+/** Bản dựng thật của kiểu phong bì / cuộn thư: của chính mẫu nếu mẫu dùng kiểu đó, không thì bộ gần màu thiệp nhất */
+function rebuilt(t: Template, d: Design): PhotoOpeningId | undefined {
+  const family = d.opening && REBUILT[d.opening];
+  if (!family) return undefined;
+  if (t.photoOpening?.startsWith(family)) return t.photoOpening;
+  const tones = openingTones({ ...t, colors: { ...t.colors, ...d.colors }, seal: d.seal ?? t.seal, paper: d.paper ?? t.paper });
+  return familySets(family, ...tones)[0];
+}
+
 /** Mẫu sau khi áp thiết kế riêng (không đổi bố cục, kiểu thân, id) */
 export function applyDesign(t: Template, d: Design | null | undefined): Template {
   if (!d) return t;
@@ -272,7 +298,8 @@ export function applyDesign(t: Template, d: Design | null | undefined): Template
     nameFont: font(d.nameFont) ?? t.nameFont,
     headingFont: font(d.headingFont) ?? t.headingFont,
     // Chọn màn mở khác thì bỏ màn mở bằng ảnh / video thật của mẫu (nó luôn thắng `opening`)
-    ...(d.opening && { opening: d.opening, photoOpening: undefined, variant: undefined }),
+    ...(d.opening && { opening: d.opening, photoOpening: rebuilt(t, d), variant: undefined }),
+    ...(d.photoOpening && { photoOpening: d.photoOpening }),
     effect: d.effect ?? t.effect,
     effectColor: d.effectColor ?? t.effectColor,
     ornament: d.ornament ?? t.ornament,

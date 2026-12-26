@@ -1,4 +1,5 @@
 import { ENVELOPE_TRACK } from "./envelope-track";
+import { SCROLL_TRACK } from "./scroll-track";
 import { ROSE_CLAY_TRACK } from "./rose-clay-track";
 
 /**
@@ -26,8 +27,8 @@ export type PhotoOpeningSpec = {
   backdrop: string;
   /** Màu chữ nhấn ("&", đường kẻ): thường là màu nhũ của con dấu */
   accent: string;
-  /** Lời nhắc chạm: phong bì (mặc định) hay lá thư */
-  hint?: "letter";
+  /** Lời nhắc chạm: phong bì (mặc định), lá thư hay cuộn thư */
+  hint?: "letter" | "scroll";
   /** Nền sáng (bàn kem, vải sáng): chữ màu mực sẫm có viền sáng thay cho chữ ngà có bóng tối */
   ink?: "dark";
   /** Màu mực của chữ trên nền sáng khi ink = "dark" (mặc định đỏ rượu sẫm) */
@@ -35,20 +36,25 @@ export type PhotoOpeningSpec = {
   /**
    * In chữ lên phần giấy trống của phong bì (% ảnh): ô "Kính gửi" + tên khách và ô ngày cưới,
    * mỗi ô có tâm ngang x, mép trên y, rộng w. Có print thì phía dưới phong bì chỉ còn lời mời
-   * và lời nhắc chạm. color: màu mực (mặc định màu nền backdrop), in kiểu nhân vào vân giấy.
+   * và lời nhắc chạm (cuộn thư không có guest / date: mặt ngoài không in chữ). color: màu mực (mặc định màu nền backdrop), in kiểu nhân vào vân giấy.
    */
   print?: {
     color?: string;
     /** Mực trên phong bì khi giấy đậm màu (chữ sáng, không nhân màu); tấm thiệp bên trong vẫn dùng color */
     onEnvelope?: string;
-    guest: PrintCell;
-    date: PrintCell;
+    guest?: PrintCell;
+    date?: PrintCell;
     /**
      * Tấm thiệp trắng trong video (% khung hình ở khung cuối, mép trên y, cao h): in tên hai bạn +
      * ngày cưới lên đó, rồi giữ khung cuối thêm một chút cho khách kịp đọc. Chữ có sẵn trên giấy từ
      * lúc nắp hé, trượt theo thiệp và bị nắp / túi phong bì che như thật nhờ `track`.
      */
-    card?: PrintCell & { h: number; track: CardTrack };
+    card?: PrintCell & {
+      h: number;
+      track: CardTrack;
+      /** Tờ thư khổ đứng: thêm dòng "Kính gửi" + tên khách, chữ to hơn */
+      letter?: true;
+    };
   };
 
 };
@@ -151,6 +157,23 @@ const paper = (id: string, cloth: string, ink: string, accent: string, o: { dark
   },
 });
 
+/**
+ * Cuộn thư giấy mỹ thuật buộc dải lụa, nến dấu; dải lụa mang con dấu trượt xuống rồi cuộn giấy lăn ra thành lá thư.
+ * Dựng bằng scripts/render-scroll.py, pha màu bằng scripts/tint-envelope.py như các bộ giay-…
+ */
+const scroll = (id: string, cloth: string, ink: string, accent: string): PhotoOpeningSpec => ({
+  still: `${DIR}/cuon-${id}/still.webp`,
+  video: `${DIR}/cuon-${id}/open.mp4`,
+  envelope: { top: 44.5, bottom: 62 },
+  seal: { x: 50, y: 50, size: 13 },
+  backdrop: cloth,
+  accent,
+  hint: "scroll",
+  ink: "dark",
+  text: ink,
+  print: { color: ink, card: { x: 50, y: 31, w: 54, h: 32.5, track: SCROLL_TRACK, letter: true } },
+});
+
 export const PHOTO_OPENINGS = {
   "thu-hong-sap-do": rose("thu-hong-sap-do", "#4a1015", "#e8c9a0"),
   "thu-hong-navy": rose("thu-hong-navy", "#1a2338"),
@@ -176,6 +199,20 @@ export const PHOTO_OPENINGS = {
   "thu-gap-tim": letter("thu-gap-tim", "#4a3e52"),
   "thu-gap-than": letter("thu-gap-than", "#36332f"),
   "phong-bi-hong-dat": hongDat,
+  "cuon-mau-don-ngoc": scroll("mau-don-ngoc", "#ddd2c3", "#463a2f", "#5a4632"),
+  "cuon-sen-trang": scroll("sen-trang", "#d5d6cb", "#26351f", "#2b3f2c"),
+  "cuon-xuan-sang": scroll("xuan-sang", "#dfcbb0", "#5a2a12", "#7a1c14"),
+  "cuon-tra-my": scroll("tra-my", "#dccdbd", "#3e2a22", "#5e1a26"),
+  "cuon-chieu-thu": scroll("chieu-thu", "#d9c6a2", "#4f2a0d", "#5a2a0c"),
+  "cuon-hoa-hue": scroll("hoa-hue", "#d9d8cf", "#24261f", "#3b4a2d"),
+  "cuon-hoa-kho": scroll("hoa-kho", "#d2c2ac", "#45362a", "#5a4028"),
+  "cuon-dong-lua": scroll("dong-lua", "#ddd2b6", "#3c3418", "#5a4410"),
+  "cuon-vom-bac-ha": scroll("vom-bac-ha", "#d3d8d2", "#1f362c", "#1f5540"),
+  "cuon-tap-chi-sen-hong": scroll("tap-chi-sen-hong", "#ddd1cf", "#46283a", "#7a2750"),
+  "cuon-thu-in-hong-cam": scroll("thu-in-hong-cam", "#e2d2c6", "#47291f", "#85341d"),
+  "cuon-kinh-tim-ca": scroll("kinh-tim-ca", "#cfc8cd", "#3a2a3f", "#552b5a"),
+  "cuon-co-dien-champagne": scroll("co-dien-champagne", "#d8cbb6", "#3a3125", "#5f4826"),
+  "cuon-no-xam-khoi": scroll("no-xam-khoi", "#cbc9c6", "#2a2a2a", "#33383f"),
   "giay-vuon-hoa": paper("vuon-hoa", "#cbc1b4", "#25331f", "#2e3d25"),
   "giay-toi-gian": paper("toi-gian", "#c9c5bf", "#1c1917", "#23211f"),
   "giay-thu-tay": paper("thu-tay", "#d9cbb8", "#3e3327", "#613423"),

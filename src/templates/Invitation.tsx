@@ -122,6 +122,8 @@ type Props = {
   placeholders?: boolean;
   /** Xem trước trực tiếp trong form sửa thiệp: bỏ màn mở đầu, không tự cuộn, không tự phát nhạc */
   preview?: boolean;
+  /** Xem trước kèm màn mở (nút "Xem thử màn mở" của form); bình thường xem trước vào thẳng thiệp */
+  previewOpening?: boolean;
   /** Video mở thiệp của cặp đôi (gói có PLANS.videoOpening): thay cho màn mở đầu của mẫu */
   openingVideo?: { src: string; poster?: string };
   /** Link mời riêng cho khách nhà trai / nhà gái (?ben=): chỉ hiện lễ của bên đó và lễ chung */
@@ -188,6 +190,7 @@ export function Invitation({
   album,
   placeholders,
   preview,
+  previewOpening,
   side,
   lang = "vi",
   langSwitch = false,
@@ -340,11 +343,11 @@ export function Invitation({
       <InvLangProvider lang={lang}>
       {langSwitch && !preview && <LangSwitch lang={lang} />}
       <MusicProvider tracks={data.tracks} autoplay={!preview} shuffle={shuffleMusic && !preview}>
-      {preview ? (
+      {preview && !previewOpening ? (
         <AlreadyOpen />
       ) : (
         <>
-          <Interactions glyph={TAP_GLYPH[template.effect]} autoScroll={body !== "deck"} />
+          {!preview && <Interactions glyph={TAP_GLYPH[template.effect]} autoScroll={body !== "deck"} />}
           {openingVideo ? (
             <OpeningVideo
               src={openingVideo.src}

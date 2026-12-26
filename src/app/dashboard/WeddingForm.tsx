@@ -17,7 +17,7 @@ import { BANKS } from "@/lib/vietqr";
 import { WEDDING_FORM_FIELDS, type WeddingFormField, type WeddingFormValues } from "@/lib/wedding-form";
 import { EventsEditor } from "./EventsEditor";
 import { parseDraft, useFormDraft, type FormDraft } from "./form-draft";
-import { LivePreview, type SlotFocus } from "./LivePreview";
+import { LivePreview, type OpeningPlay, type SlotFocus } from "./LivePreview";
 import { MusicPicker } from "./MusicPicker";
 import { TemplatePicker } from "./TemplatePicker";
 import { DesignEditor } from "./DesignEditor";
@@ -472,6 +472,9 @@ function WeddingFormInner({
     [weddingId, onDraft, photoRev],
   );
   const refresh = useCallback(() => update(true), [update]);
+  /** Khung xem trước đang hiện màn mở (bước Thiết kế hoặc nút trên khung) */
+  const [opening, setOpening] = useState<OpeningPlay | null>(null);
+  const playOpening = useCallback((on: boolean, open?: boolean) => setOpening((cur) => (on ? { n: (cur?.n ?? 0) + 1, open } : null)), []);
   useEffect(() => {
     update(false);
     return () => clearTimeout(timer.current);
@@ -496,6 +499,7 @@ function WeddingFormInner({
     return true;
   };
   const go = (i: number) => {
+    setOpening(null);
     setStep(Math.max(0, Math.min(last, i)));
     form.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -644,6 +648,7 @@ function WeddingFormInner({
                 allowed={limits.customDesign}
                 upgradeHref={weddingId ? `/dashboard/${weddingId}/upgrade` : undefined}
                 onChange={refresh}
+                onOpening={playOpening}
               />
             )}
 
@@ -1169,6 +1174,8 @@ function WeddingFormInner({
 
       <LivePreview
         src={previewSrc}
+        opening={opening}
+        onPlayOpening={playOpening}
         section={STEPS[step].section}
         onPickPhoto={weddingId ? pickPhoto : undefined}
         onSlots={weddingId ? setSlotOrder : undefined}
