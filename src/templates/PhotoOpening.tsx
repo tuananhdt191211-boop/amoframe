@@ -26,6 +26,11 @@ function cardAt(track: CardTrack, t: number) {
     transform = `translateY(${(y - y1).toFixed(2)}%) scale(${(w / w1).toFixed(4)}, ${(h / h1).toFixed(4)})`;
   }
   if (f >= track.out) return { transform, clip: "none" };
+  if (track.r) {
+    // circle() tính % theo đường chéo khung: khung 9:16 nên quy đổi từ % chiều rộng
+    const r = (track.r[Math.min(f, track.r.length - 1)] * 9) / Math.hypot(9, 16) * Math.SQRT2;
+    return { transform, clip: `circle(${r.toFixed(2)}% at 50% 50%)` };
+  }
   if (track.x) {
     const [l, r] = row(track.x);
     return { transform, clip: `inset(0 ${(100 - Math.max(l, r)).toFixed(2)}% 0 ${l.toFixed(2)}%)` };
@@ -185,6 +190,9 @@ export function PhotoOpening({
     "--po-ink": spec.print?.color ?? spec.backdrop,
   } as CSSProperties;
   const print = spec.print;
+  // Ô giấy cao: tên dài được xuống hai dòng nên chữ to hơn; ô thấp (thiệp trong phong bì) giữ mỗi tên một dòng
+  const long = Math.max(groomName.trim().length, brideName.trim().length) > 14;
+  const nameRoom = print?.card && !print.card.letter && long && (print.card.h >= 28 || print.card.photo) ? 0.0128 : 0.0086;
   const guest = guestName || tx.dearGuest;
   // Ô giấy hẹp: tên dài thì chữ nhỏ lại (tên khách tối đa 60 ký tự, tối đa hai dòng)
   const n = guest.length;
@@ -221,7 +229,7 @@ export function PhotoOpening({
         )}
         {track && <canvas ref={film} className="po-video" aria-hidden />}
         {print?.guest && print.date && (
-          <div className={`po-print ${print.onEnvelope ? "po-print-light" : ""}`} style={{ color: print.onEnvelope }} aria-hidden>
+          <div className={`po-print ${print.onEnvelope ? "po-print-light" : ""} ${print.stay ? "po-print-stay" : ""}`} style={{ color: print.onEnvelope }} aria-hidden>
             <div className="po-cell po-in" style={{ ...cell(print.guest), animationDelay: "1.2s" }}>
               <p className={`${headingFont} po-cap`}>{tx.dear}</p>
               <p className={`${nameFont} po-guest`} style={{ fontSize: `calc(var(--w) * ${guestSize})` }}>
@@ -235,19 +243,19 @@ export function PhotoOpening({
           </div>
         )}
         {print?.card && spec.video && (
-          <div ref={card} className={`po-card ${print.card.photo && photoUrl ? "po-card-real" : ""}`} aria-hidden>
+          <div ref={card} className={`po-card ${print.card.photo && photoUrl ? "po-card-real" : ""} ${print.card.develop && !photoUrl ? "po-card-film" : ""}`} aria-hidden>
             <div className="po-card-move" style={{ transformOrigin: `50% ${print.card.y + print.card.h / 2}%` }}>
               {print.card.photo && photoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- ảnh của khách, cỡ nhỏ theo khung
                 <img
                   src={photoUrl}
                   alt=""
-                  className={`po-card-photo ${print.card.develop ? "po-develop" : ""}`}
+                  className={`po-card-photo ${print.card.develop ? "po-develop" : ""} ${track?.r ? "po-card-lens" : ""}`}
                   style={{ left: `${print.card.x - print.card.w / 2}%`, top: `${print.card.y}%`, width: `${print.card.w}%`, height: `${print.card.h}%` }}
                 />
               ) : (
               <div
-                className={`po-card-text ${print.card.letter ? "po-letter" : ""}`}
+                className={`po-card-text ${print.card.letter ? "po-letter" : ""} ${track?.r ? "po-card-round" : ""}`}
                 style={{
                   left: `${print.card.x}%`,
                   top: `${print.card.y}%`,
@@ -268,11 +276,11 @@ export function PhotoOpening({
                 {/* Tên dài thì nhỏ chữ lại cho mỗi tên nằm gọn một dòng trong tờ giấy */}
                 <p
                   className={`${nameFont} po-card-names`}
-                  style={{ fontSize: nameFit([groomName, brideName], `calc(var(--w) * ${print.card.letter ? 0.074 : 0.062})`, `calc(var(--w) * ${(print.card.w * 0.0086).toFixed(3)})`) }}
+                  style={{ fontSize: nameFit([groomName, brideName], `calc(var(--w) * ${print.card.letter ? 0.074 : 0.062})`, `calc(var(--w) * ${(print.card.w * nameRoom).toFixed(3)})`) }}
                 >
-                  {groomName}
+                  <span className="po-card-name">{groomName}</span>
                   <span className="po-card-amp">&amp;</span>
-                  {brideName}
+                  <span className="po-card-name">{brideName}</span>
                 </p>
                 <p className={`${headingFont} po-date`}>{dateText}</p>
               </div>

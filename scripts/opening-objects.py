@@ -144,6 +144,9 @@ if __name__ == "__main__":
         if os.path.exists(f"{A.masters}/{k}/base.exr") and k in REVEAL:
             T[k] = track(A.masters, k)
             print(k, T[k]["card"], "out", T[k]["out"])
+    # Ống kính: vòng khẩu độ tròn dần, tính thẳng từ chuyển động trong render-objects.py (kinh)
+    ks = [min(1, max(0, (i / 24 - 0.15) / 2.05)) for i in range(68)]
+    T["kinh"] = dict(card=dict(x=50, y=39.4, w=38, h=21.4), fps=24, r=[round((0.35 + 3.75 * k**3 * (k * (k * 6 - 15) + 10)) * 4.55, 2) for k in ks], out=9999)
     keep.write_text(json.dumps(T, separators=(",", ":")))
     main = {f"{o}-{k}": v[0] for o, t in OBJECTS.items() for k, v in t.items()} | {k: v[1] for k, v in SKIES.items()}
     ids = [i for i in main if (SRC / i / "still.webp").exists()]
@@ -158,6 +161,8 @@ if __name__ == "__main__":
         q = dict(fps=t["fps"], cols=[0, 100][:2], top=[r * 2 for r in t.get("top", [[0]])], bottom=[r * 2 for r in t.get("bottom", [[100]])], out=t["out"])
         if "x" in t:
             q["x"] = t["x"]
+        if "r" in t:
+            q["r"] = t["r"]
         if "pos" in t:
             q["card"] = t["pos"]
         out.append(f"  {k}: {{ " + ", ".join(f"{a}: {js(b)}" for a, b in q.items()) + " },")

@@ -1017,7 +1017,7 @@ html:not([data-inv-open]) .decor-frame {
   transform-origin: var(--sx) var(--sy);
   animation: po-drift 16s cubic-bezier(0.25, 0.1, 0.25, 1) both;
 }
-/* Cảnh kín khung (rèm, mây, bóng bay): lấp đầy màn dài hơn 9:16, cắt bớt hai bên thay vì nối nền mờ trên dưới */
+/* spec.cover (rèm, mây, hộp quà…): lấp đầy màn dài hơn 9:16, cắt bớt hai bên thay vì nối nền mờ trên dưới */
 @media (max-aspect-ratio: 9/16) {
   .po.po-cover {
     --h: 100dvh;
@@ -1245,6 +1245,10 @@ html:not([data-inv-open]) .decor-frame {
   line-height: 1.02;
   text-wrap: balance;
 }
+.po-card-name {
+  display: block;
+  text-wrap: balance;
+}
 .po-card-amp {
   display: block;
   font-size: 0.6em;
@@ -1281,6 +1285,18 @@ html:not([data-inv-open]) .decor-frame {
   font-size: calc(var(--w) * 0.034);
 }
 
+/* Chưa có ảnh cưới: mặt polaroid tối nên chữ sáng; mặt kính tròn chỉ đủ chỗ cho tên và ngày */
+.po-card-film {
+  color: #f6f1e7;
+  mix-blend-mode: normal;
+}
+.po-card-round {
+  padding: 0;
+}
+.po-card-round .po-cap {
+  display: none;
+}
+
 /* Ảnh cưới in lên giấy ảnh (xấp ảnh, polaroid): không nhân màu */
 .po-card-real {
   mix-blend-mode: normal;
@@ -1290,8 +1306,14 @@ html:not([data-inv-open]) .decor-frame {
   object-fit: cover;
   filter: brightness(0.93) contrast(0.96) saturate(0.94);
 }
+/* Ảnh trong ống kính: sáng ở giữa, tối dần ra vành như nhìn qua thấu kính */
+.po-card-lens {
+  border-radius: 50%;
+  filter: brightness(1.04) saturate(0.95);
+  mask-image: radial-gradient(circle closest-side, #000 82%, rgb(0 0 0 / 0.55) 100%);
+}
 .po.is-video .po-develop {
-  animation: po-develop 2.8s cubic-bezier(0.3, 0, 0.3, 1) both;
+  animation: po-develop 2.2s cubic-bezier(0.3, 0, 0.3, 1) both;
 }
 @keyframes po-develop {
   from {
@@ -1322,7 +1344,7 @@ html:not([data-inv-open]) .decor-frame {
 }
 
 /* Video không có chữ in: chữ tan đi khi dấu sáp bắt đầu vỡ */
-.po.is-video .po-print {
+.po.is-video .po-print:not(.po-print-stay) {
   opacity: 0;
   transition-duration: 0.7s;
 }

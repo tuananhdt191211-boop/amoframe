@@ -34,7 +34,7 @@ export type PhotoOpeningSpec = {
   veil?: "soft" | "full";
   /** Phần dưới ảnh luôn sáng (kệ gỗ dưới quả cầu tuyết) dù nền trên tối: chữ dưới dùng mực sẫm */
   lightFoot?: true;
-  /** Vật động phủ kín khung: trên màn dài thì cắt hai bên thay vì nối nền mờ */
+  /** Trên màn dài hơn 9:16: phóng lấp đầy và cắt hai bên thay vì nối nền mờ trên dưới (vật không rộng quá 82% khung) */
   cover?: true;
   /** Vật nằm dài xuống dưới (tua quạt): ngày cưới chuyển lên dưới tên, phía dưới chỉ còn tên khách và lời nhắc */
   dateOnTop?: true;
@@ -53,6 +53,8 @@ export type PhotoOpeningSpec = {
     onEnvelope?: string;
     guest?: PrintCell;
     date?: PrintCell;
+    /** Chữ viết sẵn trên vật vẫn còn khi phim chạy (bảng quay phim) */
+    stay?: true;
     /**
      * Tấm thiệp trắng trong video (% khung hình ở khung cuối, mép trên y, cao h): in tên hai bạn +
      * ngày cưới lên đó, rồi giữ khung cuối thêm một chút cho khách kịp đọc. Chữ có sẵn trên giấy từ
@@ -84,6 +86,8 @@ export type CardTrack = {
   bottom: number[][];
   /** Vật che mở sang ngang (bìa sách, hai cánh): [mép trái, mép phải] phần giấy lộ ra, từng khung */
   x?: number[][];
+  /** Lộ ra qua lỗ tròn giữa ảnh (ống kính): bán kính, % chiều rộng khung, từng khung */
+  r?: number[];
   /** Từ khung này không còn gì che thiệp */
   out: number;
 };
@@ -191,25 +195,25 @@ const scroll = (id: string, cloth: string, ink: string, accent: string): PhotoOp
 /** Vật và khung cảnh dựng thật: [mép trên, mép dưới của vật], điểm chạm [x, y, cỡ], thêm */
 const OBJECT_KINDS = {
   quat: [38, 87, [50, 52, 16], { dateOnTop: true }],
-  hoa: [33, 68, [50, 50, 22]],
-  gapba: [41, 60, [50, 52, 14]],
-  tim: [29.5, 71, [50, 50, 16]],
-  sach: [29, 74, [50, 50, 14]],
-  gap: [30, 70, [50, 50, 14]],
-  canh: [29.5, 70.5, [50, 50, 14]],
+  hoa: [33, 68, [50, 50, 22], { cover: true }],
+  gapba: [41, 60, [50, 52, 14], { cover: true }],
+  tim: [29.5, 71, [50, 50, 16], { cover: true }],
+  sach: [29, 74, [50, 50, 14], { cover: true }],
+  gap: [30, 70, [50, 50, 14], { cover: true }],
+  canh: [29.5, 70.5, [50, 50, 14], { cover: true }],
   rem: [32, 72, [50, 50, 14], { veil: "soft", cover: true }],
   phim: [27, 73, [50, 34, 14]],
   cua: [32, 76, [50, 53, 14], { veil: "soft", cover: true }],
   kinh: [28, 73, [50, 50, 16]],
-  ve: [29, 83, [50, 60, 16], { dateOnTop: true }],
-  anh: [28.5, 71, [50, 50, 16]],
-  pola: [28.5, 71, [50, 46, 16]],
-  qua: [28, 72, [50, 50, 18]],
-  trap: [28, 72, [50, 50, 16]],
-  nhan: [35, 72, [50, 55, 16]],
+  ve: [29, 83, [50, 60, 16], { cover: true, dateOnTop: true }],
+  anh: [28.5, 71, [50, 50, 16], { cover: true }],
+  pola: [28.5, 71, [50, 46, 16], { cover: true }],
+  qua: [28, 72, [50, 50, 18], { cover: true }],
+  trap: [28, 72, [50, 50, 16], { cover: true }],
+  nhan: [35, 72, [50, 55, 16], { cover: true }],
   bong: [32, 72, [50, 50, 16], { veil: "full", cover: true }],
   dia: [36, 85.5, [50, 50, 16], { dateOnTop: true }],
-  lua: [29, 71, [50, 50, 14]],
+  lua: [29, 71, [50, 50, 14], { cover: true }],
   tuyet: [26, 76, [50, 44, 22], { lightFoot: true, cover: true }],
   den: [32, 74, [50, 50, 18], { veil: "soft", cover: true }],
   ly: [28, 76, [50, 40, 16], { veil: "soft", cover: true }],
@@ -239,9 +243,9 @@ function object(id: ObjectId): PhotoOpeningSpec {
     hint: "tap",
     ...(tone === "light" && { ink: "dark" as const, text: ink }),
     ...more,
-    ...(card && track && { print: { color: tone === "light" ? ink : "#33251f", card: { ...card, track, ...(kind === "anh" && { photo: true }), ...(kind === "pola" && { photo: true, develop: true }) } } }),
+    ...(card && track && { print: { color: tone === "light" ? ink : "#33251f", card: { ...card, track, ...((kind === "anh" || kind === "kinh") && { photo: true }), ...(kind === "pola" && { photo: true, develop: true }) } } }),
     // Bảng quay phim: tên khách và ngày cưới viết phấn sẵn trên bảng
-    ...(kind === "phim" && { print: { color: "#f3efe6", onEnvelope: "#f3efe6", guest: { x: 50, y: 42.5, w: 62 }, date: { x: 50, y: 53, w: 62 } } }),
+    ...(kind === "phim" && { print: { color: "#f3efe6", onEnvelope: "#f3efe6", stay: true, guest: { x: 50, y: 42.5, w: 62 }, date: { x: 50, y: 53, w: 62 } } }),
   } as PhotoOpeningSpec;
 }
 

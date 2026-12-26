@@ -179,6 +179,44 @@ def tint(data, mat):
     return (out * 255 + 0.5).astype(np.uint8)
 
 
+def spill(im, first, y0, y1, reach=150):
+    """Mỗi khung chỉ dựng dải y0..y1, nhưng bóng đổ có khi chạy ra ngoài dải: kéo bóng ở mép dải tan dần ra ngoài thay vì đứt ngang"""
+    h, w = im.shape[:2]
+    out = None
+    for edge, sign in ((y0, -1), (y1, 1)):
+        if edge <= 0 or edge >= h:
+            continue
+        a, b = (edge, edge + 5) if sign < 0 else (edge - 5, edge)
+        r = (im[a:b].astype(np.float32).mean(0) + 2) / (first[a:b].astype(np.float32).mean(0) + 2)
+        if np.abs(r - 1).max() < 0.03:
+            continue
+        n = min(reach, h - edge if sign > 0 else edge)
+        out = im.copy() if out is None else out
+        for d in range(0, n, 2):  # càng xa càng nhạt và càng nhoè
+            k = 1 - d / n
+            k = k * k * (3 - 2 * k)
+            m = 1 + 2 * (d // 5)
+            q = np.pad(r, ((m // 2, m // 2), (0, 0)), "edge")
+            c = np.cumsum(np.concatenate([np.zeros((1, 3), np.float32), q]), 0)
+            g = np.minimum(1 + ((c[m:] - c[:-m]) / m - 1) * k, 1.01)
+            ys = slice(edge + d, min(edge + d + 2, h)) if sign > 0 else slice(max(edge - d - 2, 0), edge - d)
+            out[ys] = np.clip(im[ys] * g, 0, 255)
+    return im if out is None else out
+
+
+def follow(part, start, tail, y, at):
+    """Từng cột: phần ngoài dải đã đi được bao nhiêu từ khung đầu sang khung cuối, đo ngay ở mép dưới của dải để bóng liền mạch"""
+    e = y + part.shape[0]
+    a = part[-6:].astype(np.float32).mean((0, 2))
+    b, c = (x[e - 6 : e].mean((0, 2)) for x in (start, tail))
+    d = c - b
+    k = min(1, max(0, (at - 0.2) / 0.5))
+    k = np.full(len(d), k * k * (3 - 2 * k), np.float32)
+    sure = np.abs(d) > 8
+    k[sure] = np.clip((a - b)[sure] / d[sure], 0, 1)
+    return np.convolve(np.pad(k, 12, "edge"), np.full(25, 1 / 25, np.float32), "valid")
+
+
 def write(job):
     masters, out, name = job
     scene = SETS[name][0]
@@ -188,6 +226,8 @@ def write(job):
     im = Image.fromarray(tint(load(os.path.join(masters, f"still-{scene}.exr")), mat))
     im.save(os.path.join(d, "still.webp"), quality=78, method=6)
     base = tint(load(os.path.join(masters, scene, "base.exr")), mat)
+    first = base.copy()
+    start = first.astype(np.float32)
     h, w = base.shape[:2]
     rows = os.path.join(masters, scene, "rows.json")  # hàng bắt đầu của từng khung (mặc định từ mép trên)
     rows = json.load(open(rows)) if os.path.exists(rows) else {}
@@ -196,11 +236,19 @@ def write(job):
          "-c:v", "libx264", "-threads", "1", "-crf", "22", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", os.path.join(d, "open.mp4")],
         stdin=subprocess.PIPE,
     )
-    for f in sorted(glob.glob(os.path.join(masters, scene, "f*.exr"))):
+    # tail.exr (tuỳ kiểu): khung cuối dựng trọn hình. Phần ngoài dải chuyển dần từ khung đầu sang khung cuối (bóng của nắp đã mở)
+    tail = os.path.join(masters, scene, "tail.exr")
+    tail = tint(load(tail), mat).astype(np.float32) if os.path.exists(tail) else None
+    files = sorted(glob.glob(os.path.join(masters, scene, "f*.exr")))
+    for i, f in enumerate(files):
         part = tint(load(f), mat)
         y = rows.get(os.path.basename(f)[:-4], 0)
+        if tail is not None:
+            t = follow(part, start, tail, y, i / len(files))
+            first = base = (start + (tail - start) * t[None, :, None] + 0.5).astype(np.uint8)
+            base = base.copy()
         base[y : y + part.shape[0]] = part
-        ff.stdin.write(base.tobytes())
+        ff.stdin.write(spill(base, first, y, y + part.shape[0]).tobytes())
     ff.stdin.close()
     ff.wait()
     return name
