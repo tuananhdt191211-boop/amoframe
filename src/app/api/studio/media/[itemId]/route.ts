@@ -38,7 +38,10 @@ export async function GET(request: Request, context: RouteContext<"/api/studio/m
   });
   if (!item) return new Response("Not Found", { status: 404 });
 
-  const user = await getCurrentUser();
+  // Ảnh công khai đang hiện thì ai xem cũng được: khỏi đọc tài khoản cho từng ảnh (lưới album gọi hàng trăm lần).
+  // Bản gốc và lượt "Lưu cả album" (dl=1) vẫn cần biết người xem.
+  const open = item.album.visibility === "PUBLIC" && item.album.profile.isPublic && !item.hiddenAt && variant !== "original" && search.get("dl") !== "1";
+  const user = open ? null : await getCurrentUser();
   const { canView, canManage } = await albumAccess(item.album, user);
   // Ảnh chủ album đã ẩn (ảnh lỗi): chỉ chủ và admin (studio:edit_any) còn xem được
   if (!canView || (item.hiddenAt && !canManage)) {

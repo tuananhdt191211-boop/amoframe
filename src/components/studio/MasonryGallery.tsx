@@ -3,10 +3,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { Suspense, use, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, useTransition, type ReactNode, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import {
   addStudioComment,
+  deleteStudioMedia,
   hideStudioComment,
   saveStudioPickNote,
   submitStudioPicks,
@@ -14,8 +15,10 @@ import {
   toggleStudioPick,
   toggleStudioSave,
 } from "@/app/actions/studio";
+import { mountPhotoStage, type Stage } from "@/lib/photo-stage";
 import { PICK_TAGS } from "@/lib/proofing";
 import { META_LABELS, ROLE_LABEL, ROLE_LABEL_EN, studioBeforeUrl, studioMediaUrl } from "@/lib/studio-tags";
+import { lockScroll } from "@/templates/scroll-lock";
 import { sendView } from "./ViewBeacon";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
 import { Icon } from "@/components/MenuIcon";
@@ -39,7 +42,7 @@ export type GalleryItem = {
   badge?: ReactNode;
 };
 
-/** Trạng thái người xem, đọc trong <Suspense> (xem getViewerState) để giữ tim / lưu / chọn sau khi F5 */
+/** Trạng thái người xem (xem getViewerState) để giữ tim / lưu / chọn sau khi F5 */
 export type GalleryViewer = {
   loggedIn: boolean;
   likedIds: string[];
@@ -52,9 +55,15 @@ export type GalleryViewer = {
 
 type Props = {
   items: GalleryItem[];
-  viewer?: GalleryViewer;
+  /**
+   * Trạng thái người xem, chưa chờ xong: lưới ảnh hiện ngay rồi tô tim / lưu / chọn khi có.
+   * Cùng một component từ đầu tới cuối, nên ảnh khách vừa mở không bị đóng lại lúc trạng thái về tới.
+   */
+  viewer?: Promise<GalleryViewer>;
   /** Album cho phép người xem này tải bản gốc */
   allowDownload?: boolean;
+  /** Người xem là chủ album (hoặc admin sửa được): khung xem ảnh có nút xóa */
+  canDelete?: boolean;
   /** Tắt nút tim (album riêng tư) */
   canLike?: boolean;
   /** Hiện tên tác giả trên từng ảnh (feed Khám phá) */
@@ -100,24 +109,54 @@ const toggleIn = (set: Set<string>, id: string, on: boolean) => {
   return next;
 };
 
+function ViewerSync({ viewer, onReady }: { viewer: Promise<GalleryViewer>; onReady: (v: GalleryViewer) => void }) {
+  const state = use(viewer);
+  const done = useRef(false);
+  const ready = useEffectEvent(onReady);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    ready(state);
+  }, [state]);
+  return null;
+}
+
+/** Ảnh nhỏ tải lỗi (mạng chập chờn, máy chủ bận): thử lại hai lần, cách nhau lâu dần */
+function retryThumb(e: SyntheticEvent<HTMLImageElement>) {
+  const img = e.currentTarget;
+  const tries = Number(img.dataset.tries ?? 0);
+  if (tries >= 2) return;
+  img.dataset.tries = String(tries + 1);
+  setTimeout(() => {
+    const src = img.getAttribute("src");
+    if (img.isConnected && src) img.src = src;
+  }, 1200 * (tries + 1));
+}
+
 /**
  * Lưới Masonry bằng CSS columns: mỗi ảnh giữ nguyên tỷ lệ gốc (width/height), không crop.
  * Bấm ảnh mở Lightbox: bản preview, EXIF hoặc thông số tranh, tim, lưu, bình luận, chọn ảnh + ghi chú (proofing),
  * tải bản gốc khi được phép.
  */
-export function MasonryGallery({ items: allItems, viewer, allowDownload = false, canLike = true, showAuthor = false, proofingAlbumId, pickLimit = null, printHref, emptyText }: Props) {
+export function MasonryGallery({ items: allItems, viewer, allowDownload = false, canDelete = false, canLike = true, showAuthor = false, proofingAlbumId, pickLimit = null, printHref, emptyText }: Props) {
   const tr = useTr();
-  const [liked, setLiked] = useState(() => new Set(viewer?.likedIds));
-  const [saved, setSaved] = useState(() => new Set(viewer?.savedIds));
-  const [picks, setPicks] = useState<Record<string, string>>(() => viewer?.picks ?? {});
-  const [pickTags, setPickTags] = useState<Record<string, string[]>>(() => viewer?.pickTags ?? {});
-  const [submittedAt, setSubmittedAt] = useState<string | null>(viewer?.pickSubmittedAt ?? null);
+  const [liked, setLiked] = useState(() => new Set<string>());
+  const [saved, setSaved] = useState(() => new Set<string>());
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const [pickTags, setPickTags] = useState<Record<string, string[]>>({});
+  const [submittedAt, setSubmittedAt] = useState<string | null>(null);
   const [onlyPicked, setOnlyPicked] = useState(false);
   const [toast, setToast] = useState<{ text: string; n: number } | null>(null);
-  const [guestName, setGuestName] = useState(viewer?.guestName ?? "");
+  const [guestName, setGuestName] = useState("");
+  const [loggedIn, setLoggedIn] = useState(false);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [pop, setPop] = useState<{ id: string; n: number } | null>(null);
-  const [open, setOpen] = useState<number | null>(null);
+  /** Danh sách chụp lại lúc mở: đang lọc "Đã chọn" mà bỏ chọn thì ảnh đang xem không biến mất */
+  const [open, setOpen] = useState<{ items: GalleryItem[]; index: number } | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  /** Đã thêm mục lịch sử cho ảnh đang mở (không đọc history.state: Next ghi đè nó khi làm mới trang) */
+  const pushed = useRef(false);
+  const [removed, setRemoved] = useState<Set<string>>(() => new Set());
   const [, start] = useTransition();
   const proofing = !!proofingAlbumId;
   const locked = !!submittedAt;
@@ -127,7 +166,55 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
     const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
   }, [toast]);
-  const items = proofing && onlyPicked ? allItems.filter((i) => i.id in picks) : allItems;
+  const present = removed.size ? allItems.filter((i) => !removed.has(i.id)) : allItems;
+  const items = proofing && onlyPicked ? present.filter((i) => i.id in picks) : present;
+
+  const applyViewer = (v: GalleryViewer) => {
+    setLoggedIn(v.loggedIn);
+    // Khách có thể đã bấm trước khi trạng thái về: giữ cả những gì vừa bấm
+    setLiked((prev) => new Set([...v.likedIds, ...prev]));
+    setSaved((prev) => new Set([...v.savedIds, ...prev]));
+    setPicks((prev) => ({ ...v.picks, ...prev }));
+    setPickTags((prev) => ({ ...v.pickTags, ...prev }));
+    setSubmittedAt((prev) => prev ?? v.pickSubmittedAt ?? null);
+    setGuestName((prev) => prev || (v.guestName ?? ""));
+  };
+
+  // Mở ảnh thêm một mục lịch sử (cùng địa chỉ): nút Quay lại của điện thoại đóng ảnh thay vì thoát album
+  const openAt = (index: number) => {
+    window.history.pushState({ ...window.history.state, studioPhoto: true }, "");
+    pushed.current = true;
+    setOpen({ items, index });
+  };
+  const closePhoto = useCallback(() => {
+    if (pushed.current) window.history.back();
+    else setOpen(null);
+  }, []);
+  const isOpen = !!open;
+  useEffect(() => {
+    if (!isOpen) return;
+    const onPop = () => {
+      pushed.current = false;
+      setOpen(null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [isOpen]);
+  /** Đóng xong, cuộn lưới tới ảnh vừa xem (khách có thể đã vuốt đi xa) */
+  const showInGrid = useCallback((id: string) => {
+    setTimeout(() => grid.current?.querySelector(`[data-photo="${id}"]`)?.scrollIntoView({ block: "nearest" }), 60);
+  }, []);
+
+  const removePhoto = async (item: GalleryItem) => {
+    if (!window.confirm(tr("Xóa hẳn ảnh này khỏi album? Ảnh (cả bản gốc) sẽ không lấy lại được.", "Delete this photo from the album for good? It (and its original) cannot be recovered."))) return;
+    const ok = await deleteStudioMedia(item.id).then(() => true, () => false);
+    if (!ok) return say(tr("Chưa xóa được, kiểm tra mạng rồi thử lại.", "Could not delete. Check your connection and try again."));
+    setRemoved((prev) => new Set(prev).add(item.id));
+    setPicks((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== item.id)));
+    say(tr("Đã xóa ảnh", "Photo deleted"));
+    if (open && open.items.length <= 1) closePhoto();
+    else setOpen((o) => o && { ...o, items: o.items.filter((i) => i.id !== item.id) });
+  };
 
   const countOf = (item: GalleryItem) => counts[item.id] ?? item.likeCount;
 
@@ -215,7 +302,7 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
       }),
     );
 
-  if (allItems.length === 0) {
+  if (present.length === 0 && !open) {
     return <p className="rounded-3xl bg-white p-10 text-center text-sm text-stone-500 shadow-sm">{emptyText ?? tr("Chưa có tác phẩm nào.", "No work yet.")}</p>;
   }
 
@@ -223,6 +310,11 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
 
   return (
     <>
+      {viewer && (
+        <Suspense fallback={null}>
+          <ViewerSync viewer={viewer} onReady={applyViewer} />
+        </Suspense>
+      )}
       {proofing && (
         <div className="mb-5 rounded-2xl bg-white p-4 text-sm shadow-sm ring-1 ring-stone-200/70">
           {locked ? (
@@ -241,10 +333,10 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
           )}
           {pickCount > 0 && (
             <div className="ui-seg mt-3" role="group" aria-label={tr("Lọc ảnh", "Filter photos")}>
-              <button type="button" aria-pressed={!onlyPicked} onClick={() => (setOnlyPicked(false), setOpen(null))}>
-                {tr("Tất cả", "All")} ({allItems.length})
+              <button type="button" aria-pressed={!onlyPicked} onClick={() => setOnlyPicked(false)}>
+                {tr("Tất cả", "All")} ({present.length})
               </button>
-              <button type="button" aria-pressed={onlyPicked} onClick={() => (setOnlyPicked(true), setOpen(null))}>
+              <button type="button" aria-pressed={onlyPicked} onClick={() => setOnlyPicked(true)}>
                 {tr("Đã chọn", "Picked")} ({pickCount})
               </button>
             </div>
@@ -252,19 +344,19 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
         </div>
       )}
 
-      <div className="ui-reveal-grid columns-2 gap-3 sm:columns-3 lg:columns-4">
+      <div ref={grid} className="ui-reveal-grid columns-2 gap-3 sm:columns-3 lg:columns-4">
         {items.map((item, i) => {
           const isLiked = liked.has(item.id);
           const isPicked = item.id in picks;
           return (
             <figure
               key={item.id}
+              data-photo={item.id}
               className={`group relative mb-3 break-inside-avoid overflow-hidden rounded-2xl bg-stone-200 shadow-sm ${isPicked ? "ring-4 ring-emerald-500" : ""}`}
             >
               <button
                 type="button"
-                onClick={() => setOpen(i)}
-                onDoubleClick={() => !isLiked && like(item)}
+                onClick={() => openAt(i)}
                 className="block w-full"
                 aria-label={item.caption ? `${tr("Xem ảnh", "View photo")}: ${item.caption}` : tr("Xem ảnh", "View photo")}
               >
@@ -276,6 +368,7 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
                   loading="lazy"
                   decoding="async"
                   draggable={false}
+                  onError={retryThumb}
                   onContextMenu={(e) => e.preventDefault()}
                   className="block h-auto w-full transition duration-500 group-hover:scale-[1.02]"
                   style={{ aspectRatio: `${item.width} / ${item.height}` }}
@@ -358,31 +451,24 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
         </div>
       )}
 
-      {open !== null && items[open] && (
+      {open && (
         <Lightbox
-          items={items}
-          index={open}
-          onIndex={setOpen}
-          onClose={() => setOpen(null)}
-          liked={liked.has(items[open].id)}
-          count={countOf(items[open])}
-          onLike={() => like(items[open])}
+          items={open.items}
+          start={open.index}
+          onClose={closePhoto}
+          onLeave={showInGrid}
+          likedIds={liked}
+          countOf={countOf}
+          onLike={like}
           canLike={canLike}
-          saved={saved.has(items[open].id)}
-          onSave={viewer?.loggedIn ? () => save(items[open].id) : undefined}
+          savedIds={saved}
+          onSave={loggedIn ? save : undefined}
           allowDownload={allowDownload}
+          onDelete={canDelete ? removePhoto : undefined}
           printHref={printHref}
           proofing={
             proofing
-              ? {
-                  picked: items[open].id in picks,
-                  note: picks[items[open].id] ?? "",
-                  tags: pickTags[items[open].id] ?? [],
-                  locked,
-                  counter: pickLimit ? `${pickCount}/${pickLimit}` : String(pickCount),
-                  onPick: () => pick(items[open].id),
-                  onNote: saveNote,
-                }
+              ? { picks, tags: pickTags, locked, counter: pickLimit ? `${pickCount}/${pickLimit}` : String(pickCount), onPick: pick, onNote: saveNote }
               : undefined
           }
         />
@@ -391,42 +477,126 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
   );
 }
 
+type ProofingPanelProps = {
+  mediaId: string;
+  picked: boolean;
+  note: string;
+  tags: string[];
+  locked: boolean;
+  /** "12/60" hoặc "12" */
+  counter: string;
+  onPick: () => void;
+  onNote: (id: string, note: string, tags: string[]) => Promise<boolean>;
+};
+
 type LightboxProps = {
   items: GalleryItem[];
-  index: number;
-  onIndex: (i: number) => void;
+  start: number;
   onClose: () => void;
-  liked: boolean;
-  count: number;
-  onLike: () => void;
+  /** Khung đã đóng, đang dừng ở ảnh nào */
+  onLeave: (id: string) => void;
+  likedIds: Set<string>;
+  countOf: (item: GalleryItem) => number;
+  onLike: (item: GalleryItem) => void;
   canLike: boolean;
-  saved: boolean;
+  savedIds: Set<string>;
   /** undefined = chưa đăng nhập: nút Lưu dẫn tới trang đăng nhập */
-  onSave?: () => void;
+  onSave?: (id: string) => void;
   allowDownload: boolean;
+  /** Chỉ có khi người xem được xóa ảnh */
+  onDelete?: (item: GalleryItem) => Promise<void>;
   printHref?: string;
   proofing?: {
-    picked: boolean;
-    note: string;
-    tags: string[];
+    picks: Record<string, string>;
+    tags: Record<string, string[]>;
     locked: boolean;
-    /** "12/60" hoặc "12" */
     counter: string;
-    onPick: () => void;
-    onNote: (id: string, note: string, tags: string[]) => Promise<boolean>;
+    onPick: (id: string) => void;
+    onNote: ProofingPanelProps["onNote"];
   };
 };
 
-function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLike, saved, onSave, allowDownload, printHref, proofing }: LightboxProps) {
+const WIDE = "(min-width: 1024px)";
+const subscribeWide = (cb: () => void) => {
+  const q = window.matchMedia(WIDE);
+  q.addEventListener("change", cb);
+  return () => q.removeEventListener("change", cb);
+};
+const useWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
+
+const BAR_BUTTON = "flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-white/15 px-3 text-sm font-semibold transition active:scale-95";
+const ARROW = "absolute top-1/2 z-10 hidden size-12 -translate-y-1/2 place-content-center rounded-full bg-white/10 text-2xl text-white backdrop-blur transition hover:bg-white/20 disabled:opacity-0 sm:grid";
+
+/**
+ * Xem ảnh toàn màn hình. Phần vuốt / phóng to là `mountPhotoStage` (DOM thuần); vị trí ảnh nằm ở đây,
+ * nên chuyển ảnh không vẽ lại cả lưới phía sau.
+ * Máy tính: thông tin ở cột phải. Điện thoại: ảnh phủ kín màn hình, thanh nút phía dưới, thông tin mở thành tấm trượt.
+ */
+function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, canLike, savedIds, onSave, allowDownload, onDelete, printHref, proofing }: LightboxProps) {
+  const [at, setIndex] = useState(start);
+  // Vừa xóa ảnh cuối thì danh sách ngắn đi trước khi khung xem ảnh báo vị trí mới
+  const index = Math.min(at, items.length - 1);
+  const [deleting, setDeleting] = useState(false);
   const item = items[index];
   const rows = metaRows(item.metadata);
-  const prev = index > 0 ? index - 1 : null;
-  const next = index < items.length - 1 ? index + 1 : null;
   const path = usePathname();
   const tr = useTr();
+  const wide = useWide();
+  const box = useRef<HTMLDivElement>(null);
+  const holder = useRef<HTMLDivElement>(null);
+  const stage = useRef<Stage>(null);
   // Đang so sánh trước / sau cho ảnh nào (chuyển ảnh là tự tắt)
   const [compareId, setCompareId] = useState<string | null>(null);
   const compare = !!item.before && compareId === item.id;
+  /** Điện thoại: tấm thông tin đang mở */
+  const [sheet, setSheet] = useState(false);
+  /** Điện thoại: chạm vào ảnh để ẩn / hiện các nút */
+  const [bare, setBare] = useState(false);
+  const liked = likedIds.has(item.id);
+  const saved = savedIds.has(item.id);
+  const picked = !!proofing && item.id in proofing.picks;
+  const loginHref = `/login?next=${encodeURIComponent(path)}`;
+
+  const onTap = useEffectEvent((e: { outside: boolean; mouse: boolean }) => {
+    if (sheet) setSheet(false);
+    else if (!e.mouse) setBare((v) => !v);
+    else if (e.outside) onClose();
+  });
+  const close = useEffectEvent(onClose);
+  const leave = useEffectEvent(() => onLeave(item.id));
+  const retryLabel = tr("Ảnh chưa tải được, bấm để thử lại", "Photo didn't load, tap to retry");
+  const photos = useMemo(() => items.map((i) => ({ id: i.id, width: i.width, height: i.height, thumb: studioMediaUrl(i.id, "thumb"), full: studioMediaUrl(i.id, "preview"), alt: i.caption ?? "" })), [items]);
+  const mount = useEffectEvent((el: HTMLElement) =>
+    mountPhotoStage(el, {
+      photos,
+      index: start,
+      padding: wide ? 24 : 0,
+      retryLabel,
+      onIndex: setIndex,
+      onClose: () => close(),
+      onTap: (e) => onTap(e),
+    }),
+  );
+  useEffect(() => {
+    const s = mount(holder.current!);
+    stage.current = s;
+    return () => {
+      stage.current = null;
+      s.destroy();
+    };
+  }, []);
+  useEffect(() => stage.current?.setPhotos(photos), [photos]);
+
+  useEffect(() => {
+    const unlock = lockScroll();
+    const back = document.activeElement;
+    box.current?.focus({ preventScroll: true });
+    return () => {
+      unlock();
+      if (back instanceof HTMLElement) back.focus({ preventScroll: true });
+      leave();
+    };
+  }, []);
 
   // Đếm lượt xem ảnh khi người xem dừng ở ảnh này 1,5 giây (server bỏ qua chủ album và lượt trùng trong ngày)
   useEffect(() => {
@@ -434,162 +604,236 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
     return () => clearTimeout(t);
   }, [item.id]);
 
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    // Đang gõ ghi chú / bình luận thì phím mũi tên không chuyển ảnh
+    if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) {
+      if (e.key === "Escape") e.target.blur();
+      return;
+    }
+    if (e.key === "Escape") {
+      if (sheet && !wide) setSheet(false);
+      else onClose();
+    } else if (e.key === "ArrowLeft") stage.current?.go(index - 1);
+    else if (e.key === "ArrowRight") stage.current?.go(index + 1);
+  });
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // Đang gõ ghi chú / bình luận thì phím mũi tên không chuyển ảnh
-      if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) {
-        if (e.key === "Escape") e.target.blur();
-        return;
-      }
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowLeft" && prev !== null) onIndex(prev);
-      else if (e.key === "ArrowRight" && next !== null) onIndex(next);
-    };
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = overflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [next, onClose, onIndex, prev]);
+    const listen = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
+
+  const hide = bare && !wide && !sheet ? "pointer-events-none opacity-0" : "";
+
+  const details = (
+    <>
+      {item.author && (
+        <Link href={`/studio/${item.author.username}`} className="flex items-center gap-2.5 hover:underline">
+          <Avatar name={item.author.displayName} url={item.author.avatarUrl} size={36} />
+          <span className="min-w-0">
+            <span className="block truncate font-semibold">{item.author.displayName}</span>
+            <span className="block text-xs text-white/70">{tr(ROLE_LABEL[item.author.role], ROLE_LABEL_EN[item.author.role])}</span>
+          </span>
+        </Link>
+      )}
+      {item.caption && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-white/90">{item.caption}</p>}
+      {item.album && (
+        <Link href={item.album.href} className="mt-2 inline-block text-xs text-white/70 hover:underline">
+          Album: {item.album.title} →
+        </Link>
+      )}
+
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        {canLike && (
+          <button
+            type="button"
+            onClick={() => onLike(item)}
+            aria-pressed={liked}
+            className="flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25 active:scale-95"
+          >
+            <span className={liked ? "text-rose-400" : ""}>{liked ? "♥" : "♡"}</span>
+            <span className="tabular-nums">{countOf(item)}</span>
+          </button>
+        )}
+        {onSave ? (
+          <button
+            type="button"
+            onClick={() => onSave(item.id)}
+            aria-pressed={saved}
+            className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25 active:scale-95"
+          >
+            {saved ? tr("Đã lưu", "Saved") : tr("Lưu", "Save")}
+          </button>
+        ) : (
+          <Link href={loginHref} className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25">
+            <Icon name="bookmark" /> {tr("Lưu", "Save")}
+          </Link>
+        )}
+        {allowDownload && item.hasOriginal && (
+          <a href={studioMediaUrl(item.id, "original")} download className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-900 transition hover:bg-white/90">
+            <Icon name="download" /> {tr("Tải bản gốc", "Download original")}
+          </a>
+        )}
+        {printHref && (
+          <Link href={`${printHref}?anh=${item.id}`} className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25">
+            <Icon name="printer" /> {tr("Đặt in ảnh này", "Print this photo")}
+          </Link>
+        )}
+      </div>
+
+      {proofing && (
+        <ProofingPanel
+          key={item.id}
+          mediaId={item.id}
+          picked={picked}
+          note={proofing.picks[item.id] ?? ""}
+          tags={proofing.tags[item.id] ?? []}
+          locked={proofing.locked}
+          counter={proofing.counter}
+          onPick={() => proofing.onPick(item.id)}
+          onNote={proofing.onNote}
+        />
+      )}
+
+      {rows.length > 0 && (
+        <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-white/5 p-4 text-sm">
+          {rows.map((r) => (
+            <div key={r.key} className={r.key === "camera" || r.key === "lens" ? "col-span-2" : ""}>
+              <dt className="text-[11px] font-semibold uppercase tracking-wider text-white/60">{tr(r.label, r.en)}</dt>
+              <dd className="mt-0.5 break-words font-medium">{r.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <Comments key={`c-${item.id}`} mediaId={item.id} loginHref={loginHref} />
+
+      {!!item.viewCount && (
+        <p className="mt-4 text-xs text-white/50">
+          {item.viewCount.toLocaleString(tr("vi-VN", "en-US"))} {tr("lượt xem", "views")}
+        </p>
+      )}
+    </>
+  );
 
   // Portal ra body: phần tử cha có transform (hiệu ứng của giao diện) làm "fixed" bám theo nó thay vì màn hình,
   // khiến khung không phủ hết, header đè lên và ảnh tràn ra ngoài
   return createPortal(
-    <div role="dialog" aria-modal aria-label={item.caption ?? tr("Xem ảnh", "View photo")} className="fixed inset-0 z-[100] flex flex-col bg-[#0c0a09] text-white lg:flex-row" onClick={onClose}>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center p-3 sm:p-6">
-        {compare && item.before ? (
-          <BeforeAfter key={item.id} id={item.id} version={item.before} width={item.width} height={item.height} />
-        ) : (
-        <img
-          key={item.id}
-          src={studioMediaUrl(item.id, "preview")}
-          alt={item.caption ?? ""}
-          width={item.width}
-          height={item.height}
-          draggable={false}
-          onContextMenu={(e) => e.preventDefault()}
-          onClick={(e) => e.stopPropagation()}
-          className="h-auto max-h-full w-auto max-w-full object-contain"
-        />
+    <div
+      ref={box}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal
+      aria-label={item.caption ?? tr("Xem ảnh", "View photo")}
+      className="fixed inset-0 z-[100] flex overflow-hidden bg-[#0c0a09] text-white outline-none"
+    >
+      <div className="relative min-w-0 flex-1">
+        <div ref={holder} className="absolute inset-0" style={{ opacity: "var(--stage-fade, 1)" }} />
+        {compare && item.before && (
+          <div className="absolute inset-0 bg-[#0c0a09]">
+            <BeforeAfter key={item.id} id={item.id} version={item.before} width={item.width} height={item.height} />
+          </div>
         )}
-        {item.before && (
+
+        <div
+          className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center gap-2 bg-gradient-to-b from-black/60 to-transparent px-3 pb-8 transition-opacity duration-200 sm:px-5 ${hide}`}
+          style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}
+        >
+          <span className="text-sm font-semibold tabular-nums [text-shadow:0_1px_3px_rgb(0_0_0/.6)]" aria-live="polite">
+            {index + 1} / {items.length}
+          </span>
+          {item.before && (
+            <button
+              type="button"
+              aria-pressed={compare}
+              onClick={() => setCompareId(compare ? null : item.id)}
+              className={`rounded-full px-3 py-2 text-xs font-semibold shadow backdrop-blur transition ${hide ? "" : "pointer-events-auto"} ${
+                compare ? "bg-white text-stone-900" : "bg-white/15 text-white hover:bg-white/25"
+              }`}
+            >
+              {compare ? tr("Xem ảnh đã chỉnh", "Show edited") : tr("So sánh trước / sau", "Compare before / after")}
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              aria-label={tr("Xóa ảnh", "Delete photo")}
+              disabled={deleting}
+              onClick={async () => {
+                setDeleting(true);
+                await onDelete(item);
+                setDeleting(false);
+              }}
+              className={`ml-auto flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/35 px-3.5 text-sm font-semibold backdrop-blur transition hover:bg-red-600 disabled:opacity-50 ${hide ? "" : "pointer-events-auto"}`}
+            >
+              <Icon name="trash" /> {deleting ? tr("Đang xóa…", "Deleting…") : tr("Xóa", "Delete")}
+            </button>
+          )}
           <button
             type="button"
-            aria-pressed={compare}
-            onClick={(e) => (e.stopPropagation(), setCompareId(compare ? null : item.id))}
-            className={`absolute left-3 top-3 z-10 rounded-full px-3 py-1.5 text-xs font-semibold shadow backdrop-blur transition sm:left-6 sm:top-6 ${
-              compare ? "bg-white text-stone-900" : "bg-white/15 text-white hover:bg-white/25"
-            }`}
+            aria-label={tr("Đóng", "Close")}
+            onClick={onClose}
+            className={`${onDelete ? "" : "ml-auto"} grid shrink-0 size-11 place-content-center rounded-full bg-black/35 text-2xl leading-none backdrop-blur transition hover:bg-white/20 ${hide ? "" : "pointer-events-auto"}`}
           >
-            {compare ? tr("Xem ảnh đã chỉnh", "Show edited") : tr("So sánh trước / sau", "Compare before / after")}
+            ×
           </button>
-        )}
-        {prev !== null && (
-          <button
-            type="button"
-            aria-label={tr("Ảnh trước", "Previous photo")}
-            onClick={(e) => (e.stopPropagation(), onIndex(prev))}
-            className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 px-3 py-2 text-2xl text-white backdrop-blur hover:bg-white/20"
+        </div>
+
+        <button type="button" aria-label={tr("Ảnh trước", "Previous photo")} disabled={index === 0} onClick={() => stage.current?.go(index - 1)} className={`${ARROW} left-3`}>
+          ‹
+        </button>
+        <button type="button" aria-label={tr("Ảnh sau", "Next photo")} disabled={index === items.length - 1} onClick={() => stage.current?.go(index + 1)} className={`${ARROW} right-3`}>
+          ›
+        </button>
+
+        {!wide && (
+          <div
+            className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/75 to-transparent px-3 pt-10 transition-opacity duration-200 ${hide || "pointer-events-none"}`}
+            style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom))" }}
           >
-            ‹
-          </button>
-        )}
-        {next !== null && (
-          <button
-            type="button"
-            aria-label={tr("Ảnh sau", "Next photo")}
-            onClick={(e) => (e.stopPropagation(), onIndex(next))}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 px-3 py-2 text-2xl text-white backdrop-blur hover:bg-white/20"
-          >
-            ›
-          </button>
+            {item.caption && <p className="mb-2.5 line-clamp-2 px-1 text-sm [text-shadow:0_1px_3px_rgb(0_0_0/.6)]">{item.caption}</p>}
+            <div className={`flex items-center gap-2 ${hide ? "" : "pointer-events-auto"}`}>
+              {canLike && (
+                <button type="button" onClick={() => onLike(item)} aria-pressed={liked} aria-label={liked ? tr("Bỏ thích", "Unlike") : tr("Thả tim", "Like")} className={BAR_BUTTON}>
+                  <span className={liked ? "text-rose-400" : ""}>{liked ? "♥" : "♡"}</span>
+                  <span className="tabular-nums">{countOf(item)}</span>
+                </button>
+              )}
+              {proofing && (!proofing.locked || picked) && (
+                <button
+                  type="button"
+                  onClick={() => proofing.onPick(item.id)}
+                  aria-pressed={picked}
+                  className={`${BAR_BUTTON} min-w-0 flex-1 whitespace-nowrap ${picked ? "!bg-emerald-500" : ""}`}
+                >
+                  ✓ {picked ? tr("Đã chọn", "Picked") : tr("Chọn ảnh", "Pick")} <span className="font-normal opacity-80">{proofing.counter}</span>
+                </button>
+              )}
+              <button type="button" onClick={() => setSheet(true)} aria-expanded={sheet} className={`${BAR_BUTTON} ml-auto whitespace-nowrap`}>
+                <Icon name={proofing && !proofing.locked ? "edit" : "comment"} /> {proofing && !proofing.locked ? tr("Yêu cầu", "Retouch") : tr("Chi tiết", "Details")}
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
-      <aside
-        className="max-h-[45vh] shrink-0 overflow-y-auto border-t border-white/10 bg-black/60 p-5 lg:max-h-none lg:w-96 lg:border-l lg:border-t-0"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {item.author && (
-          <Link href={`/studio/${item.author.username}`} className="flex items-center gap-2.5 hover:underline">
-            <Avatar name={item.author.displayName} url={item.author.avatarUrl} size={36} />
-            <span className="min-w-0">
-              <span className="block truncate font-semibold">{item.author.displayName}</span>
-              <span className="block text-xs text-white/70">{tr(ROLE_LABEL[item.author.role], ROLE_LABEL_EN[item.author.role])}</span>
-            </span>
-          </Link>
-        )}
-        {item.caption && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-white/90">{item.caption}</p>}
-        {item.album && (
-          <Link href={item.album.href} className="mt-2 inline-block text-xs text-white/70 hover:underline">
-            Album: {item.album.title} →
-          </Link>
-        )}
-
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          {canLike && (
-            <button
-              type="button"
-              onClick={onLike}
-              aria-pressed={liked}
-              className="flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25 active:scale-95"
+      {wide ? (
+        <aside className="w-96 shrink-0 overflow-y-auto border-l border-white/10 bg-black/60 p-5">{details}</aside>
+      ) : (
+        sheet && (
+          <>
+            <button type="button" aria-label={tr("Đóng thông tin ảnh", "Close photo details")} onClick={() => setSheet(false)} className="absolute inset-0 z-20 bg-black/30" />
+            <aside
+              className="absolute inset-x-0 bottom-0 z-20 max-h-[72dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-stone-900 px-5 pt-3 shadow-2xl motion-safe:animate-[lb-sheet_.25s_cubic-bezier(.2,.8,.2,1)]"
+              style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom))" }}
             >
-              <span className={liked ? "text-rose-400" : ""}>{liked ? "♥" : "♡"}</span>
-              <span className="tabular-nums">{count}</span>
-            </button>
-          )}
-          {onSave ? (
-            <button
-              type="button"
-              onClick={onSave}
-              aria-pressed={saved}
-              className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25 active:scale-95"
-            >
-              {saved ? tr("Đã lưu", "Saved") : tr("Lưu", "Save")}
-            </button>
-          ) : (
-            <Link href={`/login?next=${encodeURIComponent(path)}`} className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25">
-              <Icon name="bookmark" /> {tr("Lưu", "Save")}
-            </Link>
-          )}
-          {allowDownload && item.hasOriginal && (
-            <a href={studioMediaUrl(item.id, "original")} download className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-900 transition hover:bg-white/90">
-              <Icon name="download" /> {tr("Tải bản gốc", "Download original")}
-            </a>
-          )}
-          {printHref && (
-            <Link href={`${printHref}?anh=${item.id}`} className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25">
-              <Icon name="printer" /> {tr("Đặt in ảnh này", "Print this photo")}
-            </Link>
-          )}
-        </div>
-
-        {proofing && <ProofingPanel key={item.id} mediaId={item.id} {...proofing} />}
-
-        {rows.length > 0 && (
-          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-white/5 p-4 text-sm">
-            {rows.map((r) => (
-              <div key={r.key} className={r.key === "camera" || r.key === "lens" ? "col-span-2" : ""}>
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-white/60">{tr(r.label, r.en)}</dt>
-                <dd className="mt-0.5 break-words font-medium">{r.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-
-        <Comments key={`c-${item.id}`} mediaId={item.id} loginHref={`/login?next=${encodeURIComponent(path)}`} />
-
-        <p className="mt-4 text-xs text-white/50">
-          {index + 1} / {items.length}
-          {!!item.viewCount && ` · ${item.viewCount.toLocaleString(tr("vi-VN", "en-US"))} ${tr("lượt xem", "views")}`}
-        </p>
-      </aside>
-
-      <button type="button" aria-label={tr("Đóng", "Close")} onClick={onClose} className="absolute right-4 top-3 text-3xl text-white/90 hover:text-white">
-        ×
-      </button>
+              <button type="button" onClick={() => setSheet(false)} aria-label={tr("Thu gọn", "Collapse")} className="mx-auto -mt-1 mb-2 flex h-7 w-20 items-center justify-center">
+                <span className="h-1 w-10 rounded-full bg-white/30" />
+              </button>
+              {details}
+            </aside>
+          </>
+        )
+      )}
     </div>,
     document.body,
   );
@@ -659,7 +903,7 @@ function BeforeAfter({ id, version, width, height }: { id: string; version: stri
   );
 }
 
-function ProofingPanel({ mediaId, picked, note, tags, locked, counter, onPick, onNote }: NonNullable<LightboxProps["proofing"]> & { mediaId: string }) {
+function ProofingPanel({ mediaId, picked, note, tags, locked, counter, onPick, onNote }: ProofingPanelProps) {
   const tr = useTr();
   const lang = useSiteLang();
   const [text, setText] = useState(note);
@@ -916,12 +1160,16 @@ function Comments({ mediaId, loginHref }: { mediaId: string; loginHref: string }
 
   useEffect(() => {
     let stop = false;
-    fetch(`/api/studio/media/${mediaId}/comments`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r)))
-      .then((d) => !stop && setData(d))
-      .catch(() => !stop && setFailed(true));
+    // Lướt nhanh qua nhiều ảnh thì không gọi bình luận của từng ảnh, để đường truyền cho ảnh
+    const t = setTimeout(() => {
+      fetch(`/api/studio/media/${mediaId}/comments`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : Promise.reject(r)))
+        .then((d) => !stop && setData(d))
+        .catch(() => !stop && setFailed(true));
+    }, 350);
     return () => {
       stop = true;
+      clearTimeout(t);
     };
   }, [mediaId]);
 
