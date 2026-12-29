@@ -67,12 +67,13 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
 async function Gallery({ album }: { album: Album }) {
   const forSale = !!album.unlockPriceVnd && !album.allowDownload && album.visibility !== "PRIVATE";
   const printsOn = album.allowPrints && album.visibility !== "PRIVATE";
-  const [rows, videos, download, account, printProducts] = await Promise.all([
+  const [rows, videos, download, account, printProducts, user] = await Promise.all([
     getCachedPublicAlbumItems(album.id),
     getCachedAlbumVideos(album.id),
     canDownloadOriginal(album),
     forSale ? paymentAccount() : null,
     printsOn ? db.studioPrintProduct.findMany({ where: { profileId: album.profile.id, active: true }, orderBy: { priceVnd: "asc" }, take: 1, select: { priceVnd: true } }) : [],
+    getCurrentUser(),
   ]);
   const printHref = printsOn && printProducts.length > 0 && rows.length > 0 ? printPath(album.profile.username, album.slug) : undefined;
   const showUnlock = forSale && !download && !!account && rows.some((r) => r.originalKey);
@@ -132,7 +133,9 @@ async function Gallery({ album }: { album: Album }) {
       {download && <SaveAlbum items={items.map((i) => ({ id: i.id, hasOriginal: i.hasOriginal }))} title={album.title} slug={album.slug} />}
       <ViewBeacon albumId={album.id} />
       <LikedGallery
+        albumId={album.id}
         items={items}
+        canDelete={user?.id === album.profile.userId || hasPermission(user, "studio:edit_any")}
         allowDownload={download}
         canLike={album.visibility !== "PRIVATE"}
         proofingAlbumId={album.allowProofing && album.visibility !== "PRIVATE" ? album.id : undefined}

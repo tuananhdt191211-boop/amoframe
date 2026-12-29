@@ -3,10 +3,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, use, useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, useTransition, type ReactNode, type SyntheticEvent } from "react";
+import { Suspense, use, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, useTransition, type ReactNode, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import {
   addStudioComment,
+  deleteStudioMedia,
   hideStudioComment,
   saveStudioPickNote,
   submitStudioPicks,
@@ -61,6 +62,8 @@ type Props = {
   viewer?: Promise<GalleryViewer>;
   /** Album cho phép người xem này tải bản gốc */
   allowDownload?: boolean;
+  /** Người xem là chủ album (hoặc admin sửa được): khung xem ảnh có nút xóa */
+  canDelete?: boolean;
   /** Tắt nút tim (album riêng tư) */
   canLike?: boolean;
   /** Hiện tên tác giả trên từng ảnh (feed Khám phá) */
@@ -135,7 +138,7 @@ function retryThumb(e: SyntheticEvent<HTMLImageElement>) {
  * Bấm ảnh mở Lightbox: bản preview, EXIF hoặc thông số tranh, tim, lưu, bình luận, chọn ảnh + ghi chú (proofing),
  * tải bản gốc khi được phép.
  */
-export function MasonryGallery({ items: allItems, viewer, allowDownload = false, canLike = true, showAuthor = false, proofingAlbumId, pickLimit = null, printHref, emptyText }: Props) {
+export function MasonryGallery({ items: allItems, viewer, allowDownload = false, canDelete = false, canLike = true, showAuthor = false, proofingAlbumId, pickLimit = null, printHref, emptyText }: Props) {
   const tr = useTr();
   const [liked, setLiked] = useState(() => new Set<string>());
   const [saved, setSaved] = useState(() => new Set<string>());
@@ -151,6 +154,9 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
   /** Danh sách chụp lại lúc mở: đang lọc "Đã chọn" mà bỏ chọn thì ảnh đang xem không biến mất */
   const [open, setOpen] = useState<{ items: GalleryItem[]; index: number } | null>(null);
   const grid = useRef<HTMLDivElement>(null);
+  /** Đã thêm mục lịch sử cho ảnh đang mở (không đọc history.state: Next ghi đè nó khi làm mới trang) */
+  const pushed = useRef(false);
+  const [removed, setRemoved] = useState<Set<string>>(() => new Set());
   const [, start] = useTransition();
   const proofing = !!proofingAlbumId;
   const locked = !!submittedAt;
@@ -160,7 +166,8 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
     const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
   }, [toast]);
-  const items = proofing && onlyPicked ? allItems.filter((i) => i.id in picks) : allItems;
+  const present = removed.size ? allItems.filter((i) => !removed.has(i.id)) : allItems;
+  const items = proofing && onlyPicked ? present.filter((i) => i.id in picks) : present;
 
   const applyViewer = (v: GalleryViewer) => {
     setLoggedIn(v.loggedIn);
@@ -176,16 +183,20 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
   // Mở ảnh thêm một mục lịch sử (cùng địa chỉ): nút Quay lại của điện thoại đóng ảnh thay vì thoát album
   const openAt = (index: number) => {
     window.history.pushState({ ...window.history.state, studioPhoto: true }, "");
+    pushed.current = true;
     setOpen({ items, index });
   };
   const closePhoto = useCallback(() => {
-    if (window.history.state?.studioPhoto) window.history.back();
+    if (pushed.current) window.history.back();
     else setOpen(null);
   }, []);
   const isOpen = !!open;
   useEffect(() => {
     if (!isOpen) return;
-    const onPop = () => setOpen(null);
+    const onPop = () => {
+      pushed.current = false;
+      setOpen(null);
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [isOpen]);
@@ -193,6 +204,17 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
   const showInGrid = useCallback((id: string) => {
     setTimeout(() => grid.current?.querySelector(`[data-photo="${id}"]`)?.scrollIntoView({ block: "nearest" }), 60);
   }, []);
+
+  const removePhoto = async (item: GalleryItem) => {
+    if (!window.confirm(tr("Xóa hẳn ảnh này khỏi album? Ảnh (cả bản gốc) sẽ không lấy lại được.", "Delete this photo from the album for good? It (and its original) cannot be recovered."))) return;
+    const ok = await deleteStudioMedia(item.id).then(() => true, () => false);
+    if (!ok) return say(tr("Chưa xóa được, kiểm tra mạng rồi thử lại.", "Could not delete. Check your connection and try again."));
+    setRemoved((prev) => new Set(prev).add(item.id));
+    setPicks((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== item.id)));
+    say(tr("Đã xóa ảnh", "Photo deleted"));
+    if (open && open.items.length <= 1) closePhoto();
+    else setOpen((o) => o && { ...o, items: o.items.filter((i) => i.id !== item.id) });
+  };
 
   const countOf = (item: GalleryItem) => counts[item.id] ?? item.likeCount;
 
@@ -280,7 +302,7 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
       }),
     );
 
-  if (allItems.length === 0) {
+  if (present.length === 0 && !open) {
     return <p className="rounded-3xl bg-white p-10 text-center text-sm text-stone-500 shadow-sm">{emptyText ?? tr("Chưa có tác phẩm nào.", "No work yet.")}</p>;
   }
 
@@ -312,7 +334,7 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
           {pickCount > 0 && (
             <div className="ui-seg mt-3" role="group" aria-label={tr("Lọc ảnh", "Filter photos")}>
               <button type="button" aria-pressed={!onlyPicked} onClick={() => setOnlyPicked(false)}>
-                {tr("Tất cả", "All")} ({allItems.length})
+                {tr("Tất cả", "All")} ({present.length})
               </button>
               <button type="button" aria-pressed={onlyPicked} onClick={() => setOnlyPicked(true)}>
                 {tr("Đã chọn", "Picked")} ({pickCount})
@@ -442,6 +464,7 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
           savedIds={saved}
           onSave={loggedIn ? save : undefined}
           allowDownload={allowDownload}
+          onDelete={canDelete ? removePhoto : undefined}
           printHref={printHref}
           proofing={
             proofing
@@ -480,6 +503,8 @@ type LightboxProps = {
   /** undefined = chưa đăng nhập: nút Lưu dẫn tới trang đăng nhập */
   onSave?: (id: string) => void;
   allowDownload: boolean;
+  /** Chỉ có khi người xem được xóa ảnh */
+  onDelete?: (item: GalleryItem) => Promise<void>;
   printHref?: string;
   proofing?: {
     picks: Record<string, string>;
@@ -507,8 +532,11 @@ const ARROW = "absolute top-1/2 z-10 hidden size-12 -translate-y-1/2 place-conte
  * nên chuyển ảnh không vẽ lại cả lưới phía sau.
  * Máy tính: thông tin ở cột phải. Điện thoại: ảnh phủ kín màn hình, thanh nút phía dưới, thông tin mở thành tấm trượt.
  */
-function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, canLike, savedIds, onSave, allowDownload, printHref, proofing }: LightboxProps) {
-  const [index, setIndex] = useState(start);
+function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, canLike, savedIds, onSave, allowDownload, onDelete, printHref, proofing }: LightboxProps) {
+  const [at, setIndex] = useState(start);
+  // Vừa xóa ảnh cuối thì danh sách ngắn đi trước khi khung xem ảnh báo vị trí mới
+  const index = Math.min(at, items.length - 1);
+  const [deleting, setDeleting] = useState(false);
   const item = items[index];
   const rows = metaRows(item.metadata);
   const path = usePathname();
@@ -537,9 +565,10 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
   const close = useEffectEvent(onClose);
   const leave = useEffectEvent(() => onLeave(item.id));
   const retryLabel = tr("Ảnh chưa tải được, bấm để thử lại", "Photo didn't load, tap to retry");
+  const photos = useMemo(() => items.map((i) => ({ id: i.id, width: i.width, height: i.height, thumb: studioMediaUrl(i.id, "thumb"), full: studioMediaUrl(i.id, "preview"), alt: i.caption ?? "" })), [items]);
   const mount = useEffectEvent((el: HTMLElement) =>
     mountPhotoStage(el, {
-      photos: items.map((i) => ({ id: i.id, width: i.width, height: i.height, thumb: studioMediaUrl(i.id, "thumb"), full: studioMediaUrl(i.id, "preview"), alt: i.caption ?? "" })),
+      photos,
       index: start,
       padding: wide ? 24 : 0,
       retryLabel,
@@ -556,6 +585,7 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
       s.destroy();
     };
   }, []);
+  useEffect(() => stage.current?.setPhotos(photos), [photos]);
 
   useEffect(() => {
     const unlock = lockScroll();
@@ -723,11 +753,26 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
               {compare ? tr("Xem ảnh đã chỉnh", "Show edited") : tr("So sánh trước / sau", "Compare before / after")}
             </button>
           )}
+          {onDelete && (
+            <button
+              type="button"
+              aria-label={tr("Xóa ảnh", "Delete photo")}
+              disabled={deleting}
+              onClick={async () => {
+                setDeleting(true);
+                await onDelete(item);
+                setDeleting(false);
+              }}
+              className={`ml-auto flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/35 px-3.5 text-sm font-semibold backdrop-blur transition hover:bg-red-600 disabled:opacity-50 ${hide ? "" : "pointer-events-auto"}`}
+            >
+              <Icon name="trash" /> {deleting ? tr("Đang xóa…", "Deleting…") : tr("Xóa", "Delete")}
+            </button>
+          )}
           <button
             type="button"
             aria-label={tr("Đóng", "Close")}
             onClick={onClose}
-            className={`ml-auto grid size-11 place-content-center rounded-full bg-black/35 text-2xl leading-none backdrop-blur transition hover:bg-white/20 ${hide ? "" : "pointer-events-auto"}`}
+            className={`${onDelete ? "" : "ml-auto"} grid shrink-0 size-11 place-content-center rounded-full bg-black/35 text-2xl leading-none backdrop-blur transition hover:bg-white/20 ${hide ? "" : "pointer-events-auto"}`}
           >
             ×
           </button>

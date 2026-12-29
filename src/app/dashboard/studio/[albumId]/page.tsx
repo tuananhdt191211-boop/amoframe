@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { notFound } from "next/navigation";
-import { deleteStudioAlbum, deleteStudioMedia } from "@/app/actions/studio";
+import { deleteStudioAlbum } from "@/app/actions/studio";
 import { AlbumSettingsForm } from "@/components/studio/StudioForms";
 import { StudioUploader } from "@/components/studio/StudioUploader";
 import { paymentAccount } from "@/lib/payments";
@@ -25,6 +25,7 @@ import { albumStats } from "@/lib/studio-stats";
 import { AlbumStatsSection } from "./AlbumStats";
 import { InviteForm } from "../reviews/ReviewForms";
 import { BeforeButton } from "./BeforeButton";
+import { DeletePhotoButton } from "./DeletePhotoButton";
 
 export const metadata = { title: "Quản lý album Studio" };
 
@@ -299,11 +300,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
                   </span>
                   <span className="flex gap-1">
                   <HideButton albumId={album.id} id={m.id} hidden={!!m.hiddenAt} />
-                  <form action={deleteStudioMedia.bind(null, m.id)}>
-                    <button className="rounded-full bg-black/40 px-2.5 py-1 backdrop-blur transition hover:bg-red-600" aria-label={t("Xóa ảnh", "Delete photo")}>
-                      {t("Xóa", "Delete")}
-                    </button>
-                  </form>
+                  <DeletePhotoButton id={m.id} />
                   </span>
                 </figcaption>
               </figure>
