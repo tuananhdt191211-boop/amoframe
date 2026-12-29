@@ -243,6 +243,10 @@ body {
   animation: spin-slow 6s linear infinite;
 }
 /* Tim bung ra khi thả tim ảnh ở trang Khoảnh khắc */
+/* Tấm thông tin ảnh trượt lên trên điện thoại (Lightbox album Studio, chỉ chạy với motion-safe) */
+@keyframes lb-sheet {
+  from { transform: translateY(100%); }
+}
 @keyframes moment-heart {
   0% {
     transform: scale(0.2);

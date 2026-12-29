@@ -21,24 +21,18 @@ export function toMeta(value: unknown): GalleryItem["metadata"] {
 
 type GalleryProps = Omit<ComponentProps<typeof MasonryGallery>, "viewer">;
 
-async function WithViewer(props: GalleryProps) {
-  const viewer = await getViewerState(
-    props.items.map((i) => i.id),
-    props.proofingAlbumId
-  );
-  return <MasonryGallery {...props} viewer={viewer} />;
-}
-
 /**
- * Lưới ảnh kèm trạng thái của người xem (đã tim, đã lưu, đã chọn). Trong lúc đọc cookie vẫn hiện ngay lưới ảnh
- * (chưa tô trạng thái), nên phần ảnh không phải chờ.
+ * Lưới ảnh kèm trạng thái của người xem (đã tim, đã lưu, đã chọn). Trạng thái truyền xuống dạng promise, không chờ ở đây:
+ * lưới hiện và bấm xem ảnh được ngay, MasonryGallery tự tô tim / lưu / chọn khi đọc xong cookie.
  */
 export function LikedGallery(props: GalleryProps) {
-  return (
-    <Suspense fallback={<MasonryGallery {...props} />}>
-      <WithViewer {...props} />
-    </Suspense>
+  const { items } = props;
+  const viewer = getViewerState(
+    items.map((i) => i.id),
+    props.proofingAlbumId
   );
+  // Đổi bộ lọc / trang của Khám phá là danh sách khác: dựng lưới mới để nhận trạng thái mới
+  return <MasonryGallery key={`${items[0]?.id}-${items.at(-1)?.id}-${items.length}`} {...props} viewer={viewer} />;
 }
 
 async function OwnerCheck({ userId, children }: { userId: string; children: ReactNode }) {
