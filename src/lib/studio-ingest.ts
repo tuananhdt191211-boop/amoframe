@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { pushNewStudioMedia } from "@/lib/push-events";
 import { getFile, putFile } from "@/lib/storage";
 import { type AuthUserLike, editableAlbumWhere } from "@/lib/permissions";
+import { wmPlacement, wmSettings, wmWidth } from "@/lib/studio-watermark";
 import { STUDIO_FEED_TAG, STUDIO_LIMITS, storageLimitOf, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
 
 /**
@@ -76,18 +77,30 @@ async function readExif(buf: Buffer) {
   return out;
 }
 
-/** Bản xem 1800px WebP, đóng watermark góc phải dưới nếu album bật (dùng cho ảnh và bản "trước khi chỉnh") */
+/** Bản xem 1800px WebP, đóng logo theo cài đặt của Studio (vị trí, cỡ, độ đậm) nếu album bật (dùng cho ảnh và bản "trước khi chỉnh") */
 export async function renderPreview(album: Pick<IngestAlbum, "watermarkPreview" | "profile">, img: Sharp) {
   let preview = img.resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true });
   if (album.watermarkPreview && album.profile.watermarkKey) {
     const wmBuf = await getFile(album.profile.watermarkKey);
     if (wmBuf) {
       const info = await preview.clone().toBuffer({ resolveWithObject: true });
-      const wm = await sharp(wmBuf).resize({ width: Math.max(120, Math.round(info.info.width * 0.22)), withoutEnlargement: true }).png().toBuffer();
-      preview = sharp(info.data).composite([{ input: wm, gravity: "southeast", blend: "over" }]);
+      const wm = await stampLogo(wmBuf, info.info.width, info.info.height, wmSettings(album.profile));
+      preview = sharp(info.data).composite([{ input: wm.input, left: wm.left, top: wm.top, blend: "over" }]);
     }
   }
   return preview.webp({ quality: 88 }).toBuffer({ resolveWithObject: true });
+}
+
+/** Logo PNG đã đổi cỡ + giảm độ đậm, kèm toạ độ đặt lên ảnh imgW × imgH */
+export async function stampLogo(wmBuf: Buffer, imgW: number, imgH: number, s: ReturnType<typeof wmSettings>) {
+  let logo = sharp(wmBuf).resize({ width: wmWidth(imgW, s.scale), height: imgH, fit: "inside", withoutEnlargement: true }).ensureAlpha();
+  if (s.opacity < 100) {
+    // dest-in: nhân kênh alpha của logo với độ đậm
+    const a = Math.round((s.opacity / 100) * 255);
+    logo = sharp(await logo.png().toBuffer()).composite([{ input: Buffer.from([255, 255, 255, a]), raw: { width: 1, height: 1, channels: 4 }, tile: true, blend: "dest-in" }]);
+  }
+  const { data, info } = await logo.png().toBuffer({ resolveWithObject: true });
+  return { input: data, ...wmPlacement(imgW, imgH, info.width, info.height, s.position) };
 }
 
 export async function ingestStudioPhoto(album: IngestAlbum, raw: Buffer, mime: string, fileName: string, opts: IngestOptions = {}) {

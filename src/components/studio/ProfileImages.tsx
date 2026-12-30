@@ -30,7 +30,7 @@ export function ProfileImages({
   const slots: Slot[] = [
     { kind: "avatar", label: tr("Ảnh đại diện", "Profile photo"), hint: tr("Ảnh vuông 400×400, dùng chung với ảnh tài khoản", "Square 400×400, shared with your account photo"), accept: "image/jpeg,image/png,image/webp,image/avif", url: avatarUrl },
     { kind: "cover", label: tr("Ảnh bìa", "Cover photo"), hint: tr("Ảnh ngang, cắt tự động 1800×600", "Landscape, cropped to 1800×600"), accept: "image/jpeg,image/png,image/webp,image/avif", url: coverUrl },
-    { kind: "watermark", label: tr("Logo watermark", "Watermark logo"), hint: tr("PNG nền trong suốt, đóng góc dưới phải ảnh xem trước", "Transparent PNG, stamped in the bottom-right corner of previews"), accept: "image/png", url: watermarkUrl },
+    { kind: "watermark", label: tr("Logo watermark", "Watermark logo"), hint: tr("PNG nền trong suốt, đóng lên ảnh xem trước theo cách chọn bên dưới", "Transparent PNG, stamped on previews as set below"), accept: "image/png", url: watermarkUrl },
   ].filter((s) => watermark || s.kind !== "watermark") as Slot[];
 
   async function upload(kind: ProfileImageKind, file: File | undefined) {

@@ -523,6 +523,12 @@ model CreatorProfile {
   avatarKey       String?
   coverKey        String?
   watermarkKey    String?
+  /// Vị trí logo trên ảnh xem trước: nw n ne w c e sw s se (studio-watermark.ts)
+  watermarkPosition String        @default("se")
+  /// Bề rộng logo, % bề rộng ảnh
+  watermarkScale  Int             @default(22)
+  /// Độ đậm logo, % (100 = giữ nguyên PNG)
+  watermarkOpacity Int            @default(100)
   specialties     String[]         @default([])
   isPublic        Boolean          @default(true)
   /// Admin ẩn hồ sơ vi phạm: isPublic bị tắt và chủ hồ sơ không tự bật lại được cho tới khi admin bỏ ẩn
@@ -547,6 +553,8 @@ model CreatorProfile {
   dailyCapacity   Int              @default(1)
   /// Lưu ý hiện trên form đặt lịch, vd "Cọc 30% để giữ lịch"
   bookingNote     String?
+  /// Việc khách cần chuẩn bị trước buổi chụp, mỗi dòng một ý (trang lịch hẹn của khách)
+  bookingChecklist String?
   /// Khóa bí mật của link đăng ký lịch (/api/lich/{token}.ics) cho Lịch iPhone / Google Lịch; null = chưa bật, đổi = link cũ ngừng chạy
   calendarToken   String?          @unique
   /// Tài khoản nhận tiền của thợ (mã VietQR trên hợp đồng; tiền chuyển thẳng cho thợ, không qua web)
@@ -609,11 +617,14 @@ model StudioAlbum {
   /// Khách của album (Quản lý khách hàng)
   clientId         String?
   client           StudioClient?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  /// Hạn bàn giao: sau ngày này khách không mở được album (thợ vẫn thấy, gia hạn được); null = không hạn
+  expiresAt        DateTime?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
   @@unique([profileId, slug])
   @@index([profileId, visibility])
+  @@index([expiresAt])
 }
 
 model StudioMedia {
@@ -1146,6 +1157,15 @@ model StudioBooking {
   /// Do khách gửi qua trang công khai
   fromGuest    Boolean         @default(false)
   cancelReason String?
+  /// Khóa link lịch hẹn gửi khách (/studio/lich/{token}); tạo khi thợ lấy link lần đầu
+  token        String?         @unique
+  /// Email nhận nhắc lịch (để trống thì lấy email trong hồ sơ khách)
+  clientEmail  String?
+  /// Khách bấm "Tôi sẽ có mặt" trên link lịch hẹn
+  clientConfirmedAt DateTime?
+  /// Khách xin dời lịch: lời nhắn và lúc gửi (thợ xử lý xong thì xóa)
+  rescheduleNote String?
+  rescheduleAt DateTime?
   contract     StudioContract?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt

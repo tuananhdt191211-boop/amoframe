@@ -15,6 +15,8 @@ export type BookingInitial = {
   service: string;
   clientName: string;
   clientPhone: string;
+  /** Email nhận nhắc lịch hôm trước (trống = lấy email trong hồ sơ khách) */
+  clientEmail?: string;
   location: string;
   startDate: string;
   endDate: string;
@@ -222,12 +224,17 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
 
           <details open={showMore} className="group rounded-2xl ring-1 ring-stone-200">
             <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-stone-600 group-open:border-b group-open:border-stone-100">
-              ＋ {tr("Thêm chi tiết", "More details")} <span className="font-normal text-stone-400">{tr("(địa điểm, tên lịch, ghi chú)", "(place, title, notes)")}</span>
+              ＋ {tr("Thêm chi tiết", "More details")} <span className="font-normal text-stone-400">{tr("(địa điểm, email khách, tên lịch, ghi chú)", "(place, client email, title, notes)")}</span>
             </summary>
             <div className="space-y-3 p-4">
               <Field label={tr("Địa điểm", "Location")} error={e.location}>
                 <input name="location" defaultValue={val("location")} maxLength={200} className="field-input" placeholder={tr("VD: Nhà hàng Riverside, Q.7", "E.g. Riverside Restaurant, District 7")} />
               </Field>
+              {!isBlock && (
+                <Field label={tr("Email khách", "Client email")} error={e.clientEmail} hint={tr("Khách nhận email nhắc lịch kèm link lịch hẹn lúc 20:00 hôm trước", "The client gets a reminder email with the appointment link at 8pm the day before")}>
+                  <input type="email" name="clientEmail" defaultValue={val("clientEmail")} maxLength={120} autoComplete="off" className="field-input" placeholder="ten@gmail.com" />
+                </Field>
+              )}
               <Field label={tr("Tên lịch", "Title")} error={e.title} hint={tr("Trống = dùng tên khách", "Empty = client name")}>
                 <input name="title" defaultValue={val("title")} maxLength={BOOKING_LIMITS.title} className="field-input" placeholder={tr("VD: Pre-wedding Đà Lạt", "E.g. Da Lat pre-wedding")} />
               </Field>

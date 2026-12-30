@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { addDays, dayKey, googleCalendarUrl, dayStart, daysOf, dayState, formatDay, formatVnd, isDayKey, isMonthKey, loadByDay, monthGrid, monthLabel, shiftMonth, STATUS_META, timeOf, WEEKDAYS, WEEKDAYS_EN } from "@/lib/booking";
 import { isCreatorRole, SPECIALTIES_BY_ROLE } from "@/lib/studio-tags";
 import { BookingCard, type BookingRow } from "./BookingCard";
+import { ChecklistSettings } from "./ChecklistSettings";
 import { BookingForm } from "./BookingForm";
 import { AddButton } from "./AddButton";
 import { BookingSettings } from "./BookingSettings";
@@ -36,6 +37,9 @@ const SELECT = {
   note: true,
   fromGuest: true,
   cancelReason: true,
+  clientConfirmedAt: true,
+  rescheduleNote: true,
+  rescheduleAt: true,
 } as const;
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -61,6 +65,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
       bookingEnabled: true,
       dailyCapacity: true,
       bookingNote: true,
+      bookingChecklist: true,
       calendarToken: true,
     },
   });
@@ -401,6 +406,19 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
             note: profile.bookingNote ?? "",
           }}
         />
+      </section>
+
+      <section className="card max-w-2xl">
+        <h2 className="font-bold">
+          <Icon name="link" /> {t("Link lịch hẹn gửi khách", "Appointment link for clients")}
+        </h2>
+        <p className="mb-4 mt-1 text-sm text-stone-500">
+          {t(
+            "Bấm “Link cho khách” trên một lịch để chép tin nhắn Zalo kèm link. Khách mở link thấy giờ, địa điểm (bản đồ), việc cần chuẩn bị, bấm “Tôi sẽ có mặt” hoặc xin dời lịch; bạn nhận thông báo. Lịch có email khách thì 20:00 hôm trước khách nhận email nhắc.",
+            "Tap “Client link” on a booking to copy a Zalo message with the link. Clients see the time, place (map) and what to prepare, then tap “I'll be there” or ask to reschedule; you get notified. If the booking has a client email, they get a reminder email at 8pm the day before.",
+          )}
+        </p>
+        <ChecklistSettings initial={profile.bookingChecklist ?? ""} />
       </section>
     </div>
   );

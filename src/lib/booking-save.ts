@@ -4,6 +4,7 @@ import { addDays, BOOKING_LIMITS, dayKey, dayStart, formatDay, isDayKey, parseMo
 import { db } from "./db";
 import { both } from "./site-messages";
 import { linkBookingClient } from "./studio-clients";
+import { isEmail } from "./appointment-rules";
 import { invalid, type FormState } from "./validation";
 
 /**
@@ -21,6 +22,7 @@ const bookingSchema = z.object({
   service: text(80),
   clientName: text(80),
   clientPhone: z.union([z.literal(""), z.string().trim().regex(/^[0-9 +().-]{8,20}$/, "Số điện thoại không hợp lệ")]),
+  clientEmail: z.union([z.literal(""), z.string().trim().max(120).refine(isEmail, "Email không hợp lệ")]),
   location: text(200),
   startDate: z.string().refine(isDayKey, "Chọn ngày bắt đầu"),
   endDate: z.union([z.literal(""), z.string().refine(isDayKey, "Ngày kết thúc không hợp lệ")]),
@@ -111,6 +113,8 @@ export async function saveBookingFor(profile: { id: string }, input: Record<stri
     service: isBlock ? null : d.service || null,
     clientName: isBlock ? null : d.clientName || null,
     clientPhone: isBlock ? null : d.clientPhone || null,
+    // Chỉ form web có ô email: app không gửi thì giữ email cũ
+    clientEmail: isBlock ? null : "clientEmail" in input ? d.clientEmail.toLowerCase() || null : undefined,
     location: isBlock ? null : d.location || null,
     startAt,
     endAt,

@@ -55,7 +55,7 @@ async function Body({ album, searchParams }: { album: Album; searchParams: PageP
   const sp = await searchParams;
   const token = one(sp.don);
   const [user, vid, t] = await Promise.all([getCurrentUser(), readVisitorId(), getTr()]);
-  const access = await albumAccess({ id: album.id, visibility: album.visibility, profile: { userId: album.profile.userId, isPublic: album.profile.isPublic, user: { blockedAt: null } } }, user);
+  const access = await albumAccess({ id: album.id, visibility: album.visibility, expiresAt: album.expiresAt, profile: { userId: album.profile.userId, isPublic: album.profile.isPublic, user: { blockedAt: null } } }, user);
 
   // Link xem đơn: khóa trong link là đủ (khách vẫn xem được đơn khi mã PIN album đã hết hạn)
   if (token && PRINT_TOKEN_RE.test(token)) {
@@ -64,6 +64,13 @@ async function Body({ album, searchParams }: { album: Album; searchParams: PageP
   }
 
   if (!access.canView) {
+    if (access.expired) {
+      return (
+        <p className="mx-auto max-w-md py-16 text-center text-stone-600">
+          {t("Album đã hết hạn xem nên không đặt in mới được. Bạn liên hệ Studio để được mở lại.", "This album has expired, so new print orders are closed. Contact the Studio to reopen it.")}
+        </p>
+      );
+    }
     if (album.visibility === "PASSCODE") {
       return (
         <div className="py-10">

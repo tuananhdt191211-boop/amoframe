@@ -86,9 +86,14 @@ export default async function ClientsPage({ searchParams }: PageProps<"/dashboar
             )}
           </p>
         </div>
-        <Link href="/dashboard/studio/finance" className="btn-secondary !px-4 !py-2 text-sm">
-          <Icon name="wallet" /> {t("Thu chi & công nợ", "Income & debts")}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <a href="/api/studio/xuat/khach" download className="btn-secondary !px-4 !py-2 text-sm">
+            <Icon name="download" /> {t("Xuất CSV", "Export CSV")}
+          </a>
+          <Link href="/dashboard/studio/finance" className="btn-secondary !px-4 !py-2 text-sm">
+            <Icon name="wallet" /> {t("Thu chi & công nợ", "Income & debts")}
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">

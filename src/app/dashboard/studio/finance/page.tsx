@@ -69,9 +69,14 @@ export default async function FinancePage({ searchParams }: PageProps<"/dashboar
             )}
           </p>
         </div>
-        <Link href="/dashboard/studio/clients" className="btn-secondary !px-4 !py-2 text-sm">
-          <Icon name="users" /> {t("Khách hàng", "Clients")}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/dashboard/studio/finance/report" className="btn-secondary !px-4 !py-2 text-sm">
+            <Icon name="chart" /> {t("Báo cáo năm & xuất file", "Yearly report & export")}
+          </Link>
+          <Link href="/dashboard/studio/clients" className="btn-secondary !px-4 !py-2 text-sm">
+            <Icon name="users" /> {t("Khách hàng", "Clients")}
+          </Link>
+        </div>
       </div>
 
       <nav className="flex items-center justify-between gap-2 rounded-2xl bg-white px-2 py-1.5 shadow-sm ring-1 ring-stone-200/70" aria-label={t("Chọn tháng", "Pick a month")}>

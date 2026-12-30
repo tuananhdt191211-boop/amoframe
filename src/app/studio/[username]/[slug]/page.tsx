@@ -11,6 +11,8 @@ import { getCurrentUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { printPath } from "@/lib/studio-prints";
 import { hasPermission } from "@/lib/permissions";
+import { EXPIRY_BANNER_DAYS, daysLeft, isAlbumExpired, lastOpenDay } from "@/lib/studio-expiry";
+import { formatDay } from "@/lib/booking";
 import { paymentAccount } from "@/lib/payments";
 import { formatVnd } from "@/lib/plans";
 import { canDownloadOriginal } from "@/lib/studio-payments";
@@ -150,18 +152,65 @@ async function Gallery({ album }: { album: Album }) {
 /** Album PASSCODE: chủ album, admin (studio:edit_any) hoặc người đã nhập đúng PIN thấy ảnh, người khác thấy màn nhập PIN. */
 async function PasscodeAccess({ album }: { album: Album }) {
   const [user, unlocked] = await Promise.all([getCurrentUser(), hasAlbumPasscodeAccess(album.id)]);
-  if (user?.id !== album.profile.userId && !unlocked && !hasPermission(user, "studio:edit_any")) {
+  const manager = user?.id === album.profile.userId || hasPermission(user, "studio:edit_any");
+  // Qua hạn bàn giao: khách thấy thông báo khóa (kể cả đã nhập PIN), chủ vẫn xem như thường
+  if (!manager && isAlbumExpired(album.expiresAt)) return <ExpiredNotice album={album} />;
+  if (!manager && !unlocked) {
     return (
       <div className="py-10">
         <PasscodeGate albumId={album.id} title={album.title} studioName={album.profile.displayName} />
       </div>
     );
   }
+  const left = daysLeft(album.expiresAt);
   return (
     <>
       <AlbumHeader album={album} />
+      {left !== null && left <= EXPIRY_BANNER_DAYS && <ExpiryBanner album={album} left={left} />}
       <Gallery album={album} />
     </>
+  );
+}
+
+/** Album sắp hết hạn bàn giao: nhắc khách tải ảnh về máy */
+function ExpiryBanner({ album, left }: { album: Album; left: number }) {
+  const day = formatDay(lastOpenDay(album.expiresAt!));
+  const dayEn = formatDay(lastOpenDay(album.expiresAt!), "en");
+  return (
+    <p className="mx-auto mb-8 flex max-w-2xl items-start gap-2 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+      <Icon name="clock" className="mt-0.5 shrink-0" />
+      <span>
+        <T
+          vi={`Album mở tới hết ${day} (${left === 1 ? "hôm nay là ngày cuối" : `còn ${left} ngày`}). Bạn nhớ tải ảnh về máy trước khi album đóng nhé.`}
+          en={`This album is open until the end of ${dayEn} (${left === 1 ? "today is the last day" : `${left} days left`}). Please save your photos before it closes.`}
+        />
+      </span>
+    </p>
+  );
+}
+
+/** Album đã qua hạn bàn giao: ảnh vẫn được thợ giữ, khách liên hệ để mở lại */
+function ExpiredNotice({ album }: { album: Album }) {
+  return (
+    <div className="mx-auto max-w-md py-16 text-center">
+      <span className="mx-auto grid size-14 place-items-center rounded-full bg-stone-100 text-2xl text-stone-500">
+        <Icon name="clock" />
+      </span>
+      <h1 className="mt-4 text-2xl font-bold text-stone-900">
+        <T vi="Album đã hết hạn xem" en="This album has expired" />
+      </h1>
+      <p className="mt-2 text-stone-600">
+        <T
+          vi={`Album này đã đóng sau ngày ${formatDay(lastOpenDay(album.expiresAt!))}. Ảnh vẫn được ${album.profile.displayName} lưu giữ, bạn liên hệ để được mở lại.`}
+          en={`This album closed after ${formatDay(lastOpenDay(album.expiresAt!), "en")}. ${album.profile.displayName} still keeps the photos; get in touch to reopen it.`}
+        />
+      </p>
+      {album.profile.contactZalo && (
+        <a href={zaloLink(album.profile.contactZalo)} target="_blank" rel="noopener noreferrer" className="btn-primary mt-6 inline-flex px-6 py-2.5 text-sm">
+          <Icon name="comment" /> <T vi="Nhắn Zalo cho Studio" en="Message the Studio on Zalo" />
+        </a>
+      )}
+    </div>
   );
 }
 

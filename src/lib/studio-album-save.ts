@@ -5,6 +5,7 @@ import { PICK_LIMIT_MAX } from "./proofing";
 import { both } from "./site-messages";
 import { deleteFile, deleteStudioFolder } from "./storage";
 import { UNLOCK_PRICE } from "./studio-payments";
+import { lastOpenDay, parseExpiry } from "./studio-expiry";
 
 /** Cài đặt album, xóa ảnh và xóa album: dùng chung cho server action trên web và API của app Amoframe Studio. Nơi gọi đã kiểm tra quyền và làm mới cache */
 
@@ -18,7 +19,7 @@ export type StudioActionState = {
 const VISIBILITIES = ["PUBLIC", "PASSCODE", "PRIVATE"] as const;
 type Visibility = (typeof VISIBILITIES)[number];
 
-export async function saveAlbumSettingsFor(album: { id: string; visibility: Visibility; passcodeHash: string | null }, formData: FormData): Promise<StudioActionState & { visibility?: Visibility }> {
+export async function saveAlbumSettingsFor(album: { id: string; visibility: Visibility; passcodeHash: string | null; expiresAt?: Date | null }, formData: FormData): Promise<StudioActionState & { visibility?: Visibility }> {
   const rawVisibility = String(formData.get("visibility") ?? album.visibility);
   const visibility = VISIBILITIES.find((v) => v === rawVisibility);
   if (!visibility) return { error: "Chế độ hiển thị không hợp lệ" };
@@ -40,6 +41,18 @@ export async function saveAlbumSettingsFor(album: { id: string; visibility: Visi
     };
   }
 
+  // Hạn bàn giao chỉ dành cho album khóa PIN gửi khách (album công khai là portfolio, không hết hạn).
+  // Form không có ô hạn (app) thì giữ hạn cũ; lưu các cài đặt khác mà không đổi ngày thì giữ cả hạn đã qua.
+  let expiresAt: Date | null | undefined = undefined;
+  if (visibility !== "PASSCODE") expiresAt = null;
+  else if (formData.has("expiresOn")) {
+    const expiresOn = String(formData.get("expiresOn") ?? "").trim();
+    const unchanged = !!album.expiresAt && expiresOn === lastOpenDay(album.expiresAt);
+    const exp = unchanged ? ({ ok: true, value: album.expiresAt ?? null } as const) : parseExpiry(expiresOn);
+    if (!exp.ok) return { error: both(exp.error, exp.en) };
+    expiresAt = exp.value;
+  }
+
   let passcodeHash = album.passcodeHash;
   if (visibility === "PASSCODE") {
     if (passcode.length >= 4) {
@@ -53,7 +66,7 @@ export async function saveAlbumSettingsFor(album: { id: string; visibility: Visi
 
   await db.studioAlbum.update({
     where: { id: album.id },
-    data: { visibility, passcodeHash, watermarkPreview, allowDownload, allowProofing, allowPrints, pickLimit, unlockPriceVnd },
+    data: { visibility, passcodeHash, watermarkPreview, allowDownload, allowProofing, allowPrints, pickLimit, unlockPriceVnd, expiresAt },
   });
   return { ok: true, visibility };
 }

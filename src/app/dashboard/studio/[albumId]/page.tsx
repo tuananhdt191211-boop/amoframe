@@ -20,6 +20,8 @@ import { HideButton, QualityCheck } from "./QualityCheck";
 import { QC_LABEL, QC_LABEL_EN, judge, shotOrder, unpackQc, type QcFlag } from "@/lib/photo-qc";
 import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
+import { daysLeft, lastOpenDay } from "@/lib/studio-expiry";
+import { formatDay } from "@/lib/booking";
 import { requireUser } from "@/lib/dal";
 import { albumStats } from "@/lib/studio-stats";
 import { AlbumStatsSection } from "./AlbumStats";
@@ -28,6 +30,19 @@ import { BeforeButton } from "./BeforeButton";
 import { DeletePhotoButton } from "./DeletePhotoButton";
 
 export const metadata = { title: "Quản lý album Studio" };
+
+/** Hạn bàn giao cạnh tiêu đề: còn mấy ngày / đã khóa (bấm tới ô đổi hạn) */
+function ExpiryChip({ expiresAt, t }: { expiresAt: Date; t: Awaited<ReturnType<typeof getTr>> }) {
+  const left = daysLeft(expiresAt) ?? 0;
+  const day = formatDay(lastOpenDay(expiresAt), t.lang);
+  const tone = left === 0 ? "bg-red-50 text-red-700 ring-red-200" : left <= 7 ? "bg-amber-50 text-amber-800 ring-amber-200" : "bg-stone-50 text-stone-700 ring-stone-200";
+  return (
+    <a href="#cai-dat" className={`mt-2 ml-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1 sm:ml-2 ${tone}`}>
+      <Icon name="clock" />
+      {left === 0 ? t(`Đã hết hạn ${day}, khách không mở được · Gia hạn`, `Expired ${day}, clients can't open it · Extend`) : t(`Mở cho khách tới hết ${day} (còn ${left} ngày)`, `Open to clients until ${day} (${left} days left)`)}
+    </a>
+  );
+}
 
 export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashboard/studio/[albumId]">) {
   const [{ albumId }, t, user] = await Promise.all([params, getTr(), requireUser()]);
@@ -87,6 +102,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
               <span aria-hidden>→</span>
             </a>
           )}
+          {album.expiresAt && album.visibility === "PASSCODE" && <ExpiryChip expiresAt={album.expiresAt} t={t} />}
         </div>
         <Link href={path} className="btn-secondary">
           {t("Xem album", "View album")} →
@@ -94,7 +110,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
       </div>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_1.1fr]">
-        <section className="card space-y-4">
+        <section id="cai-dat" className="card scroll-mt-24 space-y-4">
           <h2 className="text-lg font-bold">{t("Quyền xem & trả ảnh", "Access & delivery")}</h2>
           {/* Link + mã QR gửi khách: link và nút chép một hàng, QR kèm lời dẫn ở hàng dưới (không chen nhau trên điện thoại) */}
           <div className="space-y-3 rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-200/70">
@@ -128,6 +144,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
               allowPrints: album.allowPrints,
               pickLimit: album.pickLimit,
               unlockPriceVnd: album.unlockPriceVnd,
+              expiresOn: album.expiresAt ? lastOpenDay(album.expiresAt) : "",
             }}
             paymentReady={!!account}
           />

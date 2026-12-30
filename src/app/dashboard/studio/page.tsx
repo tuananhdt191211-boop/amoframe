@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- ảnh Studio phát qua route có kiểm tra quyền, đã đổi cỡ sẵn */
+import { WatermarkSettings } from "@/components/studio/WatermarkSettings";
+import { wmSettings } from "@/lib/studio-watermark";
 import Link from "next/link";
 import { ProfileImages } from "@/components/studio/ProfileImages";
 import { CreateAlbumForm, StudioProfileForm } from "@/components/studio/StudioForms";
@@ -132,6 +134,11 @@ function ProfileTab({ profile, t }: { profile: Profile; t: Tr }) {
             watermark={isCreatorRole(profile.role)}
           />
         </div>
+        {isCreatorRole(profile.role) && (
+          <div className="mt-4">
+            <WatermarkSettings logoUrl={studioProfileImageUrl(profile.id, "watermark", profile.watermarkKey)} initial={wmSettings(profile)} />
+          </div>
+        )}
       </section>
       <StudioProfileForm
         profile={{

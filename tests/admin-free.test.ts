@@ -108,7 +108,7 @@ describe("nâng gói miễn phí", () => {
 });
 
 describe("album Studio của người khác", () => {
-  const album = (visibility: "PUBLIC" | "PASSCODE" | "PRIVATE") => ({ id: "a1", visibility, profile: { userId: "chu", isPublic: false, user: { blockedAt: null } } });
+  const album = (visibility: "PUBLIC" | "PASSCODE" | "PRIVATE") => ({ id: "a1", visibility, expiresAt: null, profile: { userId: "chu", isPublic: false, user: { blockedAt: null } } });
 
   it("admin mở được album riêng tư và khóa PIN, nhưng không phải chủ", async () => {
     for (const v of ["PUBLIC", "PASSCODE", "PRIVATE"] as const) {

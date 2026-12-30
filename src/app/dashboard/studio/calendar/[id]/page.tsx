@@ -43,6 +43,7 @@ export default async function EditBookingPage({ params }: PageProps<"/dashboard/
             service: b.service ?? "",
             clientName: b.clientName ?? "",
             clientPhone: b.clientPhone ?? "",
+            clientEmail: b.clientEmail ?? "",
             location: b.location ?? "",
             startDate: dayKey(b.startAt),
             endDate: endDate === dayKey(b.startAt) ? "" : endDate,
