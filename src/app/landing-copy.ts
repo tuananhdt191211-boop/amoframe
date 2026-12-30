@@ -22,6 +22,11 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
         stack: "Sample invitations, drag the top one to see the next",
         next: "Next template",
       },
+      openings: {
+        title: (k: number) => `${k} ways to open an invitation`,
+        desc: "Before the first line is read, your guests break a wax seal, open a ring box or push a door. Tap one to try it.",
+        names: ["Wax-sealed envelope", "Rose in bloom", "Red double doors", "Ribbon scroll", "Ring box", "Paper fan"],
+      },
       collection: { title: `${n} templates to choose from`, desc: (openings: number) => `Traditional red, minimal, photo-led, handmade paper and more, with ${openings} ways for the invitation to open. Try any of them before you sign up.`, all: `See all ${n} templates` },
       steps: {
         title: "Three steps to your invitation",
@@ -31,6 +36,8 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
           ["Send it to your guests", "Share the link on WhatsApp, Zalo or Facebook, or print the QR code on paper cards. Every guest can get an invitation with their own name."],
         ] as [string, string][],
         cta: "Start your invitation",
+        dear: "Dear",
+        guest: "Aunt Lan",
       },
       features: {
         all: "See every feature",
@@ -113,6 +120,11 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
       stack: "Các mẫu thiệp, kéo tấm trên cùng để xem tấm tiếp theo",
       next: "Mẫu khác",
     },
+    openings: {
+      title: (k: number) => `${k} kiểu mở thiệp`,
+      desc: "Trước khi đọc dòng đầu tiên, khách được bóc nến dấu, mở hộp nhẫn hay đẩy cánh cửa đỏ. Bấm vào một kiểu để thử.",
+      names: ["Phong bì nến dấu", "Hoa hồng nở", "Cánh cửa đỏ", "Cuộn thư ruy băng", "Hộp nhẫn", "Quạt giấy"],
+    },
     collection: { title: `${n} mẫu thiệp để chọn`, desc: (openings: number) => `Thiệp đỏ truyền thống, tối giản, lấy ảnh cưới làm chính, giấy thủ công, với ${openings} kiểu mở thiệp. Mẫu nào cũng xem thử được, chưa cần đăng ký.`, all: `Xem tất cả ${n} mẫu` },
     steps: {
       title: "Ba bước để có thiệp cưới",
@@ -122,6 +134,8 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
         ["Gửi cho khách mời", "Gửi đường link qua Zalo, Facebook hoặc in mã QR lên thiệp giấy. Mỗi khách có thể nhận một thiệp ghi tên riêng."],
       ] as [string, string][],
       cta: "Bắt đầu tạo thiệp",
+      dear: "Kính mời",
+      guest: "Cô Lan",
     },
     features: {
       all: "Xem tất cả tính năng",

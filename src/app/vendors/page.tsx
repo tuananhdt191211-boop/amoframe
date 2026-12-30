@@ -1,3 +1,4 @@
+import { Film } from "@/components/motion/Film";
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
@@ -105,7 +106,9 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
       <SiteHeader active="dich-vu-cuoi" />
 
       <section className="app-hero relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 sm:pt-16">
-        <h1 className={`${display.className} text-[2.3rem] leading-[1.08] sm:text-6xl`}>
+        <div className="mo-hero">
+        <div>
+        <h1 className={`${display.className} text-[2.3rem] leading-[1.08] sm:text-[3.4rem]`}>
           <T
             vi={
               <>
@@ -127,6 +130,9 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
         </p>
 
         <AskBox hoi={hoi} viaAi={viaAi} aiFail={aiFail} at={area?.kind === "near" ? area.at : null} />
+        </div>
+        <Film id="nhan-do" className="mo-hero-film max-lg:hidden" eager />
+        </div>
 
         {/* Ba mảng chính */}
         <div className="mt-7 grid max-w-2xl grid-cols-3 gap-2 sm:gap-3">

@@ -137,13 +137,13 @@
 @keyframes ui-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(20px);
   }
 }
-/* Con lần lượt xuất hiện (rất nhanh, tổng dưới 0,2 giây) */
+/* Con lần lượt xuất hiện (cách nhau 0,07 giây) */
 .ui-stagger > * {
-  animation: ui-in 0.4s var(--ui-ease) both;
-  animation-delay: calc(min(var(--i, 0), 6) * 0.03s);
+  animation: ui-in 0.7s var(--ui-ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 6) * 0.07s);
 }
 .ui-stagger > :nth-child(1) { --i: 0; }
 .ui-stagger > :nth-child(2) { --i: 1; }

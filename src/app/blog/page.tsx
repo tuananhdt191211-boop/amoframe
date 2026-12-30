@@ -1,3 +1,4 @@
+import { Film } from "@/components/motion/Film";
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
@@ -40,7 +41,9 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
       <SiteHeader active="blog" />
 
       <section className="app-hero relative mx-auto w-full max-w-6xl px-5 pb-10 pt-14 sm:pt-20">
-        <h1 className={`${display.className} bl-rise text-[2.6rem] leading-[1.08] sm:text-6xl`} style={{ "--d": "0.1s" } as CSSProperties}>
+        <div className="mo-hero">
+        <div>
+        <h1 className={`${display.className} bl-rise text-[2.6rem] leading-[1.08] sm:text-[3.4rem]`} style={{ "--d": "0.1s" } as CSSProperties}>
           <T
             vi={<>Chuyện cưới, kể bởi các cặp đôi</>}
             en={<>Wedding stories, told by couples</>}
@@ -56,6 +59,13 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
           <Link href="/dashboard/blog/new" className="btn-primary">
             <Icon name="pen" /> <T vi="Viết bài chia sẻ" en="Write a post" />
           </Link>
+        </div>
+        </div>
+        <Film id="cuon-chieu-thu" className="mo-hero-film max-lg:hidden" eager>
+          <span className={`${display.className} text-[6.5cqw] leading-[1.35]`}>
+            <T vi={<>Ngày ấy,<br />chuyện mình</>} en={<>The day<br />we said yes</>} />
+          </span>
+        </Film>
         </div>
       </section>
 

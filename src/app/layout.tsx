@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
 import { AppTabBar } from "@/components/app/AppTabBar";
 import { ErrorReporter } from "@/components/ErrorReporter";
+import { MotionRoot } from "@/components/motion/MotionRoot";
 import { PageBeacon } from "@/components/PageBeacon";
 import { UploadDock } from "@/components/studio/UploadDock";
 import { APP_MODE_SCRIPT } from "@/components/app/app-mode";
@@ -12,6 +13,7 @@ import { beVietnam, display } from "./landing-fonts";
 import "./globals.css";
 import "./site.css";
 import "./bright-theme.css";
+import "./motion.css";
 import "./app-shell.css";
 import "./app-theme.css";
 
@@ -30,8 +32,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // App đã cài: thanh trạng thái trắng liền với header (app-theme.css); trong trình duyệt giữ màu hồng
-  themeColor: [{ media: "(display-mode: standalone)", color: "#ffffff" }, { color: "#f43f5e" }],
+  // App đã cài: thanh trạng thái trắng liền với header (app-theme.css); trong trình duyệt là màu nền giấy
+  themeColor: [{ media: "(display-mode: standalone)", color: "#ffffff" }, { color: "#f7f3ec" }],
   // Bản app vẽ tràn cả vùng tai thỏ / thanh home; app-shell.css chừa khoảng bằng env(safe-area-inset-*)
   viewportFit: "cover",
 };
@@ -51,6 +53,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PwaRegister />
         <ErrorReporter />
         <PageBeacon />
+        {/* Chuyển động khi cuộn của các trang site */}
+        <MotionRoot />
         {/* Ô tiến độ tải ảnh Studio chạy ngầm (chỉ hiện khi có ảnh trong hàng đợi) */}
         <UploadDock />
       </body>
