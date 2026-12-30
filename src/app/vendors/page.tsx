@@ -136,7 +136,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
               href={href({ focus: x, kind: x.kinds[0] })}
               scroll={false}
               aria-current={x.value === focus.value ? "page" : undefined}
-              className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-4 text-sm font-semibold transition sm:text-base ${
+              className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-4 text-center text-sm font-semibold transition sm:text-base ${
                 x.value === focus.value
                   ? "border-stone-900 bg-stone-900 text-white"
                   : "border-stone-200 bg-white text-stone-700 hover:border-rose-300"
