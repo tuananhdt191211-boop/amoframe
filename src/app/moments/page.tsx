@@ -1,6 +1,7 @@
 import { playfair } from "@/templates/fonts";
 import { CREATE_HREF } from "@/lib/auth-redirect";
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { getMomentStats, getMoments, type MomentSort } from "@/lib/moments";
 import { photoUrl } from "@/lib/media";
@@ -14,16 +15,24 @@ import { T } from "@/components/T";
 // Đọc ?sap= & ?trang= theo từng request; dữ liệu đã được cache trong getMoments
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Khoảnh khắc cưới · Wedding moments",
-  description: "Những khoảnh khắc cưới đẹp được các cặp đôi chia sẻ. Tìm cảm hứng cho đám cưới của bạn.",
+const pageOf = (v: string | string[] | undefined) => {
+  const n = Number(Array.isArray(v) ? v[0] : v);
+  return Number.isInteger(n) && n > 0 && n < 1000 ? n : 1;
 };
+
+export async function generateMetadata({ searchParams }: PageProps<"/moments">): Promise<Metadata> {
+  // Mỗi trang phân trang là một địa chỉ riêng; cách sắp xếp thì gom về bản mặc định
+  const page = pageOf((await searchParams).trang);
+  return pageMeta(page > 1 ? `/moments?trang=${page}` : "/moments", {
+    title: `Khoảnh khắc cưới: ảnh cưới đẹp từ các cặp đôi${page > 1 ? ` (trang ${page})` : ""}`,
+    description: "Những bức ảnh cưới đẹp do chính các cặp đôi chia sẻ. Tìm ý tưởng chụp ảnh, trang phục và trang trí cho đám cưới của bạn.",
+  });
+}
 
 export default async function MomentsPage({ searchParams }: PageProps<"/moments">) {
   const sp = await searchParams;
   const sort: MomentSort = sp.sap === "noi-bat" ? "noi-bat" : "moi";
-  const n = Number(Array.isArray(sp.trang) ? sp.trang[0] : sp.trang);
-  const page = Number.isInteger(n) && n > 0 && n < 1000 ? n : 1;
+  const page = pageOf(sp.trang);
   const [{ items, hasMore }, stats] = await Promise.all([getMoments(sort, page), getMomentStats()]);
   const link = (s: MomentSort, p = 1) => `/moments?${new URLSearchParams({ ...(s !== "moi" && { sap: s }), ...(p > 1 && { trang: String(p) }) })}`;
 

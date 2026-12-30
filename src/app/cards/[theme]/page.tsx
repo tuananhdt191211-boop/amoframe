@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { THEMES, THEME_KEYS, isThemeKey, templatesOf, themeOf } from "@/cards/catalog";
+import { pageMeta } from "@/lib/seo";
 import { LETTERS, letterText } from "@/cards/letters";
 import { letterGraph } from "@/cards/meta";
 import { PageIntro, SiteFooter, SiteHeader } from "@/components/site/Brand";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/cards/[theme]">):
   if (!isThemeKey(theme)) return {};
   const t = themeOf(theme);
   const description = `${templatesOf(theme).length} mẫu ${t.vi.toLowerCase()} kiểu thư viết tay, có sẵn lời hay để sửa. ${t.noteVi}. Có nhạc và intro 3D, gửi bằng một link.`;
-  return { title: `${t.vi} · ${t.en}`, description, alternates: { canonical: `/cards/${theme}` }, openGraph: letterGraph(t.vi, description) };
+  return pageMeta(`/cards/${theme}`, { title: `${t.vi}: mẫu thiệp online viết tay`, description, graph: letterGraph(t.vi, description) });
 }
 
 export default function ThemePage({ params }: PageProps<"/cards/[theme]">) {

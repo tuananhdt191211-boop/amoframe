@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
@@ -27,10 +28,10 @@ import { T } from "@/components/T";
 // Đọc bộ lọc trên URL theo từng request; dữ liệu đã cache trong vendors-public.ts / google-places.ts
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Studio cưới, váy cô dâu & vest chú rể gần bạn · Wedding studios near you",
-  description: `Tìm studio chụp ảnh cưới, tiệm váy cô dâu và vest chú rể gần bạn: khoảng cách, giờ mở cửa, đánh giá Google Maps, gọi và chỉ đường một chạm. Trên ${SITE_NAME}.`,
-};
+export const metadata: Metadata = pageMeta("/vendors", {
+  title: "Tìm studio cưới, váy cưới, vest chú rể gần bạn",
+  description: "Tìm studio chụp ảnh cưới, tiệm váy cô dâu và vest chú rể gần bạn: khoảng cách, giờ mở cửa, đánh giá Google Maps, gọi và chỉ đường một chạm.",
+});
 
 type At = { lat: number; lng: number };
 type Province = (typeof PROVINCES)[number];

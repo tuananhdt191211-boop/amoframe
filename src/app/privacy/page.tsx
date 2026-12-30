@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { AppBack } from "@/components/app/AppBack";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
@@ -9,10 +10,10 @@ import { privacyContacts } from "@/lib/settings";
 import { SITE_NAME } from "@/lib/site";
 import "../luxe.css";
 
-export const metadata: Metadata = {
-  title: "Chính sách quyền riêng tư · Privacy policy",
+export const metadata: Metadata = pageMeta("/privacy", {
+  title: "Chính sách quyền riêng tư",
   description: `${SITE_NAME} thu thập những dữ liệu nào, dùng để làm gì, chia sẻ với ai và cách yêu cầu xóa dữ liệu.`,
-};
+});
 
 const UPDATED = "23/12/2026";
 

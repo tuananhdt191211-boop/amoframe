@@ -11,6 +11,7 @@ import { EmailSettingsForm } from "./EmailSettingsForm";
 import { JamendoSettingsForm } from "./JamendoSettingsForm";
 import { MapsSettingsForm } from "./MapsSettingsForm";
 import { PaymentSettingsForm } from "./PaymentSettingsForm";
+import { VerificationSettingsForm } from "./VerificationSettingsForm";
 import { HashTab } from "./HashTab";
 
 export const metadata = { title: "Cài đặt" };
@@ -69,6 +70,7 @@ export default async function AdminSettingsPage({ searchParams }: PageProps<"/ad
         <>
           <nav className="flex flex-wrap gap-2 text-sm">
             {[
+              ["#xac-minh", "Google Search Console"],
               ["#google-maps", "Google Maps"],
               ["#jamendo", "Jamendo"],
               ["#google-drive", "Google Drive"],
@@ -79,6 +81,12 @@ export default async function AdminSettingsPage({ searchParams }: PageProps<"/ad
               </a>
             ))}
           </nav>
+          <Section id="xac-minh" title="Xác minh web với Google và Meta" hint="Chứng minh bạn là chủ web để gửi sơ đồ trang cho Google, xem từ khóa khách tìm và chạy quảng cáo Facebook với tên miền này.">
+            <VerificationSettingsForm
+              site={siteUrl()}
+              initial={{ GOOGLE_SITE_VERIFICATION: settings.GOOGLE_SITE_VERIFICATION, FACEBOOK_DOMAIN_VERIFICATION: settings.FACEBOOK_DOMAIN_VERIFICATION }}
+            />
+          </Section>
           <Section id="google-maps" title="Google Maps (Dịch vụ cưới)" hint="Hiện sao và số đánh giá Google của các nhà cung cấp, và gợi ý thêm địa điểm từ Google Maps quanh khu vực khách chọn.">
             <MapsSettingsForm initial={settings.GOOGLE_MAPS_API_KEY} />
           </Section>

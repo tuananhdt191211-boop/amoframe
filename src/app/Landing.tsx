@@ -3,9 +3,12 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { HeaderAccount } from "@/components/HeaderAccount";
 import { LuxeDevice } from "@/components/site/LuxeDevice";
+import { JsonLd } from "@/components/site/JsonLd";
+import { StyleLinks } from "./templates/StyleLinks";
 import { Logo } from "@/components/site/Brand";
 import { getPlanPrices } from "@/lib/plan-prices";
 import { FREE_FOR_ALL, planFeatures, planLabel } from "@/lib/plan-features";
+import { appLd, siteLd } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
 import { InstallLink } from "@/components/pwa/InstallApp";
@@ -63,6 +66,7 @@ export async function Landing({ lang }: { lang: SiteLang }) {
 
   return (
     <div className="lx-page lp hm flex flex-1 flex-col">
+      <JsonLd data={[...siteLd(), appLd(c.metaDescription, (["FREE", "PREMIUM", "VIP"] as const).map((p) => ({ name: planLabel(p, lang), price: prices[p] })))]} />
       {/* ================= Header ================= */}
       <header className="lx-header sticky top-0 z-40 h-[64px]">
         <div className="mx-auto flex h-full w-full max-w-7xl items-center justify-between gap-6 px-5">
@@ -167,6 +171,7 @@ export async function Landing({ lang }: { lang: SiteLang }) {
             </Link>
           </div>
           <TemplateRow ids={SHOWCASE} lang={lang} />
+          <StyleLinks lang={lang} className="mx-auto mt-10 max-w-7xl px-5 sm:justify-center" />
         </section>
 
         {/* ================= Ba bước ================= */}

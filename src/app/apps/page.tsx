@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- biểu tượng app tĩnh */
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import type { ReactNode } from "react";
 import QRCode from "qrcode";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
@@ -17,11 +18,10 @@ import "../home.css";
  *   đang mở, nên nút của Studio mở /studio-app và lời mời cài nằm ngay trong đó.
  */
 
-export const metadata: Metadata = {
-  title: "Tải app · Get the apps",
+export const metadata: Metadata = pageMeta("/apps", {
+  title: "Tải app làm thiệp cưới miễn phí",
   description: `Hai app cài thẳng từ web, miễn phí: ${APP_NAME} để làm thiệp cưới và ${STUDIO_APP_NAME} để studio, nhiếp ảnh gia, họa sĩ quản lý công việc.`,
-  alternates: { canonical: "/apps" },
-};
+});
 
 const MAIN_POINTS: L[] = [
   { vi: "Tạo và sửa thiệp, xem khách xác nhận, đọc lời chúc", en: "Create and edit invitations, see RSVPs, read wishes" },

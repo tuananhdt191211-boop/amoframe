@@ -10,7 +10,7 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
   const vip = moneyIn(lang, prices.VIP);
   if (lang === "en") {
     return {
-      metaTitle: `${SITE_NAME} – Online wedding invitations`,
+      metaTitle: `Online wedding invitations with RSVP | ${SITE_NAME}`,
       metaDescription: `Create a beautiful online wedding invitation from ${n} designed templates, send it by link, collect RSVPs and wishes, and share your wedding album.`,
       nav: { templates: "Templates", features: "Features", services: "Wedding services", creators: "For photographers", pricing: "Pricing", faq: "FAQ" },
       hero: {
@@ -114,8 +114,8 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
     };
   }
   return {
-    metaTitle: `${SITE_NAME} – Tạo thiệp cưới online`,
-    metaDescription: "Tạo thiệp cưới online đẹp từ mẫu có sẵn, lưu album ảnh cưới và chiếu slide tại tiệc cưới.",
+    metaTitle: `Tạo thiệp cưới online đẹp, dùng thử miễn phí | ${SITE_NAME}`,
+    metaDescription: `Tạo thiệp cưới online từ ${n} mẫu đẹp, gửi khách qua Zalo, Facebook. Khách xác nhận tham dự, gửi lời chúc, mừng cưới bằng mã QR. Dùng thử 7 ngày miễn phí.`,
     nav: { templates: "Mẫu thiệp", features: "Tính năng", services: "Dịch vụ cưới", creators: "Cho nhiếp ảnh gia", pricing: "Bảng giá", faq: "Hỏi đáp" },
     hero: {
       label: "Thiệp cưới online",

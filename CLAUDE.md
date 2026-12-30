@@ -56,7 +56,7 @@ This file holds the commands and the rules that apply everywhere. Each feature h
 - **Routes** (`src/app`) are English since December 2026. The old Vietnamese paths (`/quan-ly`, `/thiep/[slug]`, `/mau-thiep`…) live in `src/lib/legacy-routes.ts` and `proxy.ts` answers them with a 308 to the new path (invitations already sent, shared links, Google). Never delete an entry there; renaming a route again means adding the old name to that table. `/api/**` keeps its Vietnamese names on purpose (SePay webhook, OAuth callbacks, `.ics` feeds and Caddy's check are configured outside the app). Query parameters and `#anchors` stay Vietnamese.
   - `/` is the static guest landing page (`src/app/Landing.tsx`); signed-in users are rewritten to `/home` (personal home) by `src/proxy.ts`; `/about` shows the landing to everyone. See `docs/agents/pages.md`.
   - `/en/**` holds the English twins of translated pages (see `docs/agents/i18n.md`).
-  - `/templates` (+ `/templates/[id]`) is the template gallery and static template preview; `/preview` is the form's live preview.
+  - `/templates` (+ `/templates/[id]`) is the template gallery and static template preview, `/templates/style/[style]` the style landing pages for search and ads; `/preview` is the form's live preview.
   - `(auth)/signup` and `(auth)/login` are signup and login.
   - `/dashboard/**` is the owner dashboard. Every page renders per request (`instant = false` on the layout only turns off dev validation). The layout itself awaits nothing: the account menu (`Account`) and the login gate + avatar sync (`SessionCheck`) stream inside `<Suspense>`, so a tap shows the header + `quan-ly/loading.tsx` at once; each page still gates itself through the DAL.
   - `/invite/[slug]` is the public invitation guests open.

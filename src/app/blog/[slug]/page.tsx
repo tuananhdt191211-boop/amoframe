@@ -14,6 +14,8 @@ import { getBlogViewer } from "@/lib/blog-viewer";
 import { PostCard } from "../PostCard";
 import { BlogComments, LikeBar } from "./BlogInteractions";
 import { T } from "@/components/T";
+import { JsonLd } from "@/components/site/JsonLd";
+import { articleLd, breadcrumbLd, pageMeta } from "@/lib/seo";
 import "../../luxe.css";
 import "../blog.css";
 
@@ -24,16 +26,17 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   const { slug } = await params;
   const post = await getPublishedPost(slug);
   if (!post) return { robots: { index: false } };
-  return {
+  return pageMeta(`/blog/${post.slug}`, {
     title: post.title,
     description: post.excerpt,
-    openGraph: {
+    graph: {
       title: post.title,
       description: post.excerpt,
       type: "article",
+      ...(post.publishedAt && { publishedTime: post.publishedAt.toISOString() }),
       ...(post.coverKey && { images: [blogImageUrl(post.coverKey)] }),
     },
-  };
+  });
 }
 
 type Post = NonNullable<Awaited<ReturnType<typeof getPublishedPost>>>;
@@ -72,6 +75,21 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
 
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-col" style={{ "--bl-display": display.style.fontFamily } as CSSProperties}>
+      <JsonLd
+        data={[
+          articleLd({
+            title: post.title,
+            description: post.excerpt,
+            path: `/blog/${post.slug}`,
+            image: post.coverKey && blogImageUrl(post.coverKey),
+            published: post.publishedAt,
+            updated: post.updatedAt,
+            author: post.author.name,
+            authorPath: author && `/studio/${author}`,
+          }),
+          breadcrumbLd([["Blog cưới", "/blog"], [blogCategoryLabel(post.category), `/blog?chu-de=${post.category}`], [post.title, `/blog/${post.slug}`]]),
+        ]}
+      />
       <span className="bl-progress" aria-hidden />
       <SiteHeader active="blog" />
 

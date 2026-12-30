@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
-import { BLOG_CATEGORIES, isBlogCategory } from "@/lib/blog";
+import { BLOG_CATEGORIES, blogCategoryLabel, isBlogCategory } from "@/lib/blog";
 import { getBlogList, getBlogWeekly } from "@/lib/blog-public";
 import { SITE_NAME } from "@/lib/site";
 import { FeaturedPost, PostCard } from "./PostCard";
@@ -14,10 +15,23 @@ import { T } from "@/components/T";
 // Đọc ?chu-de= & ?trang= theo từng request; dữ liệu đã cache trong blog-public.ts
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Blog cưới",
-  description: `Kinh nghiệm cưới, phong tục, chuẩn bị và những câu chuyện tình yêu do chính các cặp đôi trên ${SITE_NAME} chia sẻ.`,
-};
+/** Chủ đề và số trang đọc từ URL (?chu-de=, ?trang=) */
+function parse(sp: Awaited<PageProps<"/blog">["searchParams"]>) {
+  const rawCat = Array.isArray(sp["chu-de"]) ? sp["chu-de"][0] : sp["chu-de"];
+  const n = Number(Array.isArray(sp.trang) ? sp.trang[0] : sp.trang);
+  return { category: isBlogCategory(rawCat) ? rawCat : null, page: Number.isInteger(n) && n > 0 && n < 500 ? n : 1 };
+}
+
+export async function generateMetadata({ searchParams }: PageProps<"/blog">): Promise<Metadata> {
+  const { category, page } = parse(await searchParams);
+  const topic = category ? blogCategoryLabel(category) : null;
+  return pageMeta(href(category, page), {
+    title: `${topic ? `${topic} | Blog cưới` : "Blog cưới: kinh nghiệm chuẩn bị đám cưới"}${page > 1 ? ` (trang ${page})` : ""}`,
+    description: topic
+      ? `Bài viết về chủ đề ${topic.toLowerCase()} do các cặp đôi trên ${SITE_NAME} chia sẻ.`
+      : `Kinh nghiệm cưới, phong tục, chuẩn bị và những câu chuyện tình yêu do chính các cặp đôi trên ${SITE_NAME} chia sẻ.`,
+  });
+}
 
 function href(cat: string | null, page = 1) {
   const q = new URLSearchParams({ ...(cat && { "chu-de": cat }), ...(page > 1 && { trang: String(page) }) }).toString();
@@ -25,11 +39,7 @@ function href(cat: string | null, page = 1) {
 }
 
 export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
-  const sp = await searchParams;
-  const rawCat = Array.isArray(sp["chu-de"]) ? sp["chu-de"][0] : sp["chu-de"];
-  const category = isBlogCategory(rawCat) ? rawCat : null;
-  const n = Number(Array.isArray(sp.trang) ? sp.trang[0] : sp.trang);
-  const page = Number.isInteger(n) && n > 0 && n < 500 ? n : 1;
+  const { category, page } = parse(await searchParams);
   const showFeatured = !category && page === 1;
   const [{ posts, hasMore }, weekly] = await Promise.all([getBlogList(category, page), showFeatured ? getBlogWeekly() : null]);
   const featured = weekly?.featured ?? null;

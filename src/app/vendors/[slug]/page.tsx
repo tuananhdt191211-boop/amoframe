@@ -10,23 +10,30 @@ import { getVendor } from "@/lib/vendors-public";
 import { GoogleScore } from "../Cards";
 import { Icon } from "@/components/MenuIcon";
 import { T } from "@/components/T";
+import { JsonLd } from "@/components/site/JsonLd";
+import { breadcrumbLd, businessLd, clip, pageMeta } from "@/lib/seo";
 
 // Mỗi trang một slug, không prerender; nội dung đã cache trong getVendor
 export const instant = false;
 
 const SLUG_RE = /^[a-z0-9-]{3,60}$/;
 
+/** Mô tả cho Google và link chia sẻ: loại dịch vụ + nơi, rồi lời giới thiệu của chính họ */
+function describe(v: NonNullable<Awaited<ReturnType<typeof getVendor>>>) {
+  const cat = vendorCategory(v.category);
+  return clip([`${cat?.label ?? "Dịch vụ cưới"} tại ${[v.address, provinceName(v.province)].filter(Boolean).join(", ")}`, v.tagline || v.description].filter(Boolean).join(". "), 180);
+}
+
 export async function generateMetadata({ params }: PageProps<"/vendors/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const v = SLUG_RE.test(slug) ? await getVendor(slug) : null;
   if (!v) return { robots: { index: false } };
   const cat = vendorCategory(v.category);
-  const description = (v.tagline || v.description || `${cat?.label} tại ${provinceName(v.province)}`).slice(0, 180);
-  return {
+  return pageMeta(`/vendors/${v.slug}`, {
     title: `${v.name} · ${cat?.label} ${provinceName(v.province)}`,
-    description,
-    openGraph: { title: v.name, description, ...(v.images[0] && { images: [vendorImageUrl(v.images[0].key)] }) },
-  };
+    description: describe(v),
+    ...(v.images[0] && { image: vendorImageUrl(v.images[0].key) }),
+  });
 }
 
 /** Sao Google: gọi Places (cache vài ngày) nên tách Suspense cho trang hiện ngay */
@@ -71,6 +78,23 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[slug]"
 
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-col">
+      <JsonLd
+        data={[
+          businessLd({
+            name: v.name,
+            path: `/vendors/${v.slug}`,
+            description: describe(v),
+            image: cover && vendorImageUrl(cover.key),
+            phone,
+            address: v.address,
+            region: provinceName(v.province),
+            lat: v.lat,
+            lng: v.lng,
+            sameAs: [v.websiteUrl, v.facebookUrl],
+          }),
+          breadcrumbLd([["Studio cưới", "/vendors"], [v.name, `/vendors/${v.slug}`]]),
+        ]}
+      />
       <SiteHeader active="dich-vu-cuoi" />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-6">

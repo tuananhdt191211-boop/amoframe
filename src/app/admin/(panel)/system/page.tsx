@@ -132,6 +132,7 @@ export default async function AdminSystemPage() {
     { label: "Đăng nhập Google", ok: !!(settings.GOOGLE_CLIENT_ID && settings.GOOGLE_CLIENT_SECRET), tab: "dang-nhap" },
     { label: "Đăng nhập Facebook", ok: !!(settings.FACEBOOK_APP_ID && settings.FACEBOOK_APP_SECRET), tab: "dang-nhap" },
     { label: "Email quyền riêng tư", ok: !!settings.SUPPORT_EMAIL, tab: "dang-nhap" },
+    { label: "Google Search Console", ok: !!settings.GOOGLE_SITE_VERIFICATION, tab: "tich-hop", note: "trống = chưa xác minh bằng thẻ meta" },
     { label: "Google Maps (Places)", ok: !!settings.GOOGLE_MAPS_API_KEY, tab: "tich-hop" },
     { label: "Jamendo (nhạc trực tuyến)", ok: !!settings.JAMENDO_CLIENT_ID, tab: "tich-hop" },
     { label: "Google Drive (nhập ảnh Studio)", ok: !!settings.GOOGLE_DRIVE_API_KEY, tab: "tich-hop" },

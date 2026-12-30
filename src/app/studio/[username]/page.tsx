@@ -38,7 +38,9 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
   return {
     title,
     description,
-    openGraph: { title, description },
+    // Studio có tên miền riêng vẫn khai địa chỉ trên web chính, tránh Google thấy hai bản trùng nhau
+    alternates: { canonical: `/studio/${profile.username}` },
+    openGraph: { title, description, url: `/studio/${profile.username}` },
     robots: profile.role === "ARTIST" ? "index, follow, noai, noimageai" : undefined,
   };
 }

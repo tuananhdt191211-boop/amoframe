@@ -9,9 +9,9 @@ import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryLabel, categoryOf, openingLabel, type Category, type Opening, type Template } from "@/templates";
 import { LuxeDevice as Device } from "@/components/site/LuxeDevice";
 import { TemplateFilters } from "./TemplateFilters";
-import { TemplateHeart } from "./TemplateHeart";
+import { StyleLinks } from "./StyleLinks";
+import { GRID_CLASS, TemplateCard } from "./TemplateCard";
 import { TiltGrid } from "./TiltGrid";
-import { searchKey } from "./search";
 import "../luxe.css";
 
 /** Chữ của trang theo ngôn ngữ (bản tiếng Anh: /en/templates) */
@@ -20,22 +20,24 @@ export function galleryCopy(lang: SiteLang, prices: PlanPrices) {
   const price = moneyIn(lang, prices.PREMIUM);
   return lang === "en"
     ? {
-        metaTitle: "Wedding invitation templates",
+        metaTitle: `${n} online wedding invitation templates`,
         metaDescription: `${n} online wedding invitation templates: floral, minimal, traditional Vietnamese, Korean… with 3D openings, music, photo albums and motion effects.`,
         title1: "Wedding invitations",
         title2: "like a work of art",
         lead: `${n} designs, each with its own opening: a 3D wax-sealed envelope, lacquered gates, a boarding pass, a film reel… Real flowers, handwritten lettering, music and your own photo album.`,
+        styles: "Browse by style",
         browse: "Browse the collection",
         stats: ["Templates", "Openings", "Free templates"],
         note: `Premium templates unlock for ${price}, paid once per wedding. Tap a template to preview it exactly as your guests will see it. Every template can be written in English or bilingual.`,
         filters: { all: "All", search: "Search: roses, magazine, boarding pass…", searchLabel: "Search templates", openingLabel: "Opening", anyOpening: "Any opening" },
       }
     : {
-        metaTitle: "Mẫu thiệp cưới",
-        metaDescription: "",
-        title1: "Thiệp cưới",
+        metaTitle: `${n} mẫu thiệp cưới online đẹp`,
+        metaDescription: `${n} mẫu thiệp cưới online: Hàn Quốc, truyền thống, tối giản, hoa tươi, sang trọng. Xem thử trên điện thoại, chọn mẫu, điền tên và gửi khách qua Zalo.`,
+        title1: "Mẫu thiệp cưới",
         title2: "như một tác phẩm",
         lead: `${n} thiết kế, mỗi mẫu một màn mở đầu riêng: phong bì niêm sáp 3D, cánh cổng sơn mài, vé máy bay, cuộn phim… Hoa thật, chữ hiện từng nét, nhạc nền và album ảnh của chính bạn.`,
+        styles: "Thiệp cưới theo phong cách",
         browse: "Xem bộ sưu tập",
         stats: ["Mẫu thiệp", "Màn mở đầu", "Mẫu miễn phí"],
         note: `Mẫu Premium mở khóa với ${price}, trả một lần cho mỗi đám cưới. Bấm vào một mẫu để xem thử đúng như khách của bạn sẽ thấy.`,
@@ -171,51 +173,15 @@ export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
         <p className="mb-10 text-center text-[13px] text-[var(--lx-dim)]">
           {c.note}
         </p>
-        <TiltGrid className="tpl-grid lx-grid grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4 lg:gap-x-10 lg:gap-y-16">
+        <TiltGrid className={GRID_CLASS}>
           {TEMPLATES.map((t) => (
-            <li
-              key={t.id}
-              data-cat={categoryOf(t)}
-              data-open={t.opening}
-              data-plan={t.premium ? "premium" : "free"}
-              data-q={searchKey(
-                lang === "en"
-                  ? `${t.name} ${categoryLabel(categoryOf(t), "en")} ${openingLabel(t.opening, "en")}`
-                  : `${t.name} ${t.description} ${CATEGORY_LABEL[categoryOf(t)]} ${OPENING_LABEL[t.opening]}`,
-              )}
-              // Thẻ ngoài màn hình không vẽ: font và ảnh của các mẫu chỉ tải khi khách cuộn tới
-              className="relative [contain-intrinsic-size:auto_30rem] [content-visibility:auto]"
-            >
-              {/* Nút tim nằm ngoài thẻ <a> (không lồng nút trong link) */}
-              <TemplateHeart id={t.id} lang={lang} />
-              {/* Không prefetch: mỗi trang xem trước kéo theo ảnh lớn và font của mẫu đó */}
-              <Link href={hrefIn(lang, `/templates/${t.id}`)} prefetch={false} className="lx-card lx-reveal outline-none">
-                <div className="relative">
-                  <span className={`lx-badge ${t.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{t.premium ? "✦ Premium" : ui.free}</span>
-                  <Device t={t}>
-                    <span className="lx-peek">
-                      {ui.preview} <span aria-hidden>⟶</span>
-                    </span>
-                  </Device>
-                </div>
-                <div className="mt-4 flex items-center gap-2 sm:mt-5">
-                  {/* Bảng màu của mẫu: nền, màu nhấn, chữ */}
-                  <span className="flex shrink-0 -space-x-1" aria-hidden>
-                    {[t.colors.bg, t.colors.accent, t.colors.text].map((color, k) => (
-                      <span key={k} className="h-3 w-3 rounded-full ring-2 ring-[var(--lx-bg)]" style={{ background: color }} />
-                    ))}
-                  </span>
-                  <p className="min-w-0 truncate text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[var(--lx-gold)] sm:text-[9.5px] sm:tracking-[0.32em]">
-                    {categoryLabel(categoryOf(t), lang)} · {openingLabel(t.opening, lang)}
-                  </p>
-                </div>
-                <h2 className={`${display.className} lx-card-name mt-1 text-lg leading-tight sm:mt-1.5 sm:text-xl`}>{t.name}</h2>
-                {/* Mô tả mẫu chỉ có tiếng Việt */}
-                {lang === "vi" && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--lx-dim)] sm:mt-1.5 sm:text-[13px]">{t.description}</p>}
-              </Link>
-            </li>
+            <TemplateCard key={t.id} t={t} lang={lang} />
           ))}
         </TiltGrid>
+        <nav className="mt-20 border-t border-[var(--lx-line)] pt-10" aria-label={c.styles}>
+          <h2 className={`${display.className} text-center text-2xl sm:text-3xl`}>{c.styles}</h2>
+          <StyleLinks lang={lang} className="mt-6 justify-center" />
+        </nav>
       </main>
 
       <footer className="site-footer flex flex-col items-center gap-4 border-t border-[var(--lx-line)] py-10">

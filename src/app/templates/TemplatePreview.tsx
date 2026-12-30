@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CREATE_HREF } from "@/lib/auth-redirect";
 import { getPlanPrices } from "@/lib/plan-prices";
+import { breadcrumbLd } from "@/lib/seo";
+import { styleHref } from "@/lib/template-styles";
 import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
 import { display } from "@/components/site/Brand";
+import { JsonLd } from "@/components/site/JsonLd";
 import { LuxeDevice } from "@/components/site/LuxeDevice";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 import { TEMPLATES, categoryLabel, categoryOf, getTemplate, isTemplateId, openingLabel, type Effect, type Template } from "@/templates";
@@ -39,7 +42,7 @@ const NAV_TEXT = {
       "Viết bằng tiếng Việt, tiếng Anh hoặc song ngữ",
     ],
     similar: "Mẫu cùng phong cách",
-    seeAll: "Xem tất cả mẫu",
+    seeStyle: "Xem cả nhóm này",
   },
   en: {
     all: "All templates",
@@ -66,7 +69,7 @@ const NAV_TEXT = {
       "Write it in English, Vietnamese or both",
     ],
     similar: "More in this style",
-    seeAll: "See all templates",
+    seeStyle: "See the whole style",
   },
 };
 
@@ -134,6 +137,7 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
 
   return (
     <>
+      <JsonLd data={[breadcrumbLd([[ui.templates, base], [categoryLabel(categoryOf(template), lang), styleHref(categoryOf(template))], [template.name, `${base}/${template.id}`]])]} />
       <nav className="sticky top-0 z-40 flex h-[52px] items-center gap-2 bg-stone-900/90 px-3 text-sm text-white backdrop-blur">
         <Link href={base} className="rounded-full px-2 py-1 hover:bg-white/15" title={t.all} aria-label={t.all}>
           <Icon name="menu" />
@@ -180,7 +184,10 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
           {/* Giới thiệu mẫu */}
           <section className="px-5 py-10 lg:order-1 lg:px-0 lg:py-0">
             <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-[var(--lx-gold)]">
-              {categoryLabel(categoryOf(template), lang)} · {openingLabel(template.opening, lang)}
+              <Link href={styleHref(categoryOf(template))} prefetch={false} className="hover:underline">
+                {lang === "en" ? `${categoryLabel(categoryOf(template), "en")} wedding invitation` : `Mẫu thiệp cưới ${categoryLabel(categoryOf(template))}`}
+              </Link>{" "}
+              · {openingLabel(template.opening, lang)}
             </p>
             <h1 className={`${display.className} mt-3 text-4xl leading-tight sm:text-5xl lg:text-6xl`}>{template.name}</h1>
             {lang === "vi" && <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--lx-dim)]">{template.description}</p>}
@@ -232,8 +239,8 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
         <section className="mx-auto max-w-6xl border-t border-[var(--lx-line)] px-5 pb-20 pt-12 lg:px-8">
           <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3">
             <h2 className={`${display.className} text-2xl sm:text-3xl`}>{t.similar}</h2>
-            <Link href={base} className="text-sm font-semibold text-[var(--lx-gold)] hover:underline">
-              {t.seeAll} →
+            <Link href={styleHref(categoryOf(template))} prefetch={false} className="text-sm font-semibold text-[var(--lx-gold)] hover:underline">
+              {t.seeStyle} →
             </Link>
           </div>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-8">
@@ -242,7 +249,7 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
                 <Link href={`${base}/${s.id}`} className="lx-card outline-none">
                   <div className="relative">
                     <span className={`lx-badge ${s.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{s.premium ? "✦ Premium" : ui.free}</span>
-                    <LuxeDevice t={s}>
+                    <LuxeDevice t={s} alt={lang === "en" ? `${s.name} wedding invitation template` : `Mẫu thiệp cưới ${s.name}`}>
                       <span className="lx-peek">
                         {ui.preview} <span aria-hidden>⟶</span>
                       </span>
