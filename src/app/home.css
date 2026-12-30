@@ -304,21 +304,98 @@
   }
 }
 
-/* ---------- Bày thiệp ---------- */
-.hm-wall {
+/* Rèm lụa đỏ (hai nửa ảnh rèm thật) kéo sang hai bên khi trang mở, lộ ảnh cưới */
+.hm-hero-window {
+  position: relative;
+  overflow: clip;
+}
+.hm-hero-photo {
+  animation: hm-settle 2.6s 0.25s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes hm-settle {
+  from {
+    scale: 1.12;
+  }
+}
+.hm-stack {
+  animation: hm-deal 1.1s 1.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes hm-deal {
+  from {
+    opacity: 0;
+    translate: -30% 40%;
+    rotate: -16deg;
+  }
+}
+@media (min-width: 1024px) {
+  .hm-hero-window {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+/* ---------- Các kiểu mở thiệp: dải phim liền nhau ---------- */
+.hm-openings {
+  padding-block: 5rem 0;
+}
+.hm-films {
   display: grid;
   grid-auto-flow: column;
-  grid-template-rows: repeat(2, auto);
-  grid-auto-columns: 9.5rem;
-  gap: 1.75rem 1rem;
+  grid-auto-columns: 68vw;
+  margin-top: 2.5rem;
   overflow-x: auto;
-  padding-inline: 1.25rem;
-  scroll-padding-inline: 1.25rem;
-  scroll-snap-type: x proximity;
+  scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
-.hm-wall > li {
-  scroll-snap-align: start;
+.hm-films > li {
+  scroll-snap-align: center;
+}
+.hm-film {
+  aspect-ratio: 5 / 8;
+}
+.hm-film-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1.25rem 1.1rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+@media (min-width: 640px) {
+  .hm-films {
+    grid-auto-columns: 32vw;
+  }
+}
+@media (min-width: 1024px) {
+  .hm-openings {
+    padding-top: 7rem;
+  }
+  .hm-films {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .hm-film-name {
+    font-size: 0.875rem;
+  }
+}
+
+/* ---------- Bộ sưu tập: hai hàng thiệp trôi ngược chiều ---------- */
+.hm-row {
+  margin-top: 2.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Chừa chỗ cho tấm thiệp nhấc lên khi rê chuột */
+  padding-block: 0.75rem;
+}
+.hm-row > ul {
+  display: flex;
+  gap: 1rem;
+  width: max-content;
+  padding-inline: 1.25rem;
+}
+.hm-row li {
+  width: 10rem;
 }
 .hm-card {
   display: block;
@@ -332,15 +409,204 @@
     0 8px 20px -8px rgb(33 26 23 / 0.22);
 }
 @media (min-width: 1024px) {
-  .hm-wall {
-    grid-auto-flow: row;
-    grid-template-rows: none;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 2.5rem 1.5rem;
-    max-width: 80rem;
-    margin-inline: auto;
-    overflow: visible;
+  .hm-row > ul {
+    gap: 1.75rem;
   }
+  .hm-row li {
+    width: 15rem;
+  }
+}
+@supports (animation-timeline: view()) {
+  .hm-row > ul {
+    animation: hm-row linear both;
+    animation-timeline: --hm-row;
+  }
+  .hm-row {
+    view-timeline: --hm-row block;
+  }
+  .hm-row[data-dir="right"] > ul {
+    animation-direction: reverse;
+  }
+  @keyframes hm-row {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-24%);
+    }
+  }
+}
+
+/* ---------- Ba bước: ba tấm khổ lớn dính lại và xếp chồng khi cuộn ---------- */
+.hm-steps {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 80rem;
+  margin: 3rem auto 0;
+  padding-inline: 1.25rem;
+}
+.hm-steps > li {
+  position: sticky;
+  top: calc(5rem + var(--n, 0) * 0.75rem);
+  display: grid;
+  overflow: clip;
+  border-radius: 10px;
+  background: var(--hm-sheet);
+  box-shadow:
+    0 0 0 1px rgb(33 26 23 / 0.08),
+    0 -10px 30px -18px rgb(33 26 23 / 0.35);
+}
+.hm-steps > :nth-child(2) {
+  --n: 1;
+  background: #e9dccb;
+}
+.hm-steps > :nth-child(3) {
+  --n: 2;
+  background: #7a0a1a;
+  color: #fff;
+}
+.hm-step-text {
+  padding: 1.5rem 1.5rem 1.25rem;
+}
+.hm-step-no {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: 2.75rem;
+  line-height: 1;
+  color: var(--hm-accent);
+}
+.hm-steps > :nth-child(3) .hm-step-no {
+  color: #ecd3a8;
+}
+.hm-step-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 17rem;
+  overflow: clip;
+}
+@media (min-width: 768px) {
+  .hm-steps > li {
+    grid-template-columns: 1fr 1.1fr;
+    height: min(32rem, calc(100svh - 8rem));
+  }
+  .hm-step-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 3rem;
+  }
+  .hm-step-no {
+    margin-bottom: auto;
+    font-size: 6rem;
+  }
+  .hm-step-art {
+    height: auto;
+  }
+}
+/* Bước 1: ba tấm thiệp xòe ra */
+.hm-fan {
+  position: relative;
+  width: 9rem;
+  aspect-ratio: 3 / 4;
+}
+.hm-fan > div {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  box-shadow: 0 10px 24px -10px rgb(33 26 23 / 0.45);
+}
+.hm-fan > :nth-child(1) {
+  transform: translateX(-62%) rotate(-10deg);
+}
+.hm-fan > :nth-child(2) {
+  transform: translateX(62%) rotate(10deg);
+}
+/* Bước 2: tên và ngày được viết lên tờ giấy */
+.hm-write {
+  width: min(24rem, 84%);
+  border-radius: 3px;
+  background: var(--hm-sheet);
+  padding: 1.5rem 1.25rem;
+  box-shadow: 0 10px 24px -12px rgb(33 26 23 / 0.45);
+}
+.hm-write > p {
+  text-align: center;
+  font-size: 1.6rem;
+  line-height: 1.3;
+}
+.hm-write i {
+  margin-inline: 0.5rem;
+  font-style: normal;
+  color: var(--hm-accent);
+}
+.hm-write figure {
+  margin-top: 1rem;
+}
+.hm-write .hm-date > strong {
+  font-size: 3rem;
+}
+@media (min-width: 768px) {
+  .hm-fan {
+    width: 13rem;
+  }
+  .hm-write {
+    padding: 2.5rem 2rem;
+  }
+  .hm-write > p {
+    font-size: 2.1rem;
+  }
+}
+@supports (animation-timeline: view()) {
+  .hm-steps > li {
+    view-timeline: --hm-step block;
+  }
+  .hm-fan > div {
+    animation: hm-fan linear backwards;
+    animation-timeline: --hm-step;
+    animation-range: entry 40% entry 105%;
+  }
+  .hm-write :is(p > span, i, figure) {
+    animation: hm-write linear backwards;
+    animation-timeline: --hm-step;
+    animation-range: entry 50% entry 80%;
+  }
+  .hm-write i {
+    animation-range: entry 60% entry 85%;
+  }
+  .hm-write p > span:last-child {
+    animation-range: entry 65% entry 95%;
+  }
+  .hm-write figure {
+    animation-range: entry 80% entry 110%;
+  }
+  .hm-write p > span {
+    display: inline-block;
+  }
+  @keyframes hm-fan {
+    from {
+      transform: none;
+    }
+  }
+  @keyframes hm-write {
+    from {
+      opacity: 0;
+      clip-path: inset(-20% 100% -20% 0);
+    }
+    to {
+      clip-path: inset(-20% -5% -20% 0);
+    }
+  }
+}
+
+/* ---------- Ống kính của Creator Studio ---------- */
+.hm-lens {
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: 6px;
+}
+.hm-lens .mo-film-print img {
+  object-position: 50% 8%;
 }
 
 /* ---------- Khối ngày như trên thiệp ---------- */
@@ -472,5 +738,12 @@
 @media (prefers-reduced-motion: reduce) {
   .hm-stack-next {
     transition: none;
+  }
+  .hm-hero-photo,
+  .hm-stack,
+  .hm-row > ul,
+  .hm-fan > div,
+  .hm-write :is(p > span, i, figure) {
+    animation: none !important;
   }
 }

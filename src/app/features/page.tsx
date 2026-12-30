@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/mau */
+import { Film } from "@/components/motion/Film";
 import { CARD_TEMPLATES, THEMES } from "@/cards/catalog";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -461,8 +462,9 @@ export default async function FeaturesPage() {
         {/* ================= Mở đầu + mục lục ================= */}
         <section className="hm-blush py-16 sm:py-24">
           <div className="mx-auto max-w-7xl px-5">
-            <div className="max-w-3xl">
-              <h1 className={`${display.className} text-[2.5rem] font-normal leading-[1.08] sm:text-6xl`}>
+            <div className="mo-hero">
+            <div>
+              <h1 className={`${display.className} text-[2.5rem] font-normal leading-[1.08] sm:text-[3.4rem]`}>
                 <T vi={`Mọi thứ ${SITE_NAME} làm được cho đám cưới của bạn`} en={`Everything ${SITE_NAME} does for your wedding`} />
               </h1>
               <p className="mt-6 max-w-2xl text-[16.5px] leading-relaxed text-[var(--lx-dim)]">
@@ -479,6 +481,8 @@ export default async function FeaturesPage() {
                   <T vi="So sánh các gói" en="Compare plans" /> <span aria-hidden>→</span>
                 </a>
               </div>
+            </div>
+            <Film id="quat-do" className="mo-hero-film max-lg:mt-10" eager />
             </div>
             <nav aria-label="Mục lục · Contents" className="mt-14 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
               {[...GROUPS.map((g) => [g.id, g.label] as const), ["so-sanh-goi", { vi: "So sánh các gói", en: "Compare plans" }] as const].map(([id, label], i) => (

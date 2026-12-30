@@ -14,6 +14,10 @@ export function AuthShell({ lang, children }: { lang: SiteLang; children: ReactN
       {/* ---- Ảnh ---- */}
       <aside className="relative hidden overflow-hidden bg-stone-200 lg:block">
         <img src="/mau/white-lg.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="mo-curtain" aria-hidden>
+          <span />
+          <span />
+        </div>
       </aside>
 
       {/* ---- Form ---- */}

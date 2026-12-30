@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { display } from "@/app/landing-fonts";
+import { Film } from "@/components/motion/Film";
 import { T } from "@/components/T";
 import { SITE_NAME } from "@/lib/site";
 
@@ -25,7 +26,10 @@ export function StatusPage({
         <Link href="/" prefetch={false} className={`${display.className} text-lg text-stone-700 transition hover:text-rose-700`}>
           {SITE_NAME}
         </Link>
-        <p className={`${display.className} mt-10 text-[4.5rem] lining-nums leading-none text-rose-600 sm:text-[5.5rem]`}>{code}</p>
+        <p className="sr-only">{code}</p>
+        <Film id="giay-song-hy" className="mo-hero-film mt-8" eager>
+          <span className={`${display.className} text-[13cqw] lining-nums leading-none`}>{code}</span>
+        </Film>
         <h1 className={`${display.className} mt-6 text-3xl leading-tight sm:text-4xl`}>
           <T vi={title.vi} en={title.en} />
         </h1>

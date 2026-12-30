@@ -1,3 +1,4 @@
+import { Film } from "@/components/motion/Film";
 import { playfair } from "@/templates/fonts";
 import { CREATE_HREF } from "@/lib/auth-redirect";
 import type { Metadata } from "next";
@@ -31,6 +32,8 @@ export default async function MomentsPage({ searchParams }: PageProps<"/moments"
       <SiteHeader active="khoanh-khac" />
 
       <section className="app-hero mx-auto max-w-6xl px-5 w-full pb-6 pt-12">
+        <div className="mo-hero">
+        <div>
         <h1 className={`${playfair.className} text-4xl font-normal sm:text-5xl`}>
           <T vi="Khoảnh khắc cưới" en="Wedding moments" />
         </h1>
@@ -61,6 +64,12 @@ export default async function MomentsPage({ searchParams }: PageProps<"/moments"
               {label}
             </Link>
           ))}
+        </div>
+        </div>
+        <Film id="pola-kem" className="mo-hero-film max-lg:mt-8" eager>
+          {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/mau */}
+          <img src="/mau/red-lg.webp" alt="" className="mo-develop object-[50%_18%]" />
+        </Film>
         </div>
       </section>
 

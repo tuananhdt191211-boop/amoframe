@@ -1,3 +1,4 @@
+import { Film } from "@/components/motion/Film";
 import { AppBack } from "@/components/app/AppBack";
 import Link from "next/link";
 import { display, Logo } from "@/components/site/Brand";
@@ -39,9 +40,6 @@ export function galleryCopy(lang: SiteLang, prices: PlanPrices) {
       };
 }
 
-/** Ba mẫu đặt cạnh nhau ở phần mở đầu: chọn các kiểu khác hẳn nhau để khách thấy độ đa dạng ngay */
-const FEATURED = ["nhung-do", "tap-chi-sua", "ve-bay-troi-xanh"];
-
 function countBy<K extends string>(keyOf: (t: Template) => K) {
   const m = new Map<K, number>();
   for (const t of TEMPLATES) m.set(keyOf(t), (m.get(keyOf(t)) ?? 0) + 1);
@@ -62,7 +60,6 @@ export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
   const cats = countBy(categoryOf);
   const opens = countBy((t) => t.opening);
   const freeCount = TEMPLATES.filter((t) => !t.premium).length;
-  const featured = FEATURED.map((id) => TEMPLATES.find((t) => t.id === id)).filter((t): t is Template => !!t);
 
   return (
     <div className="lx-page">
@@ -135,11 +132,12 @@ export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
           </dl>
         </div>
 
-        <div className="mt-8 grid grid-cols-3 gap-3 sm:gap-5 lg:mt-0" aria-hidden>
-          {featured.map((t) => (
-            <Device key={t.id} t={t} />
-          ))}
-        </div>
+        <Film id="lua-do" className="mo-hero-film max-lg:mt-8 lg:!aspect-[1/1]" eager>
+          <span className={`${display.className} text-[7cqw] leading-[1.25]`}>
+            Minh Khang
+            <br />& Thu Hà
+          </span>
+        </Film>
       </section>
 
       <TemplateFilters

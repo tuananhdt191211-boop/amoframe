@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ảnh Studio đi qua route có kiểm tra quyền */
+import { Film } from "@/components/motion/Film";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PushPrompt } from "@/components/pwa/PushPrompt";
@@ -209,6 +210,7 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: Re
 function Welcome({ hasStudio, t }: { hasStudio: boolean; t: Tr }) {
   return (
     <section className="br-noir rounded-2xl p-7 sm:p-9">
+      <Film id="giay-song-hy" className="-mx-7 -mt-7 mb-7 aspect-[16/9] sm:-mx-9 sm:-mt-9" />
       <p className="text-xs font-medium text-white/55">{t("Bắt đầu", "Get started")}</p>
       <h2 className="mt-3 font-display text-[1.9rem] font-normal leading-tight sm:text-4xl">{t("Thiệp cưới của bạn, trong năm phút", "Your wedding invitation, in five minutes")}</h2>
       <p className="mt-3 max-w-md text-sm leading-relaxed text-white/70">
