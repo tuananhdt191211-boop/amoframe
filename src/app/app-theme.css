@@ -125,7 +125,7 @@ html[data-app] :is(.br-noir::before, .br-noir::after, section.hm-dark::before) {
 html[data-app] .br-eyebrow {
   color: var(--app-red);
 }
-html[data-app] :is(.br-grad-text, .hm-grad, .lx-gold-text, .ui-shimmer) {
+html[data-app] :is(.br-grad-text, .lx-gold-text, .ui-shimmer) {
   background: none;
   color: var(--app-red);
   -webkit-text-fill-color: currentColor;
