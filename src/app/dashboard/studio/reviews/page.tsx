@@ -45,7 +45,7 @@ export default async function ReviewsPage() {
         <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
           ← Creator Studio
         </Link>
-        <h1 className="mt-2 text-3xl font-bold">
+        <h1 className="mt-2 text-3xl font-normal">
           <Icon name="star" /> {t("Đánh giá từ khách", "Client reviews")}
         </h1>
         <p className="mt-1 text-sm text-stone-500">
@@ -58,19 +58,19 @@ export default async function ReviewsPage() {
 
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200/70 sm:p-4">
-          <p className="text-[10px] font-semibold uppercase leading-tight tracking-wider text-stone-500 sm:text-[11px]">{t("Điểm trung bình", "Average")}</p>
+          <p className="text-xs font-semibold leading-tight text-stone-500">{t("Điểm trung bình", "Average")}</p>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xl font-bold tabular-nums">
             {sum.count ? sum.average.toLocaleString(t("vi-VN", "en-US")) : "–"}
             {sum.count > 0 && <Stars n={Math.round(sum.average)} />}
           </p>
         </div>
         <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200/70 sm:p-4">
-          <p className="text-[10px] font-semibold uppercase leading-tight tracking-wider text-stone-500 sm:text-[11px]">{t("Đang hiện công khai", "Shown publicly")}</p>
+          <p className="text-xs font-semibold leading-tight text-stone-500">{t("Đang hiện công khai", "Shown publicly")}</p>
           <p className="mt-1 text-xl font-bold tabular-nums">{sum.count}</p>
           {reviews.length > sum.count && <p className="mt-0.5 text-xs text-stone-500">{t(`${reviews.length - sum.count} đã ẩn`, `${reviews.length - sum.count} hidden`)}</p>}
         </div>
         <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200/70 sm:p-4">
-          <p className="text-[10px] font-semibold uppercase leading-tight tracking-wider text-stone-500 sm:text-[11px]">{t("Chờ khách đánh giá", "Awaiting reply")}</p>
+          <p className="text-xs font-semibold leading-tight text-stone-500">{t("Chờ khách đánh giá", "Awaiting reply")}</p>
           <p className="mt-1 text-xl font-bold tabular-nums">{invites.length}</p>
         </div>
       </div>
@@ -95,7 +95,7 @@ export default async function ReviewsPage() {
                 </div>
                 <CopyButton text={`${base}${reviewPath(r.token)}`} label={t("Chép link", "Copy link")} copiedLabel={t("Đã chép", "Copied")} className="!mt-0 shrink-0 text-stone-700" />
                 <form action={deleteReviewInvite.bind(null, r.id)}>
-                  <button className="rounded-full px-3 py-1.5 text-xs font-semibold text-stone-500 hover:bg-red-50 hover:text-red-600">{t("Xóa", "Delete")}</button>
+                  <button className="rounded-md px-3 py-1.5 text-xs font-semibold text-stone-500 hover:bg-red-50 hover:text-red-600">{t("Xóa", "Delete")}</button>
                 </form>
               </li>
             ))}
@@ -124,7 +124,7 @@ export default async function ReviewsPage() {
                     </p>
                   </div>
                   <form action={setReviewHidden.bind(null, r.id, !r.hiddenAt)}>
-                    <button className="rounded-full border border-stone-300 px-3 py-1 text-xs font-semibold text-stone-600 hover:border-stone-400">
+                    <button className="rounded-md border border-stone-300 px-3 py-1 text-xs font-semibold text-stone-600 hover:border-stone-400">
                       {r.hiddenAt ? t("Hiện lại", "Show") : t("Ẩn khỏi trang Studio", "Hide from Studio page")}
                     </button>
                   </form>

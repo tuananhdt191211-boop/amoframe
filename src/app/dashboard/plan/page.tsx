@@ -41,7 +41,6 @@ export default async function PlanPage({ searchParams }: PageProps<"/dashboard/p
 
   return (
     <div>
-      <p className="ui-eyebrow">{t("Kế hoạch cưới", "Wedding planning")}</p>
       <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>{t("Việc cần làm trước ngày cưới", "Your wedding to-do plan")}</h1>
       <p className="mt-2 max-w-2xl text-sm text-stone-500">
         {t(

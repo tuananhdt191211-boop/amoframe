@@ -91,8 +91,8 @@ async function Body({ album, searchParams }: { album: Album; searchParams: PageP
   return (
     <>
       <header className="mb-6 mt-3">
-        <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">{album.profile.displayName}</p>
-        <h1 className="mt-1 text-2xl font-bold sm:text-3xl">
+        <p className="text-xs font-semibold text-rose-600">{album.profile.displayName}</p>
+        <h1 className="mt-1 text-2xl font-normal sm:text-3xl">
           <Icon name="printer" /> {t("Đặt in ảnh", "Order prints")}
         </h1>
         <p className="mt-1 text-sm text-stone-600">{t(`In ảnh lẻ, khung, album từ ảnh trong “${album.title}”.`, `Prints, frames and photo books from the photos in “${album.title}”.`)}</p>
@@ -158,13 +158,13 @@ async function OrderView({ album, order: o, mine, thumbs, t }: { album: Album; o
       <section className="card !p-4 sm:!p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">{album.profile.displayName}</p>
-            <h1 className="mt-1 text-2xl font-bold">
+            <p className="text-xs font-semibold text-rose-600">{album.profile.displayName}</p>
+            <h1 className="mt-1 text-2xl font-normal">
               {t("Đơn in", "Print order")} <span className="font-mono">{o.code}</span>
             </h1>
             <p className="mt-0.5 text-sm text-stone-500">{formatDateTimeVN(o.createdAt)}</p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${st.chip}`}>{t(st.label, st.en)}</span>
+          <span className={`rounded-md px-3 py-1 text-xs font-semibold ${st.chip}`}>{t(st.label, st.en)}</span>
         </div>
         {status === "NEW" && <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">{t("Đã gửi đơn. Studio sẽ xác nhận và báo bạn sớm.", "Order sent. The studio will confirm it soon.")}</p>}
         {status !== "CANCELLED" && (

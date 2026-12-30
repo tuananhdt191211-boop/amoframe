@@ -177,7 +177,7 @@ export function PrintShop({
                 {isBook && picked.length < min && ` · ${tr(`cần ít nhất ${min}`, `at least ${min}`)}`}
               </span>
             </p>
-            <button type="button" disabled={!canAdd} onClick={add} className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-900 disabled:opacity-40">
+            <button type="button" disabled={!canAdd} onClick={add} className="shrink-0 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-stone-900 disabled:opacity-40">
               {tr("Thêm vào giỏ", "Add to cart")}
               {canAdd && ` · ${money(product.priceVnd * (isBook ? 1 : picked.length))}`}
             </button>
@@ -254,7 +254,7 @@ export function PrintShop({
                     ["ship", `${tr("Giao tận nơi", "Delivery")} · ${ship ? money(ship) : tr("miễn phí", "free")}`],
                   ] as const
                 ).map(([v, label]) => (
-                  <label key={v} className={`cursor-pointer rounded-full px-3.5 py-1.5 text-sm ring-1 ${delivery === v ? "bg-rose-50 font-semibold text-rose-700 ring-rose-300" : "bg-white text-stone-600 ring-stone-200"}`}>
+                  <label key={v} className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-sm ring-1 ${delivery === v ? "bg-rose-50 font-semibold text-rose-700 ring-rose-300" : "bg-white text-stone-600 ring-stone-200"}`}>
                     <input type="radio" name="delivery" value={v} checked={delivery === v} onChange={() => setDelivery(v)} className="sr-only" />
                     {label}
                   </label>

@@ -82,7 +82,7 @@ export function ProfileImages({
             <p className="mt-2 text-sm font-semibold">{s.label}</p>
             <p className="text-xs text-stone-500">{s.hint}</p>
             <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
-              <label className={`cursor-pointer rounded-full bg-stone-100 px-3 py-1 hover:bg-stone-200 ${busy ? "pointer-events-none opacity-60" : ""}`}>
+              <label className={`cursor-pointer rounded-md bg-stone-100 px-3 py-1 hover:bg-stone-200 ${busy ? "pointer-events-none opacity-60" : ""}`}>
                 {busy === s.kind ? tr("Đang tải…", "Uploading…") : s.url ? tr("Đổi ảnh", "Change") : tr("Tải lên", "Upload")}
                 <input type="file" accept={s.accept} className="sr-only" disabled={!!busy} onChange={(e) => (upload(s.kind, e.target.files?.[0]), (e.target.value = ""))} />
               </label>

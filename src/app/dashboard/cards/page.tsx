@@ -32,7 +32,7 @@ export default async function MyLettersPage() {
           <p className="text-stone-700">{t("Bạn chưa viết lá thư nào. Hôm nay muốn viết cho ai?", "No letters yet. Who would you like to write to today?")}</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             {THEMES.map((x) => (
-              <Link key={x.key} href={`/cards/${x.key}`} className="whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold text-stone-700 ring-1 ring-stone-200 hover:ring-rose-300">{t(x.vi, x.en)}</Link>
+              <Link key={x.key} href={`/cards/${x.key}`} className="whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold text-stone-700 ring-1 ring-stone-200 hover:ring-rose-300">{t(x.vi, x.en)}</Link>
             ))}
           </div>
         </div>

@@ -44,7 +44,7 @@ export function DomainActions({ verified }: { verified: boolean }) {
       </button>
       <button
         type="button"
-        className="whitespace-nowrap rounded-full border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-600 hover:bg-stone-100"
+        className="whitespace-nowrap rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-600 hover:bg-stone-100"
         disabled={pending}
         onClick={() => {
           if (confirm(tr("Gỡ tên miền riêng? Link cũ trên tên miền này sẽ ngừng hoạt động.", "Remove the custom domain? Links on it will stop working."))) start(() => removeStudioDomain());

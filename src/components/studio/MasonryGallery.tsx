@@ -93,7 +93,7 @@ export function Avatar({ name, url, size = 28 }: { name: string; url?: string | 
   }
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 font-bold text-white"
+      className="flex shrink-0 items-center justify-center rounded-full bg-rose-600 font-bold text-white"
       style={{ width: size, height: size, fontSize: size * 0.42 }}
       aria-hidden
     >
@@ -344,7 +344,7 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
         </div>
       )}
 
-      <div ref={grid} className="ui-reveal-grid columns-2 gap-3 sm:columns-3 lg:columns-4">
+      <div ref={grid} className="columns-2 gap-3 sm:columns-3 lg:columns-4">
         {items.map((item, i) => {
           const isLiked = liked.has(item.id);
           const isPicked = item.id in picks;
@@ -648,7 +648,7 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
             type="button"
             onClick={() => onLike(item)}
             aria-pressed={liked}
-            className="flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25 active:scale-95"
+            className="flex items-center gap-1.5 rounded-lg bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25 active:scale-95"
           >
             <span className={liked ? "text-rose-400" : ""}>{liked ? "♥" : "♡"}</span>
             <span className="tabular-nums">{countOf(item)}</span>
@@ -659,22 +659,22 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
             type="button"
             onClick={() => onSave(item.id)}
             aria-pressed={saved}
-            className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25 active:scale-95"
+            className="rounded-lg bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25 active:scale-95"
           >
             {saved ? tr("Đã lưu", "Saved") : tr("Lưu", "Save")}
           </button>
         ) : (
-          <Link href={loginHref} className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25">
+          <Link href={loginHref} className="rounded-lg bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25">
             <Icon name="bookmark" /> {tr("Lưu", "Save")}
           </Link>
         )}
         {allowDownload && item.hasOriginal && (
-          <a href={studioMediaUrl(item.id, "original")} download className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-900 transition hover:bg-white/90">
+          <a href={studioMediaUrl(item.id, "original")} download className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-stone-900 transition hover:bg-white/90">
             <Icon name="download" /> {tr("Tải bản gốc", "Download original")}
           </a>
         )}
         {printHref && (
-          <Link href={`${printHref}?anh=${item.id}`} className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25">
+          <Link href={`${printHref}?anh=${item.id}`} className="rounded-lg bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25">
             <Icon name="printer" /> {tr("Đặt in ảnh này", "Print this photo")}
           </Link>
         )}
@@ -698,7 +698,7 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
         <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-white/5 p-4 text-sm">
           {rows.map((r) => (
             <div key={r.key} className={r.key === "camera" || r.key === "lens" ? "col-span-2" : ""}>
-              <dt className="text-[11px] font-semibold uppercase tracking-wider text-white/60">{tr(r.label, r.en)}</dt>
+              <dt className="text-xs font-semibold text-white/60">{tr(r.label, r.en)}</dt>
               <dd className="mt-0.5 break-words font-medium">{r.value}</dd>
             </div>
           ))}
@@ -746,7 +746,7 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
               type="button"
               aria-pressed={compare}
               onClick={() => setCompareId(compare ? null : item.id)}
-              className={`rounded-full px-3 py-2 text-xs font-semibold shadow backdrop-blur transition ${hide ? "" : "pointer-events-auto"} ${
+              className={`rounded-lg px-3 py-2 text-xs font-semibold shadow backdrop-blur transition ${hide ? "" : "pointer-events-auto"} ${
                 compare ? "bg-white text-stone-900" : "bg-white/15 text-white hover:bg-white/25"
               }`}
             >
@@ -930,7 +930,7 @@ function ProofingPanel({ mediaId, picked, note, tags, locked, counter, onPick, o
         type="button"
         onClick={onPick}
         aria-pressed={picked}
-        className={`w-full rounded-full px-4 py-2 text-sm font-semibold transition ${picked ? "bg-emerald-500 text-white" : "bg-white/15 hover:bg-white/25"}`}
+        className={`w-full rounded-lg px-4 py-2 text-sm font-semibold transition ${picked ? "bg-emerald-500 text-white" : "bg-white/15 hover:bg-white/25"}`}
       >
         {picked ? tr("✓ Đã chọn ảnh này", "✓ Picked") : tr("Chọn ảnh này", "Pick this photo")} <span className="font-normal opacity-80">· {tr("đã chọn", "picked")} {counter}</span>
       </button>
@@ -987,7 +987,7 @@ function ProofingPanel({ mediaId, picked, note, tags, locked, counter, onPick, o
                   ? tr("Đang lưu…", "Saving…")
                   : tr("Bấm yêu cầu hay lưu ghi chú sẽ tự chọn ảnh", "Adding a request or note picks the photo too")}
           </span>
-          <button disabled={status === "saving"} className="rounded-full bg-white px-3 py-1 font-semibold text-stone-900 disabled:opacity-60">
+          <button disabled={status === "saving"} className="rounded-md bg-white px-3 py-1 font-semibold text-stone-900 disabled:opacity-60">
             {tr("Lưu ghi chú", "Save note")}
           </button>
         </div>
@@ -1020,7 +1020,7 @@ function SubmitBar({
 
   if (locked) {
     return (
-      <div className="above-tabbar sticky bottom-4 z-30 mx-auto mt-6 flex max-w-xl items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xl">
+      <div className="above-tabbar sticky bottom-4 z-30 mx-auto mt-6 flex max-w-xl items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xl">
         <span className="truncate">✓ {tr(`Đã gửi ${count} ảnh · đã khóa`, `Sent ${count} photos · locked`)}</span>
       </div>
     );
@@ -1048,13 +1048,13 @@ function SubmitBar({
           required
           placeholder={tr("Tên của bạn (VD: Ngọc - cô dâu)", "Your name (e.g. Anna - bride)")}
           aria-label={tr("Tên của bạn", "Your name")}
-          className="mt-3 w-full rounded-full bg-white/15 px-4 py-2 text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-white/40"
+          className="mt-3 w-full rounded-lg bg-white/15 px-4 py-2 text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-white/40"
         />
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={() => setAsking(false)} className="rounded-full px-4 py-2 font-semibold text-white/80 hover:text-white">
+          <button type="button" onClick={() => setAsking(false)} className="rounded-lg px-4 py-2 font-semibold text-white/80 hover:text-white">
             {tr("Để sau", "Later")}
           </button>
-          <button disabled={busy} className="ml-auto rounded-full bg-white px-5 py-2 font-semibold text-stone-900 disabled:opacity-60">
+          <button disabled={busy} className="ml-auto rounded-lg bg-white px-5 py-2 font-semibold text-stone-900 disabled:opacity-60">
             {busy ? tr("Đang gửi…", "Sending…") : tr("✓ Gửi lựa chọn", "✓ Send picks")}
           </button>
         </div>
@@ -1074,7 +1074,7 @@ function SubmitBar({
           </span>
         ) : null}
       </span>
-      <button type="button" onClick={() => setAsking(true)} className="shrink-0 whitespace-nowrap rounded-full bg-white px-4 py-2 font-semibold text-stone-900">
+      <button type="button" onClick={() => setAsking(true)} className="shrink-0 whitespace-nowrap rounded-lg bg-white px-4 py-2 font-semibold text-stone-900">
         {tr("Gửi lựa chọn", "Send picks")} ›
       </button>
     </div>
@@ -1140,7 +1140,7 @@ function CommentBox({
           {tr("Hủy", "Cancel")}
         </button>
       )}
-      <button disabled={pending || !text.trim()} aria-label={tr("Gửi", "Send")} className="mb-0.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-900 disabled:opacity-40">
+      <button disabled={pending || !text.trim()} aria-label={tr("Gửi", "Send")} className="mb-0.5 rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-stone-900 disabled:opacity-40">
         {tr("Gửi", "Send")}
       </button>
     </form>

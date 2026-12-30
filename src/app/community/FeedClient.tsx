@@ -192,7 +192,7 @@ function Lightbox({ images, index, setIndex, onClose, alt, side }: { images: Pos
           </button>
           {n > 1 && (
             <>
-              <span className="absolute right-3 top-4 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
+              <span className="absolute right-3 top-4 rounded-md bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
                 {index + 1} / {n}
               </span>
               <button type="button" onClick={() => go(-1)} aria-label={tr("Ảnh trước", "Previous photo")} className="cd-lb-btn left-3 top-1/2 -translate-y-1/2 text-2xl">
@@ -309,7 +309,7 @@ function Initial({ name, small, url }: { name: string; small?: boolean; url?: st
   if (url)
     return <img src={url} alt="" loading="lazy" className={`shrink-0 rounded-full bg-stone-100 object-cover ${small ? "h-7 w-7" : "h-8 w-8"}`} />;
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 font-bold text-white ${small ? "h-7 w-7 text-[11px]" : "h-8 w-8 text-xs"}`}>
+    <span className={`flex shrink-0 items-center justify-center rounded-full bg-rose-600 font-bold text-white ${small ? "h-7 w-7 text-[11px]" : "h-8 w-8 text-xs"}`}>
       {name.trim()[0]?.toUpperCase() ?? "?"}
     </span>
   );
@@ -540,7 +540,7 @@ function ActionBar({
           <span className="flex items-center gap-1.5">
             {like.count > 0 && (
               <>
-                <span className="grid h-5 w-5 place-content-center rounded-full bg-gradient-to-br from-rose-500 to-pink-400 text-white">
+                <span className="grid h-5 w-5 place-content-center rounded-full bg-rose-600 text-white">
                   <Heart filled className="h-3 w-3" />
                 </span>
                 {like.count.toLocaleString("vi-VN")}

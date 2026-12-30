@@ -244,7 +244,7 @@ export function SlideshowEditor({
             )}
           </p>
         </div>
-        {!custom && <span className="rounded-full bg-stone-100 px-3 py-1 text-xs text-stone-600">{tr("Đang chiếu mọi ảnh theo thứ tự thư viện", "Showing every photo in library order")}</span>}
+        {!custom && <span className="rounded-md bg-stone-100 px-3 py-1 text-xs text-stone-600">{tr("Đang chiếu mọi ảnh theo thứ tự thư viện", "Showing every photo in library order")}</span>}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -343,7 +343,7 @@ export function SlideshowEditor({
               type="button"
               onClick={() => setChooser(true)}
               disabled={photos.length < 2}
-              className="rounded-full px-4 py-2 text-sm font-semibold text-rose-700 ring-1 ring-rose-300 hover:bg-rose-50 disabled:opacity-50"
+              className="rounded-lg px-4 py-2 text-sm font-semibold text-rose-700 ring-1 ring-rose-300 hover:bg-rose-50 disabled:opacity-50"
             >
               + {tr("Nhiều ảnh trên 1 slide", "Several photos on one slide")}
             </button>
@@ -351,7 +351,7 @@ export function SlideshowEditor({
               type="button"
               disabled={textCount >= MAX_TEXT_SLIDES}
               onClick={() => insertAfterSelected([{ kind: "text", title: "" }])}
-              className="rounded-full px-4 py-2 text-sm font-semibold text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50 disabled:opacity-50"
+              className="rounded-lg px-4 py-2 text-sm font-semibold text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50 disabled:opacity-50"
             >
               + {tr("Trang chữ", "Text page")}
             </button>
@@ -359,7 +359,7 @@ export function SlideshowEditor({
               type="button"
               disabled={textCount >= MAX_TEXT_SLIDES}
               onClick={() => setGallery(true)}
-              className="rounded-full bg-gradient-to-r from-rose-500 to-amber-500 px-4 py-2 text-sm font-semibold text-white shadow hover:brightness-105 disabled:opacity-50"
+              className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow hover:brightness-105 disabled:opacity-50"
             >
               + {tr("Slide mẫu", "Slide templates")}
             </button>
@@ -376,7 +376,7 @@ export function SlideshowEditor({
                 ]);
                 if (key !== undefined) setStudio(key);
               }}
-              className="rounded-full px-4 py-2 text-sm font-semibold text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50 disabled:opacity-50"
+              className="rounded-lg px-4 py-2 text-sm font-semibold text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50 disabled:opacity-50"
             >
               + {tr("Slide trống tự thiết kế", "Blank slide to design")}
             </button>

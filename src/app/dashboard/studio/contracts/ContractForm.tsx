@@ -140,7 +140,7 @@ export function ContractForm({ initial, packages }: { initial: ContractInitial; 
         {packages.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {packages.map((p) => (
-              <button key={p.id} type="button" onClick={() => addPackage(p)} className="rounded-full bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100">
+              <button key={p.id} type="button" onClick={() => addPackage(p)} className="rounded-md bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100">
                 ＋ {p.name} · {formatVnd(p.priceVnd)}
               </button>
             ))}
@@ -206,7 +206,7 @@ export function ContractForm({ initial, packages }: { initial: ContractInitial; 
       >
         <div className="flex flex-wrap gap-1.5">
           {PAYMENT_PRESETS.map((p) => (
-            <button key={p.key} type="button" disabled={!total} onClick={() => applyPreset(p.rows)} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 ring-1 ring-stone-200 hover:ring-rose-300 disabled:opacity-50">
+            <button key={p.key} type="button" disabled={!total} onClick={() => applyPreset(p.rows)} className="rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 ring-1 ring-stone-200 hover:ring-rose-300 disabled:opacity-50">
               {tr(p.label, p.en)}
             </button>
           ))}

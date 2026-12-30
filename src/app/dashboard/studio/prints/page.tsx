@@ -48,18 +48,18 @@ export default async function PrintsPage({ searchParams }: PageProps<"/dashboard
         <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
           ← Creator Studio
         </Link>
-        <h1 className="mt-2 text-3xl font-bold">{t("Đơn in ảnh", "Print orders")}</h1>
+        <h1 className="mt-2 text-3xl font-normal">{t("Đơn in ảnh", "Print orders")}</h1>
         <p className="mt-1 text-sm text-stone-500">
           {t("Khách chọn ảnh trong album để đặt in lẻ, khung, album in theo bảng giá của bạn; tiền chuyển thẳng vào tài khoản của bạn.", "Clients pick photos in an album to order prints, frames and photo books from your price list; the money goes straight to your account.")}
         </p>
       </div>
 
-      <nav className="flex gap-1 rounded-full bg-stone-100 p-1 text-sm font-semibold sm:inline-flex">
-        <Link href="/dashboard/studio/prints" aria-current={tab === "don" ? "page" : undefined} className={`flex-1 rounded-full px-4 py-2 text-center ${tab === "don" ? "bg-white shadow-sm" : "text-stone-500"}`}>
+      <nav className="flex gap-1 rounded-lg bg-stone-100 p-1 text-sm font-semibold sm:inline-flex">
+        <Link href="/dashboard/studio/prints" aria-current={tab === "don" ? "page" : undefined} className={`flex-1 rounded-lg px-4 py-2 text-center ${tab === "don" ? "bg-white shadow-sm" : "text-stone-500"}`}>
           {t("Đơn in", "Orders")}
           {newCount > 0 && <span className="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{newCount}</span>}
         </Link>
-        <Link href="/dashboard/studio/prints?tab=gia" aria-current={tab === "gia" ? "page" : undefined} className={`flex-1 rounded-full px-4 py-2 text-center ${tab === "gia" ? "bg-white shadow-sm" : "text-stone-500"}`}>
+        <Link href="/dashboard/studio/prints?tab=gia" aria-current={tab === "gia" ? "page" : undefined} className={`flex-1 rounded-lg px-4 py-2 text-center ${tab === "gia" ? "bg-white shadow-sm" : "text-stone-500"}`}>
           {t("Bảng giá & giao hàng", "Prices & delivery")}
         </Link>
       </nav>
@@ -120,7 +120,7 @@ async function Orders({ profileId, loc, albumId, href, hasProducts, printAlbums,
 
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 text-sm">
         {FILTER_KEYS.map((k) => (
-          <Link key={k} href={href({ loc: k || null })} className={`shrink-0 rounded-full px-3.5 py-1.5 font-semibold ring-1 ${loc === k ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-600 ring-stone-200"}`}>
+          <Link key={k} href={href({ loc: k || null })} className={`shrink-0 rounded-lg px-3.5 py-1.5 font-semibold ring-1 ${loc === k ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-600 ring-stone-200"}`}>
             {t(FILTERS[k].vi, FILTERS[k].en)}
           </Link>
         ))}

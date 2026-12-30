@@ -24,9 +24,9 @@ export default async function EditBookingPage({ params }: PageProps<"/dashboard/
       <Link href={back} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
         ← {t("Lịch làm việc", "Calendar")}
       </Link>
-      <h1 className="mt-2 flex flex-wrap items-center gap-3 text-3xl font-bold">
+      <h1 className="mt-2 flex flex-wrap items-center gap-3 text-3xl font-normal">
         {b.isBlock ? t("Sửa khoảng bận", "Edit busy time") : t("Sửa lịch", "Edit booking")}
-        {!b.isBlock && <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_META[b.status].chip}`}>{t(STATUS_META[b.status].label, STATUS_META[b.status].en)}</span>}
+        {!b.isBlock && <span className={`rounded-md px-3 py-1 text-xs font-semibold ${STATUS_META[b.status].chip}`}>{t(STATUS_META[b.status].label, STATUS_META[b.status].en)}</span>}
       </h1>
       {b.status === "REQUEST" && (
         <p className="mt-2 text-sm text-stone-500">

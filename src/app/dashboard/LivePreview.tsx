@@ -109,7 +109,7 @@ export function LivePreview({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed right-4 z-30 rounded-full bg-stone-900/90 px-4 py-2.5 text-sm font-semibold text-white shadow-lg backdrop-blur lg:hidden"
+        className="fixed right-4 z-30 rounded-lg bg-stone-900/90 px-4 py-2.5 text-sm font-semibold text-white shadow-lg backdrop-blur lg:hidden"
         style={{ bottom: "calc(118px + env(safe-area-inset-bottom))" }}
       >
         <Icon name="eye" /> {tr("Xem trước", "Preview")}
@@ -144,7 +144,7 @@ export function LivePreview({
             {tr("Bấm vào ảnh bất kỳ trên thiệp để đổi ảnh đó.", "Tap any photo on the invitation to change it.")}
           </p>
         )}
-        <div className="w-full max-w-[400px] flex-1 overflow-hidden rounded-[2rem] border-[6px] border-stone-900 bg-white shadow-2xl">
+        <div className="w-full max-w-[400px] flex-1 overflow-hidden rounded-2xl border-[6px] border-stone-900 bg-white shadow-2xl">
           {src ? (
             <iframe ref={frame} src={src} onLoad={onLoad} title={tr("Xem trước thiệp", "Invitation preview")} className="h-full w-full border-0" />
           ) : (

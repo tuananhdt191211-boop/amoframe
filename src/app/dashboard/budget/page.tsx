@@ -51,7 +51,6 @@ export default async function BudgetPage({ searchParams }: PageProps<"/dashboard
 
   return (
     <div>
-      <p className="ui-eyebrow">{t("Kế hoạch cưới", "Wedding planning")}</p>
       <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>{t("Thu chi & tiền mừng", "Budget & gifts")}</h1>
       <p className="mt-2 max-w-2xl text-sm text-stone-500">
         {t(

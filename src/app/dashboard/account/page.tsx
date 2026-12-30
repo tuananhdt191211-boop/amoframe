@@ -26,8 +26,7 @@ export default async function AccountPage() {
   return (
     <div className="mx-auto grid max-w-2xl gap-6">
       <div>
-        <p className="br-eyebrow">{t("Tài khoản", "Account")}</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight text-stone-900">{t("Hồ sơ của bạn", "Your profile")}</h1>
+        <h1 className="mt-1 text-3xl font-normal tracking-tight text-stone-900">{t("Hồ sơ của bạn", "Your profile")}</h1>
         <p className="mt-2 text-stone-500">{t("Ảnh và tên này hiện ở bình luận trong Cộng đồng, Blog, Studio và ở góc trên khu quản lý.", "This photo and name show on your comments in Community, Blog and Studio, and at the top of your dashboard.")}</p>
       </div>
 

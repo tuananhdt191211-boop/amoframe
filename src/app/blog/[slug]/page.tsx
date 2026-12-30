@@ -52,9 +52,9 @@ async function Related({ post }: { post: Post }) {
   if (!related.length) return null;
   return (
     <section className="mx-auto mt-20 w-full max-w-6xl px-5">
-      <p className="br-eyebrow">
+      <h2 className={`${display.className} text-2xl sm:text-3xl`}>
         <T vi="Đọc tiếp" en="Read next" />
-      </p>
+      </h2>
       <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {related.map((p) => (
           <PostCard key={p.id} post={p} />
@@ -72,12 +72,11 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
 
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-col" style={{ "--bl-display": display.style.fontFamily } as CSSProperties}>
-      <span className="bl-progress" aria-hidden />
       <SiteHeader active="blog" />
 
       <article className="flex-1 pb-10">
         <header className="mx-auto max-w-3xl px-5 pb-8 pt-12 text-center sm:pt-16">
-          <Link href={`/blog?chu-de=${post.category}`} className="bl-rise inline-block rounded-full border border-stone-200 px-3 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50">
+          <Link href={`/blog?chu-de=${post.category}`} className="bl-rise inline-block rounded-md border border-stone-200 px-3 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50">
             <T vi={blogCategoryLabel(post.category)} en={blogCategoryLabel(post.category, "en")} />
           </Link>
           <h1 className={`${display.className} bl-rise mt-5 text-[2.2rem] leading-[1.12] text-stone-900 sm:text-5xl`} style={{ "--d": "0.1s" } as CSSProperties}>
@@ -87,7 +86,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
             {post.excerpt}
           </p>
           <div className="bl-rise mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-stone-500" style={{ "--d": "0.3s" } as CSSProperties}>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 text-sm font-bold text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-600 text-sm font-bold text-white">
               {post.author.name.trim()[0]?.toUpperCase()}
             </span>
             {author ? (
@@ -112,7 +111,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
 
         {post.coverKey && (
           <div className="mx-auto max-w-5xl px-3 sm:px-5">
-            <div className="bl-cover overflow-hidden rounded-[2rem] ring-1 ring-stone-200">
+            <div className="overflow-hidden rounded-2xl ring-1 ring-stone-200">
               <img src={blogImageUrl(post.coverKey)} alt="" className="aspect-[16/9] w-full object-cover" />
             </div>
           </div>
@@ -145,11 +144,11 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
       <Related post={post} />
 
       <div className="mx-auto mt-16 w-full max-w-3xl px-5 pb-20">
-        <div className="relative overflow-hidden rounded-[2rem] border border-rose-100 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-8 shadow-sm text-center sm:p-10">
+        <div className="relative overflow-hidden rounded-2xl border border-rose-100 bg-rose-50 p-8 shadow-sm text-center sm:p-10">
           <p className={`${display.className} text-2xl sm:text-3xl`}>
             <T
-              vi={<>Bạn cũng có <em className="br-grad-text pr-1">câu chuyện</em> muốn kể?</>}
-              en={<>Do you have a <em className="br-grad-text pr-1">story</em> to tell too?</>}
+              vi={<>Bạn cũng có câu chuyện muốn kể?</>}
+              en={<>Do you have a story to tell too?</>}
             />
           </p>
           <p className="mt-3 text-sm text-stone-500">

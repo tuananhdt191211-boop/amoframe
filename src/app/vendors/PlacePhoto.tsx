@@ -9,7 +9,7 @@ export function PlacePhoto({ name, icon }: { name: string | null; icon: IconName
   const [failed, setFailed] = useState(false);
   if (!name || failed)
     return (
-      <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-rose-100 via-pink-50 to-amber-100 text-5xl" aria-hidden>
+      <span className="flex h-full w-full items-center justify-center bg-rose-50 text-5xl" aria-hidden>
         <Icon name={icon} className="text-rose-300" />
       </span>
     );

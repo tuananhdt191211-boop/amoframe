@@ -114,7 +114,7 @@ export function Composer({ viewer, defaultKind }: { viewer: ComposerViewer; defa
               setPosted(null);
               setOpen(defaultKind);
             }}
-            className="flex-1 rounded-full border border-stone-200 bg-stone-100 px-4 py-2.5 text-left text-sm text-stone-500 transition hover:border-rose-300"
+            className="flex-1 rounded-lg border border-stone-200 bg-stone-100 px-4 py-2.5 text-left text-sm text-stone-500 transition hover:border-rose-300"
           >
             {defaultKind === "WORK" ? tr("Chia sẻ tác phẩm mới của bạn…", "Share your latest work…") : tr("Bạn muốn hỏi hoặc bàn luận điều gì?", "What would you like to ask or discuss?")}
           </button>
@@ -139,7 +139,7 @@ export function Avatar({ name, url, size = "md" }: { name: string; url: string |
   return url ? (
     <img src={url} alt="" className={`${cls} shrink-0 rounded-full object-cover ring-1 ring-stone-200`} />
   ) : (
-    <span className={`${cls} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 font-bold text-white`}>
+    <span className={`${cls} flex shrink-0 items-center justify-center rounded-full bg-rose-600 font-bold text-white`}>
       {name.trim()[0]?.toUpperCase() ?? "?"}
     </span>
   );
@@ -321,7 +321,7 @@ function ComposerForm({
                 role="radio"
                 aria-checked={kind === k}
                 onClick={() => setKind(k)}
-                className={`rounded-full px-4 py-1.5 transition ${kind === k ? "bg-rose-500 text-white" : "text-stone-500 hover:text-stone-900"}`}
+                className={`rounded-lg px-4 py-1.5 transition ${kind === k ? "bg-rose-500 text-white" : "text-stone-500 hover:text-stone-900"}`}
               >
                 {label}
               </button>

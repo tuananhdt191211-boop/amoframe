@@ -45,7 +45,7 @@ export default async function SlideshowAdminPage({ params }: PageProps<"/dashboa
         <Link href={`/dashboard/${wedding.id}`} className="text-sm text-stone-500 hover:text-stone-800">
           ← {wedding.groomName} &amp; {wedding.brideName}
         </Link>
-        <h1 className="mt-2 text-2xl font-bold">{t("Slideshow tiệc cưới", "Reception slideshow")}</h1>
+        <h1 className="mt-2 text-2xl font-normal">{t("Slideshow tiệc cưới", "Reception slideshow")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-stone-600">
           {t(
             "Chiếu ảnh cưới lên màn hình / máy chiếu ở tiệc: màn tên hai bạn, ảnh album chuyển cảnh chậm, nhạc của thiệp, lời chúc khách gửi hiện lên ngay trong tiệc và mã QR để khách quét gửi lời chúc.",
@@ -85,7 +85,7 @@ export default async function SlideshowAdminPage({ params }: PageProps<"/dashboa
                     </a>
                     <CopyButton text={link} label={t("Chép link", "Copy link")} copiedLabel={t("Đã chép", "Copied")} className="!mt-0 text-stone-600" />
                     {qr && (
-                      <a href={qr} download="slideshow-qr.png" className="rounded-full border border-current px-4 py-1.5 text-xs text-stone-600 transition hover:opacity-70">
+                      <a href={qr} download="slideshow-qr.png" className="rounded-lg border border-current px-4 py-1.5 text-xs text-stone-600 transition hover:opacity-70">
                         <Icon name="download" /> {t("Tải mã QR", "Download QR")}
                       </a>
                     )}

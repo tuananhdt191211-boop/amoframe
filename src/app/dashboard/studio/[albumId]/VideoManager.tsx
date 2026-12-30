@@ -81,7 +81,7 @@ export function VideoManager({ albumId, videos }: { albumId: string; videos: Row
         </ul>
       )}
       {!full && (
-        <div className="flex gap-1 rounded-full bg-stone-100 p-1 text-sm font-semibold sm:w-fit" role="tablist">
+        <div className="flex gap-1 rounded-lg bg-stone-100 p-1 text-sm font-semibold sm:w-fit" role="tablist">
           {(
             [
               ["upload", tr("Tải file lên", "Upload a file")],
@@ -94,7 +94,7 @@ export function VideoManager({ albumId, videos }: { albumId: string; videos: Row
               role="tab"
               aria-selected={mode === m}
               onClick={() => setMode(m)}
-              className={`flex-1 rounded-full px-4 py-1.5 transition sm:flex-none ${mode === m ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
+              className={`flex-1 rounded-lg px-4 py-1.5 transition sm:flex-none ${mode === m ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
             >
               {label}
             </button>

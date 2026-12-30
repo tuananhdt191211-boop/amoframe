@@ -4,56 +4,21 @@
  */
 
 .hm {
-  --lx-bg: #fbf8f5;
-  --lx-ink: #1c1917;
-  --lx-dim: #6b625c;
-  --lx-gold: #be123c;
-  --lx-gold-hi: #e11d48;
-  --lx-line: rgb(28 25 23 / 0.1);
-  --hm-accent: #be123c;
-}
-/* Nền ngà, quầng hồng đào phía trên phần đầu trang */
-.hm.lx-page::before {
-  height: 1100px;
-  background:
-    radial-gradient(55% 50% at 88% 8%, rgb(254 205 211 / 0.7), transparent 70%),
-    radial-gradient(40% 40% at 60% 40%, rgb(254 215 170 / 0.45), transparent 70%),
-    radial-gradient(35% 35% at 5% 10%, rgb(255 228 230 / 0.6), transparent 70%);
-}
-
-.hm-shadow {
-  box-shadow: 0 40px 80px -40px rgb(76 5 25 / 0.45);
+  --lx-bg: #f7f3ec;
+  --lx-ink: #211a17;
+  --lx-dim: #655a52;
+  --lx-gold: #8f1524;
+  --lx-gold-hi: #8f1524;
+  --lx-line: rgb(33 26 23 / 0.12);
+  --hm-accent: #8f1524;
 }
 
 /* Dải hồng phấn cho bộ sưu tập mẫu */
 .hm-blush {
   background:
-    radial-gradient(50% 80% at 0% 0%, rgb(255 228 230 / 0.9), transparent 70%),
-    radial-gradient(50% 80% at 100% 100%, rgb(255 237 213 / 0.9), transparent 70%),
-    #fdf4f1;
+    #fffdf9;
 }
 
-/* Dải tối: quầng hồng ấm phía sau */
-section.hm-dark::before {
-  content: "";
-  position: absolute;
-  inset: -20% -10% auto auto;
-  width: 60%;
-  height: 90%;
-  background: radial-gradient(closest-side, rgb(225 29 72 / 0.28), transparent);
-  pointer-events: none;
-}
-section.hm-dark > * {
-  position: relative;
-}
-
-.hm-label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--hm-accent);
-}
 
 /* Nút: chữ thường, nền phẳng (không chuyển màu, không viết hoa giãn chữ) */
 .hm-btn {
@@ -62,10 +27,10 @@ section.hm-dark > * {
   justify-content: center;
   gap: 0.5rem;
   white-space: nowrap;
-  border-radius: 999px;
+  border-radius: 0.5rem;
   padding: 0.9rem 1.6rem;
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: 500;
   transition:
     background-color 0.25s,
     color 0.25s,
@@ -79,13 +44,9 @@ section.hm-dark > * {
 .hm-btn-primary {
   background: #1c1917;
   color: white;
-  box-shadow:
-    0 1px 2px rgb(28 25 23 / 0.2),
-    0 12px 26px -14px rgb(28 25 23 / 0.6);
 }
 .hm-btn-primary:hover {
   background: #33261f;
-  transform: translateY(-1px);
 }
 .hm-btn-outline {
   border: 1px solid rgb(28 25 23 / 0.18);
@@ -123,14 +84,13 @@ section.hm-dark > * {
 /* Ảnh: bo góc vừa phải, phóng rất nhẹ khi rê chuột (chỉ máy có chuột) */
 .hm-photo {
   overflow: hidden;
-  border-radius: 1.25rem;
+  border-radius: 4px;
   background: #efe9e4;
 }
 .hm-photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @media (hover: hover) and (pointer: fine) {
   a:hover .hm-photo img {
@@ -161,11 +121,8 @@ section.hm-dark > * {
 
 /* Dải tối cho nhiếp ảnh gia */
 .hm-dark {
-  background: #1c1917;
+  background: #211a17;
   color: #f5f1ee;
-}
-.hm-dark .hm-label {
-  color: #fda4af;
 }
 .hm-dark .hm-rule {
   border-color: rgb(255 255 255 / 0.12);
@@ -217,8 +174,7 @@ section.hm-dark > * {
   --hm-accent: #8f1524;
   --hm-sheet: #fffdf9;
 }
-.hm-paper.lx-page::before,
-.hm-paper section.hm-dark::before {
+.hm-paper.lx-page::before {
   content: none;
 }
 .hm-paper :is(h1, h2, .hm-date) {

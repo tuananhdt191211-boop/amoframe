@@ -16,7 +16,6 @@ import { TemplateCover } from "@/templates/TemplateCover";
 import { HeroStack } from "./HeroStack";
 import { display } from "./landing-fonts";
 import "./luxe.css";
-import "./landing.css";
 import "./home.css";
 
 /*
@@ -64,7 +63,7 @@ export async function Landing({ lang }: { lang: SiteLang }) {
   const openings = Object.values(OPENING_LABEL).length;
 
   return (
-    <div className="lx-page lp hm hm-paper flex flex-1 flex-col">
+    <div className="lx-page hm hm-paper flex flex-1 flex-col">
       {/* ================= Header ================= */}
       <header className="lx-header sticky top-0 z-40 h-[64px]">
         <div className="mx-auto flex h-full w-full max-w-7xl items-center justify-between gap-6 px-5">

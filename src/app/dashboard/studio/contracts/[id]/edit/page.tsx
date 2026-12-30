@@ -17,7 +17,7 @@ export default async function EditContractPage({ params }: PageProps<"/dashboard
       <Link href={`/dashboard/studio/contracts/${c.initial.id}`} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
         ← {t("Hợp đồng số", "Contract no.")} {c.number}
       </Link>
-      <h1 className="mb-6 mt-2 text-3xl font-bold">{t("Sửa hợp đồng", "Edit contract")}</h1>
+      <h1 className="mb-6 mt-2 text-3xl font-normal">{t("Sửa hợp đồng", "Edit contract")}</h1>
       {c.cancelled ? (
         <p className="card text-sm text-stone-600">
           {t("Hợp đồng đã hủy. Mở lại ở trang hợp đồng trước khi sửa.", "This contract is cancelled. Reopen it on the contract page before editing.")}

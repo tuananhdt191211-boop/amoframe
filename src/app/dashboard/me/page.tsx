@@ -23,7 +23,7 @@ export default async function MePage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-5">
-      <h1 className="text-2xl font-bold text-stone-900"><T vi="Tôi" en="Me" /></h1>
+      <h1 className="text-2xl font-normal text-stone-900"><T vi="Tôi" en="Me" /></h1>
 
       <Link href="/dashboard/account" className="flex items-center gap-4 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-stone-200/70 active:bg-stone-50">
         <UserAvatar url={user.avatarUrl} name={user.name} size={60} />
@@ -43,7 +43,7 @@ export default async function MePage() {
       </div>
 
       {user.isAdmin && (
-        <Link href="/admin" className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-rose-50 to-orange-50 px-4 py-3 font-semibold text-rose-700 ring-1 ring-rose-100">
+        <Link href="/admin" className="flex items-center gap-3 rounded-2xl bg-rose-50 px-4 py-3 font-semibold text-rose-700 ring-1 ring-rose-100">
           <MenuIcon name="shield" />
           <T vi="Trang quản trị" en="Admin panel" />
         </Link>
@@ -51,7 +51,7 @@ export default async function MePage() {
 
       {menuGroups(user).map((g) => (
         <section key={g.title.vi}>
-          <h2 className="px-1 pb-2 text-xs font-semibold uppercase tracking-wider text-stone-400"><TL t={g.title} /></h2>
+          <h2 className="px-1 pb-2 text-xs font-semibold text-stone-400"><TL t={g.title} /></h2>
           <ul className="divide-y divide-stone-100 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-stone-200/70">
             {g.items.map((it) => (
               <li key={it.href} className={it.studioWork ? "web-only" : undefined}>
@@ -74,7 +74,7 @@ export default async function MePage() {
       ))}
 
       <section>
-        <h2 className="px-1 pb-2 text-xs font-semibold uppercase tracking-wider text-stone-400"><T vi="Khác" en="More" /></h2>
+        <h2 className="px-1 pb-2 text-xs font-semibold text-stone-400"><T vi="Khác" en="More" /></h2>
         <ul className="divide-y divide-stone-100 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-stone-200/70">
           {(
             [

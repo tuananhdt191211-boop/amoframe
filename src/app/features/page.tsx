@@ -1,6 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/mau */
 import { CARD_TEMPLATES, THEMES } from "@/cards/catalog";
-import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
@@ -14,7 +13,6 @@ import { STUDIO_PLANS } from "@/lib/studio-plans";
 import { DEFAULT_STORAGE_GB } from "@/lib/studio-tags";
 import { TEMPLATES } from "@/templates";
 import "../luxe.css";
-import "../landing.css";
 import "../home.css";
 
 /*
@@ -457,17 +455,14 @@ const cell = (v: L | string) => (typeof v === "string" ? v : <T vi={v.vi} en={v.
 export default async function FeaturesPage() {
   const rows = compareRows(await getPlanPrices());
   return (
-    <div className="lx-page lp hm flex min-h-screen flex-col">
+    <div className="lx-page hm flex min-h-screen flex-col">
       <SiteHeader active="tinh-nang" />
       <main className="flex-1">
         {/* ================= Mở đầu + mục lục ================= */}
         <section className="hm-blush py-16 sm:py-24">
           <div className="mx-auto max-w-7xl px-5">
-            <div className="lp-reveal max-w-3xl">
-              <p className="hm-label">
-                <T vi="Tính năng" en="Features" />
-              </p>
-              <h1 className={`${display.className} mt-4 text-[2.5rem] font-normal leading-[1.08] sm:text-6xl`}>
+            <div className="max-w-3xl">
+              <h1 className={`${display.className} text-[2.5rem] font-normal leading-[1.08] sm:text-6xl`}>
                 <T vi={`Mọi thứ ${SITE_NAME} làm được cho đám cưới của bạn`} en={`Everything ${SITE_NAME} does for your wedding`} />
               </h1>
               <p className="mt-6 max-w-2xl text-[16.5px] leading-relaxed text-[var(--lx-dim)]">
@@ -485,7 +480,7 @@ export default async function FeaturesPage() {
                 </a>
               </div>
             </div>
-            <nav aria-label="Mục lục · Contents" className="lp-reveal mt-14 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3" style={{ "--i": 1 } as CSSProperties}>
+            <nav aria-label="Mục lục · Contents" className="mt-14 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
               {[...GROUPS.map((g) => [g.id, g.label] as const), ["so-sanh-goi", { vi: "So sánh các gói", en: "Compare plans" }] as const].map(([id, label], i) => (
                 <a key={id} href={`#${id}`} className="hm-rule group flex items-baseline gap-4 py-3.5 text-[15px] transition hover:text-rose-700">
                   <span className={`${display.className} w-6 text-[var(--lx-dim)] lining-nums`}>{String(i + 1).padStart(2, "0")}</span>
@@ -500,23 +495,20 @@ export default async function FeaturesPage() {
         {GROUPS.map((g, gi) => (
           <section key={g.id} id={g.id} className={`scroll-mt-28 py-20 sm:py-28 ${g.dark ? "hm-dark relative overflow-hidden" : "border-t border-[var(--lx-line)]"}`}>
             <div className={`mx-auto grid max-w-7xl gap-12 px-5 lg:gap-20 ${gi % 2 ? "lg:grid-cols-[1.2fr_0.8fr]" : "lg:grid-cols-[0.8fr_1.2fr]"}`}>
-              <div className={`lp-reveal lg:sticky lg:top-28 lg:self-start ${gi % 2 ? "lg:order-last" : ""}`}>
-                <p className="hm-label">
-                  <span className="lining-nums">{String(gi + 1).padStart(2, "0")}</span> · <T vi={g.label.vi} en={g.label.en} />
-                </p>
-                <h2 className={`${display.className} mt-4 text-[2.1rem] font-normal leading-[1.1] sm:text-[2.8rem]`}>
+              <div className={`lg:sticky lg:top-28 lg:self-start ${gi % 2 ? "lg:order-last" : ""}`}>
+                <h2 className={`${display.className} text-[2.1rem] font-normal leading-[1.1] sm:text-[2.8rem]`}>
                   <T vi={g.title.vi} en={g.title.en} />
                 </h2>
                 <p className={`mt-5 text-[16px] leading-relaxed ${g.dark ? "text-white/70" : "text-[var(--lx-dim)]"}`}>
                   <T vi={g.desc.vi} en={g.desc.en} />
                 </p>
-                <div className="hm-photo hm-shadow mt-9 aspect-[4/3] max-lg:max-w-md" aria-hidden>
+                <div className="hm-photo mt-9 aspect-[4/3] max-lg:max-w-md" aria-hidden>
                   <img src={g.img} alt="" loading="lazy" />
                 </div>
               </div>
               <div className="grid content-start gap-x-10 gap-y-9 sm:grid-cols-2">
-                {g.items.map((f, i) => (
-                  <div key={f.t.vi} className="hm-rule lp-reveal pt-5" style={{ "--i": i % 2 } as CSSProperties}>
+                {g.items.map((f) => (
+                  <div key={f.t.vi} className="hm-rule pt-5">
                     <h3 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg font-semibold">
                       <T vi={f.t.vi} en={f.t.en} />
                       {f.tag && <TagBadge tag={f.tag} dark={g.dark} />}
@@ -534,11 +526,8 @@ export default async function FeaturesPage() {
         {/* ================= So sánh gói ================= */}
         <section id="so-sanh-goi" className="scroll-mt-28 border-t border-[var(--lx-line)] py-20 sm:py-28">
           <div className="mx-auto max-w-5xl px-5">
-            <div className="lp-reveal mx-auto max-w-2xl text-center">
-              <p className="hm-label">
-                <T vi="Bảng giá" en="Pricing" />
-              </p>
-              <h2 className={`${display.className} mt-4 text-[2.1rem] font-normal leading-[1.1] sm:text-5xl`}>
+            <div className="max-w-2xl">
+              <h2 className={`${display.className} text-[2.1rem] font-normal leading-[1.1] sm:text-5xl`}>
                 <T vi="Gói nào có gì" en="What each plan includes" />
               </h2>
               <p className="mt-5 text-[16px] leading-relaxed text-[var(--lx-dim)]">
@@ -548,7 +537,7 @@ export default async function FeaturesPage() {
                 />
               </p>
             </div>
-            <div className="lp-reveal mt-12 overflow-hidden rounded-[1.5rem] border border-[var(--lx-line)] bg-white/70">
+            <div className="mt-12 overflow-hidden rounded-2xl border border-[var(--lx-line)] bg-white/70">
               <table className="w-full table-fixed text-left text-[12.5px] leading-snug sm:text-[14.5px]">
                 <thead>
                   <tr className="border-b border-[var(--lx-line)]">
@@ -582,10 +571,10 @@ export default async function FeaturesPage() {
                 </tbody>
               </table>
             </div>
-            <p className="lp-reveal mt-6 text-center text-[14.5px] leading-relaxed text-[var(--lx-dim)]">
+            <p className="mt-6 text-center text-[14.5px] leading-relaxed text-[var(--lx-dim)]">
               <T vi={FREE_FOR_ALL.vi} en={FREE_FOR_ALL.en} />
             </p>
-            <div className="lp-reveal mt-10 flex flex-wrap items-center justify-center gap-6">
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-6">
               <Link href={CREATE_HREF} className="hm-btn hm-btn-primary">
                 <T vi={`Dùng thử ${free.trialDays} ngày`} en={`Start the ${free.trialDays}-day trial`} />
               </Link>
@@ -611,7 +600,7 @@ function TagBadge({ tag, dark }: { tag: Tag; dark?: boolean }) {
         ? "border-white/20 text-white/60"
         : "border-stone-300 text-stone-500";
   return (
-    <span className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] ${cls}`}>
+    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${cls}`}>
       {tag === "paid" ? <T vi="Gói trả phí" en="Paid plans" /> : <T vi="Miễn phí" en="Free" />}
     </span>
   );

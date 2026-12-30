@@ -80,19 +80,19 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
   return (
     <div className="space-y-8">
       {/* Phần đầu: ảnh bìa (ảnh đầu album) phủ tối, tên hai bạn chữ có chân, ngày cưới, đếm ngược */}
-      <header className={`br-noir relative flex min-h-[15rem] flex-col justify-end rounded-[1.25rem] px-6 pb-7 pt-20 sm:min-h-[16rem] sm:px-8 ${photos[0] ? "br-has-photo" : ""}`}>
+      <header className={`br-noir relative flex min-h-[15rem] flex-col justify-end rounded-2xl px-6 pb-7 pt-20 sm:min-h-[16rem] sm:px-8`}>
         {photos[0] && (
           // eslint-disable-next-line @next/next/no-img-element -- ảnh thiệp đã nén sẵn (webp) qua /media
           <img src={photoUrl(photos[0].storageKey, "lg")} alt="" className="br-cover absolute inset-0 -z-10 h-full w-full object-cover object-[50%_22%]" />
         )}
         <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/50 to-black/15" aria-hidden />
-        <span className="absolute left-6 top-6 rounded-full border border-white/25 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/90 backdrop-blur-sm sm:left-8">
+        <span className="absolute left-6 top-6 rounded-full border border-white/25 px-2.5 py-0.5 text-xs font-medium text-white/90 backdrop-blur-sm sm:left-8">
           {t("Gói", "Plan")} {planLabel(wedding.plan, L)}
         </span>
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="min-w-0">
             <h1 className="text-balance break-words text-[2rem] font-normal leading-[1.08] text-white [text-shadow:0_2px_24px_rgb(0_0_0/0.35)] sm:text-[2.8rem]">
-              {wedding.groomName} <span className="italic text-rose-200">&amp;</span> {wedding.brideName}
+              {wedding.groomName} &amp; {wedding.brideName}
             </h1>
             <p className="mt-2.5 text-sm text-white/75 first-letter:uppercase">
               {formatWeddingDate(wedding.eventDate, L)}
@@ -102,7 +102,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
           <Link
             href={`/invite/${wedding.slug}`}
             target="_blank"
-            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-stone-900 transition hover:-translate-y-px hover:bg-rose-50"
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-medium text-stone-900 transition hover:bg-rose-50"
           >
             {t("Xem thiệp", "View invitation")} <span className="br-arrow" aria-hidden>↗</span>
           </Link>

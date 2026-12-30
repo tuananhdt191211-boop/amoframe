@@ -49,7 +49,7 @@ function Field({ label, error, hint, children, className = "" }: { label: string
 }
 
 const chip = (on: boolean) =>
-  `rounded-full px-3.5 py-2 text-sm font-semibold transition ${on ? "bg-rose-500 text-white shadow-sm" : "bg-white text-stone-700 ring-1 ring-stone-200 hover:ring-rose-300"}`;
+  `rounded-lg px-3.5 py-2 text-sm font-semibold transition ${on ? "bg-rose-500 text-white shadow-sm" : "bg-white text-stone-700 ring-1 ring-stone-200 hover:ring-rose-300"}`;
 
 /**
  * Thêm / sửa lịch hẹn hoặc khoảng bận riêng, làm cho thao tác trên điện thoại: chọn buổi bằng một chạm,

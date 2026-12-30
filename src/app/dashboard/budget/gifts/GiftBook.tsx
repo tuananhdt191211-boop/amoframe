@@ -74,7 +74,7 @@ function ChiInput({ value, onChange, onEnter }: { value: number | null; onChange
 function MethodFields({ g, set, lang, onEnter }: { g: GiftInput; set: (patch: Partial<GiftInput>) => void; lang: Lang; onEnter?: () => void }) {
   const tr = useTr();
   const label = "block text-xs font-semibold text-stone-600";
-  const chipCls = (on: boolean) => `whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${on ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-700 ring-stone-200 hover:ring-stone-400"}`;
+  const chipCls = (on: boolean) => `whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold ring-1 ${on ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-700 ring-stone-200 hover:ring-stone-400"}`;
   if (g.method === "gold")
     return (
       <div data-fields className="grid gap-3 sm:grid-cols-3">
@@ -138,7 +138,7 @@ function MethodPicker({ value, onChange }: { value: GiftMethod; onChange: (m: Gi
           type="button"
           aria-pressed={value === k}
           onClick={() => onChange(k)}
-          className={`whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold ring-1 sm:py-1.5 ${value === k ? "bg-rose-50 text-rose-700 ring-rose-300" : "bg-white text-stone-600 ring-stone-200"}`}
+          className={`whitespace-nowrap rounded-md px-3 py-2 text-xs font-semibold ring-1 sm:py-1.5 ${value === k ? "bg-rose-50 text-rose-700 ring-rose-300" : "bg-white text-stone-600 ring-stone-200"}`}
         >
           <Icon name={GIFT_METHODS[k].icon} /> {tr(GIFT_METHODS[k].vi, GIFT_METHODS[k].en)}
         </button>
@@ -261,8 +261,8 @@ export function GiftBook({
   return (
     <div className="space-y-6">
       {/* Tổng quan */}
-      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-rose-600 to-amber-600 p-5 text-white shadow-lg sm:p-7">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/80 sm:tracking-[0.2em]">{tr("Tổng tiền mừng", "Total gifts")}</p>
+      <section className="overflow-hidden rounded-3xl bg-rose-600 p-5 text-white shadow-lg sm:p-7">
+        <p className="text-xs font-semibold text-white/80">{tr("Tổng tiền mừng", "Total gifts")}</p>
         <p className="mt-1.5 text-3xl font-bold tabular-nums sm:text-4xl">{money(lang, s.total)}</p>
         <div className="mt-4 grid grid-cols-3 divide-x divide-white/20 rounded-2xl bg-white/12 py-2.5 text-center ring-1 ring-white/20">
           <p className="min-w-0 px-1">
@@ -360,7 +360,7 @@ export function GiftBook({
         <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <div>
             <span className="block text-xs font-semibold text-stone-600">{tr("Khách bên", "Side")}</span>
-            <div className="mt-1 flex rounded-full bg-stone-100 p-0.5">
+            <div className="mt-1 flex rounded-lg bg-stone-100 p-0.5">
               {SIDE_ORDER.map((k) => (
                 <button
                   key={k}
@@ -395,7 +395,7 @@ export function GiftBook({
             <span className="min-w-0 truncate">
               ✓ {toast.name} · <b className="tabular-nums">{valueOf(lang, toast)}</b>
             </span>
-            <button type="button" onClick={() => undo(toast)} className="shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold hover:bg-white/25">
+            <button type="button" onClick={() => undo(toast)} className="shrink-0 rounded-md bg-white/15 px-3 py-1 text-xs font-semibold hover:bg-white/25">
               {tr("Hoàn tác", "Undo")}
             </button>
             <button type="button" onClick={() => setToast(null)} aria-label={tr("Đóng", "Close")} className="shrink-0 px-1 text-white/60 hover:text-white">
@@ -407,7 +407,7 @@ export function GiftBook({
 
       {/* Danh sách / thống kê */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex rounded-full bg-stone-100 p-1" role="tablist">
+        <div className="flex rounded-lg bg-stone-100 p-1" role="tablist">
           {(
             [
               ["list", tr(`Danh sách · ${s.count}`, `List · ${s.count}`)],
@@ -420,7 +420,7 @@ export function GiftBook({
               role="tab"
               aria-selected={view === k}
               onClick={() => setView(k)}
-              className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition ${view === k ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
+              className={`whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-semibold transition ${view === k ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}
             >
               {label}
             </button>
@@ -463,7 +463,7 @@ export function GiftBook({
                   type="button"
                   aria-pressed={side === k}
                   onClick={() => setSide(k)}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ring-1 ${side === k ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-600 ring-stone-200"}`}
+                  className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1 text-xs font-semibold ring-1 ${side === k ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-600 ring-stone-200"}`}
                 >
                   {k === "all" ? tr("Tất cả", "All") : tr(BUDGET_SIDES[k].vi, BUDGET_SIDES[k].en)}{" "}
                   <span className="opacity-60">{k === "all" ? s.count : s.bySide[k].count}</span>
@@ -744,7 +744,7 @@ function GiftEditor({
       onClose={onClose}
       footer={
         <>
-          <button type="button" onClick={onDelete} disabled={busy} className="rounded-full px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">
+          <button type="button" onClick={onDelete} disabled={busy} className="rounded-md px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">
             {tr("Xóa", "Delete")}
           </button>
           <span className="ml-auto flex gap-2">
@@ -769,7 +769,7 @@ function GiftEditor({
       <MethodFields g={g} set={(patch) => setG((x) => ({ ...x, ...patch }))} lang={lang} />
       <div>
         <span className="block text-xs font-semibold text-stone-600">{tr("Khách bên", "Side")}</span>
-        <div className="mt-1 flex rounded-full bg-stone-100 p-0.5">
+        <div className="mt-1 flex rounded-lg bg-stone-100 p-0.5">
           {SIDE_ORDER.map((k) => (
             <button key={k} type="button" onClick={() => setG({ ...g, side: k })} className={`flex-1 whitespace-nowrap rounded-full px-2 py-1.5 text-xs font-semibold ${g.side === k ? "bg-white text-stone-900 shadow-sm" : "text-stone-500"}`}>
               {tr(BUDGET_SIDES[k].vi, BUDGET_SIDES[k].en)}

@@ -22,7 +22,7 @@ export function PasscodeGate({ albumId, title, studioName }: { albumId: string; 
       <p className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-2xl" aria-hidden>
         <Icon name="lock" />
       </p>
-      <h1 className="mt-4 text-xl font-bold">{title}</h1>
+      <h1 className="mt-4 text-xl font-normal">{title}</h1>
       <p className="mt-1 text-sm text-stone-600">
         {tr("Album riêng của", "A private album by")} <b>{studioName}</b>. {tr("Nhập mã PIN được gửi cho bạn để xem ảnh.", "Enter the PIN you were given to see the photos.")}
       </p>

@@ -38,9 +38,9 @@ export function VendorCardView({ v, rating, km }: { v: VendorCard; rating: Googl
   return (
     <Link
       href={`/vendors/${v.slug}`}
-      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm transition hover:shadow-lg"
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-rose-100 via-pink-50 to-amber-100">
+      <div className="relative aspect-[4/3] overflow-hidden bg-rose-50">
         {cover ? (
           <img src={vendorImageUrl(cover, "sm")} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         ) : (
@@ -48,7 +48,7 @@ export function VendorCardView({ v, rating, km }: { v: VendorCard; rating: Googl
             {cat && <Icon name={cat.icon} />}
           </span>
         )}
-        <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold text-rose-600 shadow-sm backdrop-blur">
+        <span className="absolute left-3 top-3 rounded-md bg-white/90 px-3 py-1 text-[11px] font-semibold text-rose-600 shadow-sm backdrop-blur">
           {cat && <Icon name={cat.icon} />} {cat && <T vi={cat.label} en={cat.en} />}
         </span>
         {km !== null && (
@@ -154,7 +154,7 @@ export function StudioMini({ s }: { s: StudioLite }) {
       {avatar ? (
         <img src={avatar} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
       ) : (
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 text-lg font-bold text-white">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-rose-600 text-lg font-bold text-white">
           {s.displayName.trim()[0]?.toUpperCase()}
         </span>
       )}

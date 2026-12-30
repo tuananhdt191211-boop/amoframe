@@ -20,7 +20,7 @@ const FILTERS = [
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200/70">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">{label}</p>
+      <p className="text-xs font-semibold text-stone-500">{label}</p>
       <p className="mt-1 text-xl font-bold tabular-nums text-stone-900">{value}</p>
       {hint && <p className="mt-0.5 text-xs text-stone-500">{hint}</p>}
     </div>
@@ -71,7 +71,7 @@ export default async function ContractsPage({ searchParams }: PageProps<"/dashbo
           <Link href="/dashboard/studio/calendar" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
             ← {t("Lịch làm việc", "Calendar")}
           </Link>
-          <h1 className="mt-2 text-3xl font-bold">
+          <h1 className="mt-2 text-3xl font-normal">
             <Icon name="contract" /> {t("Hợp đồng & thanh toán", "Contracts & payments")}
           </h1>
           <p className="mt-1 text-sm text-stone-500">
@@ -131,7 +131,7 @@ export default async function ContractsPage({ searchParams }: PageProps<"/dashbo
 
       <div className="flex flex-wrap gap-1.5 whitespace-nowrap text-sm">
         {FILTERS.map(([v, label, en]) => (
-          <Link key={v} href={v ? `?loc=${v}` : "?"} className={`rounded-full px-3.5 py-1.5 font-semibold ${loc === v ? "bg-stone-900 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200"}`}>
+          <Link key={v} href={v ? `?loc=${v}` : "?"} className={`rounded-lg px-3.5 py-1.5 font-semibold ${loc === v ? "bg-stone-900 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200"}`}>
             {t(label, en)}
           </Link>
         ))}

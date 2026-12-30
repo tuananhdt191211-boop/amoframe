@@ -65,7 +65,7 @@ export function SlideshowControls({ weddingId, enabled, initial }: { weddingId: 
           type="button"
           disabled={pending}
           onClick={() => confirm(tr("Tạo link mới? Link cũ (kể cả đang mở trên máy chiếu) sẽ ngừng hoạt động.", "Create a new link? The old one (even if open on the projector) stops working.")) && run(() => createSlideshowLink(weddingId))}
-          className="rounded-full px-4 py-1.5 font-semibold text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"
+          className="rounded-lg px-4 py-1.5 font-semibold text-stone-700 ring-1 ring-stone-300 hover:bg-stone-50"
         >
           {tr("Đổi link mới", "New link")}
         </button>
@@ -73,7 +73,7 @@ export function SlideshowControls({ weddingId, enabled, initial }: { weddingId: 
           type="button"
           disabled={pending}
           onClick={() => confirm(tr("Tắt slideshow? Link hiện tại ngừng hoạt động.", "Turn off the slideshow? The current link stops working.")) && run(() => disableSlideshow(weddingId))}
-          className="rounded-full px-4 py-1.5 font-semibold text-red-600 hover:bg-red-50"
+          className="rounded-lg px-4 py-1.5 font-semibold text-red-600 hover:bg-red-50"
         >
           {tr("Tắt slideshow", "Turn off")}
         </button>

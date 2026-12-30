@@ -76,7 +76,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/dashboar
           <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
             ← Creator Studio
           </Link>
-          <h1 className="mt-2 text-3xl font-bold">
+          <h1 className="mt-2 text-3xl font-normal">
             <Icon name="users" /> {t("Khách hàng", "Clients")}
           </h1>
           <p className="mt-1 text-sm text-stone-500">
@@ -104,7 +104,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/dashboar
         ].map(([label, value, href]) => {
           const inner = (
             <>
-              <p className="text-[10px] font-semibold uppercase leading-tight tracking-wider text-stone-500 sm:text-[11px]">{label}</p>
+              <p className="text-xs font-semibold leading-tight text-stone-500">{label}</p>
               <p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums text-stone-900 sm:text-xl">{value}</p>
             </>
           );
@@ -140,7 +140,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/dashboar
         </form>
         <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
           {FILTERS.map(([k, label]) => (
-            <Link key={k} href={`/dashboard/studio/clients${qs({ loc: k })}`} className={`rounded-full px-3 py-1.5 ${filter === k ? "bg-stone-900 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:ring-stone-300"}`}>
+            <Link key={k} href={`/dashboard/studio/clients${qs({ loc: k })}`} className={`rounded-md px-3 py-1.5 ${filter === k ? "bg-stone-900 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:ring-stone-300"}`}>
               {label}
             </Link>
           ))}
@@ -149,7 +149,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/dashboar
             <Link
               key={s.key}
               href={`/dashboard/studio/clients${qs({ nguon: source === s.key ? "" : s.key })}`}
-              className={`rounded-full px-3 py-1.5 ${source === s.key ? "bg-rose-600 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:ring-stone-300"}`}
+              className={`rounded-md px-3 py-1.5 ${source === s.key ? "bg-rose-600 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:ring-stone-300"}`}
             >
               {t(s.label, s.en)}
             </Link>

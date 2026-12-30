@@ -62,7 +62,7 @@ export function ThemeGallery({ theme, letters }: { theme: ThemeKey; letters: Let
       </ul>
       {shown < list.length && (
         <div className="mt-8 text-center">
-          <button type="button" onClick={() => setShown((n) => n + PAGE)} className="rounded-full bg-white px-7 py-3 font-semibold text-stone-800 ring-1 ring-stone-300 transition hover:ring-stone-900">
+          <button type="button" onClick={() => setShown((n) => n + PAGE)} className="rounded-lg bg-white px-7 py-3 font-semibold text-stone-800 ring-1 ring-stone-300 transition hover:ring-stone-900">
             <T vi={`Xem thêm (còn ${list.length - shown})`} en={`Show more (${list.length - shown} left)`} />
           </button>
         </div>

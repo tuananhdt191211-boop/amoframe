@@ -14,14 +14,12 @@ import { sellerInfo } from "@/lib/settings";
 export type Toc = [string, L][];
 
 export function LegalShell({
-  eyebrow,
   title,
   updated,
   intro,
   toc,
   children,
 }: {
-  eyebrow: L;
   title: { vi: ReactNode; en: ReactNode };
   updated: string;
   intro: L;
@@ -43,9 +41,6 @@ export function LegalShell({
       </header>
 
       <main className="mx-auto max-w-3xl px-5 pb-24 pt-14">
-        <p className="br-eyebrow">
-          <T vi={eyebrow.vi} en={eyebrow.en} />
-        </p>
         <h1 className={`${display.className} mt-5 text-4xl leading-tight sm:text-5xl`}>
           <T vi={title.vi} en={title.en} />
         </h1>
@@ -57,7 +52,7 @@ export function LegalShell({
         </p>
 
         <nav className="mt-10 rounded-2xl border border-[var(--lx-line)] bg-white p-5" aria-label="Mục lục · Contents">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.35em] text-[var(--lx-gold)]">
+          <p className="text-xs font-semibold text-[var(--lx-gold)]">
             <T vi="Mục lục" en="Contents" />
           </p>
           <ol className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">

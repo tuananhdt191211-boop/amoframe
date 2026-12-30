@@ -60,7 +60,7 @@ async function Review({ token }: { token: string }) {
             <p className="text-xs text-stone-500">{t(ROLE_LABEL[p.role], ROLE_LABEL_EN[p.role])}</p>
           </div>
         </div>
-        <h1 className="mt-5 text-2xl font-bold text-stone-900">
+        <h1 className="mt-5 text-2xl font-normal text-stone-900">
           {r.submittedAt ? t("Đánh giá của bạn", "Your review") : t("Bạn thấy dịch vụ thế nào?", "How was your experience?")}
         </h1>
         <p className="mt-1 text-sm text-stone-600">

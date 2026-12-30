@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AppBack } from "@/components/app/AppBack";
 import { AccountMenu } from "@/components/AccountMenu";
-import { Backdrop, Logo } from "@/components/site/Brand";
+import { Logo } from "@/components/site/Brand";
 import { userAvatarUrl } from "@/lib/avatar";
 import { getMenuUser, requireUser } from "@/lib/dal";
 import { DashNav } from "./DashNav";
@@ -41,7 +41,6 @@ async function SessionCheck() {
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-1 flex-col">
-      <Backdrop fixed />
       <header className="ui-header sticky top-0 z-40">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-6 px-5 lg:px-8">
           <div className="flex min-w-0 items-center gap-1">
@@ -62,7 +61,6 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
           </div>
         </div>
         <DashNav mobile />
-        <span className="ui-progress" aria-hidden />
       </header>
       <main className="ui-page mx-auto w-full max-w-6xl flex-1 px-5 py-10">
         <InstallBanner />

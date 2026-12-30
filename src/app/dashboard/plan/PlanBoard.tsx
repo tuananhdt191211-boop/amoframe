@@ -219,10 +219,10 @@ export function PlanBoard({
       )}
 
       {/* Đếm ngược + tiến độ */}
-      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500 via-rose-600 to-[#9f3a4c] p-5 text-white shadow-lg sm:p-7">
+      <section className="overflow-hidden rounded-3xl bg-rose-600 p-5 text-white shadow-lg sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/75 sm:tracking-[0.2em]">{wedding?.names || tr("Ngày cưới", "Wedding day")}</p>
+            <p className="text-xs font-semibold text-white/75">{wedding?.names || tr("Ngày cưới", "Wedding day")}</p>
             {weddingOn && days != null ? (
               <>
                 <p className="mt-1.5 text-3xl font-bold tabular-nums sm:text-4xl">
@@ -233,7 +233,7 @@ export function PlanBoard({
             ) : (
               <p className="mt-1.5 text-xl font-bold sm:text-2xl">{tr("Chưa có ngày cưới", "No wedding date yet")}</p>
             )}
-            <button type="button" onClick={() => setEditDate(true)} className="mt-3 whitespace-nowrap rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/30 transition hover:bg-white/25">
+            <button type="button" onClick={() => setEditDate(true)} className="mt-3 whitespace-nowrap rounded-md bg-white/15 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/30 transition hover:bg-white/25">
               <Icon name="calendar" /> {weddingOn ? tr("Đổi ngày cưới", "Change date") : tr("Chọn ngày cưới", "Set the date")}
             </button>
           </div>
@@ -265,7 +265,7 @@ export function PlanBoard({
               <li key={k} className="shrink-0">
                 <a
                   href={`#gd-${k}`}
-                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${active ? "bg-white text-rose-700 ring-white" : "bg-white/10 text-white/85 ring-white/25 hover:bg-white/20"}`}
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold ring-1 transition ${active ? "bg-white text-rose-700 ring-white" : "bg-white/10 text-white/85 ring-white/25 hover:bg-white/20"}`}
                 >
                   <span className={`grid h-4 w-4 place-items-center rounded-full text-[10px] ${allDone ? "bg-emerald-400 text-white" : active ? "bg-rose-600 text-white" : "bg-white/25"}`}>{allDone ? "✓" : i + 1}</span>
                   {tr(PLAN_PHASES[k].vi, PLAN_PHASES[k].en)}
@@ -336,7 +336,7 @@ export function PlanBoard({
                   type="button"
                   onClick={() => setFilter(k)}
                   aria-pressed={filter === k}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${filter === k ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-600 ring-stone-200 hover:ring-stone-300"}`}
+                  className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold ring-1 transition ${filter === k ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-600 ring-stone-200 hover:ring-stone-300"}`}
                 >
                   {label} <span className="opacity-60">{counts[k]}</span>
                 </button>
@@ -410,7 +410,7 @@ export function PlanBoard({
                       <div className={`flex flex-wrap items-center gap-2 bg-stone-50/60 px-3 py-2.5 sm:px-4 ${p.shown.length ? "border-t border-stone-100" : ""}`}>
                         <QuickAdd placeholder={tr("Thêm việc vào giai đoạn này…", "Add a task to this stage…")} disabled={pending} onAdd={(title) => quickAdd(p.key, title)} />
                         {p.left.length > 0 && (
-                          <button type="button" onClick={() => setSuggestFor(p.key)} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50">
+                          <button type="button" onClick={() => setSuggestFor(p.key)} className="shrink-0 rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50">
                             <Icon name="sparkle" /> {tr(`Gợi ý (${p.left.length})`, `Ideas (${p.left.length})`)}
                           </button>
                         )}
@@ -490,7 +490,7 @@ export function PlanBoard({
                           )}
                         </span>
                       </span>
-                      <button type="button" disabled={pending} onClick={() => addFromSuggestions([x.key])} className="shrink-0 rounded-full bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50">
+                      <button type="button" disabled={pending} onClick={() => addFromSuggestions([x.key])} className="shrink-0 rounded-md bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50">
                         <Icon name="plus" /> {tr("Thêm", "Add")}
                       </button>
                     </li>
@@ -507,7 +507,7 @@ export function PlanBoard({
         <div className="above-tabbar fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 sm:bottom-6">
           <div role="status" className="flex items-center gap-3 rounded-full bg-stone-900 py-2 pl-4 pr-2 text-sm text-white shadow-xl">
             <span className="max-w-[55vw] truncate">{tr(`Đã xóa "${undo.title}"`, `Deleted "${undo.title}"`)}</span>
-            <button type="button" onClick={restore} className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold hover:bg-white/25">
+            <button type="button" onClick={restore} className="rounded-md bg-white/15 px-3 py-1 text-xs font-semibold hover:bg-white/25">
               {tr("Hoàn tác", "Undo")}
             </button>
           </div>
@@ -651,7 +651,7 @@ function QuickAdd({ placeholder, disabled, onAdd }: { placeholder: string; disab
       </span>
       <input value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} maxLength={160} enterKeyHint="done" className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-stone-400" />
       {v.trim() && (
-        <button disabled={disabled} className="shrink-0 rounded-full bg-stone-900 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50">
+        <button disabled={disabled} className="shrink-0 rounded-md bg-stone-900 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50">
           OK
         </button>
       )}
@@ -695,7 +695,7 @@ function TaskSheet({
       footer={
         <>
           {onDelete && (
-            <button type="button" onClick={onDelete} disabled={busy} className="rounded-full px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">
+            <button type="button" onClick={onDelete} disabled={busy} className="rounded-md px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">
               <Icon name="trash" /> <span className="max-sm:hidden">{tr("Xóa", "Delete")}</span>
             </button>
           )}
@@ -736,7 +736,7 @@ function TaskSheet({
                 : tr("Chưa ghi chi phí nào trong sổ thu chi", "No cost in the budget yet")}
             </span>
           </span>
-          <Link href={budgetHref(cat, m, d.title)} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50">
+          <Link href={budgetHref(cat, m, d.title)} className="shrink-0 rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50">
             {m?.count ? tr("Xem sổ", "Open") : tr("Ghi chi phí", "Add cost")} →
           </Link>
         </div>

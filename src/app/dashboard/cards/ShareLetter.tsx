@@ -23,7 +23,7 @@ export function ShareLetter({ url }: { url: string }) {
     navigator.share?.({ title: tr("Một lá thư gửi bạn", "A letter for you"), url }).catch(() => {
       // Người dùng đóng bảng chia sẻ
     });
-  const cls = "whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold ring-1 ring-stone-300";
+  const cls = "whitespace-nowrap rounded-lg px-5 py-2.5 text-sm font-semibold ring-1 ring-stone-300";
   return (
     <div className="mt-3 space-y-3">
       <code className="block break-all rounded-lg bg-stone-100 px-3 py-2 text-sm">{url}</code>

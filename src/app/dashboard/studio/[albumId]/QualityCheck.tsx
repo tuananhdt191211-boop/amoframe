@@ -305,7 +305,7 @@ export function QualityCheck({ albumId, items }: { albumId: string; items: QcIte
             {phase.step} {phase.done}/{phase.total}…
           </p>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-stone-100">
-            <div className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400 transition-[width]" style={{ width: `${(phase.done / Math.max(1, phase.total)) * 100}%` }} />
+            <div className="h-full rounded-full bg-rose-600 transition-[width]" style={{ width: `${(phase.done / Math.max(1, phase.total)) * 100}%` }} />
           </div>
           <p className="mt-1 text-xs text-stone-500">{tr("Giữ tab này mở cho tới khi xong.", "Keep this tab open until it finishes.")}</p>
         </div>
@@ -326,7 +326,7 @@ export function QualityCheck({ albumId, items }: { albumId: string; items: QcIte
 
       {(errorItems.length > 0 || groups.length > 0) && (
         <>
-          <div role="tablist" className="flex gap-1 rounded-full bg-stone-100 p-1 text-sm font-semibold">
+          <div role="tablist" className="flex gap-1 rounded-lg bg-stone-100 p-1 text-sm font-semibold">
             <TabButton on={activeTab === "errors"} onClick={() => setTab("errors")}>
               {tr("Ảnh lỗi", "Problems")} ({errorItems.length})
             </TabButton>
@@ -354,7 +354,7 @@ export function QualityCheck({ albumId, items }: { albumId: string; items: QcIte
                       type="button"
                       disabled={pending}
                       onClick={() => confirm(tr(`Ẩn ${visibleErrors.length} ảnh này khỏi khách? Bạn hiện lại được bất cứ lúc nào.`, `Hide these ${visibleErrors.length} photos from clients? You can show them again any time.`)) && setHidden(visibleErrors, true)}
-                      className="ml-auto whitespace-nowrap rounded-full bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                      className="ml-auto whitespace-nowrap rounded-lg bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
                     >
                       {tr(`Ẩn ${visibleErrors.length} ảnh khỏi khách`, `Hide ${visibleErrors.length} photos from clients`)}
                     </button>
@@ -416,7 +416,7 @@ export function QualityCheck({ albumId, items }: { albumId: string; items: QcIte
                       type="button"
                       disabled={pending}
                       onClick={() => confirm(tr(`Áp dụng cho ${openGroups.length} nhóm: ẩn ${canHideInGroups} ảnh, giữ các tấm đã chọn?`, `Apply to ${openGroups.length} groups: hide ${canHideInGroups} photos and keep the chosen ones?`)) && applyGroups(openGroups)}
-                      className="whitespace-nowrap rounded-full bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                      className="whitespace-nowrap rounded-lg bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
                     >
                       {tr(`Áp dụng tất cả · ẩn ${canHideInGroups} ảnh`, `Apply all · hide ${canHideInGroups}`)}
                     </button>
@@ -515,7 +515,7 @@ function Stat({ n, label, tone }: { n: number; label: string; tone: "red" | "amb
 
 function TabButton({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" role="tab" aria-selected={on} onClick={onClick} className={`flex-1 rounded-full px-3 py-1.5 transition ${on ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}>
+    <button type="button" role="tab" aria-selected={on} onClick={onClick} className={`flex-1 rounded-md px-3 py-1.5 transition ${on ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}>
       {children}
     </button>
   );
@@ -555,15 +555,15 @@ function GroupCard(props: {
           )}
         </p>
         <div className="flex gap-2">
-          <button type="button" onClick={props.onDismiss} className="rounded-full px-3 py-1 text-xs font-semibold text-stone-500 hover:text-stone-900">
+          <button type="button" onClick={props.onDismiss} className="rounded-md px-3 py-1 text-xs font-semibold text-stone-500 hover:text-stone-900">
             {tr("Bỏ qua", "Skip")}
           </button>
           {props.done ? (
-            <button type="button" disabled={props.pending} onClick={props.onApply} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-stone-700 ring-1 ring-stone-300 disabled:opacity-60">
+            <button type="button" disabled={props.pending} onClick={props.onApply} className="rounded-md bg-white px-3 py-1 text-xs font-semibold text-stone-700 ring-1 ring-stone-300 disabled:opacity-60">
               {tr("Hiện lại cả nhóm", "Show the whole group")}
             </button>
           ) : (
-            <button type="button" disabled={props.pending || props.hideCount === 0} onClick={props.onApply} className="rounded-full bg-stone-900 px-3 py-1 text-xs font-semibold text-white disabled:opacity-40">
+            <button type="button" disabled={props.pending || props.hideCount === 0} onClick={props.onApply} className="rounded-md bg-stone-900 px-3 py-1 text-xs font-semibold text-white disabled:opacity-40">
               {tr(`Giữ ${keep.size} · ẩn ${props.hideCount}`, `Keep ${keep.size} · hide ${props.hideCount}`)}
             </button>
           )}
@@ -635,7 +635,7 @@ function Viewer(props: {
           {errors.length > 0 && <span className="ml-2 text-red-300">{errors.join(" · ")}</span>}
           {it?.picked && <span className="ml-2 text-emerald-300">{tr("Khách đã chọn", "Picked by a client")}</span>}
         </p>
-        <button type="button" onClick={props.onClose} className="rounded-full px-3 py-1 text-lg leading-none hover:bg-white/10" aria-label={tr("Đóng", "Close")}>
+        <button type="button" onClick={props.onClose} className="rounded-md px-3 py-1 text-lg leading-none hover:bg-white/10" aria-label={tr("Đóng", "Close")}>
           ✕
         </button>
       </div>
@@ -655,11 +655,11 @@ function Viewer(props: {
       <div className="space-y-3 px-4 py-3" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-center gap-2">
           {props.isGroup ? (
-            <button type="button" onClick={() => props.onToggleKeep(id)} className={`rounded-full px-5 py-2 text-sm font-semibold ${kept ? "bg-rose-500 text-white" : "bg-white text-stone-900"}`}>
+            <button type="button" onClick={() => props.onToggleKeep(id)} className={`rounded-lg px-5 py-2 text-sm font-semibold ${kept ? "bg-rose-500 text-white" : "bg-white text-stone-900"}`}>
               {kept ? `✓ ${tr("Đang giữ tấm này", "Keeping this one")}` : tr("Giữ tấm này", "Keep this one")}
             </button>
           ) : (
-            <button type="button" onClick={() => props.onToggleHidden(id)} className="rounded-full bg-white px-5 py-2 text-sm font-semibold text-stone-900">
+            <button type="button" onClick={() => props.onToggleHidden(id)} className="rounded-lg bg-white px-5 py-2 text-sm font-semibold text-stone-900">
               {hidden ? tr("Hiện lại với khách", "Show to clients") : tr("Ẩn khỏi khách", "Hide from clients")}
             </button>
           )}
@@ -679,7 +679,7 @@ function Viewer(props: {
 }
 
 const chip = (on: boolean) =>
-  `whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${on ? "bg-rose-500 text-white ring-rose-500" : "bg-white text-stone-700 ring-stone-200 hover:ring-rose-300"}`;
+  `whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold ring-1 transition ${on ? "bg-rose-500 text-white ring-rose-500" : "bg-white text-stone-700 ring-stone-200 hover:ring-rose-300"}`;
 
 /** Nút Ẩn / Hiện trên từng ảnh ở lưới quản lý album */
 export function HideButton({ albumId, id, hidden }: { albumId: string; id: string; hidden: boolean }) {

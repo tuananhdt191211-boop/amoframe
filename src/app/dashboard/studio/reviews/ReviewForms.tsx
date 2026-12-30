@@ -112,7 +112,7 @@ export function ReplyForm({ id, reply }: { id: string; reply: string | null }) {
         <button type="submit" disabled={pending} className="btn-primary !px-4 !py-1.5 text-xs">
           {tr("Lưu trả lời", "Save reply")}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-full px-3 py-1.5 text-xs font-semibold text-stone-500 hover:bg-stone-100">
+        <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-1.5 text-xs font-semibold text-stone-500 hover:bg-stone-100">
           {tr("Hủy", "Cancel")}
         </button>
       </div>

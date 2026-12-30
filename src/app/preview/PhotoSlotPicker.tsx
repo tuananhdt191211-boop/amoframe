@@ -185,7 +185,7 @@ export function PhotoSlotPicker() {
       {/* Ô đang chỉ từ form: viền sáng + tên */}
       {litMark && (
         <div className="absolute rounded-md outline outline-4 -outline-offset-4 outline-rose-500" style={{ top: litMark.top, left: litMark.left, width: litMark.width, height: litMark.height, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.35)" }}>
-          <span className="absolute bottom-2 left-1/2 max-w-[calc(100%-1rem)] -translate-x-1/2 truncate rounded-full bg-rose-600 px-3 py-1 text-xs font-semibold text-white shadow">
+          <span className="absolute bottom-2 left-1/2 max-w-[calc(100%-1rem)] -translate-x-1/2 truncate rounded-md bg-rose-600 px-3 py-1 text-xs font-semibold text-white shadow">
             {litMark.n} · {nameOf(litMark.slot)}
           </span>
         </div>

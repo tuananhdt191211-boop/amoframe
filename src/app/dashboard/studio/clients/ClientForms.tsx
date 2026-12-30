@@ -70,9 +70,9 @@ export function LedgerForm({ clients, clientId, defaultKind = "out" }: { clients
   const err = (k: string) => state.errors?.[k]?.[0];
   return (
     <form action={action} className="space-y-3">
-      <div className="flex gap-1 rounded-full bg-stone-100 p-1 text-sm font-semibold" role="radiogroup" aria-label={tr("Loại", "Type")}>
+      <div className="flex gap-1 rounded-lg bg-stone-100 p-1 text-sm font-semibold" role="radiogroup" aria-label={tr("Loại", "Type")}>
         {(["out", "in"] as const).map((k) => (
-          <label key={k} className={`flex-1 cursor-pointer rounded-full px-4 py-1.5 text-center transition ${kind === k ? (k === "in" ? "bg-emerald-600 text-white" : "bg-rose-600 text-white") : "text-stone-600"}`}>
+          <label key={k} className={`flex-1 cursor-pointer rounded-lg px-4 py-1.5 text-center transition ${kind === k ? (k === "in" ? "bg-emerald-600 text-white" : "bg-rose-600 text-white") : "text-stone-600"}`}>
             <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
             {k === "in" ? tr("Khoản thu", "Income") : tr("Khoản chi", "Expense")}
           </label>
@@ -138,7 +138,7 @@ export function CollectButton({ bookingId }: { bookingId: string }) {
         type="button"
         disabled={pending}
         onClick={() => start(async () => setMsg((await collectBooking(bookingId)).message ?? null))}
-        className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+        className="rounded-md bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
       >
         {pending ? "…" : tr("Đã thu đủ", "Mark paid")}
       </button>

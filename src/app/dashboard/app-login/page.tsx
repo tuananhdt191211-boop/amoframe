@@ -24,7 +24,7 @@ export default async function AppLoginPage({ searchParams }: PageProps<"/dashboa
 
   return (
     <form action={allow} className="card mx-auto max-w-md space-y-4 text-center">
-      <h1 className="text-xl font-bold">{t("Đăng nhập app Amoframe Studio", "Log in to the Amoframe Studio app")}</h1>
+      <h1 className="text-xl font-normal">{t("Đăng nhập app Amoframe Studio", "Log in to the Amoframe Studio app")}</h1>
       <p className="text-stone-600">
         {t("App sẽ dùng tài khoản", "The app will use the account")} <strong className="break-all text-stone-900">{user.email}</strong>.{" "}
         {t("Chỉ tiếp tục nếu bạn vừa bấm đăng nhập trong app.", "Only continue if you just tapped log in inside the app.")}
