@@ -35,11 +35,11 @@ export async function WeddingHub({ className = "", hideEmpty = false }: { classN
   const c = 2 * Math.PI * r;
 
   return (
-    <section className={`${className} overflow-hidden rounded-[1.25rem] bg-white shadow-[0_16px_36px_-30px_rgb(28_25_23/0.35)] ring-1 ring-stone-900/[0.06]`}>
+    <section className={`${className} overflow-hidden rounded-2xl bg-white ring-1 ring-stone-900/[0.06]`}>
       {/* Đếm ngược */}
-      <Link href="/dashboard/plan" className="group flex items-center justify-between gap-4 bg-gradient-to-br from-rose-500 via-rose-600 to-[#9f3a4c] px-5 py-4 text-white sm:px-6">
+      <Link href="/dashboard/plan" className="group flex items-center justify-between gap-4 bg-rose-600 px-5 py-4 text-white sm:px-6">
         <span className="min-w-0">
-          <span className="block truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">
+          <span className="block truncate text-xs font-semibold text-white/75">
             <Icon name="heart" /> {p.names || t("Chuẩn bị cưới", "Wedding prep")}
           </span>
           <span className="mt-1 block text-2xl font-bold tabular-nums">
@@ -119,7 +119,7 @@ export async function WeddingHub({ className = "", hideEmpty = false }: { classN
       {/* Sắp tới: việc và khoản tiền đến hạn, chung một danh sách */}
       {soon.length > 0 && (
         <div className="px-4 py-3 sm:px-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500">{t("Sắp tới", "Coming up")}</p>
+          <p className="text-xs font-semibold text-stone-500">{t("Sắp tới", "Coming up")}</p>
           <ul className="mt-1.5 divide-y divide-stone-100">
             {soon.map((x) => (
               <li key={`${x.kind}:${x.id}`}>
@@ -148,13 +148,13 @@ export async function WeddingHub({ className = "", hideEmpty = false }: { classN
 
       {/* Ghi nhanh */}
       <div className={`flex flex-wrap gap-1.5 bg-stone-50/70 px-4 py-3 sm:px-5 ${soon.length ? "border-t border-stone-100" : ""}`}>
-        <Link href="/dashboard/plan?them=1" className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 ring-1 ring-stone-200 hover:ring-stone-300">
+        <Link href="/dashboard/plan?them=1" className="rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 ring-1 ring-stone-200 hover:ring-stone-300">
           <Icon name="plus" /> {t("Việc", "Task")}
         </Link>
-        <Link href="/dashboard/budget?them=chi" className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 ring-1 ring-stone-200 hover:ring-stone-300">
+        <Link href="/dashboard/budget?them=chi" className="rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 ring-1 ring-stone-200 hover:ring-stone-300">
           <Icon name="plus" /> {t("Khoản chi", "Cost")}
         </Link>
-        <Link href="/dashboard/budget?so=tien-mung" className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 ring-1 ring-stone-200 hover:ring-stone-300">
+        <Link href="/dashboard/budget?so=tien-mung" className="rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 ring-1 ring-stone-200 hover:ring-stone-300">
           <Icon name="gift" /> {t("Tiền mừng", "Gifts")}
         </Link>
       </div>

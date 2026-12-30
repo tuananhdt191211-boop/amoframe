@@ -74,16 +74,10 @@ html[data-app] :is(.app-hero, :has(> .ui-intro)) {
   padding-top: 14px;
   padding-bottom: 12px;
 }
-html[data-app] :is(.app-hero, .ui-intro) :is(.br-eyebrow, .ui-eyebrow) {
-  font-size: 0.62rem;
-}
 html[data-app] :is(.app-hero, .ui-intro) h1 {
   margin-top: 0.4rem;
   font-size: 1.85rem;
   line-height: 1.15;
-}
-html[data-app] .ui-intro h1 .ui-shimmer {
-  font-size: 2.3rem;
 }
 html[data-app] .app-hero h1 ~ p,
 html[data-app] .ui-intro > div {

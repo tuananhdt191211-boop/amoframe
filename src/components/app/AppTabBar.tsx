@@ -145,7 +145,7 @@ export function AppTabBar() {
                   className="app-sheet-item flex items-center gap-3 rounded-2xl px-2 py-2.5 active:bg-stone-100"
                   style={{ "--i": i } as CSSProperties}
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-50 to-orange-50 text-xl ring-1 ring-rose-100" aria-hidden>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-xl ring-1 ring-rose-100" aria-hidden>
                     <Icon name={c.icon} />
                   </span>
                   <span className="min-w-0 leading-tight">

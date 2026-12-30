@@ -100,7 +100,7 @@ export function DriveImport({
             type="button"
             onClick={pick}
             disabled={busy || !ready}
-            className="whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-800 shadow-sm ring-1 ring-stone-200 transition hover:bg-stone-50 disabled:opacity-50"
+            className="whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-semibold text-stone-800 shadow-sm ring-1 ring-stone-200 transition hover:bg-stone-50 disabled:opacity-50"
           >
             {ready ? tr("Chọn từ Google Drive", "Pick from Google Drive") : tr("Đang tải Google Drive…", "Loading Google Drive…")}
           </button>

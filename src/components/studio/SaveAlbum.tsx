@@ -294,7 +294,7 @@ export function SaveAlbum({ items, title, slug }: { items: SaveItem[]; title: st
                     {tr(`Đang tải ${phase.done}/${phase.total} ảnh…`, `Downloading ${phase.done}/${phase.total} photos…`)}
                   </p>
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-stone-100">
-                    <div className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400 transition-[width]" style={{ width: `${(phase.done / Math.max(1, phase.total)) * 100}%` }} />
+                    <div className="h-full rounded-full bg-rose-600 transition-[width]" style={{ width: `${(phase.done / Math.max(1, phase.total)) * 100}%` }} />
                   </div>
                   <p className="mt-2 text-xs text-stone-500">{tr("Giữ màn hình mở cho tới khi xong.", "Keep the screen on until it finishes.")}</p>
                 </>

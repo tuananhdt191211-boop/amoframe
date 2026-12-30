@@ -95,7 +95,7 @@ async function Appointment({ token }: { token: string }) {
         </div>
         <div>
           <p className="text-sm text-stone-500">{t(`Chào ${b.clientName ?? "bạn"}, đây là lịch hẹn của bạn`, `Hi ${b.clientName ?? "there"}, here is your appointment`)}</p>
-          <h1 className="mt-1 text-2xl font-bold text-stone-900">{what}</h1>
+          <h1 className="mt-1 text-2xl font-normal text-stone-900">{what}</h1>
         </div>
         <dl className="grid gap-3 text-sm">
           <div className="flex gap-3">

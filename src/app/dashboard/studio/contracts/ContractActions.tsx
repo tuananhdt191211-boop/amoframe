@@ -61,7 +61,7 @@ export function PaidToggle({ id, paid }: { id: string; paid: boolean }) {
       type="button"
       disabled={pending}
       onClick={() => start(() => setPaymentPaid(id, !paid))}
-      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${paid ? "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200" : "bg-white text-stone-700 ring-1 ring-stone-300 hover:ring-emerald-400"}`}
+      className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold transition ${paid ? "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200" : "bg-white text-stone-700 ring-1 ring-stone-300 hover:ring-emerald-400"}`}
     >
       {pending ? "…" : paid ? tr("✓ Đã nhận", "✓ Received") : tr("Đánh dấu đã nhận", "Mark received")}
     </button>

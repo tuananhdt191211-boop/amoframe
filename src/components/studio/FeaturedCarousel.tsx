@@ -127,7 +127,7 @@ export function FeaturedCarousel({ items, linkLabel = VIEW_ALBUM }: { items: Fea
 
         {/* Thông tin */}
         <div className="relative order-2 flex flex-col justify-end gap-3 px-6 pb-6 lg:order-1 lg:px-8 lg:pb-10">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
+          <p className="text-xs font-semibold text-rose-300">
             {item.rank ? `${tr("Nổi bật tuần", "Featured this week")} · #${item.rank}` : tr("Được yêu thích", "Well loved")}
           </p>
           <h2 className="line-clamp-2 font-serif text-2xl leading-tight sm:text-3xl">{item.title}</h2>

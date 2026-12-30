@@ -196,7 +196,7 @@ function ExpiredNotice({ album }: { album: Album }) {
       <span className="mx-auto grid size-14 place-items-center rounded-full bg-stone-100 text-2xl text-stone-500">
         <Icon name="clock" />
       </span>
-      <h1 className="mt-4 text-2xl font-bold text-stone-900">
+      <h1 className="mt-4 text-2xl font-normal text-stone-900">
         <T vi="Album đã hết hạn xem" en="This album has expired" />
       </h1>
       <p className="mt-2 text-stone-600">
@@ -219,10 +219,10 @@ async function AlbumStats({ albumId }: { albumId: string }) {
   const st = await getAlbumStats(albumId);
   return (
     <>
-      {st.rank && <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-3 py-1 text-white"><Icon name="trend" /> #{st.rank} <T vi="nổi bật tuần" en="this week" /></span>}
-      {st.views > 0 && <span className="rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200"><Icon name="eye" /> {st.views.toLocaleString("vi-VN")} <T vi="lượt xem" en="views" /></span>}
+      {st.rank && <span className="rounded-md bg-rose-600 px-3 py-1 text-white"><Icon name="trend" /> #{st.rank} <T vi="nổi bật tuần" en="this week" /></span>}
+      {st.views > 0 && <span className="rounded-md bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200"><Icon name="eye" /> {st.views.toLocaleString("vi-VN")} <T vi="lượt xem" en="views" /></span>}
       {st.likes > 0 && (
-        <span className="rounded-full bg-rose-50 px-3 py-1 text-rose-700 ring-1 ring-rose-100">
+        <span className="rounded-md bg-rose-50 px-3 py-1 text-rose-700 ring-1 ring-rose-100">
           ♥ {st.likes.toLocaleString("vi-VN")} <T vi="lượt thích" en="likes" />
           {st.weekLikes > 0 && <T vi={` · +${st.weekLikes} tuần này`} en={` · +${st.weekLikes} this week`} />}
         </span>
@@ -247,11 +247,11 @@ function AlbumHeader({ album }: { album: Album }) {
       <p className="album-app-only text-sm font-semibold text-rose-600">
         {album.profile.displayName} · <T vi={ROLE_LABEL[album.profile.role]} en={ROLE_LABEL_EN[album.profile.role]} />
       </p>
-      <h1 className="mt-3 text-3xl font-bold text-stone-900 sm:text-4xl">{album.title}</h1>
+      <h1 className="mt-3 text-3xl font-normal text-stone-900 sm:text-4xl">{album.title}</h1>
       {album.description && <p className="mx-auto mt-3 max-w-2xl whitespace-pre-line text-stone-600">{album.description}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
         {badge && (
-          <span className="rounded-full bg-stone-800 px-3 py-1 text-white">
+          <span className="rounded-md bg-stone-800 px-3 py-1 text-white">
             <T vi={badge.vi} en={badge.en} />
           </span>
         )}
@@ -261,13 +261,13 @@ function AlbumHeader({ album }: { album: Album }) {
           </Suspense>
         )}
         <AlbumAppButton icon={albumAppIconUrl(album.id, 192)} studio={album.profile.displayName} />
-        {album.allowDownload && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800"><Icon name="download" /> <T vi="Được tải bản gốc" en="Originals downloadable" /></span>}
+        {album.allowDownload && <span className="rounded-md bg-emerald-50 px-3 py-1 text-emerald-800"><Icon name="download" /> <T vi="Được tải bản gốc" en="Originals downloadable" /></span>}
         {album.profile.contactZalo && (
           <a
             href={zaloLink(album.profile.contactZalo)}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200 hover:text-stone-900"
+            className="rounded-md bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200 hover:text-stone-900"
           >
             <Icon name="comment" /> <T vi="Liên hệ Zalo" en="Contact on Zalo" />
           </a>

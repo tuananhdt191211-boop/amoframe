@@ -78,11 +78,11 @@ export function BlogAiPanel({
     setResult(null);
   };
 
-  const btn = "rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-rose-300 disabled:opacity-50";
-  const primary = "rounded-full bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-stone-700";
+  const btn = "rounded-md border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:border-rose-300 disabled:opacity-50";
+  const primary = "rounded-md bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-stone-700";
 
   return (
-    <details className="group rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 to-orange-50 p-4">
+    <details className="group rounded-2xl border border-rose-200 bg-rose-50 p-4">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-stone-800">
         <span>
           <Icon name="sparkle" /> {tr("Trợ lý AI viết bài", "AI writing assistant")}

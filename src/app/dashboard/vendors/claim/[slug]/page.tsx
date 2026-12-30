@@ -50,7 +50,7 @@ export default async function ClaimVendorPage({ params }: PageProps<"/dashboard/
       </p>
 
       <div className="card mt-6 flex items-center gap-4 !p-4">
-        <div className="h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-rose-100 to-amber-100">
+        <div className="h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-rose-50">
           {vendor.images[0] ? (
             <img src={vendorImageUrl(vendor.images[0].key, "sm")} alt="" className="h-full w-full object-cover" />
           ) : (

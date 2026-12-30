@@ -56,19 +56,8 @@ html[data-app] :is(.br-theme, .lx-page) {
   --lx-gold-hi: var(--app-red-dark);
   --lx-line: var(--app-line);
   --hm-accent: var(--app-red);
-  --rose: var(--app-red);
-  --rose-deep: var(--app-red-dark);
-  --blush: var(--app-soft);
-  --plum: var(--app-red);
-  --gold: #c8566a;
 }
 
-/* Nền trắng phẳng như Studio: bỏ quầng sáng hồng / vàng */
-html[data-app] :is(.br-theme, .lx-page)::before,
-html[data-app] .br-theme [class*="radial-gradient(closest-side"],
-html[data-app] :is(.br-theme, .lx-page) :is(.ui-blob, .ui-dots) {
-  display: none;
-}
 html[data-app] .hm-blush {
   background: var(--app-soft);
 }
@@ -110,27 +99,13 @@ html[data-app] .br-theme .field-input:focus {
 
 html[data-app] .lx-badge-premium {
   background: var(--app-red);
-  box-shadow: none;
 }
 
 /* Mảng tối */
 html[data-app] :is(.br-noir, .hm-dark) {
   background: var(--app-deep);
 }
-html[data-app] :is(.br-noir::before, .br-noir::after, section.hm-dark::before) {
-  display: none;
-}
 
-/* Chữ nhấn: một màu, không chuyển màu */
-html[data-app] .br-eyebrow {
-  color: var(--app-red);
-}
-html[data-app] :is(.br-grad-text, .lx-gold-text, .ui-shimmer) {
-  background: none;
-  color: var(--app-red);
-  -webkit-text-fill-color: currentColor;
-  animation: none;
-}
 
 /* Thanh tab và nút quay lại */
 html[data-app] .app-tabbar {

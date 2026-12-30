@@ -137,7 +137,7 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
             <img src={lg} alt="" className="max-h-[82vh] max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
             <div className="mt-4 flex items-center gap-4 text-white" onClick={(e) => e.stopPropagation()}>
               <span className="font-semibold">{couple}</span>
-              <button type="button" onClick={like} className="rounded-full bg-white/15 px-3 py-1">
+              <button type="button" onClick={like} className="rounded-md bg-white/15 px-3 py-1">
                 {liked ? "♥" : "♡"} {count}
               </button>
             </div>

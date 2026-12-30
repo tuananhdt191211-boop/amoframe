@@ -58,7 +58,7 @@ export default async function ClientPage({ params }: PageProps<"/dashboard/studi
         </Link>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="break-words text-3xl font-bold">{client.name}</h1>
+            <h1 className="break-words text-3xl font-normal">{client.name}</h1>
             <p className="mt-1 text-sm text-stone-500">
               {[client.phone, client.email, source && t(source.label, source.en)].filter(Boolean).join(" · ") || t("Chưa có liên hệ", "No contact details")}
             </p>
@@ -89,7 +89,7 @@ export default async function ClientPage({ params }: PageProps<"/dashboard/studi
           [t("Lãi", "Profit"), formatVnd(paid - spent), paid - spent < 0 ? "text-red-600" : "text-stone-900"],
         ].map(([label, value, tone]) => (
           <div key={label} className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200/70 sm:p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 sm:text-[11px]">{label}</p>
+            <p className="text-xs font-semibold text-stone-500">{label}</p>
             <p className={`mt-1 break-words text-lg font-bold tabular-nums sm:text-xl ${tone}`}>{value}</p>
           </div>
         ))}
@@ -357,7 +357,7 @@ export default async function ClientPage({ params }: PageProps<"/dashboard/studi
               {t("Album, đánh giá và khoản tiền vẫn giữ nguyên, chỉ bỏ gắn khách.", "Albums, reviews and money stay; they are just no longer linked.")}
             </p>
             <form action={deleteClient.bind(null, client.id)} className="mt-3">
-              <button className="rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700">{t("Xóa hồ sơ", "Delete record")}</button>
+              <button className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700">{t("Xóa hồ sơ", "Delete record")}</button>
             </form>
           </details>
           )}

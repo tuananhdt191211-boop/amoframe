@@ -78,7 +78,7 @@ export default async function FinanceReportPage({ searchParams }: PageProps<"/da
         <Link href="/dashboard/studio/finance" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
           ← {t("Thu chi & công nợ", "Income & debts")}
         </Link>
-        <h1 className="mt-2 text-3xl font-bold">
+        <h1 className="mt-2 text-3xl font-normal">
           <Icon name="chart" /> {t(`Báo cáo năm ${year}`, `${year} report`)}
         </h1>
         <p className="mt-1 text-sm text-stone-500">
@@ -89,7 +89,7 @@ export default async function FinanceReportPage({ searchParams }: PageProps<"/da
       {years.length > 1 && (
         <nav className="flex flex-wrap gap-2" aria-label={t("Chọn năm", "Pick a year")}>
           {years.map((y) => (
-            <Link key={y} href={`?nam=${y}`} aria-current={y === year ? "page" : undefined} className={`rounded-full px-4 py-1.5 text-sm font-semibold ring-1 ${y === year ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-700 ring-stone-200 hover:ring-stone-300"}`}>
+            <Link key={y} href={`?nam=${y}`} aria-current={y === year ? "page" : undefined} className={`rounded-lg px-4 py-1.5 text-sm font-semibold ring-1 ${y === year ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-700 ring-stone-200 hover:ring-stone-300"}`}>
               {y}
             </Link>
           ))}
@@ -104,7 +104,7 @@ export default async function FinanceReportPage({ searchParams }: PageProps<"/da
           { l: t("Còn phải thu (hiện tại)", "Owed to you (now)"), v: owed, d: <span className="text-stone-500">{money.debts.length} {t("khoản", "items")}</span>, tone: owed ? "text-amber-700" : "" },
         ].map((k) => (
           <div key={k.l} className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200/70 sm:p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 sm:text-[11px]">{k.l}</p>
+            <p className="text-xs font-semibold text-stone-500">{k.l}</p>
             <p className={`mt-1 break-words text-lg font-bold tabular-nums sm:text-xl ${k.tone || "text-stone-900"}`}>{formatVnd(k.v)}</p>
             <p className="mt-0.5 text-[11px] leading-snug">{k.d}</p>
           </div>

@@ -149,7 +149,7 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
         <Link href={`${base}/${next.id}`} className="rounded-full px-2 py-1 hover:bg-white/15" aria-label={`${t.next}: ${next.name}`}>
           ›
         </Link>
-        <Link href={useHref} className="shrink-0 whitespace-nowrap rounded-full bg-white px-4 py-1.5 font-semibold text-stone-900">
+        <Link href={useHref} className="shrink-0 whitespace-nowrap rounded-lg bg-white px-4 py-1.5 font-semibold text-stone-900">
           {t.use}
         </Link>
       </nav>
@@ -179,26 +179,26 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
 
           {/* Giới thiệu mẫu */}
           <section className="px-5 py-10 lg:order-1 lg:px-0 lg:py-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-[var(--lx-gold)]">
+            <p className="text-xs font-semibold text-[var(--lx-gold)]">
               {categoryLabel(categoryOf(template), lang)} · {openingLabel(template.opening, lang)}
             </p>
             <h1 className={`${display.className} mt-3 text-4xl leading-tight sm:text-5xl lg:text-6xl`}>{template.name}</h1>
             {lang === "vi" && <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--lx-dim)]">{template.description}</p>}
 
             <p className="mt-5 flex flex-wrap items-center gap-2 text-sm">
-              <span className={`lx-badge !static ${template.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{template.premium ? "✦ Premium" : t.free}</span>
+              <span className={`lx-badge !static ${template.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{template.premium ? "Premium" : t.free}</span>
               <span className="text-[var(--lx-dim)]">{template.premium ? t.premium(moneyIn(lang, prices.PREMIUM)) : t.freeNote}</span>
             </p>
 
             <dl className="mt-7 grid max-w-md grid-cols-2 gap-x-6 gap-y-4 border-t border-[var(--lx-line)] pt-6 text-sm sm:grid-cols-3">
               {facts.map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--lx-dim)]">{k}</dt>
+                  <dt className="text-xs font-semibold text-[var(--lx-dim)]">{k}</dt>
                   <dd className="mt-1 font-medium">{v}</dd>
                 </div>
               ))}
               <div>
-                <dt className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--lx-dim)]">{t.colors}</dt>
+                <dt className="text-xs font-semibold text-[var(--lx-dim)]">{t.colors}</dt>
                 <dd className="mt-1.5 flex gap-1.5">
                   {[c.bg, c.surface, c.accent, c.text].map((color, k) => (
                     <span key={k} className="h-5 w-5 rounded-full ring-1 ring-black/10" style={{ background: color }} />
@@ -207,7 +207,7 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
               </div>
             </dl>
 
-            <h2 className="mt-8 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--lx-dim)]">{t.highlights}</h2>
+            <h2 className="mt-8 text-xs font-semibold text-[var(--lx-dim)]">{t.highlights}</h2>
             <ul className="mt-3 max-w-md space-y-2 text-sm">
               {t.features.map((f) => (
                 <li key={f} className="flex gap-3">
@@ -241,7 +241,7 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
               <li key={s.id}>
                 <Link href={`${base}/${s.id}`} className="lx-card outline-none">
                   <div className="relative">
-                    <span className={`lx-badge ${s.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{s.premium ? "✦ Premium" : ui.free}</span>
+                    <span className={`lx-badge ${s.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{s.premium ? "Premium" : ui.free}</span>
                     <LuxeDevice t={s}>
                       <span className="lx-peek">
                         {ui.preview} <span aria-hidden>⟶</span>

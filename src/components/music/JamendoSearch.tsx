@@ -106,7 +106,7 @@ export function JamendoSearch({ chips, addLabel, isAdded, onAdd, disabledReason,
             type="button"
             onClick={() => pickChip(c.tag)}
             aria-pressed={tag === c.tag}
-            className={`rounded-full px-3 py-1 text-xs font-medium ${tag === c.tag ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}
+            className={`rounded-md px-3 py-1 text-xs font-medium ${tag === c.tag ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}
           >
             {c.label}
           </button>
@@ -157,7 +157,7 @@ export function JamendoSearch({ chips, addLabel, isAdded, onAdd, disabledReason,
                 type="button"
                 onClick={() => add(r)}
                 disabled={added || !!disabledReason || adding !== null}
-                className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${added ? "bg-emerald-50 text-emerald-700" : "bg-brand/10 text-brand hover:bg-brand/20"} disabled:cursor-default ${!added ? "disabled:opacity-40" : ""}`}
+                className={`shrink-0 rounded-md px-3 py-1 text-xs font-semibold ${added ? "bg-emerald-50 text-emerald-700" : "bg-brand/10 text-brand hover:bg-brand/20"} disabled:cursor-default ${!added ? "disabled:opacity-40" : ""}`}
               >
                 {added ? `✓ ${tr("Đã thêm", "Added")}` : adding === r.jamendoId ? tr("Đang thêm…", "Adding…") : addLabel}
               </button>

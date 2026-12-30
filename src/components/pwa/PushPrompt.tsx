@@ -77,7 +77,7 @@ export function PushPrompt({ publicKey, className = "mb-6" }: { publicKey: strin
     });
 
   return (
-    <div className={`${className} flex flex-wrap items-center gap-3 rounded-2xl bg-gradient-to-br from-rose-50 to-orange-50 p-4 ring-1 ring-rose-100`}>
+    <div className={`${className} flex flex-wrap items-center gap-3 rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-100`}>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xl text-rose-500 shadow-sm" aria-hidden>
         <Icon name="bell" />
       </span>
@@ -99,7 +99,7 @@ export function PushPrompt({ publicKey, className = "mb-6" }: { publicKey: strin
         <button type="button" onClick={enable} disabled={busy} className="btn-primary px-4 py-2 text-sm">
           {busy ? tr("Đang bật…", "Turning on…") : tr("Bật", "Turn on")}
         </button>
-        <button type="button" onClick={snooze} className="rounded-full px-3 py-2 text-sm text-stone-500 hover:bg-white/70">
+        <button type="button" onClick={snooze} className="rounded-md px-3 py-2 text-sm text-stone-500 hover:bg-white/70">
           {tr("Để sau", "Later")}
         </button>
       </div>

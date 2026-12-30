@@ -7,7 +7,6 @@ import { T, TL, type L } from "@/components/T";
 import { APP_NAME, STUDIO_APP_NAME, siteUrl } from "@/lib/site";
 import { InstallMain } from "./InstallMain";
 import "../luxe.css";
-import "../landing.css";
 import "../home.css";
 
 /*
@@ -36,7 +35,7 @@ const STUDIO_POINTS: L[] = [
 
 export default function AppsPage() {
   return (
-    <div className="lx-page lp hm flex min-h-screen flex-col">
+    <div className="lx-page hm flex min-h-screen flex-col">
       <SiteHeader />
       <main className="hm-blush flex-1 py-14 sm:py-20">
         <div className="mx-auto max-w-5xl px-5">

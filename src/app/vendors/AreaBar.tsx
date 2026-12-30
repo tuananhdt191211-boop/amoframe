@@ -70,14 +70,14 @@ export function AreaBar({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2.5">
         <button
           type="button"
           onClick={locate}
           disabled={locating || pending}
           aria-pressed={near}
-          className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold shadow-sm transition disabled:opacity-60 ${
-            near ? "bg-gradient-to-r from-rose-500 to-orange-400 text-white" : "border border-stone-200 bg-white text-stone-700 hover:border-rose-300"
+          className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold shadow-sm transition disabled:opacity-60 ${
+            near ? "bg-rose-600 text-white" : "border border-stone-200 bg-white text-stone-700 hover:border-rose-300"
           }`}
         >
           <span aria-hidden><Icon name="pin" /></span>
@@ -92,7 +92,7 @@ export function AreaBar({
           aria-label={tr("Chọn tỉnh / thành phố", "Choose a province / city")}
           value={near ? "" : provinceValue}
           onChange={(e) => go(e.target.value ? { tinh: e.target.value } : {})}
-          className="rounded-full border border-stone-200 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 shadow-sm outline-none transition focus:border-rose-300"
+          className="rounded-lg border border-stone-200 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 shadow-sm outline-none transition focus:border-rose-300"
         >
           <option value="">{near ? tr("Chọn tỉnh / thành…", "Choose a province…") : tr("Toàn quốc", "All of Vietnam")}</option>
           {PROVINCES.map((p) => (
@@ -103,7 +103,7 @@ export function AreaBar({
         </select>
         {pending && <span className="h-4 w-4 animate-spin rounded-full border-2 border-rose-300 border-t-transparent" aria-label={tr("Đang tải", "Loading")} />}
       </div>
-      {error && <p className="mt-3 text-center text-sm text-rose-600">{error}</p>}
+      {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
     </div>
   );
 }

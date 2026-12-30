@@ -107,19 +107,16 @@ export default function PrivacyPage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-5 pb-24 pt-14">
-        <p className="br-eyebrow">
-          <T vi="Quyền riêng tư" en="Privacy" />
-        </p>
         <h1 className={`${display.className} mt-5 text-4xl leading-tight sm:text-5xl`}>
           <T
             vi={
               <>
-                Chính sách <em className="br-grad-text pr-1">quyền riêng tư</em>
+                Chính sách quyền riêng tư
               </>
             }
             en={
               <>
-                Privacy <em className="br-grad-text pr-1">policy</em>
+                Privacy policy
               </>
             }
           />
@@ -135,7 +132,7 @@ export default function PrivacyPage() {
         </p>
 
         <nav className="mt-10 rounded-2xl border border-[var(--lx-line)] bg-white p-5" aria-label="Mục lục · Contents">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.35em] text-[var(--lx-gold)]">
+          <p className="text-xs font-semibold text-[var(--lx-gold)]">
             <T vi="Mục lục" en="Contents" />
           </p>
           <ol className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">

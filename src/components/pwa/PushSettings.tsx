@@ -92,7 +92,7 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
   return (
     <div className="space-y-5">
       {/* Thiết bị đang dùng */}
-      <div className="rounded-2xl bg-gradient-to-br from-rose-50 to-orange-50 p-4 ring-1 ring-rose-100">
+      <div className="rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-100">
         {sup === "server" || (sup === "ok" && here === "checking") ? (
           <p className="text-sm text-stone-500">{tr("Đang kiểm tra thiết bị…", "Checking this device…")}</p>
         ) : sup === "ios-browser" ? (

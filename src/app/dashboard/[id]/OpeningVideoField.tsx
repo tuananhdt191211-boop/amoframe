@@ -143,7 +143,7 @@ export function OpeningVideoField({ weddingId, videoUrl, posterUrl, allowed, upg
       </div>
 
       {/* Xem trước kiểu màn hình điện thoại */}
-      <div className="relative mx-auto aspect-[9/16] w-40 overflow-hidden rounded-[1.4rem] bg-stone-900 ring-1 ring-stone-900/10 sm:w-full">
+      <div className="relative mx-auto aspect-[9/16] w-40 overflow-hidden rounded-2xl bg-stone-900 ring-1 ring-stone-900/10 sm:w-full">
         {videoUrl ? (
           <video src={videoUrl} poster={posterUrl ?? undefined} muted loop autoPlay playsInline className="h-full w-full object-cover" />
         ) : (

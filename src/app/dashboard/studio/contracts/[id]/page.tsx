@@ -32,9 +32,9 @@ export default async function ContractDetailPage({ params, searchParams }: PageP
         <Link href="/dashboard/studio/contracts" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
           ← {t("Hợp đồng & thanh toán", "Contracts & payments")}
         </Link>
-        <h1 className="mt-2 flex flex-wrap items-center gap-3 text-2xl font-bold sm:text-3xl">
+        <h1 className="mt-2 flex flex-wrap items-center gap-3 text-2xl font-normal sm:text-3xl">
           {c.clientName}
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${st.chip}`}>{t(st.label, st.en)}</span>
+          <span className={`rounded-md px-3 py-1 text-xs font-semibold ${st.chip}`}>{t(st.label, st.en)}</span>
         </h1>
         <p className="mt-1 text-sm text-stone-500">
           {t("Số", "No.")} {c.number} · {c.title}

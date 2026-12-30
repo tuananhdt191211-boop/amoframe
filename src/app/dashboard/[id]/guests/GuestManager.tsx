@@ -321,7 +321,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
                     key={v}
                     type="button"
                     onClick={() => setFilter(v)}
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    className={`shrink-0 rounded-lg px-3 py-1 text-xs font-semibold transition ${
                       filter === v ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200"
                     }`}
                   >
@@ -429,7 +429,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
                       <button
                         type="button"
                         onClick={() => send(g)}
-                        className="rounded-full bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-600"
+                        className="rounded-md bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-600"
                       >
                         {g.sent ? tr("Gửi lại", "Resend") : tr("Gửi", "Send")}
                       </button>
@@ -461,7 +461,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
 
       {toast && (
         <div className="above-tabbar fixed inset-x-0 bottom-6 z-50 flex justify-center px-4" role="status">
-          <p className="rounded-full bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">{toast}</p>
+          <p className="rounded-lg bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">{toast}</p>
         </div>
       )}
     </div>
@@ -471,7 +471,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
 function Stat({ label, value, sub }: { label: string; value: number; sub?: string }) {
   return (
     <div className="rounded-2xl border border-stone-200 bg-white/80 p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</p>
+      <p className="text-xs font-semibold text-stone-500">{label}</p>
       <p className="mt-1 text-2xl font-bold text-stone-900">{value}</p>
       {sub && <p className="text-xs text-stone-500">{sub}</p>}
     </div>

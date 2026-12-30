@@ -21,7 +21,7 @@ export default async function NewContractPage({ searchParams }: PageProps<"/dash
       <Link href={initial.bookingId ? "/dashboard/studio/calendar" : "/dashboard/studio/contracts"} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
         ← {initial.bookingId ? t("Lịch làm việc", "Calendar") : t("Hợp đồng & thanh toán", "Contracts & payments")}
       </Link>
-      <h1 className="mb-6 mt-2 text-3xl font-bold">{t("Hợp đồng mới", "New contract")}</h1>
+      <h1 className="mb-6 mt-2 text-3xl font-normal">{t("Hợp đồng mới", "New contract")}</h1>
       <ContractForm packages={packages} initial={initial} />
     </div>
   );

@@ -200,7 +200,7 @@ export function EventsEditor({ defaultValue, errors, onChange, familyAddress, we
               key={p.label}
               type="button"
               onClick={() => add(p.make(familyAddress))}
-              className="rounded-full border border-dashed border-stone-400 px-3 py-1 text-sm text-stone-700 hover:border-brand hover:text-brand"
+              className="rounded-md border border-dashed border-stone-400 px-3 py-1 text-sm text-stone-700 hover:border-brand hover:text-brand"
             >
               {ui === "en" ? p.labelEn : p.label}
             </button>

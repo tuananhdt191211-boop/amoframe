@@ -45,7 +45,7 @@ const SELECT = {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200/70">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">{label}</p>
+      <p className="text-xs font-semibold text-stone-500">{label}</p>
       <p className="mt-1 text-xl font-bold tabular-nums text-stone-900">{value}</p>
       {hint && <p className="text-xs text-stone-500">{hint}</p>}
     </div>
@@ -169,7 +169,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
           <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
             ← Creator Studio
           </Link>
-          <h1 className="mt-2 text-3xl font-bold">
+          <h1 className="mt-2 text-3xl font-normal">
             <Icon name="calendar" /> {t("Lịch làm việc", "Calendar")}
           </h1>
           <p className="mt-1 text-sm text-stone-500">
@@ -211,7 +211,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
         {/* Lịch tháng */}
         <section className="card !p-4 sm:!p-5">
           <div className="flex items-center justify-between gap-2">
-            <Link href={href(shiftMonth(month, -1))} scroll={false} className="rounded-full px-3 py-1.5 text-lg hover:bg-stone-100" aria-label={t("Tháng trước", "Previous month")}>
+            <Link href={href(shiftMonth(month, -1))} scroll={false} className="rounded-md px-3 py-1.5 text-lg hover:bg-stone-100" aria-label={t("Tháng trước", "Previous month")}>
               ‹
             </Link>
             <div className="text-center">
@@ -222,7 +222,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
                 </Link>
               )}
             </div>
-            <Link href={href(shiftMonth(month, 1))} scroll={false} className="rounded-full px-3 py-1.5 text-lg hover:bg-stone-100" aria-label={t("Tháng sau", "Next month")}>
+            <Link href={href(shiftMonth(month, 1))} scroll={false} className="rounded-md px-3 py-1.5 text-lg hover:bg-stone-100" aria-label={t("Tháng sau", "Next month")}>
               ›
             </Link>
           </div>
@@ -382,7 +382,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
 
       <AddButton
         label={t("Thêm lịch", "Add booking")}
-        className="above-tabbar fixed bottom-5 right-5 z-30 grid h-14 w-14 place-content-center rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-3xl text-white shadow-lg shadow-rose-500/30 lg:hidden"
+        className="above-tabbar fixed bottom-5 right-5 z-30 grid h-14 w-14 place-content-center rounded-full bg-rose-600 text-3xl text-white lg:hidden"
       >
         ＋
       </AddButton>

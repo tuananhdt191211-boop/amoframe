@@ -39,7 +39,7 @@ export function InstallApp({ render, brand }: { render: (open: () => void, label
 function Step({ n, children }: { n: number; children: ReactNode }) {
   return (
     <li className="flex items-start gap-3">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-sm font-bold text-white">{n}</span>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rose-600 text-sm font-bold text-white">{n}</span>
       <span className="pt-0.5 text-[15px] leading-relaxed text-stone-700">{children}</span>
     </li>
   );

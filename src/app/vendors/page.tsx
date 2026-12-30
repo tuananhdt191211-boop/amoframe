@@ -104,26 +104,22 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="dich-vu-cuoi" />
 
-      <section className="app-hero relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 text-center sm:pt-16">
-        <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-72 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(251_113_133/0.28),transparent)] blur-2xl" aria-hidden />
-        <p className="br-eyebrow justify-center">
-          <T vi="Studio cưới quanh bạn" en="Wedding studios around you" />
-        </p>
-        <h1 className={`${display.className} mt-5 text-[2.3rem] leading-[1.08] sm:text-6xl`}>
+      <section className="app-hero relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 sm:pt-16">
+        <h1 className={`${display.className} text-[2.3rem] leading-[1.08] sm:text-6xl`}>
           <T
             vi={
               <>
-                Studio, váy cưới & vest, <em className="br-grad-text pr-1">ngay gần bạn</em>
+                Studio, váy cưới & vest, ngay gần bạn
               </>
             }
             en={
               <>
-                Studios, dresses & suits, <em className="br-grad-text pr-1">right near you</em>
+                Studios, dresses & suits, right near you
               </>
             }
           />
         </h1>
-        <p className="mx-auto mt-4 max-w-xl leading-relaxed text-stone-500">
+        <p className="mt-4 max-w-xl leading-relaxed text-stone-600">
           <T
             vi="Xem khoảng cách, giờ mở cửa và đánh giá thật trên Google Maps. Gọi, chỉ đường hoặc xem portfolio chỉ với một chạm."
             en="See distance, opening hours and real Google Maps reviews. Call, get directions or view a portfolio in one tap."
@@ -133,16 +129,16 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
         <AskBox hoi={hoi} viaAi={viaAi} aiFail={aiFail} at={area?.kind === "near" ? area.at : null} />
 
         {/* Ba mảng chính */}
-        <div className="mx-auto mt-7 grid max-w-2xl grid-cols-3 gap-2 sm:gap-3">
+        <div className="mt-7 grid max-w-2xl grid-cols-3 gap-2 sm:gap-3">
           {FOCUS.map((x) => (
             <Link
               key={x.value}
               href={href({ focus: x, kind: x.kinds[0] })}
               scroll={false}
               aria-current={x.value === focus.value ? "page" : undefined}
-              className={`flex flex-col items-center gap-1 rounded-3xl border px-2 py-4 text-sm font-semibold transition sm:text-base ${
+              className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-4 text-center text-sm font-semibold transition sm:text-base ${
                 x.value === focus.value
-                  ? "border-transparent bg-gradient-to-br from-rose-500 to-orange-400 text-white shadow-lg shadow-rose-500/25"
+                  ? "border-stone-900 bg-stone-900 text-white"
                   : "border-stone-200 bg-white text-stone-700 hover:border-rose-300"
               }`}
             >
@@ -204,8 +200,8 @@ const AI_FAIL: Record<string, [string, string]> = {
 
 function AskBox({ hoi, viaAi, aiFail, at }: { hoi: string; viaAi: boolean; aiFail?: string; at: At | null }) {
   return (
-    <div className="mx-auto mt-7 max-w-2xl text-left">
-      <form action="/api/dich-vu-cuoi/tim" method="get" role="search" className="flex items-center gap-2 rounded-full border border-stone-200 bg-white p-1.5 pl-5 shadow-sm focus-within:border-rose-300">
+    <div className="mt-7 max-w-2xl">
+      <form action="/api/dich-vu-cuoi/tim" method="get" role="search" className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white p-1.5 pl-4 focus-within:border-rose-300">
         <span aria-hidden><Icon name="search" /></span>
         <AskInput defaultValue={hoi} />
         {at && (
@@ -302,7 +298,7 @@ function FilterBar({ f, href }: { f: Filters; href: (c: Partial<Filters>) => str
 
 function GridSkeleton() {
   return (
-    <div className="ui-reveal-grid grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i} className="h-80 animate-pulse rounded-3xl bg-white/70" />
       ))}
@@ -370,7 +366,7 @@ async function Listed({ f }: { f: Filters }) {
           />
         }
       />
-      <div className="ui-reveal-grid grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {list.map(({ v, km }, i) => (
           <VendorCardView key={v.id} v={v} km={km} rating={ratings[i]} />
         ))}
@@ -474,7 +470,7 @@ async function Nearby({ f, title }: { f: Filters; title: ReactNode }) {
         </a>
       </SectionHead>
       {shown.length ? (
-        <div className="ui-reveal-grid grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map(({ p, km, open }) => (
             <PlaceCard key={p.id} p={p} km={area.kind === "near" ? km : null} open={open} icon={f.focus.icon} />
           ))}
@@ -507,12 +503,8 @@ async function Nearby({ f, title }: { f: Filters; title: ReactNode }) {
 
 function JoinCta() {
   return (
-    <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-rose-500 via-rose-500 to-orange-400 p-8 text-white shadow-xl sm:p-12">
-      <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/15 blur-2xl" aria-hidden />
-      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white/80">
-        <T vi="Dành cho studio & tiệm áo cưới" en="For studios & bridal shops" />
-      </p>
-      <h2 className={`${display.className} mt-3 max-w-xl text-3xl leading-tight sm:text-4xl`}>
+    <section className="relative overflow-hidden rounded-2xl bg-[#7a0a1a] p-8 text-white sm:p-12">
+      <h2 className={`${display.className} max-w-xl text-3xl leading-tight sm:text-4xl`}>
         <T vi="Bạn có studio, tiệm váy cưới hay tiệm vest?" en="Do you run a studio, bridal shop or suit shop?" />
       </h2>
       <p className="mt-3 max-w-xl text-white/90">
@@ -521,7 +513,7 @@ function JoinCta() {
           en="Post a free page with sample photos and prices, show your Google Maps stars, and always appear first when couples near you search."
         />
       </p>
-      <Link href="/dashboard/vendors/new" className="mt-6 inline-flex rounded-full bg-white px-6 py-3 text-sm font-semibold text-rose-600 shadow-md transition hover:scale-[1.03]">
+      <Link href="/dashboard/vendors/new" className="mt-6 inline-flex rounded-lg bg-white px-6 py-3 text-sm font-semibold text-stone-900 transition hover:bg-rose-50">
         <T vi="Đăng ký miễn phí" en="Register for free" /> →
       </Link>
     </section>

@@ -20,13 +20,12 @@ export function StatusPage({
   children: ReactNode;
 }) {
   return (
-    <main className="br-theme relative flex min-h-[100svh] flex-1 flex-col items-center justify-center overflow-hidden bg-[#faf7f3] px-6 py-16 text-center text-stone-900">
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-0 bg-[radial-gradient(55%_40%_at_50%_30%,rgb(251_207_232/0.55),transparent_70%),radial-gradient(40%_35%_at_80%_80%,rgb(254_215_170/0.45),transparent_70%)]" />
+    <main className="br-theme relative flex min-h-[100svh] flex-1 flex-col items-center justify-center px-6 py-16 text-center text-stone-900">
       <div className="relative w-full max-w-md">
-        <Link href="/" prefetch={false} className={`${display.className} text-sm uppercase tracking-[0.45em] text-rose-900/80 transition hover:text-rose-700`}>
+        <Link href="/" prefetch={false} className={`${display.className} text-lg text-stone-700 transition hover:text-rose-700`}>
           {SITE_NAME}
         </Link>
-        <p className={`${display.className} br-grad-text mt-10 text-[5.5rem] italic leading-none sm:text-[7rem]`}>{code}</p>
+        <p className={`${display.className} mt-10 text-[4.5rem] lining-nums leading-none text-rose-600 sm:text-[5.5rem]`}>{code}</p>
         <h1 className={`${display.className} mt-6 text-3xl leading-tight sm:text-4xl`}>
           <T vi={title.vi} en={title.en} />
         </h1>

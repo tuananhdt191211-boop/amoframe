@@ -59,7 +59,7 @@ export default async function FinancePage({ searchParams }: PageProps<"/dashboar
           <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
             ← Creator Studio
           </Link>
-          <h1 className="mt-2 text-3xl font-bold">
+          <h1 className="mt-2 text-3xl font-normal">
             <Icon name="wallet" /> {t("Thu chi & công nợ", "Income & debts")}
           </h1>
           <p className="mt-1 text-sm text-stone-500">
@@ -80,12 +80,12 @@ export default async function FinancePage({ searchParams }: PageProps<"/dashboar
       </div>
 
       <nav className="flex items-center justify-between gap-2 rounded-2xl bg-white px-2 py-1.5 shadow-sm ring-1 ring-stone-200/70" aria-label={t("Chọn tháng", "Pick a month")}>
-        <Link href={`?thang=${shiftMonth(month, -1)}`} className="rounded-full px-3 py-1.5 text-lg text-stone-600 hover:bg-stone-100" aria-label={t("Tháng trước", "Previous month")}>
+        <Link href={`?thang=${shiftMonth(month, -1)}`} className="rounded-md px-3 py-1.5 text-lg text-stone-600 hover:bg-stone-100" aria-label={t("Tháng trước", "Previous month")}>
           ‹
         </Link>
         <span className="font-semibold">{monthLabel(month, t.lang)}</span>
         {month < now ? (
-          <Link href={`?thang=${shiftMonth(month, 1)}`} className="rounded-full px-3 py-1.5 text-lg text-stone-600 hover:bg-stone-100" aria-label={t("Tháng sau", "Next month")}>
+          <Link href={`?thang=${shiftMonth(month, 1)}`} className="rounded-md px-3 py-1.5 text-lg text-stone-600 hover:bg-stone-100" aria-label={t("Tháng sau", "Next month")}>
             ›
           </Link>
         ) : (
@@ -103,7 +103,7 @@ export default async function FinancePage({ searchParams }: PageProps<"/dashboar
           [t("Còn phải thu", "Owed to you"), formatVnd(owed), owed ? "text-amber-700" : ""],
         ].map(([l, v, tone]) => (
           <div key={l} className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200/70 sm:p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 sm:text-[11px]">{l}</p>
+            <p className="text-xs font-semibold text-stone-500">{l}</p>
             <p className={`mt-1 break-words text-lg font-bold tabular-nums sm:text-xl ${tone || "text-stone-900"}`}>{v}</p>
           </div>
         ))}

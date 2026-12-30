@@ -153,7 +153,7 @@ function FormSection({ step, title, hint, children }: { step: number; title: str
   return (
     <section className="rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5">
       <h3 className="flex items-center gap-2.5 font-bold text-stone-900">
-        <span className="grid h-7 w-7 shrink-0 place-content-center rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-xs text-white">{step}</span>
+        <span className="grid h-7 w-7 shrink-0 place-content-center rounded-full bg-rose-600 text-xs text-white">{step}</span>
         {title}
       </h3>
       {hint && <p className="ml-[2.375rem] mt-0.5 text-xs text-stone-500">{hint}</p>}
@@ -268,8 +268,8 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleTag(t.value)}
-                  className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${
-                    on ? "border-transparent bg-gradient-to-r from-rose-500 to-orange-400 text-white shadow-sm" : "border-stone-200 bg-white text-stone-600 hover:border-rose-300 hover:text-rose-600"
+                  className={`rounded-lg border px-3.5 py-1.5 text-sm font-semibold transition ${
+                    on ? "border-transparent bg-rose-600 text-white shadow-sm" : "border-stone-200 bg-white text-stone-600 hover:border-rose-300 hover:text-rose-600"
                   }`}
                 >
                   {on ? "✓ " : "+ "}

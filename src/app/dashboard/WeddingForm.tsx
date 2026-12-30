@@ -573,7 +573,7 @@ function WeddingFormInner({
                   type="button"
                   onClick={() => go(i)}
                   aria-current={i === step ? "step" : undefined}
-                  className={`relative flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition ${
+                  className={`relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition ${
                     i === step ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"
                   }`}
                 >
@@ -928,7 +928,7 @@ function WeddingFormInner({
                     </div>
                     {eventSlots.length > 0 && (
                       <>
-                        <h4 className="mt-5 text-xs font-semibold uppercase tracking-wide text-stone-500">{tr("Ảnh từng lễ", "Ceremony photos")}</h4>
+                        <h4 className="mt-5 text-xs font-semibold text-stone-500">{tr("Ảnh từng lễ", "Ceremony photos")}</h4>
                         <div className="mt-2 grid gap-3 sm:grid-cols-2">
                           {eventSlots.map((ev) => (
                             <SectionPhotoField
@@ -1341,7 +1341,7 @@ function AiTranslate({ from, form, onDone }: { from: WeddingEnSource[]; form: Re
         type="button"
         onClick={run}
         disabled={busy}
-        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 font-semibold text-rose-600 transition hover:bg-rose-100 disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 font-semibold text-rose-600 transition hover:bg-rose-100 disabled:opacity-60"
       >
         <Icon name="translate" /> {busy ? tr("Đang dịch…", "Translating…") : tr("Dịch sang tiếng Anh bằng AI", "Translate to English with AI")}
       </button>

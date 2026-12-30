@@ -212,7 +212,7 @@ export function DesignStudio({
   };
 
   const btn = "rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:border-rose-400 hover:text-rose-600 disabled:opacity-40";
-  const label = "block text-[11px] font-semibold uppercase tracking-wide text-stone-500";
+  const label = "block text-xs font-semibold text-stone-500";
   const select = "mt-1 w-full rounded-md border border-stone-200 bg-white px-2 py-1.5 text-sm";
   const full = slide.els.length >= MAX_ELEMENTS;
 
@@ -242,7 +242,7 @@ export function DesignStudio({
           ▶ {tr("Xem hiệu ứng", "Play")}
         </button>
         <span className="ml-auto flex gap-2">
-          <button type="button" onClick={close} className="rounded-full px-4 py-1.5 text-sm font-semibold text-stone-600 ring-1 ring-stone-300 hover:bg-stone-50">
+          <button type="button" onClick={close} className="rounded-lg px-4 py-1.5 text-sm font-semibold text-stone-600 ring-1 ring-stone-300 hover:bg-stone-50">
             {tr("Hủy", "Cancel")}
           </button>
           <button type="button" onClick={() => onDone(slide)} className="btn-primary !px-5 !py-1.5 text-sm">
@@ -892,7 +892,7 @@ function PickDecor({ current, onPick, onClose }: { current?: DecorId; onPick: (i
               role="tab"
               aria-selected={group === g.key}
               onClick={() => setGroup(g.key)}
-              className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${group === g.key ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}
+              className={`shrink-0 rounded-md px-3 py-1 text-xs font-semibold ${group === g.key ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}
             >
               {tr(g.vi, g.en)}
             </button>

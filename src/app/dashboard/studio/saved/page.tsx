@@ -32,7 +32,7 @@ export default async function SavedWorksPage() {
         ← Creator Studio
       </Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">
+        <h1 className="text-2xl font-normal">
           <Icon name="bookmark" /> {t("Tác phẩm đã lưu", "Saved work")}
         </h1>
         <Link href="/explore" className="btn-secondary">

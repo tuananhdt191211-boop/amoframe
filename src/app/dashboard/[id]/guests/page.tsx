@@ -68,7 +68,7 @@ export default async function GuestListPage({ params }: PageProps<"/dashboard/[i
         <Link href={`/dashboard/${wedding.id}`} className="text-sm text-stone-500 hover:text-stone-800">
           ← {wedding.groomName} &amp; {wedding.brideName}
         </Link>
-        <h1 className="mt-2 text-2xl font-bold">{t("Danh sách khách mời", "Guest list")}</h1>
+        <h1 className="mt-2 text-2xl font-normal">{t("Danh sách khách mời", "Guest list")}</h1>
         <p className="mt-1 text-sm text-stone-500">
           {t(
             "Mỗi khách một link riêng: bìa thiệp ghi đúng tên, bạn biết ai đã xem thiệp và ai đã trả lời.",

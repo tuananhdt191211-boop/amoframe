@@ -37,7 +37,7 @@ export default async function StudioDomainPage() {
         <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
           ← {t("Studio của tôi", "My Studio")}
         </Link>
-        <h1 className="mt-2 text-3xl font-bold">
+        <h1 className="mt-2 text-3xl font-normal">
           <Icon name="domain" /> {t("Tên miền riêng", "Custom domain")}
         </h1>
         <p className="mt-1 text-sm text-stone-600">
@@ -64,9 +64,9 @@ export default async function StudioDomainPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-bold">2. {t("Thêm bản ghi DNS", "Add DNS records")}</h2>
                 {d.verifiedAt ? (
-                  <span className="whitespace-nowrap rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">✓ {t("Đang hoạt động", "Active")}</span>
+                  <span className="whitespace-nowrap rounded-md bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">✓ {t("Đang hoạt động", "Active")}</span>
                 ) : (
-                  <span className="whitespace-nowrap rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700">{t("Chờ xác minh", "Awaiting verification")}</span>
+                  <span className="whitespace-nowrap rounded-md bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700">{t("Chờ xác minh", "Awaiting verification")}</span>
                 )}
               </div>
               <p className="mb-3 mt-1 text-xs text-stone-500">

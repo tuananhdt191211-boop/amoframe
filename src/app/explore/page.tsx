@@ -69,8 +69,8 @@ function Chip({ href: to, active, children }: { href: string; active: boolean; c
       href={to}
       scroll={false}
       aria-current={active ? "page" : undefined}
-      className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-        active ? "bg-rose-600 text-white shadow-sm" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:text-stone-900"
+      className={`whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-semibold transition ${
+        active ? "bg-stone-900 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:text-stone-900"
       }`}
     >
       {children}
@@ -158,7 +158,7 @@ async function RecentVideos() {
           const thumb = videoThumb({ id: v.id, provider: v.provider, ref: v.ref, poster: true });
           return (
             <li key={v.id} className="w-[72%] shrink-0 snap-start sm:w-auto">
-              <Link href={`/studio/${v.album.profile.username}/${v.album.slug}#video`} className="group block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200/70 transition hover:-translate-y-0.5 hover:shadow-md">
+              <Link href={`/studio/${v.album.profile.username}/${v.album.slug}#video`} className="group block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200/70 transition hover:shadow-md">
                 <div className="relative aspect-video overflow-hidden bg-stone-900">
                   {thumb && (
                     // eslint-disable-next-line @next/next/no-img-element -- ảnh bìa video (YouTube / route có kiểm tra quyền)
@@ -199,7 +199,7 @@ async function WeeklyBoard() {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {albums.map((a) => (
               <li key={a.id}>
-                <Link href={`/studio/${a.profile.username}/${a.slug}`} className="group block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200/70 transition hover:-translate-y-0.5 hover:shadow-md">
+                <Link href={`/studio/${a.profile.username}/${a.slug}`} className="group block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200/70 transition hover:shadow-md">
                   <div className="relative aspect-[4/3] overflow-hidden bg-stone-200">
                     {/* eslint-disable-next-line @next/next/no-img-element -- ảnh Studio đã nén */}
                     <img src={studioMediaUrl(a.cover!, "thumb")} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
@@ -274,7 +274,7 @@ function Pager({ f, nextCursor }: { f: Filters; nextCursor: string | null }) {
 
 function Tabs({ f }: { f: Filters }) {
   return (
-    <div className="-mx-3 mb-5 flex justify-center gap-5 overflow-x-auto whitespace-nowrap border-b border-stone-200 px-3 text-sm font-semibold sm:gap-6">
+    <div className="-mx-3 mb-5 flex gap-5 overflow-x-auto whitespace-nowrap border-b border-stone-200 px-3 text-sm font-semibold sm:gap-6">
       {(
         [
           [undefined, "Dành cho bạn", "For you"],
@@ -302,13 +302,13 @@ async function ClientRequests({ f }: { f: Filters }) {
   const { items, nextCursor } = await getClientRequests({ need: f.can, cursor: f.sau });
   return (
     <>
-      <p className="mx-auto mb-4 max-w-xl text-center text-sm text-stone-600">
+      <p className="mb-4 max-w-xl text-sm text-stone-600">
         <T
           vi="Cô dâu chú rể và khách hàng đang tìm thợ chụp, họa sĩ. Xem nhu cầu rồi liên hệ trực tiếp qua Zalo hoặc trang của họ."
           en="Couples and clients looking for a photographer or an artist. Read what they need, then contact them on Zalo or through their page."
         />
       </p>
-      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:flex-wrap sm:justify-center">
+      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:flex-wrap">
         <Chip href={href(f, { can: undefined })} active={!f.can}>
           <T vi="Mọi nhu cầu" en="All requests" />
         </Chip>
@@ -319,7 +319,7 @@ async function ClientRequests({ f }: { f: Filters }) {
         ))}
       </div>
       {items.length > 0 ? (
-        <ul className="ui-reveal-grid mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((c) => (
             <li key={c.id} className="flex flex-col rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-200/70">
               <Link href={`/studio/${c.username}`} className="flex items-center gap-3">
@@ -451,7 +451,7 @@ async function Feed({ searchParams }: { searchParams: Promise<Search> }) {
         </div>
       )}
       <div className="flex flex-col gap-3">
-        <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:flex-wrap sm:justify-center">
+        <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:flex-wrap">
           <Chip href={href(f, { nghe: undefined })} active={!f.nghe}>
             <T vi="Tất cả" en="All" />
           </Chip>
@@ -475,7 +475,7 @@ async function Feed({ searchParams }: { searchParams: Promise<Search> }) {
             <T vi="Thích nhiều nhất" en="Most liked" />
           </Chip>
         </div>
-        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:flex-wrap sm:justify-center">
+        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:flex-wrap">
           <Chip href={href(f, { chuyenMon: undefined })} active={!f.chuyenMon}>
             <T vi="Mọi chuyên môn" en="All specialties" />
           </Chip>
@@ -504,7 +504,7 @@ export default function ExplorePage({ searchParams }: PageProps<"/explore">) {
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="kham-pha" />
       <section className="mx-auto w-full max-w-6xl px-5 pb-8 pt-12">
-        <PageIntro eyebrow="Creator Studio" title={<T vi="Khám phá" en="Explore" />} accent={<T vi="tác phẩm" en="work" />}>
+        <PageIntro title={<T vi="Khám phá tác phẩm" en="Explore work" />}>
           <T
             vi="Ảnh của các nhiếp ảnh gia và tranh của các họa sĩ trong cộng đồng. Thả tim tác phẩm bạn thích, theo dõi người sáng tác và liên hệ trực tiếp qua Zalo."
             en="Photos by photographers and paintings by artists in the community. Like the work you love, follow its creators and contact them directly on Zalo."

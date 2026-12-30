@@ -61,7 +61,7 @@ export function TemplateFilters({ categories, openings, total, text }: { categor
             ))}
           </select>
           {chip(plan === "free", text.free, null, () => setPlan(plan === "free" ? "" : "free"))}
-          {chip(plan === "premium", "✦ Premium", null, () => setPlan(plan === "premium" ? "" : "premium"))}
+          {chip(plan === "premium", "Premium", null, () => setPlan(plan === "premium" ? "" : "premium"))}
         </div>
       </div>
     </div>

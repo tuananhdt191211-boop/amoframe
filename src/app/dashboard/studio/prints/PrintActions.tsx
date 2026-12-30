@@ -19,7 +19,7 @@ export function PrintPaidButton({ id, paid }: { id: string; paid: boolean }) {
       type="button"
       disabled={pending}
       onClick={() => start(() => setPrintPaid(id, !paid))}
-      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${paid ? "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200" : "bg-white text-stone-700 ring-1 ring-stone-300 hover:ring-emerald-400"}`}
+      className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold transition ${paid ? "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200" : "bg-white text-stone-700 ring-1 ring-stone-300 hover:ring-emerald-400"}`}
     >
       {pending ? "…" : paid ? tr("✓ Đã nhận tiền", "✓ Paid") : tr("Đánh dấu đã nhận tiền", "Mark paid")}
     </button>
@@ -250,7 +250,7 @@ export function PrintSettingsForm({ shipVnd, pickup, note }: { shipVnd: number |
         <legend className="field-label">{tr("Giao tận nơi", "Delivery")}</legend>
         <div className="mt-1 flex flex-wrap gap-2">
           {opts.map(([v, vi, en]) => (
-            <label key={v} className={`cursor-pointer rounded-full px-3.5 py-1.5 text-sm ring-1 ${mode === v ? "bg-rose-50 font-semibold text-rose-700 ring-rose-300" : "bg-white text-stone-600 ring-stone-200"}`}>
+            <label key={v} className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-sm ring-1 ${mode === v ? "bg-rose-50 font-semibold text-rose-700 ring-rose-300" : "bg-white text-stone-600 ring-stone-200"}`}>
               <input type="radio" name="ship" value={v} checked={mode === v} onChange={() => setMode(v)} className="sr-only" />
               {tr(vi, en)}
             </label>

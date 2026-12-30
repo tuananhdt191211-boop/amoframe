@@ -21,7 +21,7 @@ export default async function DashboardPage() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-stone-500">{t("Khu quản lý", "Dashboard")}</p>
+          <p className="text-xs font-medium text-stone-500">{t("Khu quản lý", "Dashboard")}</p>
           <h1 className="mt-2 text-[2rem] text-stone-900 sm:text-[2.6rem]">{t("Thiệp của tôi", "My invitations")}</h1>
         </div>
         <Link href="/dashboard/new" className="btn-primary">
@@ -30,12 +30,12 @@ export default async function DashboardPage() {
       </div>
       <span className="br-rule mt-6 max-w-md" aria-hidden />
       {/* Chuẩn bị cưới: Kế hoạch + Thu chi trong một thẻ */}
-      <Suspense fallback={<div className="mt-8 h-[260px] animate-pulse rounded-[1.25rem] bg-stone-100" aria-hidden />}>
+      <Suspense fallback={<div className="mt-8 h-[260px] animate-pulse rounded-2xl bg-stone-100" aria-hidden />}>
         <WeddingHub className="mt-8" />
       </Suspense>
 
       {weddings.length === 0 ? (
-        <div className="br-noir mt-8 rounded-[1.25rem] px-7 py-12 text-center sm:py-16">
+        <div className="br-noir mt-8 rounded-2xl px-7 py-12 text-center sm:py-16">
           <span className="mx-auto grid h-14 w-14 place-content-center rounded-full border border-white/20 text-2xl text-white/90">
             <Icon name="invite" />
           </span>
@@ -43,12 +43,12 @@ export default async function DashboardPage() {
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/70">
             {t("Bạn chưa có thiệp nào. Chọn một mẫu, điền tên và ngày cưới: chỉ mất vài phút.", "No invitations yet. Pick a template, add your names and date: it takes a few minutes.")}
           </p>
-          <Link href="/dashboard/new" className="mt-7 inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-sm font-medium text-stone-900 transition hover:-translate-y-px hover:bg-rose-50">
+          <Link href="/dashboard/new" className="mt-7 inline-flex items-center gap-2 rounded-lg bg-white px-6 py-2.5 text-sm font-medium text-stone-900 transition hover:bg-rose-50">
             {t("Tạo thiệp ngay", "Create it now")} <span className="br-arrow" aria-hidden>→</span>
           </Link>
         </div>
       ) : (
-        <ul className="ui-reveal-grid mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {weddings.map((w) => {
             const cover = w.photos[0]?.storageKey;
             const days = daysUntil(w.eventDate);
@@ -56,7 +56,7 @@ export default async function DashboardPage() {
               <li key={w.id}>
                 <Link
                   href={`/dashboard/${w.id}`}
-                  className="br-lift br-zoom group block overflow-hidden rounded-[1.25rem] bg-white shadow-[0_16px_36px_-30px_rgb(28_25_23/0.35)] ring-1 ring-stone-900/[0.06]"
+                  className="br-lift group block overflow-hidden rounded-2xl bg-white ring-1 ring-stone-900/[0.06]"
                 >
                   <div className="br-noir relative aspect-[4/3] overflow-hidden">
                     {cover ? (
@@ -67,7 +67,7 @@ export default async function DashboardPage() {
                       </span>
                     )}
                     <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/25 to-transparent" aria-hidden />
-                    <span className="absolute left-4 top-4 rounded-full border border-white/25 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/90 backdrop-blur-sm">
+                    <span className="absolute left-4 top-4 rounded-full border border-white/25 px-2.5 py-0.5 text-xs font-medium text-white/90 backdrop-blur-sm">
                       {planLabel(w.plan, t.lang)}
                     </span>
                     {days >= 0 && (
@@ -77,7 +77,7 @@ export default async function DashboardPage() {
                     )}
                     <div className="absolute inset-x-4 bottom-4 text-white">
                       <h2 className="line-clamp-2 text-balance font-display text-[1.45rem] leading-[1.12]">
-                        {w.groomName} <span className="italic text-rose-200">&amp;</span> {w.brideName}
+                        {w.groomName} &amp; {w.brideName}
                       </h2>
                       <p className="mt-1.5 text-xs text-white/75 first-letter:uppercase">{formatWeddingDate(w.eventDate, t.lang)}</p>
                     </div>

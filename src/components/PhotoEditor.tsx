@@ -250,7 +250,7 @@ export function PhotoEditor({
                 onKeyDown={(e) => (e.key === " " || e.key === "Enter") && setComparing(true)}
                 onKeyUp={() => setComparing(false)}
                 disabled={isOriginalTone(edits)}
-                className="mt-3 select-none rounded-full border border-white/25 px-3 py-1 text-xs text-white/85 hover:bg-white/10 disabled:opacity-40"
+                className="mt-3 select-none rounded-md border border-white/25 px-3 py-1 text-xs text-white/85 hover:bg-white/10 disabled:opacity-40"
               >
                 {comparing ? tr("Đang xem màu gốc", "Showing original colours") : tr("Giữ để so với màu gốc", "Hold to compare")}
               </button>

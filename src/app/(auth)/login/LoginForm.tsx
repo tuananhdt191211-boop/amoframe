@@ -22,7 +22,7 @@ export function LoginForm({ social, lang = "vi" }: { social?: ReactNode; lang?: 
   return (
     <form action={action} className="ui-stagger space-y-4" style={{ "--d0": "0.25s" } as CSSProperties}>
       <div>
-        <h1 className={`${display.className} text-3xl font-semibold text-stone-900`}>{t.loginTitle}</h1>
+        <h1 className={`${display.className} text-3xl font-normal text-stone-900`}>{t.loginTitle}</h1>
         <p className="mt-1 text-sm text-stone-500">{t.loginLead}</p>
       </div>
       <input type="hidden" name="next" value={next} />

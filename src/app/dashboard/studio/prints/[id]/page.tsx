@@ -50,7 +50,7 @@ export default async function PrintOrderPage({ params }: PageProps<"/dashboard/s
         </Link>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="break-words text-3xl font-bold">{o.customerName}</h1>
+            <h1 className="break-words text-3xl font-normal">{o.customerName}</h1>
             <p className="mt-1 text-sm text-stone-500">
               <span className="font-mono">{o.code}</span> · {formatDateTimeVN(o.createdAt)}
               {o.album && (
@@ -63,7 +63,7 @@ export default async function PrintOrderPage({ params }: PageProps<"/dashboard/s
               )}
             </p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${st.chip}`}>{t(st.label, st.en)}</span>
+          <span className={`rounded-md px-3 py-1 text-xs font-semibold ${st.chip}`}>{t(st.label, st.en)}</span>
         </div>
       </div>
 
