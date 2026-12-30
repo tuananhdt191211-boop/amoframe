@@ -11,7 +11,8 @@ import { useEffect } from "react";
  *
  * Tự nhận: tiêu đề h2, thẻ trong lưới (.grid > *), figure, article, dòng kẻ .hm-rule. Ảnh .hm-photo và [data-mo="photo"] mở ra
  * như kéo màn. [data-mo="off"]: bỏ qua cả nhánh. Phần tử nằm trong một phần tử đã nhận thì đi theo cha, không chạy riêng
- * (trừ ảnh kéo màn).
+ * (trừ ảnh kéo màn). Lưới dùng content-visibility (739 mẫu thiệp) phải đặt data-mo="off": đo và gắn hoạt ảnh vào
+ * hàng trăm thẻ chưa vẽ làm máy yếu bị giật.
  */
 
 const PHOTO = '.hm-photo, [data-mo="photo"]';

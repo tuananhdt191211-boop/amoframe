@@ -156,7 +156,7 @@ export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
         <p className="mb-8 max-w-2xl text-[15px] leading-relaxed text-[var(--lx-dim)]">
           {c.note}
         </p>
-        <ul className="tpl-grid lx-grid grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4 lg:gap-x-10 lg:gap-y-16">
+        <ul data-mo="off" className="tpl-grid lx-grid grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4 lg:gap-x-10 lg:gap-y-16">
           {TEMPLATES.map((t) => (
             <li
               key={t.id}
