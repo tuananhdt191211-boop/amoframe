@@ -10,6 +10,7 @@ import {
 import { Field, FieldErrors, FormMessage, SubmitButton, TextArea } from "@/components/ui";
 import { SPECIALTIES_BY_ROLE, type StudioRole } from "@/lib/studio-tags";
 import { LINK_KINDS, LINK_META } from "@/lib/studio-links";
+import { EXPIRY_BANNER_DAYS, EXPIRY_MAX_DAYS, EXPIRY_PRESETS, dayFromNow } from "@/lib/studio-expiry";
 import { SocialIcon } from "./SocialLinks";
 import { Icon, type IconName } from "@/components/MenuIcon";
 import type { L } from "@/components/T";
@@ -152,7 +153,7 @@ function FormSection({ step, title, hint, children }: { step: number; title: str
   return (
     <section className="rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5">
       <h3 className="flex items-center gap-2.5 font-bold text-stone-900">
-        <span className="grid h-7 w-7 shrink-0 place-content-center rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-xs text-white">{step}</span>
+        <span className="grid h-7 w-7 shrink-0 place-content-center rounded-full bg-rose-600 text-xs text-white">{step}</span>
         {title}
       </h3>
       {hint && <p className="ml-[2.375rem] mt-0.5 text-xs text-stone-500">{hint}</p>}
@@ -267,8 +268,8 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleTag(t.value)}
-                  className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${
-                    on ? "border-transparent bg-gradient-to-r from-rose-500 to-orange-400 text-white shadow-sm" : "border-stone-200 bg-white text-stone-600 hover:border-rose-300 hover:text-rose-600"
+                  className={`rounded-lg border px-3.5 py-1.5 text-sm font-semibold transition ${
+                    on ? "border-transparent bg-rose-600 text-white shadow-sm" : "border-stone-200 bg-white text-stone-600 hover:border-rose-300 hover:text-rose-600"
                   }`}
                 >
                   {on ? "✓ " : "+ "}
@@ -436,7 +437,47 @@ type AlbumSettings = {
   allowPrints: boolean;
   pickLimit: number | null;
   unlockPriceVnd: number | null;
+  /** Ngày cuối khách còn mở được album ("YYYY-MM-DD", giờ VN); "" = không hạn */
+  expiresOn: string;
 };
+
+/** Hạn bàn giao album khóa PIN: chọn ngày hoặc bấm nhanh +30 / +90 ngày… */
+function ExpiryField({ initial }: { initial: string }) {
+  const tr = useTr();
+  const [value, setValue] = useState(initial);
+  const today = dayFromNow(0);
+  const left = value ? Math.round((Date.parse(`${value}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000) + 1 : null;
+  return (
+    <div className="rounded-xl bg-stone-50 p-3 ring-1 ring-stone-200">
+      <label className="block">
+        <span className="field-label">{tr("Hạn bàn giao", "Delivery deadline")}</span>
+        <input type="date" name="expiresOn" value={value} min={value && value < today ? value : today} max={dayFromNow(EXPIRY_MAX_DAYS)} onChange={(e) => setValue(e.target.value)} className="field-input w-full sm:w-52" />
+      </label>
+      <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
+        {EXPIRY_PRESETS.map((d) => (
+          <button key={d} type="button" onClick={() => setValue(dayFromNow(d - 1))} className="rounded-full bg-white px-2.5 py-1 text-stone-700 ring-1 ring-stone-200 hover:ring-rose-300">
+            {d >= 365 ? tr("1 năm", "1 year") : tr(`${d} ngày`, `${d} days`)}
+          </button>
+        ))}
+        {value && (
+          <button type="button" onClick={() => setValue("")} className="rounded-full px-2.5 py-1 text-stone-500 hover:text-red-600">
+            {tr("Không hạn", "No deadline")}
+          </button>
+        )}
+      </div>
+      <p className="mt-2 text-xs text-stone-500">
+        {!value
+          ? tr("Album mở mãi cho tới khi bạn đổi.", "The album stays open until you change it.")
+          : left !== null && left <= 0
+            ? tr("Đã quá hạn: khách không mở được album. Chọn ngày mới rồi lưu để mở lại.", "Expired: clients can't open the album. Pick a new date and save to reopen it.")
+            : tr(
+                `Khách xem và tải ảnh hết ngày này (còn ${left} ngày), sau đó album khóa lại, ảnh vẫn giữ. Khách được nhắc tải ảnh trên album từ ${EXPIRY_BANNER_DAYS} ngày trước, và qua email 7 ngày, 1 ngày trước nếu hồ sơ khách có email.`,
+                `Clients can view and download until the end of this day (${left} days left), then the album locks; photos are kept. Clients see a download reminder ${EXPIRY_BANNER_DAYS} days before, and get an email 7 days and 1 day before if the client has an email.`,
+              )}
+      </p>
+    </div>
+  );
+}
 
 /** Đổi nhanh quyền xem album và các tùy chọn trả ảnh */
 export function AlbumSettingsForm({ album, paymentReady }: { album: AlbumSettings; paymentReady: boolean }) {
@@ -458,6 +499,7 @@ export function AlbumSettingsForm({ album, paymentReady }: { album: AlbumSetting
           placeholder={album.hasPasscode ? tr("Để trống để giữ mã cũ", "Leave empty to keep the current PIN") : tr("Tối thiểu 4 ký tự", "At least 4 characters")}
         />
       )}
+      {visibility === "PASSCODE" && <ExpiryField initial={album.expiresOn} />}
       <div className="grid gap-2">
         <Toggle
           name="watermarkPreview"

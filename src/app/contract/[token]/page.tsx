@@ -82,10 +82,10 @@ async function Contract({ token }: { token: string }) {
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">{t(ROLE_LABEL[p.role], ROLE_LABEL_EN[p.role])}</p>
+          <p className="text-xs font-semibold text-rose-600">{t(ROLE_LABEL[p.role], ROLE_LABEL_EN[p.role])}</p>
           <p className="text-xl font-bold text-stone-900">{p.displayName}</p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${CONTRACT_STATUS[status].chip}`}>{t(CONTRACT_STATUS[status].label, CONTRACT_STATUS[status].en)}</span>
+        <span className={`rounded-md px-3 py-1 text-xs font-semibold ${CONTRACT_STATUS[status].chip}`}>{t(CONTRACT_STATUS[status].label, CONTRACT_STATUS[status].en)}</span>
       </div>
 
       {isOwner && (

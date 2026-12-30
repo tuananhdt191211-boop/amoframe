@@ -325,7 +325,7 @@ function QueueSummary({ tasks, onRetry }: { tasks: UploadTask[]; onRetry: () => 
           {tr(`Đã xong ${done}/${tasks.length} ảnh`, `${done}/${tasks.length} done`)} · {pct}%
         </b>
         {failed > 0 && !active && waiting === 0 && (
-          <button type="button" onClick={onRetry} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50">
+          <button type="button" onClick={onRetry} className="rounded-md bg-white px-3 py-1 text-xs font-semibold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50">
             {tr(`Thử lại ${failed} ảnh lỗi`, `Retry ${failed} failed`)}
           </button>
         )}

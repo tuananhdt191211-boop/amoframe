@@ -30,7 +30,7 @@ export default async function NewWeddingPage({ searchParams }: PageProps<"/dashb
 
   return (
     <>
-      <h1 className="mb-2 text-2xl font-bold">{t("Tạo thiệp mới", "New invitation")}</h1>
+      <h1 className="mb-2 text-2xl font-normal">{t("Tạo thiệp mới", "New invitation")}</h1>
       <p className="mb-8 text-sm text-stone-500">
         {t(
           "Điền lần lượt từng bước, thiệp bên cạnh cập nhật ngay khi bạn gõ. Chỉ cần tên, ngày giờ và địa điểm là tạo được thiệp, phần còn lại bổ sung sau cũng được.",

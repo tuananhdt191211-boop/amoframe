@@ -1,18 +1,17 @@
-/* eslint-disable @next/next/no-img-element -- ảnh hoa tĩnh đã nén sẵn trong public/hoa */
 import { AppBack } from "@/components/app/AppBack";
 import { CREATE_HREF } from "@/lib/auth-redirect";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { InstallLink } from "@/components/pwa/InstallApp";
 import { display, script } from "@/app/landing-fonts";
 import { HeaderAccount } from "@/components/HeaderAccount";
 import { SITE_NAME } from "@/lib/site";
-import { S, T } from "@/components/T";
+import { S } from "@/components/T";
 import { SiteLangSwitch } from "./SiteLangSwitch";
 import type { SITE_TEXT } from "@/lib/site-lang";
 
 /**
- * Các mảnh giao diện dùng chung cho mọi trang không phải thiệp: logo, header, nền trang trí, phần mở đầu trang, footer.
+ * Các mảnh giao diện dùng chung cho mọi trang không phải thiệp: logo, header, phần mở đầu trang, footer.
  * Kiểu dáng nằm trong src/app/site.css (lớp ui-*), cùng bảng màu với trang chủ.
  */
 
@@ -91,7 +90,7 @@ export function Logo({ href = "/", light = false, size = "md" }: { href?: string
 
 type Section = "thu-tay" | "photobook" | "tinh-nang" | "mau-thiep" | "dich-vu-cuoi" | "khoanh-khac" | "kham-pha" | "cong-dong" | "blog";
 
-/** Header các trang công khai: trong suốt ở đầu trang, mờ kính khi cuộn, có thanh tiến độ cuộn */
+/** Header các trang công khai: nền giấy phẳng, kẻ mảnh phía dưới */
 export function SiteHeader({ active }: { active?: Section }) {
   const links: [string, keyof (typeof SITE_TEXT)["vi"], Section | null][] = [
     ["/templates", "templates", "mau-thiep"],
@@ -126,7 +125,7 @@ export function SiteHeader({ active }: { active?: Section }) {
         </div>
       </div>
       {/* Điện thoại, máy tính bảng: menu thành một hàng cuộn ngang dưới logo, nút VI / EN đứng đầu */}
-      <nav className="ui-nav flex items-center gap-6 overflow-x-auto border-t border-stone-900/[0.06] bg-[#faf7f3]/90 px-5 py-2.5 text-[13px] [scrollbar-width:none] xl:hidden">
+      <nav className="ui-nav flex items-center gap-6 overflow-x-auto border-t border-stone-900/[0.06] px-5 py-2.5 text-[13px] [scrollbar-width:none] xl:hidden">
         <SiteLangSwitch />
         {links.map(([href, label, key]) => (
           <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false} className="shrink-0">
@@ -134,62 +133,20 @@ export function SiteHeader({ active }: { active?: Section }) {
           </Link>
         ))}
       </nav>
-      <span className="ui-progress" aria-hidden />
     </header>
   );
 }
 
-/** Cánh hoa rơi: vị trí cố định để HTML tĩnh giống nhau mỗi lần render */
-const PETALS = [
-  [6, 13, 14, 0, 40],
-  [18, 10, 18, 4, -30],
-  [31, 15, 16, 8, 60],
-  [45, 9, 20, 2, -50],
-  [58, 12, 15, 11, 30],
-  [70, 11, 19, 6, -40],
-  [82, 14, 17, 1, 50],
-  [93, 10, 21, 9, -20],
-].map(([x, s, t, d, dx]) => ({ "--x": `${x}%`, "--s": `${s}px`, "--t": `${t}s`, "--d": `-${d}s`, "--dx": `${dx}px` }) as CSSProperties);
-
-/** Nền trang trí: các quầng màu trôi chậm, lưới chấm mờ, tùy chọn cánh hoa rơi */
-export function Backdrop({ petals = false, fixed = false }: { petals?: boolean; fixed?: boolean }) {
-  return (
-    <div className="ui-backdrop" style={fixed ? { position: "fixed" } : undefined} aria-hidden>
-      <span className="ui-blob left-[-8%] top-[-12%] h-[420px] w-[420px] bg-[#fda4af]" />
-      <span className="ui-blob right-[-6%] top-[6%] h-[360px] w-[360px] bg-[#fed7aa]" style={{ animationDelay: "-6s" }} />
-      <span className="ui-blob bottom-[-20%] left-[35%] h-[340px] w-[340px] bg-[#bae6fd]" style={{ animationDelay: "-12s" }} />
-      <span className="ui-dots" />
-      {petals && PETALS.map((style, i) => <span key={i} className="ui-petal" style={style} />)}
-    </div>
-  );
-}
-
-/** Hoa thật cắt nền (public/hoa) đặt trang trí, nở ra rồi đung đưa */
-export function Flower({ name, className = "", delay = 0.3 }: { name: string; className?: string; delay?: number }) {
-  return (
-    <img
-      src={`/hoa/${name}.webp`}
-      alt=""
-      aria-hidden
-      loading="lazy"
-      className={`ui-flower pointer-events-none absolute select-none ${className}`}
-      style={{ "--d": `${delay}s` } as CSSProperties}
-    />
-  );
-}
-
-/** Phần mở đầu trang: dòng nhỏ, tiêu đề có chữ viết tay ánh kim, mô tả */
+/** Phần mở đầu trang: tiêu đề phẳng và mô tả. `eyebrow` chỉ dùng khi là liên kết quay về trang cha */
 export function PageIntro({
   eyebrow,
   title,
-  accent,
   children,
-  align = "center",
+  align = "left",
   className = "",
 }: {
-  eyebrow: ReactNode;
+  eyebrow?: ReactNode;
   title: ReactNode;
-  accent?: ReactNode;
   children?: ReactNode;
   align?: "center" | "left";
   className?: string;
@@ -197,28 +154,9 @@ export function PageIntro({
   const center = align === "center";
   return (
     <div className={`ui-intro ${center ? "text-center" : ""} ${className}`}>
-      <p className="ui-in ui-eyebrow" style={{ "--d": "0.05s" } as CSSProperties}>
-        {eyebrow}
-      </p>
-      <h1 className={`${display.className} ui-in mt-4 text-[2.4rem] font-semibold leading-[1.1] text-stone-900 sm:text-5xl`} style={{ "--d": "0.15s" } as CSSProperties}>
-        {title}
-        {accent && (
-          <>
-            {" "}
-            <span className="relative inline-block">
-              <span className={`${script.className} ui-shimmer px-1 text-[3.1rem] font-normal leading-[1.2] sm:text-[4.2rem]`}>{accent}</span>
-              <svg viewBox="0 0 400 24" preserveAspectRatio="none" className="ui-underline absolute -bottom-1 left-0 h-4 w-full" aria-hidden>
-                <path d="M4 16 C 90 4, 180 22, 260 10 S 370 6, 396 14" fill="none" stroke="#c29473" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
-            </span>
-          </>
-        )}
-      </h1>
-      {children && (
-        <div className={`ui-in mt-5 text-lg leading-relaxed text-stone-600 ${center ? "mx-auto max-w-2xl" : "max-w-2xl"}`} style={{ "--d": "0.3s" } as CSSProperties}>
-          {children}
-        </div>
-      )}
+      {eyebrow && <p className="ui-eyebrow mb-3">{eyebrow}</p>}
+      <h1 className={`${display.className} text-[2.4rem] font-normal leading-[1.1] text-stone-900 sm:text-5xl`}>{title}</h1>
+      {children && <div className={`mt-5 max-w-2xl text-lg leading-relaxed text-stone-600 ${center ? "mx-auto" : ""}`}>{children}</div>}
     </div>
   );
 }
@@ -240,10 +178,10 @@ const FOOTER_LINKS: [string, keyof (typeof SITE_TEXT)["vi"]][] = [
   ["/privacy", "privacyShort"],
 ];
 
-/** Chân trang sáng: đường kẻ hồng mảnh, logo, liên kết, dòng ký tên */
+/** Chân trang: kẻ mảnh, logo, liên kết */
 export function SiteFooter() {
   return (
-    <footer className="site-footer relative mt-auto border-t border-stone-900/[0.07] bg-white/70 py-12 text-sm text-stone-500 backdrop-blur">
+    <footer className="site-footer relative mt-auto border-t border-stone-900/[0.07] bg-[#fffdf9] py-12 text-sm text-stone-600">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-5 md:flex-row">
         <Logo />
         <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2">
@@ -255,9 +193,6 @@ export function SiteFooter() {
           <InstallLink className="font-semibold text-rose-600 transition hover:text-rose-700" />
         </nav>
         <SiteLangSwitch />
-        <p className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-          <T vi="Làm với" en="Made with" /> <HeartIcon className="ui-heartbeat h-3.5 w-3.5 text-rose-500" /> <T vi="cho những ngày vui" en="for happy days" />
-        </p>
       </div>
     </footer>
   );

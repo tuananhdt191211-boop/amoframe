@@ -1,5 +1,4 @@
 import { AppBack } from "@/components/app/AppBack";
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { display, Logo } from "@/components/site/Brand";
 import { getPlanPrices } from "@/lib/plan-prices";
@@ -11,7 +10,6 @@ import { LuxeDevice as Device } from "@/components/site/LuxeDevice";
 import { TemplateFilters } from "./TemplateFilters";
 import { StyleLinks } from "./StyleLinks";
 import { GRID_CLASS, TemplateCard } from "./TemplateCard";
-import { TiltGrid } from "./TiltGrid";
 import "../luxe.css";
 
 /** Chữ của trang theo ngôn ngữ (bản tiếng Anh: /en/templates) */
@@ -22,8 +20,7 @@ export function galleryCopy(lang: SiteLang, prices: PlanPrices) {
     ? {
         metaTitle: `${n} online wedding invitation templates`,
         metaDescription: `${n} online wedding invitation templates: floral, minimal, traditional Vietnamese, Korean… with 3D openings, music, photo albums and motion effects.`,
-        title1: "Wedding invitations",
-        title2: "like a work of art",
+        title: "Wedding invitation templates",
         lead: `${n} designs, each with its own opening: a 3D wax-sealed envelope, lacquered gates, a boarding pass, a film reel… Real flowers, handwritten lettering, music and your own photo album.`,
         styles: "Browse by style",
         browse: "Browse the collection",
@@ -34,8 +31,7 @@ export function galleryCopy(lang: SiteLang, prices: PlanPrices) {
     : {
         metaTitle: `${n} mẫu thiệp cưới online đẹp`,
         metaDescription: `${n} mẫu thiệp cưới online: Hàn Quốc, truyền thống, tối giản, hoa tươi, sang trọng. Xem thử trên điện thoại, chọn mẫu, điền tên và gửi khách qua Zalo.`,
-        title1: "Mẫu thiệp cưới",
-        title2: "như một tác phẩm",
+        title: "Mẫu thiệp cưới online",
         lead: `${n} thiết kế, mỗi mẫu một màn mở đầu riêng: phong bì niêm sáp 3D, cánh cổng sơn mài, vé máy bay, cuộn phim… Hoa thật, chữ hiện từng nét, nhạc nền và album ảnh của chính bạn.`,
         styles: "Thiệp cưới theo phong cách",
         browse: "Xem bộ sưu tập",
@@ -45,7 +41,7 @@ export function galleryCopy(lang: SiteLang, prices: PlanPrices) {
       };
 }
 
-/** Ba mẫu đặt xòe ở phần mở đầu: chọn các kiểu khác hẳn nhau để khách thấy độ đa dạng ngay */
+/** Ba mẫu đặt cạnh nhau ở phần mở đầu: chọn các kiểu khác hẳn nhau để khách thấy độ đa dạng ngay */
 const FEATURED = ["nhung-do", "tap-chi-sua", "ve-bay-troi-xanh"];
 
 function countBy<K extends string>(keyOf: (t: Template) => K) {
@@ -89,7 +85,7 @@ export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
             <SiteLangSwitch lang={lang} className="max-md:hidden" />
             {/* lx-btn tự đặt display: ẩn qua thẻ bọc */}
             <span className="max-sm:hidden">
-              <Link href={create} className="lx-btn lx-btn-ghost shrink-0 !px-5 !py-2 !text-[11px]">
+              <Link href={create} className="lx-btn lx-btn-ghost shrink-0 !px-4 !py-2 !text-[13px]">
                 {ui.create}
               </Link>
             </span>
@@ -109,22 +105,17 @@ export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
 
       {/* ---------- Mở đầu ---------- */}
       <section className="mx-auto grid max-w-7xl items-center gap-2 px-5 pb-10 pt-10 sm:gap-6 sm:pb-16 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
-        <div className="text-center lg:text-left">
-          <p className="lx-eyebrow lx-rise" style={{ "--d": "0.05s" } as CSSProperties}>
-            The wedding collection
-          </p>
+        <div>
           <h1
-            className={`${display.className} lx-rise mt-6 text-[2.75rem] font-normal leading-[1.05] tracking-tight sm:text-6xl lg:text-[4.4rem]`}
-            style={{ "--d": "0.15s" } as CSSProperties}
+            className={`${display.className} text-[2.5rem] font-normal leading-[1.08] sm:text-6xl`}
+           
           >
-            {c.title1}
-            <br />
-            <em className="lx-gold-text pr-2 font-normal">{c.title2}</em>
+            {c.title}
           </h1>
-          <p className="lx-rise mx-auto mt-6 max-w-lg text-[15px] leading-relaxed text-[var(--lx-dim)] lg:mx-0" style={{ "--d": "0.3s" } as CSSProperties}>
+          <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-[var(--lx-dim)]">
             {c.lead}
           </p>
-          <div className="lx-rise mt-9 flex flex-wrap justify-center gap-3 lg:justify-start" style={{ "--d": "0.45s" } as CSSProperties}>
+          <div className="mt-9 flex flex-wrap gap-3">
             <a href="#bo-suu-tap" className="lx-btn lx-btn-gold">
               {c.browse} <span aria-hidden>↓</span>
             </a>
@@ -132,27 +123,23 @@ export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
               {ui.createFree}
             </Link>
           </div>
-          <dl className="lx-rise mt-10 grid sm:mt-12 grid-cols-3 gap-4 border-t border-[var(--lx-line)] pt-6 text-left" style={{ "--d": "0.6s" } as CSSProperties}>
+          <dl className="mt-10 grid sm:mt-12 grid-cols-3 gap-4 border-t border-[var(--lx-line)] pt-6 text-left">
             {[
               [TEMPLATES.length, c.stats[0]],
               [Object.keys(OPENING_LABEL).length, c.stats[1]],
               [freeCount, c.stats[2]],
             ].map(([n, label]) => (
               <div key={label} className="flex flex-col-reverse justify-end">
-                <dt className="mt-1 text-[10px] font-semibold uppercase leading-snug tracking-[0.18em] text-[var(--lx-dim)] sm:tracking-[0.3em]">{label}</dt>
+                <dt className="mt-1 text-xs font-semibold leading-snug text-[var(--lx-dim)]">{label}</dt>
                 <dd className={`${display.className} text-3xl text-[var(--lx-gold-hi)] sm:text-4xl`}>{n}</dd>
               </div>
             ))}
           </dl>
         </div>
 
-        <div className="lx-fan" aria-hidden>
-          <span className="lx-halo" />
-          <span className="lx-orbit" />
+        <div className="mt-8 grid grid-cols-3 gap-3 sm:gap-5 lg:mt-0" aria-hidden>
           {featured.map((t) => (
-            <div key={t.id} className="lx-fan-item">
-              <Device t={t} />
-            </div>
+            <Device key={t.id} t={t} />
           ))}
         </div>
       </section>
@@ -170,17 +157,17 @@ export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
 
       {/* ---------- Bộ sưu tập ---------- */}
       <main id="bo-suu-tap" className="mx-auto max-w-7xl scroll-mt-32 px-5 pb-28 pt-12">
-        <p className="mb-10 text-center text-[13px] text-[var(--lx-dim)]">
+        <p className="mb-8 max-w-2xl text-[15px] leading-relaxed text-[var(--lx-dim)]">
           {c.note}
         </p>
-        <TiltGrid className={GRID_CLASS}>
+        <ul className={GRID_CLASS}>
           {TEMPLATES.map((t) => (
             <TemplateCard key={t.id} t={t} lang={lang} />
           ))}
-        </TiltGrid>
+        </ul>
         <nav className="mt-20 border-t border-[var(--lx-line)] pt-10" aria-label={c.styles}>
-          <h2 className={`${display.className} text-center text-2xl sm:text-3xl`}>{c.styles}</h2>
-          <StyleLinks lang={lang} className="mt-6 justify-center" />
+          <h2 className={`${display.className} text-2xl sm:text-3xl`}>{c.styles}</h2>
+          <StyleLinks lang={lang} className="mt-6" />
         </nav>
       </main>
 

@@ -71,7 +71,7 @@ export function BookingWidget({
             type="button"
             onClick={() => setMonth(shiftMonth(month, -1))}
             disabled={month <= today.slice(0, 7)}
-            className="rounded-full px-3 py-1 text-lg hover:bg-stone-100 disabled:opacity-30"
+            className="rounded-md px-3 py-1 text-lg hover:bg-stone-100 disabled:opacity-30"
             aria-label={tr("Tháng trước", "Previous month")}
           >
             ‹
@@ -81,7 +81,7 @@ export function BookingWidget({
             type="button"
             onClick={() => setMonth(shiftMonth(month, 1))}
             disabled={month >= lastMonth}
-            className="rounded-full px-3 py-1 text-lg hover:bg-stone-100 disabled:opacity-30"
+            className="rounded-md px-3 py-1 text-lg hover:bg-stone-100 disabled:opacity-30"
             aria-label={tr("Tháng sau", "Next month")}
           >
             ›
@@ -108,7 +108,7 @@ export function BookingWidget({
                 title={isFull ? tr("Đã kín lịch", "Fully booked") : fewSet.has(k) ? tr("Còn ít chỗ", "Few slots left") : out ? undefined : tr("Còn trống", "Available")}
                 className={`relative aspect-square rounded-xl text-sm font-semibold transition ${
                   date === k
-                    ? "bg-gradient-to-br from-rose-500 to-orange-400 text-white shadow"
+                    ? "bg-rose-600 text-white shadow"
                     : out
                       ? "text-stone-300"
                       : isFull

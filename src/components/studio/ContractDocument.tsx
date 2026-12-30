@@ -53,7 +53,7 @@ export function ContractDocument({ c, party }: { c: ContractDoc; party: Contract
       <header className="text-center">
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-500">Cộng hòa xã hội chủ nghĩa Việt Nam</p>
         <p className="text-xs text-stone-500">Độc lập – Tự do – Hạnh phúc</p>
-        <h1 className="mt-5 text-xl font-bold uppercase tracking-wide text-stone-900 sm:text-2xl">{c.title}</h1>
+        <h1 className="mt-5 text-xl font-normal uppercase tracking-wide text-stone-900 sm:text-2xl">{c.title}</h1>
         <p className="mt-1 text-sm text-stone-500">
           Số {c.number} · lập ngày {formatDateVN(c.createdAt)}
         </p>

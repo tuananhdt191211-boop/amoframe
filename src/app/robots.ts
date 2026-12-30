@@ -19,6 +19,7 @@ export default function robots(): MetadataRoute.Robots {
         "/preview",
         "/home",
         "/contract/",
+        "/appointment/",
         "/slideshow/",
         "/restaurant",
         "/farm",

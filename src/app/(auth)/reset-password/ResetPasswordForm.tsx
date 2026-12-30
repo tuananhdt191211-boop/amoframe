@@ -15,7 +15,7 @@ export function ResetPasswordForm({ token, lang = "vi" }: { token: string; lang?
   return (
     <form action={action} className="ui-stagger space-y-4" style={{ "--d0": "0.25s" } as CSSProperties}>
       <div>
-        <h1 className={`${display.className} text-3xl font-semibold text-stone-900`}>{t.resetTitle}</h1>
+        <h1 className={`${display.className} text-3xl font-normal text-stone-900`}>{t.resetTitle}</h1>
         <p className="mt-1 text-sm text-stone-500">{t.resetLead}</p>
       </div>
       <input type="hidden" name="token" value={token} />
@@ -40,7 +40,7 @@ export function ResetLinkExpired({ lang = "vi" }: { lang?: SiteLang }) {
   const t = AUTH_TEXT[lang];
   return (
     <div className="space-y-4">
-      <h1 className={`${display.className} text-3xl font-semibold text-stone-900`}>{t.invalidTitle}</h1>
+      <h1 className={`${display.className} text-3xl font-normal text-stone-900`}>{t.invalidTitle}</h1>
       <p className="text-sm text-stone-600">{t.invalidLead}</p>
       <Link href={hrefIn(lang, "/forgot-password")} className="btn-primary w-full text-center">
         {t.requestNew}

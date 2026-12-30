@@ -107,7 +107,7 @@ export function PhotoAdjustDialog({
                   key={n}
                   type="button"
                   onClick={() => setAt(n)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${n === at ? "bg-rose-600 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}
+                  className={`rounded-md px-3 py-1 text-xs font-semibold ${n === at ? "bg-rose-600 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}
                 >
                   {tr(`Ô ${n + 1}`, `Box ${n + 1}`)}
                 </button>
@@ -196,7 +196,7 @@ export function PhotoAdjustDialog({
         </div>
 
         <div className="flex justify-end gap-2 border-t border-stone-100 px-5 py-3">
-          <button type="button" onClick={onClose} className="rounded-full px-4 py-2 text-sm font-semibold text-stone-600 ring-1 ring-stone-300 hover:bg-stone-50">
+          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-semibold text-stone-600 ring-1 ring-stone-300 hover:bg-stone-50">
             {tr("Hủy", "Cancel")}
           </button>
           <button type="button" onClick={() => onDone(adjs)} className="btn-primary !px-5 !py-2 text-sm">

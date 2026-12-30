@@ -157,7 +157,7 @@ export function DesignEditor({ defaultValue, templateId, allowed, upgradeHref, o
           {tr("Đang chỉnh trên mẫu", "Editing on template")} <b className="text-stone-900">{base.name}</b>. {tr("Bố cục giữ theo mẫu để thiệp luôn đẹp trên điện thoại.", "The layout stays as designed so it always reads well on phones.")}
         </span>
         {json && (
-          <button type="button" onClick={() => setD({})} className="rounded-full border border-stone-300 px-3 py-1 text-xs font-semibold hover:border-brand hover:text-brand">
+          <button type="button" onClick={() => setD({})} className="rounded-md border border-stone-300 px-3 py-1 text-xs font-semibold hover:border-brand hover:text-brand">
             {tr("Đặt lại toàn bộ", "Reset everything")}
           </button>
         )}
@@ -258,7 +258,7 @@ export function DesignEditor({ defaultValue, templateId, allowed, upgradeHref, o
               ))}
             </select>
           </label>
-          <button type="button" onClick={() => onOpening(true, true)} className="mt-2 rounded-full border border-stone-300 px-3 py-1 text-xs font-semibold hover:border-brand hover:text-brand">
+          <button type="button" onClick={() => onOpening(true, true)} className="mt-2 rounded-md border border-stone-300 px-3 py-1 text-xs font-semibold hover:border-brand hover:text-brand">
             ▶ {tr("Xem thử màn mở", "Try the opening")}
           </button>
           {eff.photoOpening && (
@@ -342,7 +342,7 @@ export function DesignEditor({ defaultValue, templateId, allowed, upgradeHref, o
               ["custom", tr("Tự chọn hoa", "Choose flowers")],
             ] as const
           ).map(([m, label]) => (
-            <label key={m} className="flex cursor-pointer items-center gap-1.5 rounded-full border border-stone-200 px-3 py-1 has-[:checked]:border-brand has-[:checked]:bg-brand/5">
+            <label key={m} className="flex cursor-pointer items-center gap-1.5 rounded-md border border-stone-200 px-3 py-1 has-[:checked]:border-brand has-[:checked]:bg-brand/5">
               <input
                 type="radio"
                 name="design-decor-mode"

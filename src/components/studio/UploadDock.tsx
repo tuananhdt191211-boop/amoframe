@@ -120,7 +120,7 @@ export function UploadDock() {
           </ul>
           <div className="mt-2 flex flex-wrap gap-2">
             {albums.map(([id, title]) => (
-              <Link key={id} href={`/dashboard/studio/${id}`} className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-200">
+              <Link key={id} href={`/dashboard/studio/${id}`} className="rounded-md bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-200">
                 {tr("Mở album", "Open album")} {title} →
               </Link>
             ))}

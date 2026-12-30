@@ -30,7 +30,7 @@ export function ProfileImages({
   const slots: Slot[] = [
     { kind: "avatar", label: tr("Ảnh đại diện", "Profile photo"), hint: tr("Ảnh vuông 400×400, dùng chung với ảnh tài khoản", "Square 400×400, shared with your account photo"), accept: "image/jpeg,image/png,image/webp,image/avif", url: avatarUrl },
     { kind: "cover", label: tr("Ảnh bìa", "Cover photo"), hint: tr("Ảnh ngang, cắt tự động 1800×600", "Landscape, cropped to 1800×600"), accept: "image/jpeg,image/png,image/webp,image/avif", url: coverUrl },
-    { kind: "watermark", label: tr("Logo watermark", "Watermark logo"), hint: tr("PNG nền trong suốt, đóng góc dưới phải ảnh xem trước", "Transparent PNG, stamped in the bottom-right corner of previews"), accept: "image/png", url: watermarkUrl },
+    { kind: "watermark", label: tr("Logo watermark", "Watermark logo"), hint: tr("PNG nền trong suốt, đóng lên ảnh xem trước theo cách chọn bên dưới", "Transparent PNG, stamped on previews as set below"), accept: "image/png", url: watermarkUrl },
   ].filter((s) => watermark || s.kind !== "watermark") as Slot[];
 
   async function upload(kind: ProfileImageKind, file: File | undefined) {
@@ -82,7 +82,7 @@ export function ProfileImages({
             <p className="mt-2 text-sm font-semibold">{s.label}</p>
             <p className="text-xs text-stone-500">{s.hint}</p>
             <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
-              <label className={`cursor-pointer rounded-full bg-stone-100 px-3 py-1 hover:bg-stone-200 ${busy ? "pointer-events-none opacity-60" : ""}`}>
+              <label className={`cursor-pointer rounded-md bg-stone-100 px-3 py-1 hover:bg-stone-200 ${busy ? "pointer-events-none opacity-60" : ""}`}>
                 {busy === s.kind ? tr("Đang tải…", "Uploading…") : s.url ? tr("Đổi ảnh", "Change") : tr("Tải lên", "Upload")}
                 <input type="file" accept={s.accept} className="sr-only" disabled={!!busy} onChange={(e) => (upload(s.kind, e.target.files?.[0]), (e.target.value = ""))} />
               </label>

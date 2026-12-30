@@ -47,7 +47,7 @@ async function Rating({ placeId, mapsHref }: { placeId: string; mapsHref: string
       rel="noopener noreferrer nofollow"
       className="block rounded-2xl border border-amber-200 bg-amber-50/70 p-4 transition hover:border-amber-300"
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700">
+      <p className="text-xs font-semibold text-amber-700">
         <T vi="Đánh giá trên Google Maps" en="Google Maps reviews" />
       </p>
       <div className="mt-2">
@@ -114,11 +114,11 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[slug]"
           </p>
           <h1 className={`${display.className} mt-2 text-4xl leading-tight text-stone-900 sm:text-5xl`}>{v.name}</h1>
           {v.isClaimed ? (
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
               ✓ <T vi="Đã xác thực chính chủ" en="Verified by the owner" />
             </p>
           ) : (
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">
               <T vi="Thông tin tổng hợp, chưa có chủ quản lý" en="Compiled information, not yet managed by the owner" />
             </p>
           )}
@@ -126,7 +126,7 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[slug]"
         </header>
 
         {cover && (
-          <div className="mt-8 grid gap-2 overflow-hidden rounded-[1.75rem] sm:grid-cols-4 sm:grid-rows-2">
+          <div className="mt-8 grid gap-2 overflow-hidden rounded-2xl sm:grid-cols-4 sm:grid-rows-2">
             <a href={vendorImageUrl(cover.key)} target="_blank" className={`relative block bg-stone-100 ${rest.length ? "sm:col-span-2 sm:row-span-2" : "sm:col-span-4 sm:row-span-2"}`}>
               <img src={vendorImageUrl(cover.key)} alt={v.name} className="aspect-[4/3] h-full w-full object-cover sm:aspect-auto sm:max-h-[32rem]" />
             </a>
@@ -246,7 +246,7 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[slug]"
             )}
 
             {!v.isClaimed && (
-              <div className="rounded-3xl bg-gradient-to-br from-rose-50 to-orange-50 p-5 ring-1 ring-rose-100">
+              <div className="rounded-3xl bg-rose-50 p-5 ring-1 ring-rose-100">
                 <p className="font-semibold text-stone-900">
                   <T vi="Bạn là chủ đơn vị này?" en="Is this your business?" />
                 </p>

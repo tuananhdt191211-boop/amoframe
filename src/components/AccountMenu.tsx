@@ -71,7 +71,7 @@ export function AccountMenu({ user }: { user: MenuUser }) {
       {open && (
         <div
           id={id}
-          className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(20.5rem,calc(100vw-1.5rem))] origin-top-right overflow-hidden rounded-2xl bg-white text-left shadow-[0_24px_60px_-20px_rgb(28_25_23/0.35)] ring-1 ring-stone-900/[0.07] [animation:am-in_.18s_ease-out]"
+          className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(20.5rem,calc(100vw-1.5rem))] origin-top-right overflow-hidden rounded-2xl bg-white text-left ring-1 ring-stone-900/[0.07] [animation:am-in_.18s_ease-out]"
         >
           <div className="max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain p-1.5">
             {/* Hồ sơ: bấm để vào trang tài khoản */}
@@ -92,7 +92,7 @@ export function AccountMenu({ user }: { user: MenuUser }) {
 
             {all.map((g) => (
               <div key={g.title.vi} className="mt-1.5 border-t border-stone-100 pt-1.5">
-                <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.08em] text-stone-400"><TL t={g.title} /></p>
+                <p className="px-3 pb-1 pt-2 text-xs font-medium text-stone-400"><TL t={g.title} /></p>
                 {g.items.map((it) => (
                   <Row key={it.href} href={it.href} icon={it.icon} label={it.label} note={it.note} active={isActive(it)} />
                 ))}
@@ -136,7 +136,7 @@ function Row({ href, icon, label, note, active = false, badge }: { href: string;
         <span className={`block text-[14px] font-medium ${active ? "text-rose-700" : "text-stone-800"}`}><TL t={label} /></span>
         {note && <span className="mt-0.5 block truncate text-xs text-stone-500"><TL t={note} /></span>}
       </span>
-      {badge && <span className="rounded-full bg-stone-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">{badge}</span>}
+      {badge && <span className="rounded-full bg-stone-900 px-2 py-0.5 text-xs font-semibold text-white">{badge}</span>}
     </Link>
   );
 }

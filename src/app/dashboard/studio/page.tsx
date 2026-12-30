@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- ảnh Studio phát qua route có kiểm tra quyền, đã đổi cỡ sẵn */
+import { WatermarkSettings } from "@/components/studio/WatermarkSettings";
+import { wmSettings } from "@/lib/studio-watermark";
 import Link from "next/link";
 import { ProfileImages } from "@/components/studio/ProfileImages";
 import { CreateAlbumForm, StudioProfileForm } from "@/components/studio/StudioForms";
@@ -99,14 +101,14 @@ function Checklist({ profile, t }: { profile: Profile; t: Tr }) {
         </span>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-        <div className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400" style={{ width: `${Math.max(pct, 4)}%` }} />
+        <div className="h-full rounded-full bg-rose-600" style={{ width: `${Math.max(pct, 4)}%` }} />
       </div>
       <ul className="mt-3 flex flex-wrap gap-2">
         {items.map((i) => (
           <li key={i.label}>
             <Link
               href={i.album ? "/dashboard/studio?tab=album#tao-album" : "/dashboard/studio?tab=ho-so"}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold ${
                 i.done ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-600 hover:bg-rose-50 hover:text-rose-700"
               }`}
             >
@@ -132,6 +134,11 @@ function ProfileTab({ profile, t }: { profile: Profile; t: Tr }) {
             watermark={isCreatorRole(profile.role)}
           />
         </div>
+        {isCreatorRole(profile.role) && (
+          <div className="mt-4">
+            <WatermarkSettings logoUrl={studioProfileImageUrl(profile.id, "watermark", profile.watermarkKey)} initial={wmSettings(profile)} />
+          </div>
+        )}
       </section>
       <StudioProfileForm
         profile={{
@@ -168,12 +175,12 @@ function AlbumTab({ profile, t }: { profile: Profile; t: Tr }) {
           [t("Người theo dõi", "Followers"), profile._count.followers.toLocaleString("vi-VN")],
         ].map(([label, value]) => (
           <div key={label} className="px-5 pt-4 sm:py-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{label}</p>
+            <p className="text-xs font-semibold text-stone-500">{label}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
           </div>
         ))}
         <div className="px-5 pb-4 sm:py-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{t("Dung lượng", "Storage")}</p>
+          <p className="text-xs font-semibold text-stone-500">{t("Dung lượng", "Storage")}</p>
           <p className="mt-1 text-2xl font-bold tabular-nums">{formatBytes(profile.storageBytes)}</p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100" role="progressbar" aria-valuenow={Math.round(usedPct)} aria-valuemin={0} aria-valuemax={100}>
             <div className={`h-full rounded-full ${usedPct > 90 ? "bg-red-500" : "bg-rose-500"}`} style={{ width: `${Math.max(usedPct, 1)}%` }} />
@@ -219,8 +226,8 @@ function AlbumTab({ profile, t }: { profile: Profile; t: Tr }) {
                 const cover = a.items[0]?.id;
                 return (
                   <li key={a.id}>
-                    <Link href={`/dashboard/studio/${a.id}`} className="group block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200/70 transition hover:-translate-y-0.5 hover:shadow-md">
-                      <div className="aspect-[4/3] bg-gradient-to-br from-rose-100 to-orange-100">
+                    <Link href={`/dashboard/studio/${a.id}`} className="group block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200/70 transition hover:shadow-md">
+                      <div className="aspect-[4/3] bg-rose-50">
                         {cover ? (
                           <img src={studioMediaUrl(cover)} alt="" loading="lazy" className="h-full w-full object-cover" />
                         ) : (
@@ -265,8 +272,8 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
   if (!profile) {
     return (
       <div className="mx-auto max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-rose-600">Creator Studio</p>
-        <h1 className="mt-2 text-3xl font-bold">{t("Tạo hồ sơ Studio", "Create your Studio profile")}</h1>
+        <p className="text-xs font-semibold text-rose-600">Creator Studio</p>
+        <h1 className="mt-2 text-3xl font-normal">{t("Tạo hồ sơ Studio", "Create your Studio profile")}</h1>
         <p className="mt-2 text-stone-600">
           <b>{t("Nhiếp ảnh gia, họa sĩ:", "Photographers, artists:")}</b>{" "}
           {t(
@@ -306,12 +313,12 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
   return (
     <>
       <div className="card flex flex-wrap items-center gap-x-3 gap-y-4 sm:gap-4">
-        <div className="grid size-14 shrink-0 place-content-center overflow-hidden rounded-full bg-gradient-to-br from-rose-100 to-orange-100 text-2xl ring-2 ring-white shadow sm:size-16">
+        <div className="grid size-14 shrink-0 place-content-center overflow-hidden rounded-full bg-rose-50 text-2xl ring-2 ring-white shadow sm:size-16">
           {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : <span aria-hidden><Icon name={ROLE_ICON[profile.role]} /></span>}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-rose-600">Creator Studio</p>
-          <h1 className="truncate text-2xl font-bold">{profile.displayName}</h1>
+          <p className="text-xs font-semibold text-rose-600">Creator Studio</p>
+          <h1 className="truncate text-2xl font-normal">{profile.displayName}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs [&>span]:whitespace-nowrap">
             <span className={`rounded-full px-2.5 py-0.5 font-semibold ${ROLE_CHIP[profile.role]}`}>
               <Icon name={ROLE_ICON[profile.role]} /> {t(ROLE_LABEL[profile.role], ROLE_LABEL_EN[profile.role])}

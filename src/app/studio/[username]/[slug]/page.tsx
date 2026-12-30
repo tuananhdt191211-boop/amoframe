@@ -11,6 +11,8 @@ import { getCurrentUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { printPath } from "@/lib/studio-prints";
 import { hasPermission } from "@/lib/permissions";
+import { EXPIRY_BANNER_DAYS, daysLeft, isAlbumExpired, lastOpenDay } from "@/lib/studio-expiry";
+import { formatDay } from "@/lib/booking";
 import { paymentAccount } from "@/lib/payments";
 import { formatVnd } from "@/lib/plans";
 import { canDownloadOriginal } from "@/lib/studio-payments";
@@ -151,18 +153,65 @@ async function Gallery({ album }: { album: Album }) {
 /** Album PASSCODE: chủ album, admin (studio:edit_any) hoặc người đã nhập đúng PIN thấy ảnh, người khác thấy màn nhập PIN. */
 async function PasscodeAccess({ album }: { album: Album }) {
   const [user, unlocked] = await Promise.all([getCurrentUser(), hasAlbumPasscodeAccess(album.id)]);
-  if (user?.id !== album.profile.userId && !unlocked && !hasPermission(user, "studio:edit_any")) {
+  const manager = user?.id === album.profile.userId || hasPermission(user, "studio:edit_any");
+  // Qua hạn bàn giao: khách thấy thông báo khóa (kể cả đã nhập PIN), chủ vẫn xem như thường
+  if (!manager && isAlbumExpired(album.expiresAt)) return <ExpiredNotice album={album} />;
+  if (!manager && !unlocked) {
     return (
       <div className="py-10">
         <PasscodeGate albumId={album.id} title={album.title} studioName={album.profile.displayName} />
       </div>
     );
   }
+  const left = daysLeft(album.expiresAt);
   return (
     <>
       <AlbumHeader album={album} />
+      {left !== null && left <= EXPIRY_BANNER_DAYS && <ExpiryBanner album={album} left={left} />}
       <Gallery album={album} />
     </>
+  );
+}
+
+/** Album sắp hết hạn bàn giao: nhắc khách tải ảnh về máy */
+function ExpiryBanner({ album, left }: { album: Album; left: number }) {
+  const day = formatDay(lastOpenDay(album.expiresAt!));
+  const dayEn = formatDay(lastOpenDay(album.expiresAt!), "en");
+  return (
+    <p className="mx-auto mb-8 flex max-w-2xl items-start gap-2 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+      <Icon name="clock" className="mt-0.5 shrink-0" />
+      <span>
+        <T
+          vi={`Album mở tới hết ${day} (${left === 1 ? "hôm nay là ngày cuối" : `còn ${left} ngày`}). Bạn nhớ tải ảnh về máy trước khi album đóng nhé.`}
+          en={`This album is open until the end of ${dayEn} (${left === 1 ? "today is the last day" : `${left} days left`}). Please save your photos before it closes.`}
+        />
+      </span>
+    </p>
+  );
+}
+
+/** Album đã qua hạn bàn giao: ảnh vẫn được thợ giữ, khách liên hệ để mở lại */
+function ExpiredNotice({ album }: { album: Album }) {
+  return (
+    <div className="mx-auto max-w-md py-16 text-center">
+      <span className="mx-auto grid size-14 place-items-center rounded-full bg-stone-100 text-2xl text-stone-500">
+        <Icon name="clock" />
+      </span>
+      <h1 className="mt-4 text-2xl font-normal text-stone-900">
+        <T vi="Album đã hết hạn xem" en="This album has expired" />
+      </h1>
+      <p className="mt-2 text-stone-600">
+        <T
+          vi={`Album này đã đóng sau ngày ${formatDay(lastOpenDay(album.expiresAt!))}. Ảnh vẫn được ${album.profile.displayName} lưu giữ, bạn liên hệ để được mở lại.`}
+          en={`This album closed after ${formatDay(lastOpenDay(album.expiresAt!), "en")}. ${album.profile.displayName} still keeps the photos; get in touch to reopen it.`}
+        />
+      </p>
+      {album.profile.contactZalo && (
+        <a href={zaloLink(album.profile.contactZalo)} target="_blank" rel="noopener noreferrer" className="btn-primary mt-6 inline-flex px-6 py-2.5 text-sm">
+          <Icon name="comment" /> <T vi="Nhắn Zalo cho Studio" en="Message the Studio on Zalo" />
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -171,10 +220,10 @@ async function AlbumStats({ albumId }: { albumId: string }) {
   const st = await getAlbumStats(albumId);
   return (
     <>
-      {st.rank && <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-3 py-1 text-white"><Icon name="trend" /> #{st.rank} <T vi="nổi bật tuần" en="this week" /></span>}
-      {st.views > 0 && <span className="rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200"><Icon name="eye" /> {st.views.toLocaleString("vi-VN")} <T vi="lượt xem" en="views" /></span>}
+      {st.rank && <span className="rounded-md bg-rose-600 px-3 py-1 text-white"><Icon name="trend" /> #{st.rank} <T vi="nổi bật tuần" en="this week" /></span>}
+      {st.views > 0 && <span className="rounded-md bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200"><Icon name="eye" /> {st.views.toLocaleString("vi-VN")} <T vi="lượt xem" en="views" /></span>}
       {st.likes > 0 && (
-        <span className="rounded-full bg-rose-50 px-3 py-1 text-rose-700 ring-1 ring-rose-100">
+        <span className="rounded-md bg-rose-50 px-3 py-1 text-rose-700 ring-1 ring-rose-100">
           ♥ {st.likes.toLocaleString("vi-VN")} <T vi="lượt thích" en="likes" />
           {st.weekLikes > 0 && <T vi={` · +${st.weekLikes} tuần này`} en={` · +${st.weekLikes} this week`} />}
         </span>
@@ -199,11 +248,11 @@ function AlbumHeader({ album }: { album: Album }) {
       <p className="album-app-only text-sm font-semibold text-rose-600">
         {album.profile.displayName} · <T vi={ROLE_LABEL[album.profile.role]} en={ROLE_LABEL_EN[album.profile.role]} />
       </p>
-      <h1 className="mt-3 text-3xl font-bold text-stone-900 sm:text-4xl">{album.title}</h1>
+      <h1 className="mt-3 text-3xl font-normal text-stone-900 sm:text-4xl">{album.title}</h1>
       {album.description && <p className="mx-auto mt-3 max-w-2xl whitespace-pre-line text-stone-600">{album.description}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
         {badge && (
-          <span className="rounded-full bg-stone-800 px-3 py-1 text-white">
+          <span className="rounded-md bg-stone-800 px-3 py-1 text-white">
             <T vi={badge.vi} en={badge.en} />
           </span>
         )}
@@ -213,13 +262,13 @@ function AlbumHeader({ album }: { album: Album }) {
           </Suspense>
         )}
         <AlbumAppButton icon={albumAppIconUrl(album.id, 192)} studio={album.profile.displayName} />
-        {album.allowDownload && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800"><Icon name="download" /> <T vi="Được tải bản gốc" en="Originals downloadable" /></span>}
+        {album.allowDownload && <span className="rounded-md bg-emerald-50 px-3 py-1 text-emerald-800"><Icon name="download" /> <T vi="Được tải bản gốc" en="Originals downloadable" /></span>}
         {album.profile.contactZalo && (
           <a
             href={zaloLink(album.profile.contactZalo)}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200 hover:text-stone-900"
+            className="rounded-md bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200 hover:text-stone-900"
           >
             <Icon name="comment" /> <T vi="Liên hệ Zalo" en="Contact on Zalo" />
           </a>

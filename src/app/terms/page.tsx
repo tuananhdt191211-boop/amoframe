@@ -40,16 +40,15 @@ export default async function TermsPage() {
   const keepYears = Math.round((PLANS.PREMIUM.keepDaysAfterWedding ?? 365) / 365);
   return (
     <LegalShell
-      eyebrow={{ vi: "Điều khoản", en: "Terms" }}
       title={{
         vi: (
           <>
-            Điều khoản <em className="br-grad-text pr-1">sử dụng</em>
+            Điều khoản sử dụng
           </>
         ),
         en: (
           <>
-            Terms of <em className="br-grad-text pr-1">use</em>
+            Terms of use
           </>
         ),
       }}

@@ -3,6 +3,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import crypto from "node:crypto";
 import { type AuthUserLike, hasPermission } from "./permissions";
+import { isAlbumExpired } from "./studio-expiry";
 
 const PASSCODE_COOKIE_PREFIX = "studio_pin_";
 const VISITOR_COOKIE = "vid"; // Tái sử dụng đúng tên cookie khách từ /moments
@@ -65,6 +66,8 @@ export async function readVisitorId(): Promise<string | null> {
 type AccessAlbum = {
   id: string;
   visibility: "PUBLIC" | "PASSCODE" | "PRIVATE";
+  /** Hạn bàn giao (studio-expiry.ts): qua hạn thì chỉ người quản lý album còn xem được */
+  expiresAt: Date | null;
   profile: { userId: string; isPublic: boolean; user: { blockedAt: Date | null } };
 };
 
@@ -72,6 +75,7 @@ type AccessAlbum = {
 export const ACCESS_ALBUM_SELECT = {
   id: true,
   visibility: true,
+  expiresAt: true,
   profile: { select: { userId: true, isPublic: true, user: { select: { blockedAt: true } } } },
 } as const;
 
@@ -79,12 +83,14 @@ export const ACCESS_ALBUM_SELECT = {
  * Luật xem album Studio dùng chung cho route ảnh, bình luận, chọn ảnh và thả tim:
  * chủ luôn xem được; PRIVATE chỉ chủ; PASSCODE cần cookie PIN; PUBLIC cần Studio đang công khai.
  * canManage: chủ, hoặc người quản trị có quyền studio:edit_any (xem được mọi album, thấy cả ảnh đang ẩn, không tính lượt xem / tải).
+ * Album đã qua hạn bàn giao (expiresAt): chỉ người quản lý xem được, khách thì `expired`.
  */
-export async function albumAccess(album: AccessAlbum, user: AuthUserLike | null): Promise<{ canView: boolean; isOwner: boolean; canManage: boolean }> {
+export async function albumAccess(album: AccessAlbum, user: AuthUserLike | null): Promise<{ canView: boolean; isOwner: boolean; canManage: boolean; expired?: boolean }> {
   if (album.profile.user.blockedAt) return { canView: false, isOwner: false, canManage: false };
   const isOwner = !!user && user.id === album.profile.userId;
   const canManage = isOwner || hasPermission(user, "studio:edit_any");
   if (canManage) return { canView: true, isOwner, canManage };
+  if (isAlbumExpired(album.expiresAt)) return { canView: false, isOwner, canManage, expired: true };
   if (album.visibility === "PRIVATE") return { canView: false, isOwner, canManage };
   if (album.visibility === "PASSCODE") return { canView: await hasAlbumPasscodeAccess(album.id), isOwner, canManage };
   return { canView: album.profile.isPublic, isOwner, canManage };

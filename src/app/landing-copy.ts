@@ -14,23 +14,16 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
       metaDescription: `Create a beautiful online wedding invitation from ${n} designed templates, send it by link, collect RSVPs and wishes, and share your wedding album.`,
       nav: { templates: "Templates", features: "Features", services: "Wedding services", creators: "For photographers", pricing: "Pricing", faq: "FAQ" },
       hero: {
-        label: "Online wedding invitations",
-        title1: "Online wedding invitations,",
-        accent: "as elegant",
-        title2: " as print",
-        lead: `Pick one of ${n} designed templates, fill in your wedding details and send it to guests on WhatsApp, Zalo or Facebook. Guests open it, RSVP and leave wishes right on their phones.`,
+        title: "Online wedding invitations, one link for both families",
+        lead: "Pick a template, add your ceremony details and photos, then send it on WhatsApp, Zalo or Facebook. Guests RSVP and leave wishes on their phones.",
         browse: `Browse ${n} templates`,
-        trust: ["7-day free trial", "Unlimited edits", "No card needed"],
+        note: "Free for 7 days, no card needed",
+        photo: "Bride and groom in red áo dài",
+        stack: "Sample invitations, drag the top one to see the next",
+        next: "Next template",
       },
-      stats: (openings: number) => [
-        [`${n}`, "designed templates"],
-        [`${openings}`, "opening animations"],
-        ["1 link", "for every guest"],
-        ["7 days", "free trial"],
-      ],
-      collection: { label: "The collection", title: "Templates for every style", desc: "Modern, classic, European and traditional Vietnamese. Each template has its own opening, colours and effects.", all: `See all ${n} templates` },
+      collection: { title: `${n} templates to choose from`, desc: (openings: number) => `Traditional red, minimal, photo-led, handmade paper and more, with ${openings} ways for the invitation to open. Try any of them before you sign up.`, all: `See all ${n} templates` },
       steps: {
-        label: "How it works",
         title: "Three steps to your invitation",
         items: [
           ["Choose a template", `${n} templates with their own opening, colours and effects. Switch any time, your details stay.`],
@@ -41,9 +34,9 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
       },
       features: {
         all: "See every feature",
-        label: "In every invitation",
-        title: "Everything guests need, in one link",
-        desc: "More than a card: guests RSVP, get directions, send gifts and wishes from their phones. Edit as often as you like, the link never changes.",
+        title: "Guests reply right on the invitation",
+        desc: "They RSVP, get directions, send a gift and leave wishes from their phones. Edit as often as you like, the link stays the same.",
+        dateNote: "Enter the date once, the invitation works out the lunar date",
         items: [
           ["RSVP", "Guests reply on the invitation, no account needed. You know exactly how many tables to book."],
           ["Guest list", "A personal link for each guest. See who received it, opened it and replied."],
@@ -54,10 +47,8 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
         ] as [string, string][],
       },
       services: {
-        label: "More than an invitation",
-        title: "With you all the way to the big day",
-        desc: "From finding a photo studio to sending invitations, everything you need is in one place.",
-        more: "Learn more",
+        title: "Not only invitations",
+        desc: "Find a photo studio, see other couples' photos, ask for advice or send a handwritten letter.",
         items: [
           { title: "Handwritten letters", desc: "Confessions, birthdays, Christmas, New Year: pick a card, write your words, add music, send a link. Free to write and preview." },
           { title: "Wedding studios", desc: "Find photo studios, bridal gowns and suits near you, with Google Maps ratings." },
@@ -67,24 +58,21 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
         ],
       },
       studio: {
-        label: "For photographers and artists",
-        desc: "Your portfolio and business tools in one place: deliver photos to clients, manage your shoot calendar, sign contracts and track payments. Free to start.",
+        title: "Creator Studio for photographers and artists",
+        desc: "Your portfolio and your working tools together: deliver photos to clients, manage your shoot calendar, sign contracts and track payments. Free to start.",
         points: ["Your own portfolio page, on your own domain if you like", "PIN-protected delivery albums where clients pick photos to retouch", "A booking calendar clients can book online", "Online contracts with payment in instalments"],
         cta: "Create a free Studio",
         see: "See the Studios",
       },
       pricing: {
-        label: "Pricing",
         title: "Pay once per wedding",
         desc: "No subscription, no hidden fees. Try everything free for 7 days, upgrade only when you love it.",
-        popular: "Most popular",
         per: "/ wedding",
         startFree: "Start the 7-day trial",
         choose: (plan: string) => `Choose ${plan}`,
         compare: "Compare plans in detail",
       },
       faq: {
-        label: "FAQ",
         title: "Frequently asked questions",
         desc: "Can't find your answer? Just try an invitation free for 7 days, no card needed.",
         items: [
@@ -100,7 +88,7 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
           ["Do gift transfers go through a middleman?", `No. The QR code is a VietQR transfer straight to your own bank account; ${SITE_NAME} never holds or charges anything.`],
         ] as [string, string][],
       },
-      final: { title: "Send a beautiful invitation for your big day", desc: "Create your invitation in minutes, free for 7 days, no card needed." },
+      final: { title: "Make your own invitation today", desc: "Enter your names, the date and the venue to see it. Free for 7 days, no card needed." },
       footer: {
         tagline: "Online wedding invitations and wedding services for couples in Vietnam.",
         invitations: "Invitations",
@@ -110,7 +98,6 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
         moments: "Wedding moments",
         blog: "Wedding blog",
       },
-      seal: { ring: "ONLINE WEDDING INVITATIONS · ELEGANT · ", label: "templates" },
     };
   }
   return {
@@ -118,23 +105,16 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
     metaDescription: `Tạo thiệp cưới online từ ${n} mẫu đẹp, gửi khách qua Zalo, Facebook. Khách xác nhận tham dự, gửi lời chúc, mừng cưới bằng mã QR. Dùng thử 7 ngày miễn phí.`,
     nav: { templates: "Mẫu thiệp", features: "Tính năng", services: "Dịch vụ cưới", creators: "Cho nhiếp ảnh gia", pricing: "Bảng giá", faq: "Hỏi đáp" },
     hero: {
-      label: "Thiệp cưới online",
-      title1: "Thiệp cưới online,",
-      accent: "trang nhã",
-      title2: " như thiệp in",
-      lead: `Chọn một trong ${n} mẫu thiệp được thiết kế sẵn, điền thông tin lễ cưới và gửi cho khách qua Zalo, Facebook. Khách mở thiệp, xác nhận tham dự và gửi lời chúc ngay trên điện thoại.`,
+      title: "Thiệp cưới online, một đường link mời cả hai họ",
+      lead: "Chọn mẫu, điền thông tin lễ cưới, thêm ảnh rồi gửi qua Zalo hoặc Facebook. Khách xác nhận tham dự và viết lời chúc ngay trên điện thoại.",
       browse: `Xem ${n} mẫu thiệp`,
-      trust: ["Dùng thử 7 ngày miễn phí", "Sửa không giới hạn", "Không cần thẻ"],
+      note: "Dùng thử 7 ngày miễn phí, không cần thẻ",
+      photo: "Cô dâu chú rể mặc áo dài đỏ",
+      stack: "Các mẫu thiệp, kéo tấm trên cùng để xem tấm tiếp theo",
+      next: "Mẫu khác",
     },
-    stats: (openings: number) => [
-      [`${n}`, "mẫu thiệp thiết kế sẵn"],
-      [`${openings}`, "kiểu mở thiệp"],
-      ["1 đường link", "cho mọi khách mời"],
-      ["7 ngày", "dùng thử miễn phí"],
-    ],
-    collection: { label: "Bộ sưu tập", title: "Mẫu thiệp cho mọi phong cách", desc: "Hiện đại, cổ điển, châu Âu, thiệp Việt truyền thống. Mỗi mẫu có màn mở thiệp, màu sắc và hiệu ứng riêng.", all: `Xem tất cả ${n} mẫu` },
+    collection: { title: `${n} mẫu thiệp để chọn`, desc: (openings: number) => `Thiệp đỏ truyền thống, tối giản, lấy ảnh cưới làm chính, giấy thủ công, với ${openings} kiểu mở thiệp. Mẫu nào cũng xem thử được, chưa cần đăng ký.`, all: `Xem tất cả ${n} mẫu` },
     steps: {
-      label: "Cách thực hiện",
       title: "Ba bước để có thiệp cưới",
       items: [
         ["Chọn mẫu thiệp", `${n} mẫu với màn mở thiệp, màu sắc và hiệu ứng riêng. Đổi mẫu lúc nào cũng được, thông tin đã nhập giữ nguyên.`],
@@ -145,9 +125,9 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
     },
     features: {
       all: "Xem tất cả tính năng",
-      label: "Trong mỗi tấm thiệp",
-      title: "Mọi điều khách cần, trong một đường link",
-      desc: "Thiệp không chỉ để xem: khách trả lời, chỉ đường, gửi quà mừng và lời chúc ngay trên điện thoại. Sửa thiệp không giới hạn, đường link giữ nguyên.",
+      title: "Khách trả lời ngay trên thiệp",
+      desc: "Xác nhận tham dự, xem đường đi, gửi quà mừng và lời chúc, tất cả trên điện thoại. Bạn sửa thiệp bao nhiêu lần cũng được, đường link giữ nguyên.",
+      dateNote: "Bạn nhập ngày dương, thiệp tự ghi ngày âm",
       items: [
         ["Xác nhận tham dự", "Khách trả lời ngay trên thiệp, không cần đăng nhập. Bạn biết chính xác số người để đặt bàn."],
         ["Danh sách khách mời", "Mỗi khách một đường link có tên riêng. Biết ai đã nhận, đã xem và đã trả lời."],
@@ -158,10 +138,8 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
       ] as [string, string][],
     },
     services: {
-      label: "Hơn một tấm thiệp",
-      title: "Đồng hành cùng bạn đến ngày cưới",
-      desc: "Từ lúc tìm studio chụp ảnh đến khi gửi thiệp, mọi thứ bạn cần đều ở một nơi.",
-      more: "Tìm hiểu thêm",
+      title: "Không chỉ có thiệp cưới",
+      desc: "Tìm studio chụp ảnh, xem ảnh cưới của các cặp khác, hỏi kinh nghiệm hoặc gửi một lá thư tay.",
       items: [
         { title: "Thiệp thư tay", desc: "Tỏ tình, sinh nhật, Giáng Sinh, chúc Tết: chọn mẫu, viết lời của bạn, có nhạc và intro 3D, gửi bằng một link. Viết và xem thử miễn phí." },
         { title: "Studio cưới", desc: "Tìm studio chụp ảnh, váy cưới và vest gần bạn, kèm đánh giá từ Google Maps." },
@@ -171,24 +149,21 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
       ],
     },
     studio: {
-      label: "Dành cho nhiếp ảnh gia và họa sĩ",
-      desc: "Trang portfolio và công cụ làm nghề trong một: giao ảnh cho khách, quản lý lịch chụp, lập hợp đồng và theo dõi thanh toán. Miễn phí để bắt đầu.",
+      title: "Creator Studio cho nhiếp ảnh gia và họa sĩ",
+      desc: "Trang portfolio đi cùng công cụ làm nghề: giao ảnh cho khách, quản lý lịch chụp, lập hợp đồng và theo dõi thanh toán. Miễn phí để bắt đầu.",
       points: ["Trang portfolio riêng, có thể gắn tên miền của bạn", "Album giao ảnh có mã PIN, khách tự chọn ảnh cần chỉnh", "Lịch làm việc, khách đặt lịch trực tuyến", "Hợp đồng ký online, thanh toán theo từng đợt"],
       cta: "Tạo Studio miễn phí",
       see: "Xem các Studio",
     },
     pricing: {
-      label: "Bảng giá",
       title: "Trả một lần cho mỗi đám cưới",
       desc: "Không gia hạn, không phí ẩn. Dùng thử miễn phí 7 ngày, ưng ý rồi mới nâng cấp.",
-      popular: "Được chọn nhiều",
       per: "/ đám cưới",
       startFree: "Dùng thử 7 ngày",
       choose: (plan: string) => `Chọn gói ${plan}`,
       compare: "So sánh chi tiết các gói",
     },
     faq: {
-      label: "Hỏi đáp",
       title: "Câu hỏi thường gặp",
       desc: "Chưa thấy câu trả lời? Cứ tạo thử một thiệp, miễn phí 7 ngày, không cần thẻ thanh toán.",
       items: [
@@ -210,7 +185,7 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
         ["Tiền mừng qua hộp quà mừng có đi qua trung gian không?", `Không. Mã QR là mã chuyển khoản VietQR tới thẳng tài khoản ngân hàng của bạn, ${SITE_NAME} không giữ hay thu phí khoản tiền nào.`],
       ] as [string, string][],
     },
-    final: { title: "Gửi lời mời thật đẹp cho ngày trọng đại", desc: "Tạo thiệp trong vài phút, dùng thử 7 ngày miễn phí, không cần thẻ thanh toán." },
+    final: { title: "Làm thử tấm thiệp của hai bạn", desc: "Điền tên, ngày cưới và địa điểm là xem được ngay. Miễn phí 7 ngày, không cần thẻ thanh toán." },
     footer: {
       tagline: "Thiệp cưới online và dịch vụ cưới cho các cặp đôi Việt Nam.",
       invitations: "Thiệp cưới",
@@ -220,6 +195,5 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
       moments: "Khoảnh khắc cưới",
       blog: "Blog cưới",
     },
-    seal: { ring: "THIỆP CƯỚI ONLINE · TRANG NHÃ · TINH TẾ · ", label: "mẫu thiệp" },
   };
 }

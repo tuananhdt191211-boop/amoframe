@@ -63,7 +63,7 @@ export function LikeBar({ postId, slug, title, initialLiked, initialCount, logge
         disabled={pending}
         data-on={liked}
         aria-pressed={liked}
-        className={`bl-like inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+        className={`bl-like inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition ${
           liked ? "border-stone-200 bg-rose-100 text-rose-600" : "border-stone-200 text-stone-700 hover:border-rose-300"
         }`}
       >
@@ -71,7 +71,7 @@ export function LikeBar({ postId, slug, title, initialLiked, initialCount, logge
         {count}
         <span className="sr-only">{tr("lượt thích", "likes")}</span>
       </button>
-      <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-full border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-rose-300">
+      <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-lg border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-rose-300">
         {copied ? `✓ ${tr("Đã chép link", "Link copied")}` : `↗ ${tr("Chia sẻ", "Share")}`}
       </button>
     </div>
@@ -83,7 +83,7 @@ function Avatar({ name, url }: { name: string; url?: string | null }) {
   // eslint-disable-next-line @next/next/no-img-element -- avatar đã nén sẵn, phát qua /api/studio/profile
   if (url) return <img src={url} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full bg-stone-100 object-cover" />;
   return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 text-sm font-bold text-white">
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-600 text-sm font-bold text-white">
       {name.trim()[0]?.toUpperCase() ?? "?"}
     </span>
   );

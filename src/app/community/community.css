@@ -1,12 +1,9 @@
 /* Cộng đồng (/community): thẻ bài, tab, nút hành động, lưới ảnh, popup xem ảnh. Nằm trong .br-theme (nền sáng); lớp cd-* */
 
 .cd-card {
-  border-radius: 1rem;
-  border: 1px solid #eceae8;
+  border-radius: 0.625rem;
+  border: 1px solid rgb(33 26 23 / 0.12);
   background: white;
-  box-shadow:
-    0 1px 2px rgb(28 25 23 / 0.04),
-    0 12px 30px -22px rgb(28 25 23 / 0.25);
 }
 
 .cd-tab {
@@ -19,16 +16,15 @@
   color: #1c1917;
 }
 .cd-tab[aria-current="page"] {
-  color: #e11d48;
+  color: #8f1524;
 }
 .cd-tab[aria-current="page"]::after {
   content: "";
   position: absolute;
   inset-inline: 0;
   bottom: -1px;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: linear-gradient(90deg, #f43f5e, #c9977a);
+  height: 2px;
+  background: #8f1524;
 }
 
 .cd-tool {
@@ -42,7 +38,7 @@
 }
 .cd-tool:hover {
   background: #f5f5f4;
-  color: #e11d48;
+  color: #8f1524;
 }
 
 /* Nút Thích / Bình luận / Chia sẻ chia đều một hàng như Facebook */
@@ -107,7 +103,7 @@
   filter: brightness(0.93);
 }
 .cd-tile:focus-visible {
-  outline: 3px solid #fb7185;
+  outline: 3px solid #8f1524;
   outline-offset: -3px;
 }
 
@@ -151,12 +147,12 @@
 }
 
 .cd-rise {
-  animation: cd-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) both;
+  animation: cd-rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 @keyframes cd-rise {
   from {
     opacity: 0;
-    translate: 0 14px;
+    translate: 0 8px;
   }
 }
 

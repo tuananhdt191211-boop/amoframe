@@ -38,7 +38,7 @@ async function Checkout({ code, back }: { code: string; back: string }) {
     return (
       <div className="card text-center">
         <p className="text-4xl"><Icon name="sparkle" /></p>
-        <h1 className="mt-3 text-xl font-bold">{t("Đã mở khóa tải bản gốc", "Original downloads unlocked")}</h1>
+        <h1 className="mt-3 text-xl font-normal">{t("Đã mở khóa tải bản gốc", "Original downloads unlocked")}</h1>
         <p className="mt-1 text-sm text-stone-600">{t(`Mở từng ảnh trong album ${order.album.title} và bấm`, `Open each photo in the album ${order.album.title} and tap`)} “<Icon name="download" /> {t("Tải bản gốc", "Download original")}”.</p>
         <Link href={back} className="btn-primary mt-5">
           {t("Về album", "Back to album")}
@@ -90,7 +90,7 @@ async function Checkout({ code, back }: { code: string; back: string }) {
         <p className="mt-2 text-xs text-stone-500">{t("Mở app ngân hàng → Quét mã QR", "Open your banking app → Scan QR")}</p>
       </div>
       <div>
-        <h1 className="text-lg font-semibold">
+        <h1 className="text-lg font-normal">
           {t("Mở khóa tải bản gốc", "Unlock original downloads")} · {formatVnd(order.amount)}
         </h1>
         <p className="mt-1 text-sm text-stone-500">{t(`Album ${order.album.title}. Quét mã để app tự điền, chuyển tay thì nhập đúng nội dung.`, `Album ${order.album.title}. Scan to fill in automatically; if you type it by hand, use the exact transfer note.`)}</p>

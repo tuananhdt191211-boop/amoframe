@@ -73,7 +73,7 @@ export function AccessNotice({
       {next && (
         <Link
           href={`/dashboard/${wedding.id}/upgrade`}
-          className="shrink-0 rounded-full bg-rose-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-rose-700"
+          className="shrink-0 rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-rose-700"
         >
           {t("Nâng cấp", "Upgrade")} {planLabel(next, lang)} · {formatVnd(upgradePrice(prices, wedding.plan, next))}
         </Link>

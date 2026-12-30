@@ -13,7 +13,7 @@ import { useTr } from "@/components/useSiteLang";
  * Web máy tính / trình duyệt điện thoại không thấy thanh này. Ẩn ở các màn cần tập trung (soạn thiệp,
  * thiệp khách mời, đăng nhập, quản trị).
  */
-const HIDE = /^\/(invite|letter|book|cards\/write|photobook\/make|slideshow|contract|preview|admin|login|signup|forgot-password|reset-password|offline|restaurant|farm|pond)(\/|$)|^\/templates\/[^/]+|^\/dashboard\/(new|(?!studio|blog|vendors|account|me|cards$|photobook$)[^/]+)(\/|$)/;
+const HIDE = /^\/(invite|letter|book|cards\/write|photobook\/make|slideshow|contract|appointment|preview|admin|login|signup|forgot-password|reset-password|offline|restaurant|farm|pond)(\/|$)|^\/templates\/[^/]+|^\/dashboard\/(new|(?!studio|blog|vendors|account|me|cards$|photobook$)[^/]+)(\/|$)/;
 
 type Tab = { href: string; label: L; icon: ReactNode; match: (p: string) => boolean };
 
@@ -145,7 +145,7 @@ export function AppTabBar() {
                   className="app-sheet-item flex items-center gap-3 rounded-2xl px-2 py-2.5 active:bg-stone-100"
                   style={{ "--i": i } as CSSProperties}
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-50 to-orange-50 text-xl ring-1 ring-rose-100" aria-hidden>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-xl ring-1 ring-rose-100" aria-hidden>
                     <Icon name={c.icon} />
                   </span>
                   <span className="min-w-0 leading-tight">

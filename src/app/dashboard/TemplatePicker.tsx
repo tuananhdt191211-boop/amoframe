@@ -147,7 +147,7 @@ export function TemplatePicker({
         setLimit(PAGE);
       }}
       aria-pressed={active}
-      className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+      className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
         active ? "border-stone-900 bg-stone-900 text-white" : "border-stone-200 bg-white text-stone-700 hover:border-stone-400"
       }`}
     >
@@ -160,7 +160,7 @@ export function TemplatePicker({
   return (
     <div ref={root}>
       {/* ---------- Mẫu đang dùng ---------- */}
-      <div className="flex gap-4 rounded-2xl border border-stone-200 bg-gradient-to-br from-rose-50/70 via-white to-orange-50/60 p-3 sm:p-4">
+      <div className="flex gap-4 rounded-2xl border border-stone-200 bg-rose-50 p-3 sm:p-4">
         <button
           type="button"
           onClick={() => setPreview(current)}
@@ -173,7 +173,7 @@ export function TemplatePicker({
           </span>
         </button>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-rose-600">{tr("Đang dùng", "Current template")}</p>
+          <p className="text-xs font-semibold text-rose-600">{tr("Đang dùng", "Current template")}</p>
           <p className="mt-0.5 truncate text-lg font-semibold">{current.name}</p>
           <p className="mt-0.5 line-clamp-2 text-xs text-stone-500">
             {categoryLabel(categoryOf(current), ui)} · {openingLabel(current.opening, ui)}
@@ -183,7 +183,7 @@ export function TemplatePicker({
             {[current.colors.bg, current.colors.accent, current.colors.text].map((c, k) => (
               <span key={k} className="h-3.5 w-3.5 rounded-full ring-1 ring-black/10" style={{ background: c }} />
             ))}
-            <span className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${current.premium ? "bg-gradient-to-r from-rose-500 to-orange-400 text-white" : "bg-emerald-50 text-emerald-700"}`}>
+            <span className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${current.premium ? "bg-rose-600 text-white" : "bg-emerald-50 text-emerald-700"}`}>
               {current.premium ? "Premium" : tr("Miễn phí", "Free")}
             </span>
           </div>
@@ -286,7 +286,7 @@ export function TemplatePicker({
                   setFamily(family === f.key ? "all" : f.key);
                   setLimit(PAGE);
                 }}
-                className={`h-6 w-6 rounded-full ring-offset-2 transition ${family === f.key ? "ring-2 ring-stone-900" : "ring-1 ring-black/10 hover:scale-110"}`}
+                className={`h-6 w-6 rounded-full ring-offset-2 transition ${family === f.key ? "ring-2 ring-stone-900" : "ring-1 ring-black/10"}`}
                 style={{ background: f.swatch }}
               />
             ))}
@@ -340,7 +340,7 @@ export function TemplatePicker({
                   </span>
                 )}
                 {t.premium && !isLocked && (
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">Premium</span>
+                  <span className="absolute left-1.5 top-1.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white">Premium</span>
                 )}
                 {t.id === selected && (
                   <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-rose-500 text-xs font-bold text-white shadow">✓</span>
@@ -442,7 +442,7 @@ function TemplateQuickView({
         role="dialog"
         aria-modal="true"
         aria-label={t.name}
-        className="flex max-h-[96dvh] w-full max-w-[420px] flex-col overflow-hidden rounded-[2rem] bg-stone-950 p-2 shadow-2xl"
+        className="flex max-h-[96dvh] w-full max-w-[420px] flex-col overflow-hidden rounded-2xl bg-stone-950 p-2 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 px-3 pb-2 pt-1 text-white">
@@ -459,7 +459,7 @@ function TemplateQuickView({
             ✕
           </button>
         </div>
-        <iframe key={t.id} src={src} title={t.name} className="h-[min(760px,calc(96dvh-8rem))] w-full rounded-[1.5rem] border-0" style={{ background: t.colors.bg }} allow="autoplay; fullscreen" />
+        <iframe key={t.id} src={src} title={t.name} className="h-[min(760px,calc(96dvh-8rem))] w-full rounded-2xl border-0" style={{ background: t.colors.bg }} allow="autoplay; fullscreen" />
         <div className="px-2 pb-1 pt-2">
           {locked ? (
             <p className="py-2 text-center text-xs text-white/70">
@@ -470,7 +470,7 @@ function TemplateQuickView({
               type="button"
               onClick={onPick}
               disabled={active}
-              className="w-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+              className="w-full rounded-full bg-rose-600 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
             >
               {active ? tr("Đang dùng mẫu này", "This is your template") : tr("Chọn mẫu này", "Use this template")}
             </button>

@@ -36,16 +36,15 @@ export default function RefundPolicyPage() {
   const trial = PLANS.FREE.trialDays ?? 7;
   return (
     <LegalShell
-      eyebrow={{ vi: "Hoàn tiền", en: "Refunds" }}
       title={{
         vi: (
           <>
-            Chính sách <em className="br-grad-text pr-1">hoàn tiền</em>
+            Chính sách hoàn tiền
           </>
         ),
         en: (
           <>
-            Refund <em className="br-grad-text pr-1">policy</em>
+            Refund policy
           </>
         ),
       }}

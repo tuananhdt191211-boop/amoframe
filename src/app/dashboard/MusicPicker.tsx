@@ -443,7 +443,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
       {/* Kho nhạc: có sẵn | Jamendo */}
       <div>
         {jamendoOn ? (
-          <div className="mb-3 inline-flex rounded-full bg-stone-100 p-1 text-sm" role="tablist" aria-label={tr("Nguồn nhạc", "Music source")}>
+          <div className="mb-3 inline-flex rounded-lg bg-stone-100 p-1 text-sm" role="tablist" aria-label={tr("Nguồn nhạc", "Music source")}>
             {(
               [
                 ["library", tr("Kho nhạc có sẵn", "Music library")],
@@ -456,7 +456,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
                 role="tab"
                 aria-selected={tab === k}
                 onClick={() => setTab(k)}
-                className={`rounded-full px-3.5 py-1.5 font-medium transition ${tab === k ? "bg-white text-stone-900 shadow-sm" : "text-stone-600 hover:text-stone-900"}`}
+                className={`rounded-lg px-3.5 py-1.5 font-medium transition ${tab === k ? "bg-white text-stone-900 shadow-sm" : "text-stone-600 hover:text-stone-900"}`}
               >
                 {label}
               </button>
@@ -490,7 +490,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
                   key={c ?? "all"}
                   type="button"
                   onClick={() => setCategory(c)}
-                  className={`rounded-full px-3 py-1 text-xs ${category === c ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}
+                  className={`rounded-md px-3 py-1 text-xs ${category === c ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}
                 >
                   {c ?? tr("Tất cả", "All")}
                 </button>
@@ -528,7 +528,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
                       type="button"
                       onClick={() => (inList ? remove(t.id) : add(t.id))}
                       disabled={!inList && full}
-                      className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${inList ? "bg-emerald-50 text-emerald-700" : "bg-brand/10 text-brand hover:bg-brand/20"} disabled:opacity-40`}
+                      className={`shrink-0 rounded-md px-3 py-1 text-xs font-semibold ${inList ? "bg-emerald-50 text-emerald-700" : "bg-brand/10 text-brand hover:bg-brand/20"} disabled:opacity-40`}
                     >
                       {inList ? `✓ ${tr("Đã chọn", "Added")}` : `+ ${tr("Thêm", "Add")}`}
                     </button>
@@ -577,7 +577,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
                     type="button"
                     onClick={() => (inList ? remove(t.id) : add(t.id))}
                     disabled={!inList && full}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${inList ? "bg-emerald-50 text-emerald-700" : "bg-brand/10 text-brand"} disabled:opacity-40`}
+                    className={`rounded-md px-3 py-1 text-xs font-semibold ${inList ? "bg-emerald-50 text-emerald-700" : "bg-brand/10 text-brand"} disabled:opacity-40`}
                   >
                     {inList ? `✓ ${tr("Đã chọn", "Added")}` : `+ ${tr("Thêm", "Add")}`}
                   </button>

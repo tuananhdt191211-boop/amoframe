@@ -6,7 +6,6 @@ import Link from "next/link";
 import { getMomentStats, getMoments, type MomentSort } from "@/lib/moments";
 import { photoUrl } from "@/lib/media";
 import { SiteFooter, SiteHeader } from "@/components/site/Brand";
-import { SITE_NAME } from "@/lib/site";
 import { getTemplate } from "@/templates";
 import { MomentCard } from "./MomentCard";
 import { Icon } from "@/components/MenuIcon";
@@ -40,14 +39,11 @@ export default async function MomentsPage({ searchParams }: PageProps<"/moments"
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="khoanh-khac" />
 
-      <section className="app-hero mx-auto max-w-6xl px-5 pb-6 pt-12 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-brand">
-          <T vi={`Cộng đồng ${SITE_NAME}`} en={`${SITE_NAME} community`} />
-        </p>
-        <h1 className={`${playfair.className} mt-3 text-4xl font-bold sm:text-5xl`}>
+      <section className="app-hero mx-auto max-w-6xl px-5 w-full pb-6 pt-12">
+        <h1 className={`${playfair.className} text-4xl font-normal sm:text-5xl`}>
           <T vi="Khoảnh khắc cưới" en="Wedding moments" />
         </h1>
-        <p className="mx-auto mt-3 max-w-xl text-stone-600">
+        <p className="mt-3 max-w-xl text-stone-600">
           <T
             vi="Những bức ảnh cưới đẹp được chính các cặp đôi chia sẻ. Thả tim khoảnh khắc bạn thích và tìm cảm hứng cho ngày trọng đại của mình."
             en="Beautiful wedding photos shared by the couples themselves. Like the moments you love and find ideas for your big day."
@@ -59,7 +55,7 @@ export default async function MomentsPage({ searchParams }: PageProps<"/moments"
             <T vi="cặp đôi" en="couples" />
           </p>
         )}
-        <div className="mt-6 inline-flex rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-stone-200">
+        <div className="mt-6 inline-flex rounded-lg bg-white p-1 text-sm shadow-sm ring-1 ring-stone-200">
           {(
             [
               ["moi", <T key="m" vi="Mới nhất" en="Newest" />],
@@ -69,7 +65,7 @@ export default async function MomentsPage({ searchParams }: PageProps<"/moments"
             <Link
               key={s}
               href={link(s)}
-              className={`rounded-full px-5 py-1.5 font-semibold transition ${sort === s ? "bg-brand text-white" : "text-stone-600 hover:text-stone-900"}`}
+              className={`rounded-lg px-5 py-1.5 font-semibold transition ${sort === s ? "bg-stone-900 text-white" : "text-stone-600 hover:text-stone-900"}`}
             >
               {label}
             </Link>
@@ -79,7 +75,7 @@ export default async function MomentsPage({ searchParams }: PageProps<"/moments"
 
       <main className="mx-auto max-w-6xl px-3 pb-16 sm:px-5">
         {items.length > 0 ? (
-          <div className="ui-reveal-grid columns-2 gap-3 sm:columns-3 lg:columns-4">
+          <div className="columns-2 gap-3 sm:columns-3 lg:columns-4">
             {items.map((m) => {
               const t = getTemplate(m.wedding.templateId);
               return (

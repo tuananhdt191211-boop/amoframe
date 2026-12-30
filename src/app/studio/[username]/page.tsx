@@ -98,10 +98,10 @@ function Reviews({ reviews, rating, displayName }: { reviews: Profile["reviews"]
   const first = reviews.slice(0, 6);
   const rest = reviews.slice(6);
   return (
-    <section id="danh-gia" className="mt-5 scroll-mt-24 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
+    <section id="danh-gia" className="mt-5 scroll-mt-24 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
-          <span className="grid h-8 w-8 place-content-center rounded-xl bg-amber-50 text-amber-500"><Icon name="star" /></span> <T vi="Khách hàng nói gì" en="What clients say" />
+          <span className="text-stone-500"><Icon name="star" /></span> <T vi="Khách hàng nói gì" en="What clients say" />
         </h2>
         <p className="flex items-center gap-2 text-sm text-stone-600">
           <span className={`${display.className} text-2xl text-stone-900`}>{rating.average.toFixed(1)}</span>
@@ -140,7 +140,7 @@ function Stat({ value, label, en }: { value: number; label: string; en: string }
   return (
     <div className="text-center">
       <p className={`${display.className} text-2xl tabular-nums text-rose-600`}>{value.toLocaleString("vi-VN")}</p>
-      <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+      <p className="text-xs font-semibold text-stone-500">
         <T vi={label} en={en} />
       </p>
     </div>
@@ -149,8 +149,8 @@ function Stat({ value, label, en }: { value: number; label: string; en: string }
 
 function AlbumCard({ href, title, count, coverId, badge }: { href: string; title: string; count: number; coverId?: string; badge?: ReactNode }) {
   return (
-    <Link href={href} className="ui-lift group block overflow-hidden rounded-2xl bg-white ring-1 ring-stone-200 transition hover:ring-stone-200">
-      <div className="relative aspect-[4/3] bg-gradient-to-br from-rose-100 via-pink-50 to-orange-100">
+    <Link href={href} className="group block overflow-hidden rounded-2xl bg-white ring-1 ring-stone-200 transition hover:ring-stone-200">
+      <div className="relative aspect-[4/3] bg-rose-50">
         {coverId ? (
           <img src={studioMediaUrl(coverId)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
         ) : (
@@ -238,26 +238,23 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
     <>
       {/* Ảnh bìa: khung bo góc giữa trang; chưa có ảnh thì nền hồng – đào */}
       <div className="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-5">
-        <div className="st-cover relative h-48 overflow-hidden rounded-[2rem] bg-rose-100 sm:h-80">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,#fda4af_0,transparent_50%),radial-gradient(circle_at_80%_70%,#fed7aa_0,transparent_45%),linear-gradient(135deg,#ffe4e6,#fff7ed)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(rgba(244,63,94,0.14)_1px,transparent_1px)] [background-size:18px_18px]" />
+        <div className="relative h-48 overflow-hidden rounded-2xl bg-rose-100 sm:h-80">
           {coverUrl && <img src={coverUrl} alt="" className="st-cover-img absolute inset-0 h-full w-full object-cover" />}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
         </div>
       </div>
 
       {/* Thẻ hồ sơ trắng kéo lên đè mép dưới ảnh bìa; tên luôn nằm trên nền trắng */}
       <section className="relative z-10 mx-auto -mt-16 w-full max-w-6xl px-3 sm:-mt-20 sm:px-5">
-        <div className="rounded-[2rem] bg-white/95 px-5 pb-6 shadow-[0_30px_60px_-40px_rgba(28,25,23,0.45)] ring-1 ring-stone-200/70 backdrop-blur sm:px-8">
+        <div className="rounded-2xl bg-white px-5 pb-6 ring-1 ring-stone-900/10 sm:px-8">
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-end sm:gap-6">
-            <span className="st-avatar -mt-14 shrink-0 rounded-full bg-gradient-to-br from-rose-300 via-rose-400 to-orange-400 p-[3px] shadow-[0_18px_40px_-14px_rgba(244,63,94,0.55)] sm:-mt-16">
+            <span className="-mt-14 shrink-0 rounded-full sm:-mt-16">
               <span className="block rounded-full bg-white p-1">
                 <Avatar name={profile.displayName} url={avatarUrl} size={120} />
               </span>
             </span>
             <div className="min-w-0 flex-1 text-center sm:pb-1 sm:text-left">
               <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                <h1 className={`${display.className} text-3xl font-semibold leading-tight text-stone-900 sm:text-4xl`}>{profile.displayName}</h1>
+                <h1 className={`${display.className} text-3xl font-normal leading-tight text-stone-900 sm:text-4xl`}>{profile.displayName}</h1>
                 <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${ROLE_CHIP[profile.role]}`}>
                   <Icon name={ROLE_ICON[profile.role]} /> <T vi={ROLE_LABEL[profile.role]} en={ROLE_LABEL_EN[profile.role]} />
                 </span>
@@ -316,9 +313,9 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
         {(hasAbout || hasContact) && (
           <div className={`mt-5 grid items-start gap-5 ${hasAbout && hasContact ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
             {hasAbout && (
-              <div className="rounded-[1.75rem] bg-white p-6 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
+              <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
-                  <span className="grid h-8 w-8 place-content-center rounded-xl bg-rose-50 text-rose-500">✦</span> {creator ? <T vi="Giới thiệu" en="About" /> : <T vi="Nhu cầu" en="Request" />}
+                  {creator ? <T vi="Giới thiệu" en="About" /> : <T vi="Nhu cầu" en="Request" />}
                 </h2>
                 {profile.bio && (
                   <Translatable kind="studio" id={profile.id} target={translateTarget(profile.bio)} variant="bio">
@@ -327,13 +324,13 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                 )}
                 {profile.specialties.length > 0 && (
                   <div className="mt-5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{creator ? <T vi="Chuyên môn" en="Specialties" /> : <T vi="Đang cần" en="Looking for" />}</p>
+                    <p className="text-xs font-semibold text-stone-500">{creator ? <T vi="Chuyên môn" en="Specialties" /> : <T vi="Đang cần" en="Looking for" />}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {profile.specialties.map((s) => (
                         <Link
                           key={s}
                           href={creator ? `/explore?chuyen-mon=${s}` : `/explore?tab=khach&can=${s}`}
-                          className="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-100"
+                          className="rounded-md bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-100"
                         >
                           #<T vi={specialtyLabel(s)} en={specialtyLabel(s, "en")} />
                         </Link>
@@ -344,9 +341,9 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
               </div>
             )}
             {hasContact && (
-              <div className="rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-6">
+              <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-6">
                 <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-stone-900">
-                  <span className="grid h-8 w-8 place-content-center rounded-xl bg-sky-50 text-sky-600"><Icon name="link" /></span> <T vi="Liên hệ & mạng xã hội" en="Contact & social" />
+                  <span className="text-stone-500"><Icon name="link" /></span> <T vi="Liên hệ & mạng xã hội" en="Contact & social" />
                 </h2>
                 <SocialList links={links} zalo={zalo} />
               </div>
@@ -355,9 +352,9 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
         )}
 
         {creator && profile.isPublic && profile.packages.length > 0 && (
-          <section id="bang-gia" className="mt-5 scroll-mt-24 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
+          <section id="bang-gia" className="mt-5 scroll-mt-24 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
             <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
-              <span className="grid h-8 w-8 place-content-center rounded-xl bg-emerald-50 text-emerald-600"><Icon name="tag" /></span> <T vi="Bảng giá" en="Pricing" />
+              <span className="text-stone-500"><Icon name="tag" /></span> <T vi="Bảng giá" en="Pricing" />
             </h2>
             <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {profile.packages.map((p) => (
@@ -396,9 +393,9 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
         {creator && profile.isPublic && reviews.length > 0 && <Reviews reviews={reviews} rating={rating} displayName={profile.displayName} />}
 
         {creator && profile.bookingEnabled && profile.isPublic && (
-          <section id="dat-lich" className="mt-5 scroll-mt-24 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
+          <section id="dat-lich" className="mt-5 scroll-mt-24 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
             <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
-              <span className="grid h-8 w-8 place-content-center rounded-xl bg-amber-50 text-amber-600"><Icon name="calendar" /></span> <T vi="Lịch trống & đặt lịch" en="Availability & booking" />
+              <span className="text-stone-500"><Icon name="calendar" /></span> <T vi="Lịch trống & đặt lịch" en="Availability & booking" />
             </h2>
             <div className="mt-5">
               <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-stone-50" />}>

@@ -49,7 +49,7 @@ async function Gallery({ params }: Pick<PageProps<"/cards/[theme]">, "params">) 
               key={x.key}
               href={`/cards/${x.key}`}
               aria-current={x.key === theme ? "page" : undefined}
-              className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ring-1 transition ${x.key === theme ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-700 ring-stone-200 hover:ring-rose-300"}`}
+              className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold ring-1 transition ${x.key === theme ? "bg-stone-900 text-white ring-stone-900" : "bg-white text-stone-700 ring-stone-200 hover:ring-rose-300"}`}
             >
               <T vi={x.vi} en={x.en} />
             </Link>

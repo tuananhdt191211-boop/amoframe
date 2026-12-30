@@ -18,7 +18,7 @@ export function AlbumAppButton({ icon, studio }: { icon: string; studio: string 
         ),
       }}
       render={(open) => (
-        <button type="button" onClick={open} className="whitespace-nowrap rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200 hover:text-stone-900">
+        <button type="button" onClick={open} className="whitespace-nowrap rounded-md bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200 hover:text-stone-900">
           <Icon name="install" /> {tr("Cài album thành app", "Install album as an app")}
         </button>
       )}

@@ -154,7 +154,7 @@ async function Feed({ f }: { f: Filters }) {
 
   return (
     <>
-      <div className="ui-reveal-grid space-y-5">
+      <div className="space-y-5">
         {posts.map((p) => (
           <PostCard
             key={p.id}
@@ -342,7 +342,7 @@ async function WeeklyHighlight({ tab }: { tab: Filters["tab"] }) {
   return (
     <section className="mx-auto w-full max-w-6xl px-3 pt-6 sm:px-5" aria-label="Bàn luận sôi nổi tuần">
       <div className="cd-card overflow-hidden">
-        <div className="flex items-baseline justify-between gap-3 border-b border-stone-100 bg-gradient-to-r from-rose-50 to-orange-50 px-5 py-3">
+        <div className="flex items-baseline justify-between gap-3 border-b border-stone-100 bg-rose-50 px-5 py-3">
           <p className="font-semibold text-stone-900"><Icon name="trend" /> <T vi="Bàn luận sôi nổi tuần này" en="Hot discussions this week" />
           </p>
           <p className="text-xs text-stone-500">
@@ -353,7 +353,7 @@ async function WeeklyHighlight({ tab }: { tab: Filters["tab"] }) {
           {weekly.discussions.map(({ post, week }, k) => (
             <li key={post.id}>
               <Link href={`/community/${post.id}`} className="flex items-center gap-4 px-5 py-3 transition hover:bg-stone-50">
-                <span className={`w-7 shrink-0 text-center text-2xl font-bold tabular-nums ${k < 3 ? "br-grad-text" : "text-stone-300"}`}>{k + 1}</span>
+                <span className={`w-7 shrink-0 text-center text-2xl font-bold tabular-nums ${k < 3 ? "text-rose-600" : "text-stone-300"}`}>{k + 1}</span>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-1 font-semibold text-stone-900">{titleOf(post)}</span>
                   <span className="mt-0.5 block truncate text-xs text-stone-500">
@@ -389,26 +389,22 @@ export default async function CommunityPage({ searchParams }: PageProps<"/commun
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="cong-dong" />
 
-      <section className="app-hero relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 text-center sm:pt-16">
-        <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-64 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(251_113_133/0.28),transparent)] blur-2xl" aria-hidden />
-        <p className="br-eyebrow cd-rise justify-center">
-          <T vi="Cộng đồng sáng tạo" en="Creative community" />
-        </p>
-        <h1 className={`${display.className} cd-rise mt-4 text-[2.3rem] leading-[1.1] sm:text-5xl`} style={{ "--d": "0.1s" } as CSSProperties}>
+      <section className="app-hero relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 sm:pt-16">
+        <h1 className={`${display.className} cd-rise text-[2.3rem] leading-[1.1] sm:text-5xl`} style={{ "--d": "0.1s" } as CSSProperties}>
           <T
             vi={
               <>
-                Nơi nhiếp ảnh gia & họa sĩ <em className="br-grad-text pr-1">khoe tác phẩm</em>
+                Nơi nhiếp ảnh gia & họa sĩ khoe tác phẩm
               </>
             }
             en={
               <>
-                Where photographers & artists <em className="br-grad-text pr-1">show their work</em>
+                Where photographers & artists show their work
               </>
             }
           />
         </h1>
-        <p className="cd-rise mx-auto mt-4 max-w-xl leading-relaxed text-stone-500" style={{ "--d": "0.2s" } as CSSProperties}>
+        <p className="cd-rise mt-4 max-w-xl leading-relaxed text-stone-600" style={{ "--d": "0.2s" } as CSSProperties}>
           <T
             vi="Đăng ảnh, tranh mới nhất lên bảng tin, nhận góp ý, và trao đổi kinh nghiệm về máy ảnh, ánh sáng, hậu kỳ, chất liệu."
             en="Post your latest photos and paintings, get feedback, and share tips on cameras, lighting, editing and materials."
@@ -418,7 +414,7 @@ export default async function CommunityPage({ searchParams }: PageProps<"/commun
 
       {/* Hai kiểu bài: Tác phẩm (bảng tin ảnh) và Bàn luận */}
       <nav className="br-tabs under-header sticky top-[64px] z-30 max-md:top-[106px]" aria-label="Kiểu bài">
-        <div className="mx-auto flex max-w-6xl justify-center gap-8 px-5 text-sm font-semibold">
+        <div className="mx-auto flex max-w-6xl gap-8 px-5 text-sm font-semibold">
           {(
             [
               ["tac-pham", <T key="w" vi="Tác phẩm" en="Work" />],

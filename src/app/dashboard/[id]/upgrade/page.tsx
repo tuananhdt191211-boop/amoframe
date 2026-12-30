@@ -42,7 +42,7 @@ export default async function UpgradePage({ params, searchParams }: PageProps<"/
         <Link href={back} className="text-sm text-stone-500 hover:text-stone-800">
           ← {wedding.groomName} &amp; {wedding.brideName}
         </Link>
-        <h1 className="mt-2 text-2xl font-bold">{t("Nâng cấp gói", "Upgrade your plan")}</h1>
+        <h1 className="mt-2 text-2xl font-normal">{t("Nâng cấp gói", "Upgrade your plan")}</h1>
         <p className="mt-1 text-sm text-stone-500">
           {t("Đang dùng gói", "Current plan:")} <b>{planLabel(wedding.plan, t.lang)}</b>.{" "}
           {free
@@ -92,7 +92,7 @@ async function PlanPicker({ weddingId, plan, free, t }: { weddingId: string; pla
             <form
               key={target}
               action={startUpgrade.bind(null, weddingId, target)}
-              className={`card flex flex-col ${target === "VIP" ? "border-amber-300 bg-gradient-to-b from-amber-50 to-white" : ""}`}
+              className={`card flex flex-col ${target === "VIP" ? "border-amber-300 bg-white" : ""}`}
             >
               <h2 className="text-xl font-bold">
                 <Icon name={target === "VIP" ? "crown" : "star"} />{" "}

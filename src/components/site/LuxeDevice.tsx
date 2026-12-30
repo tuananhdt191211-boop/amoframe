@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Template } from "@/templates";
 import { TemplateCover } from "@/templates/TemplateCover";
 
-/** Khung điện thoại kim loại chứa ảnh thu nhỏ của một mẫu (kiểu trong src/app/luxe.css, lớp lx-device) */
+/** Ảnh thu nhỏ của một mẫu, phẳng như tờ thiệp in (kiểu trong src/app/luxe.css, lớp lx-device) */
 export function LuxeDevice({ t, alt, children }: { t: Template; alt?: string; children?: ReactNode }) {
   return (
     <div className="lx-device">

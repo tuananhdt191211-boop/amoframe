@@ -117,7 +117,7 @@ export function VideoUpload({ albumId, disabled }: { albumId: string; disabled: 
               {speed > 0 && ` · ${formatBytes(Math.round(speed))}/s`}
               {left !== null && left > 0 && ` · ${tr("còn khoảng", "about")} ${formatDuration(left)}`}
             </span>
-            <button type="button" onClick={() => abort.current?.abort()} className="rounded-full px-3 py-1 font-semibold text-stone-600 ring-1 ring-stone-300 hover:bg-white">
+            <button type="button" onClick={() => abort.current?.abort()} className="rounded-md px-3 py-1 font-semibold text-stone-600 ring-1 ring-stone-300 hover:bg-white">
               {tr("Hủy", "Cancel")}
             </button>
           </div>

@@ -110,7 +110,7 @@ export function PostCard({
         {(trend?.rank || !!trend?.weekLikes) && (
           <p className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
             {trend.rank && (
-              <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-2.5 py-1 text-white shadow-sm">
+              <span className="rounded-full bg-rose-600 px-2.5 py-1 text-white shadow-sm">
                 <Icon name="trend" /> #{trend.rank} <T vi="nổi bật tuần" en="this week" />
               </span>
             )}

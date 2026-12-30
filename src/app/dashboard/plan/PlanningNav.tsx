@@ -8,7 +8,7 @@ import { Icon, type MenuIconName } from "@/components/MenuIcon";
  */
 export type PlanningTab = { key: "plan" | "budget" | "gifts"; icon: MenuIconName; label: string; sub: string; /** Nhãn ngắn cho điện thoại (ba tab chung một hàng) */ short?: string };
 
-export const TAB_ON: Record<PlanningTab["key"], string> = { plan: "bg-rose-50 text-rose-600", budget: "bg-emerald-50 text-emerald-700", gifts: "bg-amber-50 text-amber-700" };
+export const TAB_ON: Record<PlanningTab["key"], string> = { plan: "text-rose-600", budget: "text-rose-600", gifts: "text-rose-600" };
 export const TAB_CLS = (on: boolean) => `flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left transition sm:px-4 ${on ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`;
 
 export function TabBody({ tab, on }: { tab: PlanningTab; on: boolean }) {

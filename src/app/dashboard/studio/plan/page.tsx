@@ -46,7 +46,7 @@ export default async function StudioPlanPage({ searchParams }: PageProps<"/dashb
         <Link href="/dashboard/studio" className="text-sm text-stone-500 hover:text-stone-800">
           ← Creator Studio
         </Link>
-        <h1 className="mt-2 text-2xl font-bold">{t("Gói dung lượng Studio", "Studio storage plan")}</h1>
+        <h1 className="mt-2 text-2xl font-normal">{t("Gói dung lượng Studio", "Studio storage plan")}</h1>
         <p className="mt-1 text-sm text-stone-500">
           {active ? (
             <>

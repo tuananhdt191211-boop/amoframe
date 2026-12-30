@@ -131,7 +131,7 @@ export function BlogEditor({ initial, isAdmin, ai = false }: { initial: Initial;
           {cover ? (
             <>
               <img src={blogImageUrl(cover)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-              <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white backdrop-blur">{tr("Đổi ảnh", "Change")}</span>
+              <span className="absolute bottom-3 right-3 rounded-md bg-black/60 px-3 py-1 text-xs font-semibold text-white backdrop-blur">{tr("Đổi ảnh", "Change")}</span>
             </>
           ) : (
             <span className="text-center text-sm text-stone-500">

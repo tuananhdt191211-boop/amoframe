@@ -49,24 +49,20 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="blog" />
 
-      <section className="app-hero relative mx-auto w-full max-w-6xl px-5 pb-10 pt-14 text-center sm:pt-20">
-        <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-72 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(251_113_133/0.28),transparent)] blur-2xl" aria-hidden />
-        <p className="br-eyebrow bl-rise justify-center">
-          <T vi="Blog cộng đồng" en="Community blog" />
-        </p>
-        <h1 className={`${display.className} bl-rise mt-5 text-[2.6rem] leading-[1.08] sm:text-6xl`} style={{ "--d": "0.1s" } as CSSProperties}>
+      <section className="app-hero relative mx-auto w-full max-w-6xl px-5 pb-10 pt-14 sm:pt-20">
+        <h1 className={`${display.className} bl-rise text-[2.6rem] leading-[1.08] sm:text-6xl`} style={{ "--d": "0.1s" } as CSSProperties}>
           <T
-            vi={<>Chuyện cưới, <em className="br-grad-text pr-1">kể bởi các cặp đôi</em></>}
-            en={<>Wedding stories, <em className="br-grad-text pr-1">told by couples</em></>}
+            vi={<>Chuyện cưới, kể bởi các cặp đôi</>}
+            en={<>Wedding stories, told by couples</>}
           />
         </h1>
-        <p className="bl-rise mx-auto mt-5 max-w-xl leading-relaxed text-stone-500" style={{ "--d": "0.2s" } as CSSProperties}>
+        <p className="bl-rise mt-5 max-w-xl leading-relaxed text-stone-600" style={{ "--d": "0.2s" } as CSSProperties}>
           <T
             vi="Kinh nghiệm chuẩn bị, phong tục hai miền, chọn áo cưới, chụp ảnh… Đọc, hỏi và chia sẻ câu chuyện của riêng bạn."
             en="Planning tips, Vietnamese traditions, dresses, photography… Read, ask and share your own story."
           />
         </p>
-        <div className="bl-rise mt-7 flex justify-center gap-3" style={{ "--d": "0.3s" } as CSSProperties}>
+        <div className="bl-rise mt-7 flex gap-3" style={{ "--d": "0.3s" } as CSSProperties}>
           <Link href="/dashboard/blog/new" className="btn-primary">
             <Icon name="pen" /> <T vi="Viết bài chia sẻ" en="Write a post" />
           </Link>
@@ -75,7 +71,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
 
       {/* Chủ đề: cuộn ngang trên điện thoại */}
       <nav className="mx-auto w-full max-w-6xl px-5" aria-label="Chủ đề / Topics">
-        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:flex-wrap sm:justify-center">
+        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:flex-wrap">
           {[{ value: null, label: "Tất cả", en: "All" } as const, ...BLOG_CATEGORIES].map((c) => {
             const active = c.value === category;
             return (
@@ -98,7 +94,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
 
         {weekly && weekly.week.length > 0 && (
           <section className="mt-8 rounded-3xl bg-white/80 p-5 shadow-sm ring-1 ring-stone-200/70">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-rose-600"><Icon name="trend" /> <T vi="Được thích nhiều tuần này" en="Most liked this week" /></h2>
+            <h2 className="text-sm font-bold text-rose-600"><Icon name="trend" /> <T vi="Được thích nhiều tuần này" en="Most liked this week" /></h2>
             <ol className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
               {weekly.week.map((p, i) => (
                 <li key={p.id}>
@@ -118,14 +114,14 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
         )}
 
         {list.length > 0 ? (
-          <div className={`ui-reveal-grid grid gap-6 sm:grid-cols-2 lg:grid-cols-3 ${featured ? "mt-10" : ""}`}>
+          <div className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 ${featured ? "mt-10" : ""}`}>
             {list.map((p) => (
               <PostCard key={p.id} post={p} />
             ))}
           </div>
         ) : (
           !featured && (
-            <div className="mx-auto mt-6 max-w-md rounded-[2rem] border border-dashed border-stone-200 p-10 text-center">
+            <div className="mx-auto mt-6 max-w-md rounded-2xl border border-dashed border-stone-200 p-10 text-center">
               <p className={`${display.className} text-2xl`}>
                 <T vi="Chưa có bài viết nào" en="No posts yet" />
               </p>

@@ -40,7 +40,7 @@ export default async function LetterPayPage({ params, searchParams }: PageProps<
         <Link href={`/dashboard/cards/${id}`} className="text-sm text-stone-500 hover:text-stone-800">
           ← {t("Sửa thư", "Edit letter")}
         </Link>
-        <h1 className="mt-2 text-2xl font-bold">{t(`Thư gửi ${text.toName}`, `Letter to ${text.toName}`)}</h1>
+        <h1 className="mt-2 text-2xl font-normal">{t(`Thư gửi ${text.toName}`, `Letter to ${text.toName}`)}</h1>
       </div>
       <div className="grid items-start gap-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-8">
         <div className="mx-auto w-40 overflow-hidden rounded-xl shadow-md md:w-full" aria-hidden>

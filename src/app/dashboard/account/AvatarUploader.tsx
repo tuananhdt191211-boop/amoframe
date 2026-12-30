@@ -72,7 +72,7 @@ export function AvatarUploader({ url, name }: { url: string | null; name: string
               type="button"
               onClick={() => send("DELETE")}
               disabled={busy}
-              className="rounded-full border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-600 transition hover:bg-stone-50"
+              className="rounded-lg border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-600 transition hover:bg-stone-50"
             >
               {tr("Gỡ ảnh", "Remove photo")}
             </button>

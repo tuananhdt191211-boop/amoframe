@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { confirmMessage, dayKey, formatDay, formatVnd, googleCalendarUrl, rangeLabel, STATUS_META, type BookingStatusKey } from "@/lib/booking";
+import { confirmMessage, dayKey, formatDay, formatVnd, googleCalendarUrl, rangeLabel, STATUS_META, timeOf, type BookingStatusKey } from "@/lib/booking";
 import { BookingActions } from "./BookingActions";
+import { AppointmentLinkButton, RescheduleNotice } from "./AppointmentLink";
 import { PhoneCalendarButton } from "./PhoneCalendar";
 import { Icon } from "@/components/MenuIcon";
 
@@ -25,6 +26,10 @@ export type BookingRow = {
   cancelReason: string | null;
   /** Hợp đồng đã lập cho lịch này (nếu có) */
   contract?: { id: string } | null;
+  /** Khách bấm "Tôi sẽ có mặt" / xin dời lịch trên link lịch hẹn */
+  clientConfirmedAt?: Date | null;
+  rescheduleNote?: string | null;
+  rescheduleAt?: Date | null;
 };
 
 /** Một lịch trong danh sách: trạng thái, giờ, khách, tiền, liên hệ nhanh và các nút */
@@ -45,6 +50,7 @@ export function BookingCard({ b, showDate = false, studio, lang = "vi" }: { b: B
         )}
         {b.fromGuest && <span className="rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-700">{t("Khách đặt qua web", "Booked online")}</span>}
         {b.status === "REQUEST" && past && <span className="rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700">{t("Đã quá ngày", "Date passed")}</span>}
+        {b.clientConfirmedAt && b.status === "CONFIRMED" && <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">✓ {t("Khách hẹn có mặt", "Client will attend")}</span>}
         <span className="font-semibold text-stone-700">
           {showDate && `${formatDay(dayKey(b.startAt), lang)} · `}
           {rangeLabel(b, lang)}
@@ -92,12 +98,16 @@ export function BookingCard({ b, showDate = false, studio, lang = "vi" }: { b: B
         </div>
       )}
       {b.note && <p className="mt-2 whitespace-pre-line rounded-lg bg-amber-50/60 px-3 py-2 text-xs text-stone-700"><Icon name="edit" /> {b.note}</p>}
+      {b.rescheduleNote && b.rescheduleAt && b.status !== "CANCELLED" && (
+        <RescheduleNotice id={b.id} note={b.rescheduleNote} at={`${formatDay(dayKey(b.rescheduleAt), lang)} ${timeOf(b.rescheduleAt)}`} />
+      )}
       <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
         <BookingActions id={b.id} status={b.status} isBlock={b.isBlock} deposit={!b.isBlock && b.depositVnd ? { paid: b.depositPaid } : null} message={b.isBlock ? null : confirmMessage(b, studio, lang)} />
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold">
           <Link href={`/dashboard/studio/calendar/${b.id}`} className="text-stone-600 hover:text-stone-900">
             {t("Sửa", "Edit")}
           </Link>
+          {!b.isBlock && b.status !== "CANCELLED" && !past && <AppointmentLinkButton id={b.id} intro={confirmMessage(b, studio, lang).split("\n").slice(0, -1).join("\n")} />}
           {!b.isBlock && (b.contract || b.status !== "CANCELLED") && (
             <Link href={b.contract ? `/dashboard/studio/contracts/${b.contract.id}` : `/dashboard/studio/contracts/new?lich=${b.id}`} className="text-violet-700 hover:text-violet-900">
               <Icon name="contract" /> {b.contract ? t("Hợp đồng", "Contract") : t("Lập hợp đồng", "Draft contract")}

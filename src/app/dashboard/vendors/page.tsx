@@ -51,7 +51,6 @@ export default async function MyVendorsPage({ searchParams }: PageProps<"/dashbo
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="ui-eyebrow">{t("Dịch vụ cưới", "Wedding services")}</p>
           <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>{t("Dịch vụ của tôi", "My listings")}</h1>
           <p className="mt-2 max-w-xl text-sm text-stone-500">
             {t(
@@ -128,7 +127,7 @@ export default async function MyVendorsPage({ searchParams }: PageProps<"/dashbo
             const live = v.status === "APPROVED" && !v.hiddenAt;
             return (
               <li key={v.id} className="card flex flex-col gap-4 !p-4 sm:flex-row">
-                <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-rose-100 to-amber-100 sm:w-40">
+                <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-rose-50 sm:w-40">
                   {v.images[0] ? (
                     <img src={vendorImageUrl(v.images[0].key, "sm")} alt="" className="h-full w-full object-cover" />
                   ) : (

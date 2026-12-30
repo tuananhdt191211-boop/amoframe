@@ -30,7 +30,6 @@ export default async function MyBlogPage({ searchParams }: PageProps<"/dashboard
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="ui-eyebrow">{t("Blog cộng đồng", "Community blog")}</p>
           <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>{t("Bài viết của tôi", "My posts")}</h1>
           <p className="mt-2 text-sm text-stone-500">{t("Chia sẻ kinh nghiệm cưới, mọi bài được duyệt trước khi hiện trên Blog.", "Share your wedding experience; every post is reviewed before it appears on the Blog.")}</p>
         </div>
@@ -71,7 +70,7 @@ export default async function MyBlogPage({ searchParams }: PageProps<"/dashboard
                   {p.coverKey ? (
                     <img src={blogImageUrl(p.coverKey, "sm")} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className={`${display.className} flex h-full items-center justify-center text-4xl italic text-stone-400`}>{p.title[0]}</span>
+                    <span className={`${display.className} flex h-full items-center justify-center text-4xl text-stone-400`}>{p.title[0]}</span>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">

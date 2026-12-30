@@ -13,7 +13,6 @@ import { STYLE_PAGES, inStyle, styleHref, stylePage, type StylePage } from "@/li
 import { TEMPLATES, categoryOf } from "@/templates";
 import { StyleLinks } from "../../StyleLinks";
 import { GRID_CLASS, TemplateCard } from "../../TemplateCard";
-import { TiltGrid } from "../../TiltGrid";
 import "../../../luxe.css";
 
 /* Trang đích theo phong cách ("thiệp cưới Hàn Quốc", "thiệp cưới online miễn phí"…) cho Google và quảng cáo; nội dung ở src/lib/template-styles.ts */
@@ -82,11 +81,11 @@ async function Content({ params }: Pick<PageProps<"/templates/style/[style]">, "
       </header>
 
       <section className="mt-14">
-        <TiltGrid className={GRID_CLASS}>
+        <ul className={GRID_CLASS}>
           {list.map((t) => (
             <TemplateCard key={t.id} t={t} lang="vi" />
           ))}
-        </TiltGrid>
+        </ul>
       </section>
 
       <section className="mt-24 grid gap-10 border-t border-[var(--lx-line)] pt-14 md:grid-cols-3">

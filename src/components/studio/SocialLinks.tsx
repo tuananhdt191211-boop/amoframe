@@ -102,7 +102,7 @@ export function SocialButtons({ links }: { links: Links }) {
           rel="noopener noreferrer nofollow me"
           aria-label={LINK_META[k].label}
           title={LINK_META[k].label}
-          className={`grid h-10 w-10 place-content-center rounded-full bg-gradient-to-br text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${TONE[k]}`}
+          className={`grid h-10 w-10 place-content-center rounded-full bg-gradient-to-br text-white shadow-sm transition hover:shadow-md ${TONE[k]}`}
         >
           <SocialIcon kind={k} className="h-[18px] w-[18px]" />
         </a>
