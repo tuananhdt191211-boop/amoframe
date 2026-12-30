@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { PageIntro, SiteFooter, SiteHeader } from "@/components/site/Brand";
@@ -17,10 +18,10 @@ import { zaloLink } from "@/components/studio/StudioServer";
 import { Icon } from "@/components/MenuIcon";
 import { T, TL, type L } from "@/components/T";
 
-export const metadata: Metadata = {
-  title: "Khám phá Studio",
-  description: "Tác phẩm của các nhiếp ảnh gia và họa sĩ: ảnh cưới, chân dung, phong cảnh, tranh sơn dầu, màu nước… Tìm người chụp, người vẽ cho ngày vui của bạn.",
-};
+export const metadata: Metadata = pageMeta("/explore", {
+  title: "Tìm nhiếp ảnh gia cưới và họa sĩ",
+  description: "Xem tác phẩm của nhiếp ảnh gia và họa sĩ: ảnh cưới, chân dung, phong cảnh, tranh sơn dầu, màu nước. Tìm người chụp, người vẽ cho ngày vui của bạn.",
+});
 
 type Search = Record<string, string | string[] | undefined>;
 type Filters = { tab?: string; nghe?: string; chuyenMon?: string; can?: string; sap?: string; sau?: string };

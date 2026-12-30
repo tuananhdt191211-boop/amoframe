@@ -4,6 +4,7 @@ import { THEME_KEYS } from "@/cards/catalog";
 import { db } from "@/lib/db";
 import { PUBLIC_POST } from "@/lib/community-public";
 import { siteUrl } from "@/lib/site";
+import { STYLE_PAGES, styleHref } from "@/lib/template-styles";
 import { PUBLIC_VENDOR } from "@/lib/vendors-public";
 import { TEMPLATES } from "@/templates";
 
@@ -72,6 +73,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...twin("/", { changeFrequency: "weekly", priority: 1 }),
     ...twin("/templates", { changeFrequency: "weekly", priority: 0.9 }),
     ...TEMPLATES.flatMap((t) => twin(`/templates/${t.id}`, { changeFrequency: "monthly", priority: 0.7 })),
+    ...STYLE_PAGES.map((s) => ({ url: url(styleHref(s.key)), changeFrequency: "weekly" as const, priority: 0.8 })),
     { url: url("/cards"), changeFrequency: "weekly", priority: 0.8 },
     ...THEME_KEYS.map((k) => ({ url: url(`/cards/${k}`), changeFrequency: "weekly" as const, priority: 0.8 })),
     { url: url("/photobook"), changeFrequency: "weekly", priority: 0.8 },

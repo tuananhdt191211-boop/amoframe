@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import type { CSSProperties, ReactNode } from "react";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -23,10 +24,10 @@ import { Icon } from "@/components/MenuIcon";
 // Đọc ?tab= & bộ lọc theo từng request; dữ liệu công khai đã cache trong community-public.ts
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Cộng đồng nhiếp ảnh & hội họa · Photography & art community",
-  description: `Bảng tin tác phẩm của các nhiếp ảnh gia và họa sĩ trên ${SITE_NAME}, cùng góc bàn luận về máy ảnh, ánh sáng, hậu kỳ, chất liệu và nghề.`,
-};
+export const metadata: Metadata = pageMeta("/community", {
+  title: "Cộng đồng nhiếp ảnh và hội họa",
+  description: `Bảng tin tác phẩm của nhiếp ảnh gia và họa sĩ trên ${SITE_NAME}, cùng góc bàn luận về máy ảnh, ánh sáng, hậu kỳ, chất liệu và nghề.`,
+});
 
 type Filters = { tab: "tac-pham" | "ban-luan"; nghe?: "nhiep-anh" | "hoa-si"; theoDoi?: boolean; chuDe?: CommunityTopic; tuan?: boolean; sau?: string };
 

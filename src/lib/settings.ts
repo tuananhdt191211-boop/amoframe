@@ -45,6 +45,9 @@ export const SETTING_KEYS = [
   // Gửi email (src/lib/email.ts, Resend): khóa API và địa chỉ gửi đã xác minh tên miền; trống = tắt quên mật khẩu
   "RESEND_API_KEY",
   "EMAIL_FROM",
+  // Mã xác minh chủ web với Google Search Console / Meta (src/lib/site-verification.ts), in ở <head> trang chủ
+  "GOOGLE_SITE_VERIFICATION",
+  "FACEBOOK_DOMAIN_VERIFICATION",
   // Giá gói thiệp (VND), sửa ở /admin/pricing, đọc qua src/lib/plan-prices.ts; trống = giá gốc DEFAULT_PLAN_PRICES
   "PRICE_PREMIUM",
   "PRICE_VIP",

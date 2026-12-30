@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { LegalSection, LegalShell, Li, P, SellerInfo, type Toc } from "@/components/site/LegalPage";
 import { getLetterPrice, getPlanPrices, getStudioPrices } from "@/lib/plan-prices";
@@ -8,10 +9,10 @@ import { STUDIO_PLANS } from "@/lib/studio-plans";
 import { DEFAULT_STORAGE_GB } from "@/lib/studio-tags";
 import "../luxe.css";
 
-export const metadata: Metadata = {
-  title: "Điều khoản sử dụng · Terms of use",
+export const metadata: Metadata = pageMeta("/terms", {
+  title: "Điều khoản sử dụng",
   description: `Điều khoản khi dùng ${SITE_NAME}: tài khoản, thiệp cưới, gói trả phí, Creator Studio, nội dung bạn đăng và trách nhiệm hai bên.`,
-};
+});
 
 const UPDATED = "22/12/2026";
 

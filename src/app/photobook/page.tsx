@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { PageIntro, SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import { T } from "@/components/T";
@@ -10,12 +11,11 @@ import { SAMPLE_PHOTOS, sampleBook } from "@/photobook/sample";
 import { DesignCard } from "./DesignCard";
 
 const description = `Làm photobook online cho cặp đôi: ${DESIGNS.length} kiểu sách, mỗi kiểu 3 màu. Tải ảnh lên, sách tự xếp trang, người ấy mở link và lật từng trang.`;
-export const metadata: Metadata = {
-  title: "Photobook cặp đôi · Couple photobook",
-  description,
-  alternates: { canonical: "/photobook" },
-  openGraph: bookGraph("Photobook cặp đôi", description),
-};
+export const metadata: Metadata = pageMeta("/photobook", {
+  title: "Làm photobook online cho cặp đôi",
+  description: description,
+  graph: bookGraph("Photobook cặp đôi", description),
+});
 
 export default function PhotobookPage() {
   return (

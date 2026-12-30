@@ -1,5 +1,7 @@
 "use server";
 
+import { parseVerification } from "@/lib/seo";
+import { SITE_VERIFICATION_TAG } from "@/lib/site-verification";
 import { resolve4 } from "node:dns/promises";
 import { isIP } from "node:net";
 import { isHostname } from "@/lib/custom-domain";
@@ -382,6 +384,24 @@ export async function updateMapsSettings(_prev: FormState, formData: FormData): 
     message: key ? "Đã lưu. Trang Dịch vụ cưới hiện sao đánh giá và gợi ý từ Google Maps." : "Đã lưu. Phần Google Maps đang tắt.",
     values: { GOOGLE_MAPS_API_KEY: key },
   };
+}
+
+/** Admin lưu mã xác minh Google Search Console / Meta: dán cả thẻ <meta> hay chỉ phần mã đều được. Thẻ hiện ở trang chủ ngay sau khi lưu. */
+export async function updateVerificationSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  const actor = await requireSettings();
+  const raw = formToObject(formData);
+  const google = parseVerification(raw.GOOGLE_SITE_VERIFICATION ?? "");
+  const facebook = parseVerification(raw.FACEBOOK_DOMAIN_VERIFICATION ?? "");
+  if (google === null || facebook === null) {
+    const wrong = ["Mã không hợp lệ. Dán cả thẻ <meta …> hoặc riêng phần trong content=\"…\""];
+    return invalid({ ...(google === null && { GOOGLE_SITE_VERIFICATION: wrong }), ...(facebook === null && { FACEBOOK_DOMAIN_VERIFICATION: wrong }) }, raw);
+  }
+  const values = { GOOGLE_SITE_VERIFICATION: google, FACEBOOK_DOMAIN_VERIFICATION: facebook };
+  await saveSettings(values);
+  await logSettings(actor.id, Object.keys(values));
+  updateTag(SITE_VERIFICATION_TAG);
+  refresh();
+  return { ok: true, message: google || facebook ? "Đã lưu. Quay lại Google / Meta và bấm Xác minh." : "Đã lưu. Trang chủ không còn thẻ xác minh.", values };
 }
 
 /** Admin lưu Client ID Jamendo (kho nhạc trực tuyến); trống = ẩn phần tìm nhạc Jamendo. Lưu xong thử tìm 1 bài để báo khóa sai ngay. */

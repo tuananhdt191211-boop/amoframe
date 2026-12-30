@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   // Link tuyệt đối cho hreflang / canonical (bản tiếng Anh /en, src/lib/site-lang.ts)
   metadataBase: new URL(siteUrl()),
   title: { default: `${SITE_NAME} – Tạo thiệp cưới online`, template: `%s | ${SITE_NAME}` },
-  description: "Tạo thiệp cưới online đẹp từ mẫu có sẵn, lưu album ảnh cưới và chiếu slide tại tiệc cưới.",
+  description: "Tạo thiệp cưới online từ mẫu đẹp có sẵn, gửi khách qua Zalo, Facebook, nhận xác nhận tham dự và lời chúc ngay trên thiệp.",
   applicationName: SITE_NAME,
   // iPhone: "Thêm vào MH chính" mở toàn màn hình với tên ngắn này
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { CARD_TEMPLATES, THEMES, getCardTemplate, templatesOf } from "@/cards/catalog";
 import { LetterCard } from "@/cards/LetterCard";
@@ -10,12 +11,11 @@ import { getLetterPrice } from "@/lib/plan-prices";
 import { moneyIn } from "@/lib/site-lang";
 
 const description = `${CARD_TEMPLATES.length.toLocaleString("vi-VN")} mẫu thiệp thư tay: tỏ tình, gửi người yêu, sinh nhật, Giáng Sinh, chúc Tết, 8/3, Valentine, kỷ yếu. Chọn mẫu, viết lời của bạn, có nhạc và intro 3D, gửi bằng một link.`;
-export const metadata: Metadata = {
-  title: "Thiệp thư tay · Handwritten letters",
-  description,
-  alternates: { canonical: "/cards" },
-  openGraph: letterGraph("Thiệp thư tay online", description),
-};
+export const metadata: Metadata = pageMeta("/cards", {
+  title: "Thiệp thư tay online: tỏ tình, sinh nhật, Valentine",
+  description: description,
+  graph: letterGraph("Thiệp thư tay online", description),
+});
 
 /** Ba lá thư ở đầu trang */
 const HERO = ["giang-sinh.canh-thong.khung", "to-tinh.thu-tim.o-ly", "chuc-tet.canh-dao.cuon"].map((id) => getCardTemplate(id)!);

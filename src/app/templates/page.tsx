@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
+import { getPlanPrices } from "@/lib/plan-prices";
 import { shareGraph } from "@/lib/share-image";
 import { langAlternates } from "@/lib/site-lang";
-import { TEMPLATES } from "@/templates";
-import { TemplatesGallery } from "./TemplatesGallery";
+import { TemplatesGallery, galleryCopy } from "./TemplatesGallery";
 import "../luxe.css";
 
-export const metadata: Metadata = {
-  title: "Mẫu thiệp cưới",
-  description: `${TEMPLATES.length} mẫu thiệp cưới online: hoa tươi, tối giản, truyền thống, Hàn Quốc… với màn mở đầu 3D, nhạc nền, album ảnh và hiệu ứng chuyển động.`,
-  openGraph: shareGraph("templates", "vi"),
-  alternates: langAlternates("/templates", "vi"),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { metaTitle: title, metaDescription: description } = galleryCopy("vi", await getPlanPrices());
+  return { title, description, openGraph: { ...shareGraph("templates", "vi", { title, description }), url: "/templates" }, alternates: langAlternates("/templates", "vi") };
+}
 
 /** Bộ sưu tập mẫu thiệp; bản tiếng Anh: src/app/en/templates/page.tsx */
 export default function TemplatesPage() {

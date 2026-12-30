@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/mau */
 import { CARD_TEMPLATES, THEMES } from "@/cards/catalog";
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import { T, type L } from "@/components/T";
@@ -21,11 +22,10 @@ import "../home.css";
  * Số liệu gói (số ảnh, số bài, thời hạn) đọc từ PLANS, giá từ getPlanPrices để luôn khớp. Thêm chức năng mới thì thêm một dòng vào GROUPS.
  */
 
-export const metadata: Metadata = {
-  title: "Tính năng · Features",
-  description: `Mọi thứ ${SITE_NAME} làm được: thiệp cưới online, danh sách khách và xác nhận tham dự, hộp quà mừng, nhạc, album, slide tiệc cưới, sổ thu chi, sổ tiền mừng, tìm studio cưới và Creator Studio cho nhiếp ảnh gia.`,
-  alternates: { canonical: "/features" },
-};
+export const metadata: Metadata = pageMeta("/features", {
+  title: "Tính năng thiệp cưới online",
+  description: `Thiệp cưới online ${SITE_NAME} có gì: danh sách khách, xác nhận tham dự, mừng cưới bằng QR, nhạc, album, slide tiệc cưới, sổ thu chi. So sánh các gói và giá.`,
+});
 
 /** Nhãn nhỏ cạnh tên chức năng: cần gói trả phí, hay miễn phí cho mọi tài khoản */
 type Tag = "paid" | "free";
