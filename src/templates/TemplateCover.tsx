@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/thiep-mau */
+import { HyThu } from "./HyThu";
 import type { Template } from "./index";
 import { TEMPLATE_COVERS } from "./covers";
 import { TemplateThumb } from "./TemplateThumb";
@@ -9,6 +10,11 @@ import { TemplateThumb } from "./TemplateThumb";
  * của chính khách (`photo`), thì dùng ảnh vẽ CSS (TemplateThumb).
  */
 export function TemplateCover({ template: t, className = "", photo }: { template: Template; className?: string; photo?: string }) {
+  if (!photo && t.opening === "hy-thu") return (
+    <div className={`relative aspect-[3/4] w-full overflow-hidden ${className}`} aria-hidden>
+      <HyThu font={t.nameFont} groom="Minh" bride="An" initials="MA" date="12 . 12 . 2027" />
+    </div>
+  );
   const v = photo ? undefined : TEMPLATE_COVERS[t.id];
   if (!v) return <TemplateThumb template={t} className={className} photo={photo} />;
   return (

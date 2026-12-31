@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { HyThu } from "./HyThu";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CraftColors } from "./craft-paint";
 import { CraftFallback } from "./CraftOpening";
 import type { Flower } from "./flowers";
@@ -50,6 +51,8 @@ type Stage = "closed" | "opening" | "leaving" | "open";
  */
 export function Opening(props: OpeningProps) {
   switch (props.kind) {
+    case "hy-thu":
+      return <VermilionOpening {...props} />;
     // Dựng 3D (WebGL); bản CSS cũ chỉ còn làm dự phòng khi máy không có WebGL
     case "curtain":
       return <Opening3D {...props} kind="curtain" fallback={<Curtain {...props} />} />;
@@ -86,7 +89,7 @@ export function Opening(props: OpeningProps) {
 }
 
 /** Trạng thái chung: khóa cuộn trang khi chưa mở; `leaveAt`: lúc màn bắt đầu rời đi, `doneAt`: lúc gỡ hẳn */
-export function useOpening(leaveAt: number, doneAt: number) {
+export function useOpening(leaveAt: number, doneAt: number, respectReducedMotion = false) {
   const [stage, setStage] = useState<Stage>("closed");
 
   useEffect(() => {
@@ -99,7 +102,11 @@ export function useOpening(leaveAt: number, doneAt: number) {
   }, [stage]);
 
   // Rời trang thiệp (điều hướng phía client) thì bỏ cờ đã mở
-  useEffect(() => () => void delete document.documentElement.dataset.invOpen, []);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => {
+    window.clearTimeout(timer.current);
+    delete document.documentElement.dataset.invOpen;
+  }, []);
 
   const start = () => {
     window.dispatchEvent(new Event(OPEN_EVENT));
@@ -109,12 +116,17 @@ export function useOpening(leaveAt: number, doneAt: number) {
   const leave = () => {
     document.documentElement.dataset.invOpen = "";
     setStage("leaving");
-    setTimeout(() => setStage("open"), doneAt - leaveAt);
+    timer.current = window.setTimeout(() => setStage("open"), doneAt - leaveAt);
   };
   const open = () => {
     if (stage !== "closed") return;
     start();
-    setTimeout(leave, leaveAt);
+    if (respectReducedMotion && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.documentElement.dataset.invOpen = "";
+      setStage("open");
+      return;
+    }
+    timer.current = window.setTimeout(leave, leaveAt);
   };
   /** Mở nhưng tự gọi `leave` khi xong (màn có độ dài không cố định, như video mở phong bì) */
   const begin = () => {
@@ -159,6 +171,19 @@ export function Cover({ url, opacity = "opacity-20" }: { url?: string; opacity?:
 
 export function Hint({ children }: { children: ReactNode }) {
   return <p className="op-on-dark pulse-text mt-8 text-[11px] font-semibold uppercase tracking-[0.3em]">{children}</p>;
+}
+
+function VermilionOpening({ nameFont, groomName, brideName, dateText, guestName }: OpeningProps) {
+  const tx = useInvText();
+  const { stage, open } = useOpening(1550, 2200, true);
+  if (stage === "open") return null;
+  return (
+    <button type="button" className="hy-trigger" data-stage={stage} onClick={open}>
+      <HyThu font={nameFont} groom={groomName} bride={brideName} date={dateText}
+        initials={initial(groomName) + initial(brideName)} title={tx.invitation}
+        salutation={tx.invited} guest={guestName || tx.dearGuest} hint={tx.tapToOpenLetter} />
+    </button>
+  );
 }
 
 /* ---------------- Phong bì (bản dự phòng khi máy không có WebGL) ---------------- */

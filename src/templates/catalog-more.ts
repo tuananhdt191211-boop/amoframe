@@ -319,6 +319,7 @@ const ROWS: Row[] = [
   { id: "ha-noi-mua-sau", name: "Hà Nội mùa sấu", d: "Hai khung ảnh trên giấy ngà, chữ xanh rêu và lá rơi khi mở rèm lụa", free: true, l: "diptych", o: "silk", e: "leaves", r: "up", tx: "rise", c: ["#f5f2e4", "#fffdf4", "#233526", "#687055", "#58703d", "#243b2d", "#456040"], f: [GV, GA], b: "journal" },
   { id: "hue-dem-hoa-dang", name: "Huế đêm hoa đăng", d: "Song Hỷ son trầm, ánh vàng trên nền tím mận và hộp sơn mài", l: "songhy", o: "lacquer", e: "fireflies", r: "blur", tx: "glow", c: ["#30172b", "#43213a", "#fff4d8", "#d3b9bb", "#e6bb75", "#260f21", "#5c263b"], f: [PI, CO], b: "vn", fl: ["lotus", "lotus-bud", "waterlily"], ds: "corners" },
   { id: "binh-minh-lang-co", name: "Bình minh Lăng Cô", d: "Bìa sóng biển xanh ngọc, cánh cửa mở ra câu chuyện bằng ảnh", l: "ocean", o: "doors", e: "bubbles", r: "slide", tx: "rise", c: ["#edf6f2", "#fffdf8", "#143a41", "#516f77", "#22747a", "#0e3e49", "#20535a"], f: [AL, LO], b: "story" },
+  { id: "hy-thu-dau-son", name: "Hỷ thư dấu son", d: "Phong bì giấy ngà niêm sáp đỏ, chữ lồng của hai bạn và hoa hồng trên nền rượu vang", free: true, l: "floral", o: "hy-thu", e: "petals", r: "up", tx: "rise", c: ["#fbf4e8", "#fffdf7", "#451a1f", "#835f53", "#931d29", "#610f1c", "#812531"], f: [GV, GA], b: "vn", fl: ["rose-red", "peony-blush", "leaf-dark"], ds: "corners", frame: true },
 ];
 
 export const CATALOG_MORE: Template[] = ROWS.map(build);

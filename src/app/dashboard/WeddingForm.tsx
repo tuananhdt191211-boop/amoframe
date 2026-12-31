@@ -332,6 +332,16 @@ function WeddingFormInner({
   };
   const form = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
+  const stepList = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const list = stepList.current;
+    const active = list?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!list || !active || !list.clientWidth) return;
+    const delta = active.getBoundingClientRect().left - list.getBoundingClientRect().left;
+    if (delta < 0 || delta + active.offsetWidth > list.clientWidth) {
+      list.scrollLeft += delta - (list.clientWidth - active.offsetWidth) / 2;
+    }
+  }, [step]);
   // Thiệp tiếng Anh / song ngữ: hiện thêm ô bản tiếng Anh cạnh lời mời, câu chuyện, tên lễ, trang phục
   const [lang, setLang] = useState<WeddingLang>(isWeddingLang(v.lang) ? v.lang : "vi");
   const en = lang !== "vi";
@@ -501,7 +511,7 @@ function WeddingFormInner({
   const go = (i: number) => {
     setOpening(null);
     setStep(Math.max(0, Math.min(last, i)));
-    form.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    form.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
   };
   const next = () => validStep(step) && go(step + 1);
 
@@ -550,7 +560,7 @@ function WeddingFormInner({
         onKeyDown={onKeyDown}
         // Thiệp mới tạo xong thì chuyển trang ngay: bỏ nháp từ lúc gửi (lỗi thì effect ở trên lưu lại)
         onSubmit={() => isNew && onSaved()}
-        className="min-w-0 scroll-mt-4"
+        className="wedding-editor min-w-0 scroll-mt-20"
       >
         {/* Thanh các bước */}
         <div className="mb-2 flex items-center justify-between text-xs text-stone-500">
@@ -564,7 +574,19 @@ function WeddingFormInner({
         <div className="mb-1 h-1.5 overflow-hidden rounded-full bg-stone-100">
           <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(doneCount / STEPS.length) * 100}%` }} />
         </div>
-        <ol className="-mx-1 mb-8 flex gap-1 overflow-x-auto px-1 py-2">
+        <select
+          className="field-input mb-6 mt-3 min-h-12 text-base md:hidden"
+          aria-label={tr("Chuyển đến bước", "Jump to step")}
+          value={step}
+          onChange={(event) => go(Number(event.target.value))}
+        >
+          {STEPS.map((s, i) => (
+            <option key={s.id} value={i}>
+              {i + 1}. {tr(s.title)}{s.fields.some((field) => e[field]?.length) ? tr(" · Có lỗi", " · Error") : done[i] ? " ✓" : ""}
+            </option>
+          ))}
+        </select>
+        <ol ref={stepList} className="-mx-1 mb-6 hidden gap-1.5 overflow-x-auto px-1 py-3 md:flex">
           {STEPS.map((s, i) => {
             const hasError = s.fields.some((fl) => e[fl]?.length);
             return (
@@ -573,8 +595,8 @@ function WeddingFormInner({
                   type="button"
                   onClick={() => go(i)}
                   aria-current={i === step ? "step" : undefined}
-                  className={`relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition ${
-                    i === step ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                  className={`relative flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm transition ${
+                    i === step ? "bg-brand text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"
                   }`}
                 >
                   <span aria-hidden>{done[i] && i !== step ? "✓" : <Icon name={s.icon} />}</span>
@@ -1134,7 +1156,7 @@ function WeddingFormInner({
 
         {/* Thanh bước dưới đáy: một hàng gọn trên điện thoại (không che nội dung), chừa vùng an toàn của iPhone */}
         <div
-          className="sticky bottom-0 z-10 -mx-6 mt-10 border-t border-stone-200 bg-white/95 px-4 pt-3 backdrop-blur sm:px-6 sm:pt-4"
+          className="editor-actions sticky bottom-0 z-10 -mx-6 mt-10 border-t border-stone-200 bg-white/95 px-4 pt-3 backdrop-blur sm:px-6 sm:pt-4"
           style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}
         >
           <div className="flex items-center gap-2 sm:gap-3">

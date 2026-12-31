@@ -98,6 +98,7 @@ export type Layout =
 export type Body = "cards" | "suite" | "editorial" | "story" | "vn" | "deck" | "seoul" | "journal";
 
 export type Opening =
+  | "hy-thu"
   | "envelope"
   | "curtain"
   | "book"
@@ -154,6 +155,7 @@ export type Effect =
   | "none";
 
 export const OPENING_LABEL: Record<Opening, string> = {
+  "hy-thu": "Hỷ thư dấu son",
   envelope: "Mở phong bì",
   curtain: "Kéo rèm",
   book: "Lật bìa sách",
@@ -195,6 +197,7 @@ export const OPENING_LABEL: Record<Opening, string> = {
 
 /** Tên kiểu mở thiệp bằng tiếng Anh (website song ngữ, /en/templates) */
 const OPENING_LABEL_EN: Record<Opening, string> = {
+  "hy-thu": "Vermilion seal",
   envelope: "Envelope",
   curtain: "Curtain",
   book: "Book cover",

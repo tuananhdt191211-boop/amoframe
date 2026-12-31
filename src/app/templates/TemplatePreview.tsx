@@ -8,7 +8,6 @@ import { display } from "@/components/site/Brand";
 import { LuxeDevice } from "@/components/site/LuxeDevice";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 import { TEMPLATES, categoryLabel, categoryOf, getTemplate, isTemplateId, openingLabel, type Effect, type Template } from "@/templates";
-import { Icon } from "@/components/MenuIcon";
 import { TemplateHeart } from "./TemplateHeart";
 import "../luxe.css";
 import "./preview.css";
@@ -24,8 +23,8 @@ const NAV_TEXT = {
     hint: "Chạm vào thiệp để mở, cuộn để xem tiếp",
     full: "Xem toàn màn hình",
     free: "Miễn phí",
-    premium: (price: string) => `Mẫu Premium · mở khóa ${price}, trả một lần cho đám cưới`,
-    freeNote: "Dùng miễn phí, nâng gói bất cứ lúc nào",
+    premium: (price: string) => `Tạo thiệp trước, sau đó nâng gói ${price} để chọn mẫu này.`,
+    freeNote: "Dùng thử miễn phí 7 ngày, nâng gói bất cứ lúc nào",
     colors: "Bảng màu",
     highlights: "Trong mẫu này",
     opening: "Màn mở đầu",
@@ -51,8 +50,8 @@ const NAV_TEXT = {
     hint: "Tap the invitation to open it, scroll to read on",
     full: "Open full screen",
     free: "Free",
-    premium: (price: string) => `Premium template · unlocks for ${price}, paid once per wedding`,
-    freeNote: "Free to use, upgrade any time",
+    premium: (price: string) => `Create an invitation, then upgrade for ${price} to select this design.`,
+    freeNote: "Free for 7 days, upgrade any time",
     colors: "Palette",
     highlights: "In this template",
     opening: "Opening",
@@ -134,9 +133,9 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
 
   return (
     <>
-      <nav className="sticky top-0 z-40 flex h-[52px] items-center gap-2 bg-stone-900/90 px-3 text-sm text-white backdrop-blur">
+      <nav className="tp-toolbar sticky top-0 z-40 flex h-[52px] items-center text-sm">
         <Link href={base} className="rounded-full px-2 py-1 hover:bg-white/15" title={t.all} aria-label={t.all}>
-          <Icon name="menu" />
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>
         </Link>
         <Link href={`${base}/${prev.id}`} className="rounded-full px-2 py-1 hover:bg-white/15" aria-label={`${t.prev}: ${prev.name}`}>
           ‹
@@ -144,13 +143,13 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
         <SiteLangSwitch lang={lang} className="max-sm:hidden" />
         <span className="min-w-0 flex-1 truncate text-center">
           <b>{template.name}</b>
-          {template.premium && <span className="ml-1 text-amber-300">★ Premium</span>}
+          {template.premium && <span className="ml-1 text-brand max-sm:hidden">★ Premium</span>}
         </span>
         <Link href={`${base}/${next.id}`} className="rounded-full px-2 py-1 hover:bg-white/15" aria-label={`${t.next}: ${next.name}`}>
           ›
         </Link>
-        <Link href={useHref} className="shrink-0 whitespace-nowrap rounded-lg bg-white px-4 py-1.5 font-semibold text-stone-900">
-          {t.use}
+        <Link href={useHref} className="tp-create">
+          {template.premium ? ui.create : t.use}
         </Link>
       </nav>
 
@@ -219,7 +218,7 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={useHref} className="lx-btn lx-btn-gold">
-                {t.use} <span aria-hidden>→</span>
+                {template.premium ? ui.create : t.use} <span aria-hidden>→</span>
               </Link>
               <Link href={`${base}/${next.id}`} className="lx-btn lx-btn-ghost">
                 {t.next} <span aria-hidden>›</span>

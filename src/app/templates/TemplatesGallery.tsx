@@ -1,4 +1,4 @@
-import { Film } from "@/components/motion/Film";
+import { CollectionMenu } from "@/components/site/CollectionMenu";
 import { AppBack } from "@/components/app/AppBack";
 import Link from "next/link";
 import { display, Logo } from "@/components/site/Brand";
@@ -22,21 +22,17 @@ export function galleryCopy(lang: SiteLang, prices: PlanPrices) {
         metaTitle: "Wedding invitation templates",
         metaDescription: `${n} online wedding invitation templates: floral, minimal, traditional Vietnamese, Korean… with 3D openings, music, photo albums and motion effects.`,
         title: "Wedding invitation templates",
-        lead: `${n} designs, each with its own opening: a 3D wax-sealed envelope, lacquered gates, a boarding pass, a film reel… Real flowers, handwritten lettering, music and your own photo album.`,
-        browse: "Browse the collection",
         stats: ["Templates", "Openings", "Free templates"],
-        note: `Premium templates unlock for ${price}, paid once per wedding. Tap a template to preview it exactly as your guests will see it. Every template can be written in English or bilingual.`,
-        filters: { liked:"Favorites", reset:"Clear filters", matches:"matching designs", empty:"No matches. Tap a heart to save a design.", all: "All", search: "Search: roses, magazine, boarding pass…", searchLabel: "Search templates", openingLabel: "Opening", anyOpening: "Any opening" },
+        note: `Premium · ${price} per wedding. One payment unlocks every Premium design.`,
+        filters: { liked:"Favorites", reset:"Clear filters", matches:"matching designs", empty:"No matching designs.", searchLabel: "Search templates", openingLabel: "Opening" },
       }
     : {
         metaTitle: "Mẫu thiệp cưới",
         metaDescription: "",
         title: "Mẫu thiệp cưới",
-        lead: `${n} thiết kế, mỗi mẫu một màn mở đầu riêng: phong bì niêm sáp 3D, cánh cổng sơn mài, vé máy bay, cuộn phim… Hoa thật, chữ hiện từng nét, nhạc nền và album ảnh của chính bạn.`,
-        browse: "Xem bộ sưu tập",
         stats: ["Mẫu thiệp", "Màn mở đầu", "Mẫu miễn phí"],
-        note: `Mẫu Premium mở khóa với ${price}, trả một lần cho mỗi đám cưới. Bấm vào một mẫu để xem thử đúng như khách của bạn sẽ thấy.`,
-        filters: { liked:"Đã thích", reset:"Xóa bộ lọc", matches:"mẫu phù hợp", empty:"Chưa có mẫu phù hợp. Bấm tim để lưu mẫu yêu thích.", all: "Tất cả", search: "Tìm mẫu: hoa hồng, tạp chí, vé máy bay…", searchLabel: "Tìm mẫu thiệp", openingLabel: "Màn mở đầu", anyOpening: "Mọi màn mở đầu" },
+        note: `Premium · ${price} cho mỗi đám cưới. Thanh toán một lần để mở tất cả mẫu Premium.`,
+        filters: { liked:"Đã thích", reset:"Xóa bộ lọc", matches:"mẫu phù hợp", empty:"Không có mẫu phù hợp.", searchLabel: "Tìm mẫu thiệp", openingLabel: "Màn mở đầu" },
       };
 }
 
@@ -62,7 +58,7 @@ export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
   const freeCount = TEMPLATES.filter((t) => !t.premium).length;
 
   return (
-    <div className="lx-page">
+    <div className="lx-page lx-gallery">
       <header className="lx-header sticky top-0 z-40 h-[64px]">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-6 px-5">
           <div className="flex min-w-0 items-center gap-1">
@@ -76,71 +72,36 @@ export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
               </Link>
             ))}
           </nav>
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="ml-auto flex shrink-0 items-center gap-2.5 md:ml-0">
             <SiteLangSwitch lang={lang} className="max-md:hidden" />
             {/* lx-btn tự đặt display: ẩn qua thẻ bọc */}
-            <span className="max-sm:hidden">
-              <Link href={create} className="lx-btn lx-btn-ghost shrink-0 !px-4 !py-2 !text-[13px]">
+            <span className="max-[370px]:hidden">
+              <Link href={create} className="lx-btn lx-btn-gold shrink-0 !px-4 !py-2 !text-[13px]">
                 {ui.create}
               </Link>
             </span>
           </div>
+          <CollectionMenu links={NAV} lang={lang} className="md:hidden" />
         </div>
       </header>
 
-      {/* Điện thoại: menu là một hàng chữ mảnh dưới header (header giữ cao 64px cho thanh lọc dính bên dưới) */}
-      <nav className="lx-nav flex items-center gap-5 overflow-x-auto whitespace-nowrap border-b border-[var(--lx-line)] px-5 py-3 text-[12px] font-medium tracking-wide [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
-        <SiteLangSwitch lang={lang} />
-        {NAV.map(([href, label]) => (
-          <Link key={href} href={href} prefetch={false} aria-current={href === here ? "page" : undefined}>
-            {label}
-          </Link>
-        ))}
-      </nav>
-
-      {/* ---------- Mở đầu ---------- */}
-      <section className="mx-auto grid max-w-7xl items-center gap-2 px-5 pb-10 pt-10 sm:gap-6 sm:pb-16 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
+      <section className="lx-gallery-title">
         <div>
-          <h1
-            className={`${display.className} text-[2.5rem] font-normal leading-[1.08] sm:text-6xl`}
-           
-          >
-            {c.title}
-          </h1>
-          <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-[var(--lx-dim)]">
-            {c.lead}
-          </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <a href="#bo-suu-tap" className="lx-btn lx-btn-gold">
-              {c.browse} <span aria-hidden>↓</span>
-            </a>
-            <Link href={create} className="lx-btn lx-btn-ghost">
-              {ui.createFree}
-            </Link>
-          </div>
-          <dl className="mt-10 grid sm:mt-12 grid-cols-3 gap-4 border-t border-[var(--lx-line)] pt-6 text-left">
-            {[
-              [TEMPLATES.length, c.stats[0]],
-              [Object.keys(OPENING_LABEL).length, c.stats[1]],
-              [freeCount, c.stats[2]],
-            ].map(([n, label]) => (
-              <div key={label} className="flex flex-col-reverse justify-end">
-                <dt className="mt-1 text-xs font-semibold leading-snug text-[var(--lx-dim)]">{label}</dt>
-                <dd className={`${display.className} text-3xl text-[var(--lx-gold-hi)] sm:text-4xl`}>{n}</dd>
-              </div>
-            ))}
-          </dl>
+          <h1 className={display.className}>{c.title}</h1>
+          <p>{lang === "vi" ? "Chạm để xem thử, thả tim để lưu mẫu bạn thích." : "Tap to preview a design. Use the heart to save your favorites."}</p>
         </div>
-
-        <Film id="lua-do" className="mo-hero-film max-lg:mt-8 lg:!aspect-[1/1]" eager>
-          <span className={`${display.className} text-[7cqw] leading-[1.25]`}>
-            Minh Khang
-            <br />& Thu Hà
-          </span>
-        </Film>
+        <dl>
+          {[[TEMPLATES.length, c.stats[0]], [opens.size, c.stats[1]], [freeCount, c.stats[2]]].map(([n, label]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd className={display.className}>{n}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <TemplateFilters
+        lang={lang}
         total={TEMPLATES.length}
         text={{ ...c.filters, free: ui.free }}
         categories={(Object.keys(CATEGORY_LABEL) as Category[])
@@ -152,12 +113,12 @@ export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
       />
 
       {/* ---------- Bộ sưu tập ---------- */}
-      <main id="bo-suu-tap" className="mx-auto max-w-7xl scroll-mt-32 px-5 pb-28 pt-12">
-        <p className="mb-8 max-w-2xl text-[15px] leading-relaxed text-[var(--lx-dim)]">
+      <main id="bo-suu-tap" className="mx-auto max-w-7xl scroll-mt-64 px-5 pb-28 pt-5">
+        <p className="mb-6 text-[13px] leading-relaxed text-[var(--lx-dim)]">
           {c.note}
         </p>
         <ul data-mo="off" className="tpl-grid lx-grid grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4 lg:gap-x-10 lg:gap-y-16">
-          {TEMPLATES.map((t) => (
+          {[...TEMPLATES].sort((a, b) => Number(b.opening === "hy-thu") - Number(a.opening === "hy-thu")).map((t) => (
             <li
               key={t.id}
               data-cat={categoryOf(t)}
