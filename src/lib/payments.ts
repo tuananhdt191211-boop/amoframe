@@ -1,6 +1,6 @@
+import { paymentTransaction, type PaymentTx } from "@/lib/payment-transaction";
 import "server-only";
 import { randomInt } from "node:crypto";
-import { db } from "./db";
 import { PLANS } from "./plans";
 import { getSettings } from "./settings";
 import { bankName, isBankBin } from "./vietqr";
@@ -10,7 +10,7 @@ import { bankName, isBankBin } from "./vietqr";
  * Mỗi đơn có một mã (VD WDL7K3QPM) khách ghi trong nội dung chuyển khoản. Tiền về thì:
  *  - tự động: SePay đọc biến động số dư và gọi webhook /api/thanh-toan/sepay, tìm mã trong nội dung;
  *  - thủ công: admin xem sao kê rồi bấm xác nhận ở /admin/orders.
- * Cả hai đều đi qua markOrderPaid.
+ * Cả hai đều đi qua recordPayment.
  */
 
 export const ORDER_PREFIX = "WDL";
@@ -66,21 +66,22 @@ export async function sepayKey() {
  */
 export async function recordPayment(
   orderId: string,
-  o: { amount: number; bankRef?: string; note?: string; force?: boolean },
+  o: { amount: number; bankRef?: string; note?: string; force?: boolean; tx?: PaymentTx },
 ): Promise<{ paid: boolean; slug: string | null }> {
-  return db.$transaction(async (tx) => {
+  return paymentTransaction(o.tx, async (tx) => {
+    if (!o.tx) await tx.$queryRaw`SELECT 1 FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
     const order = await tx.order.findUnique({
       where: { id: orderId },
       include: { wedding: { select: { id: true, slug: true, plan: true } } },
     });
-    if (!order || order.status === "PAID") return { paid: order?.status === "PAID", slug: null };
+    if (!order || order.status !== "PENDING") return { paid: order?.status === "PAID", slug: null };
 
-    const received = (order.paidAmount ?? 0) + Math.max(0, o.amount);
+    const received = o.force ? Math.max(order.amount, order.paidAmount ?? 0) : (order.paidAmount ?? 0) + Math.max(0, o.amount);
     const paid = o.force || received >= order.amount;
     const note = [order.note, o.note].filter(Boolean).join(" · ").slice(0, 500) || null;
-    // Điều kiện status != PAID chặn hai webhook đồng thời cùng ghi nhận
+    // Điều kiện status = PENDING chặn hai webhook đồng thời cùng ghi nhận
     const { count } = await tx.order.updateMany({
-      where: { id: order.id, status: { not: "PAID" } },
+      where: { id: order.id, status: "PENDING" },
       data: {
         paidAmount: received,
         ...(o.bankRef && { bankRef: o.bankRef }),
@@ -90,8 +91,9 @@ export async function recordPayment(
     });
     if (!count || !paid) return { paid: false, slug: null };
 
-    if (PLANS[order.plan].rank > PLANS[order.wedding.plan].rank) {
-      await tx.wedding.update({ where: { id: order.wedding.id }, data: { plan: order.plan } });
+    const lower = (Object.keys(PLANS) as (keyof typeof PLANS)[]).filter((plan) => PLANS[plan].rank < PLANS[order.plan].rank);
+    const upgrade = await tx.wedding.updateMany({ where: { id: order.wedding.id, plan: { in: lower } }, data: { plan: order.plan } });
+    if (upgrade.count) {
       return { paid: true, slug: order.wedding.slug };
     }
     return { paid: true, slug: null };

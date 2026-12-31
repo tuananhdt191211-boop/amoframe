@@ -61,7 +61,7 @@ export async function startUpgrade(weddingId: string, target: Plan) {
 export async function cancelMyOrder(weddingId: string, code: string) {
   const wedding = await getMyWedding(weddingId);
   await db.order.updateMany({
-    where: { code, weddingId: wedding.id, status: "PENDING" },
+    where: { code, weddingId: wedding.id, status: "PENDING", OR: [{paidAmount:null},{paidAmount:0}] },
     data: { status: "CANCELLED" },
   });
   redirect(`/dashboard/${wedding.id}/upgrade`);

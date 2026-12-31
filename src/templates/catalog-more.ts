@@ -316,6 +316,9 @@ const ROWS: Row[] = [
   { id: "tap-chi-so-co-la", name: "Tạp chí sô cô la", d: "Trang bìa tạp chí cưới, nâu sô cô la ấm áp, ảnh bay", l: "magazine", o: "photos", e: "gold", r: "blur", tx: "rise", c: ["#24180f", "#302217", "#f4eadc", "#b5a390", "#d7a35f", "#160e08", "#3c2b1e"], f: [PI, QU] },
   { id: "bien-trang-la", name: "Biển trắng lá", d: "Ảnh lớn với sóng biển uốn lượn, trắng tinh điểm lá xanh, mở phong bì", free: true, l: "ocean", o: "envelope", e: "none", r: "flip", tx: "rise", c: ["#f6f7f3", "#ffffff", "#263024", "#71796d", "#55704c", "#2d3f27", "#425a3a"], f: [BH, GA] },
   { id: "bia-tra-xanh", name: "Bìa trà xanh", d: "Ảnh bìa tràn màn hình, xanh trà mộc, ảnh polaroid", free: true, l: "cover", o: "polaroid", e: "fireflies", r: "slide", tx: "glow", c: ["#eef2e4", "#fafcf4", "#28301c", "#6e7660", "#5f7a35", "#33461a", "#48602a"], f: [AB, YE] },
+  { id: "ha-noi-mua-sau", name: "Hà Nội mùa sấu", d: "Hai khung ảnh trên giấy ngà, chữ xanh rêu và lá rơi khi mở rèm lụa", free: true, l: "diptych", o: "silk", e: "leaves", r: "up", tx: "rise", c: ["#f5f2e4", "#fffdf4", "#233526", "#687055", "#58703d", "#243b2d", "#456040"], f: [GV, GA], b: "journal" },
+  { id: "hue-dem-hoa-dang", name: "Huế đêm hoa đăng", d: "Song Hỷ son trầm, ánh vàng trên nền tím mận và hộp sơn mài", l: "songhy", o: "lacquer", e: "fireflies", r: "blur", tx: "glow", c: ["#30172b", "#43213a", "#fff4d8", "#d3b9bb", "#e6bb75", "#260f21", "#5c263b"], f: [PI, CO], b: "vn", fl: ["lotus", "lotus-bud", "waterlily"], ds: "corners" },
+  { id: "binh-minh-lang-co", name: "Bình minh Lăng Cô", d: "Bìa sóng biển xanh ngọc, cánh cửa mở ra câu chuyện bằng ảnh", l: "ocean", o: "doors", e: "bubbles", r: "slide", tx: "rise", c: ["#edf6f2", "#fffdf8", "#143a41", "#516f77", "#22747a", "#0e3e49", "#20535a"], f: [AL, LO], b: "story" },
 ];
 
 export const CATALOG_MORE: Template[] = ROWS.map(build);

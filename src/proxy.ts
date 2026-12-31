@@ -32,7 +32,7 @@ export async function proxy(request: NextRequest) {
   if (request.cookies.get(SITE_LANG_COOKIE)?.value === "en" && hasEnglish(pathname)) {
     return NextResponse.redirect(new URL(hrefIn("en", pathname) + request.nextUrl.search, request.url));
   }
-  if (pathname === "/home") return NextResponse.redirect(new URL(`/${request.nextUrl.search}`, request.url));
+  if (pathname === "/home") return NextResponse.next();
   if (pathname === "/about") return NextResponse.rewrite(new URL(`/${request.nextUrl.search}`, request.url));
   if (!/^\/(dashboard|admin)(\/|$)|^\/preview$/.test(pathname)) return NextResponse.next();
   if (pathname === "/admin/login") return NextResponse.next();

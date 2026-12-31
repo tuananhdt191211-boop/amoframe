@@ -2026,3 +2026,18 @@ model LetterOrder {
   @@index([letterId])
   @@index([status, createdAt])
 }
+
+/// Một dòng cho mỗi giao dịch SePay. Không lưu nội dung chuyển khoản tự do.
+model BankReceipt {
+  bankRef    String   @id
+  code       String?
+  amount     Int?
+  issue      String?
+  createdAt  DateTime @default(now())
+  reviewedAt DateTime?
+  reviewedBy String?
+  resolution String?
+
+  @@index([reviewedAt, createdAt])
+  @@index([code])
+}

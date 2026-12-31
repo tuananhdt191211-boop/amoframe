@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Tiền thư tay: webhook SePay thật trên db giả trong bộ nhớ */
 type Row = { id: string; code: string; amount: number; status: string; paidAmount: number | null; paidAt: Date | null; bankRef: string | null; note: string | null; letter: { id: string; slug: string; paidAt: Date | null } | null };
+const receipts = vi.hoisted(() => new Map<string, {bankRef:string; issue?:string}>());
 const store = vi.hoisted(() => ({ orders: [] as Row[], tags: [] as string[], lib: [] as string[] }));
 
 vi.mock("next/cache", () => ({ revalidateTag: (t: string) => store.tags.push(t), cacheTag: () => {}, cacheLife: () => {}, updateTag: () => {} }));
@@ -15,10 +16,19 @@ vi.mock("@/lib/db", () => {
     },
   };
   const db = {
+    $queryRaw: async () => [],
+    bankReceipt: {
+      createMany: async ({data:[row]}:{data:{bankRef:string}[]}) => {
+        if(receipts.has(row.bankRef)) return {count:0};
+        receipts.set(row.bankRef,row);
+        return {count:1};
+      },
+      update: async ({where,data}:{where:{bankRef:string};data:{issue:string}}) => Object.assign(receipts.get(where.bankRef)!,data),
+    },
     letterOrder,
     letterCard: { update: async ({ where, data }: { where: { id: string }; data: { paidAt: Date } }) => Object.assign(store.orders.find((o) => o.letter?.id === where.id)!.letter!, data) },
     order: { findUnique: async () => null },
-    setting: { findMany: async () => [{ key: "SEPAY_API_KEY", value: "khoa" }] },
+    setting: { findMany: async () => [{ key: "SEPAY_API_KEY", value: "khoa" },{key:"PAYMENT_BANK_BIN",value:"970436"},{key:"PAYMENT_ACCOUNT_NO",value:"0123456789"},{key:"PAYMENT_ACCOUNT_NAME",value:"Test"}] },
     track: { findFirst: async ({ where }: { where: { id: string } }) => (store.lib.includes(where.id) ? { id: where.id } : null) },
     $transaction: async (f: (tx: unknown) => unknown) => f(db),
   };
@@ -31,11 +41,12 @@ import { findLetterOrderCode, newLetterOrderCode } from "@/lib/letter-orders";
 import { DEFAULT_LETTER_PRICE, letterPriceError, parseLetterPrice } from "@/lib/letter-price";
 
 const send = async (id: number, amount: number, content: string) => {
-  const r = await POST(new Request("http://x/", { method: "POST", headers: { authorization: "Apikey khoa" }, body: JSON.stringify({ id, transferType: "in", transferAmount: amount, content }) }));
+  const r = await POST(new Request("http://x/", { method: "POST", headers: { authorization: "Apikey khoa" }, body: JSON.stringify({ id, accountNumber:"0123456789", transferType: "in", transferAmount: amount, content }) }));
   return ((await r.json()) as { message: string }).message;
 };
 
 beforeEach(() => {
+  receipts.clear();
   store.tags = [];
   store.orders = [{ id: "o1", code: "WDTABC234", amount: 8_000, status: "PENDING", paidAmount: null, paidAt: null, bankRef: null, note: null, letter: { id: "l1", slug: "thu", paidAt: null } }];
 });

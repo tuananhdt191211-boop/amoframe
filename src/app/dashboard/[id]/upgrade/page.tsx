@@ -5,7 +5,7 @@ import type { Plan } from "@/generated/prisma/enums";
 import { getMyWedding, requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { hasPermission } from "@/lib/permissions";
-import { isOrderExpired, paymentAccount } from "@/lib/payments";
+import { ORDER_TTL_MS, isOrderExpired, paymentAccount } from "@/lib/payments";
 import { planFeatures, planLabel } from "@/lib/plan-features";
 import { getTr } from "@/lib/site-lang-server";
 import { moneyIn, type SiteLang } from "@/lib/site-lang";
@@ -36,6 +36,11 @@ export default async function UpgradePage({ params, searchParams }: PageProps<"/
       })
     : null;
 
+  const history = !code ? await db.order.findMany({
+    where: {weddingId:wedding.id, userId:user.id, status:{in:["PENDING","PAID"]}},
+    orderBy:{createdAt:"desc"},take:8,
+    select:{code:true,createdAt:true,plan:true,amount:true,paidAmount:true,status:true},
+  }) : [];
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
@@ -50,7 +55,14 @@ export default async function UpgradePage({ params, searchParams }: PageProps<"/
             : t("Trả một lần cho đám cưới này, không gia hạn.", "Pay once for this wedding, no renewals.")}
         </p>
       </div>
-      {order ? <OrderView order={order} weddingId={wedding.id} back={back} t={t} /> : <PlanPicker weddingId={wedding.id} plan={wedding.plan} free={free} t={t} />}
+      {history.length > 0 && <section className="card">
+        <h2 className="font-semibold">{t("Đơn gần đây","Recent orders")}</h2>
+        {history.map(item => <Link key={item.code} className="mt-3 flex flex-wrap justify-between gap-2 border-t border-stone-200 pt-3 text-sm hover:text-brand" href={back+"/upgrade?don="+item.code}>
+          <span>{planLabel(item.plan,t.lang)} · <span className="font-mono">{item.code}</span></span>
+          <span>{item.status==="PAID"? t("Đã thanh toán","Paid"):isOrderExpired(item.createdAt)?t("Đã hết hạn","Expired"):t("Còn lại","Remaining")} · {moneyIn(t.lang,item.status==="PAID"?item.amount:item.amount-(item.paidAmount??0))} →</span>
+        </Link>)}
+      </section>}
+      {order ? <OrderView current={wedding.plan} order={order} weddingId={wedding.id} back={back} t={t} /> : <PlanPicker weddingId={wedding.id} plan={wedding.plan} free={free} t={t} />}
     </div>
   );
 }
@@ -137,7 +149,7 @@ async function PlanPicker({ weddingId, plan, free, t }: { weddingId: string; pla
 
 type OrderInfo = { code: string; plan: Plan; amount: number; status: string; paidAmount: number | null; createdAt: Date };
 
-async function OrderView({ order, weddingId, back, t }: { order: OrderInfo; weddingId: string; back: string; t: Tr }) {
+async function OrderView({ current, order, weddingId, back, t }: { current: Plan; order: OrderInfo; weddingId: string; back: string; t: Tr }) {
   const L: SiteLang = t.lang;
   const zalo = await supportZalo();
   if (order.status === "PAID")
@@ -154,10 +166,11 @@ async function OrderView({ order, weddingId, back, t }: { order: OrderInfo; wedd
 
   const account = await paymentAccount();
   const expired = isOrderExpired(order.createdAt);
-  if (order.status === "CANCELLED" || expired || !account)
+  const obsolete = !upgradesFrom(current).includes(order.plan) || (current !== "FREE" && order.amount !== upgradePrice(await currentPlanPrices(),current,order.plan));
+  if (order.status === "CANCELLED" || expired || !account || obsolete)
     return (
       <div className="card text-center">
-        <p className="font-semibold">{order.status === "CANCELLED" ? t("Đơn này đã hủy.", "This order was cancelled.") : t("Đơn này đã hết hạn.", "This order has expired.")}</p>
+        <p className="font-semibold">{order.status === "CANCELLED" ? t("Đơn này đã hủy.", "This order was cancelled.") : expired ? t("Đơn này đã hết hạn.", "This order has expired.") : obsolete ? t("Gói hiện tại hoặc giá đã thay đổi. Vui lòng chọn lại gói.", "Your plan or price has changed. Please select a plan again.") : t("Thanh toán đang tạm dừng.", "Payments are paused.")}</p>
         <p className="mt-1 text-sm text-stone-600">
           {t("Nếu bạn đã chuyển khoản cho mã", "If you already transferred money for code")} <b>{order.code}</b>,{" "}
           {zalo
@@ -200,6 +213,14 @@ async function OrderView({ order, weddingId, back, t }: { order: OrderInfo; wedd
           {t("Nâng cấp", "Upgrade to")} {planLabel(order.plan, L)} · {moneyIn(L, order.amount)}
         </h2>
         <p className="mt-1 text-sm text-stone-500">{t("Quét mã để app tự điền. Chuyển tay thì nhập đúng nội dung bên dưới.", "Scan to fill everything in. If you type it by hand, use exactly the description below.")}</p>
+        <div className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span>{t("Còn phải chuyển","Balance due")}</span>
+            <strong className="text-xl">{moneyIn(L,remaining)}</strong>
+          </div>
+          <progress className="my-2 block h-1.5 w-full accent-emerald-700" aria-label={t("Đã nhận","Received")} max={order.amount} value={order.paidAmount??0}/>
+          <p>{t("Đã nhận","Received")} {moneyIn(L,order.paidAmount??0)} · {t("Hạn chuyển","Due by")} {new Intl.DateTimeFormat(L==="vi"?"vi-VN":"en-GB",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"short",timeStyle:"short"}).format(order.createdAt.getTime()+ORDER_TTL_MS)} (GMT+7)</p>
+        </div>
         <dl className="mt-4 divide-y divide-stone-100 rounded-xl border border-stone-200 text-sm">
           {rows.map(([k, v, copy]) => (
             <div key={k} className="flex items-center justify-between gap-3 px-4 py-2.5">
@@ -229,9 +250,9 @@ async function OrderView({ order, weddingId, back, t }: { order: OrderInfo; wedd
               t("Chúng tôi sẽ đối soát và kích hoạt trong ngày.", "We will check and activate it within the day.")
             )}
           </p>
-          <form action={cancelMyOrder.bind(null, weddingId, order.code)}>
+          {!order.paidAmount && <form action={cancelMyOrder.bind(null, weddingId, order.code)}>
             <button className="text-stone-500 hover:text-red-600">{t("Hủy, chọn gói khác", "Cancel, pick another plan")}</button>
-          </form>
+          </form>}
         </div>
       </div>
     </div>

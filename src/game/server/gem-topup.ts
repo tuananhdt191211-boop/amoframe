@@ -1,3 +1,4 @@
+import { paymentTransaction, type PaymentTx } from "@/lib/payment-transaction";
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { toDataURL } from "qrcode";
@@ -552,12 +553,13 @@ export async function createGemOrder(params: {
 /** Ghi nhận thanh toán (SePay hoặc Admin duyệt) và cộng trọn bộ Gems + Vàng + Nguyên liệu + VIP + Tích lũy tuần */
 export async function recordGameGemPayment(
   code: string,
-  info: { amount: number; bankRef?: string; note?: string; forceApprove?: boolean },
+  info: { amount: number; bankRef?: string; note?: string; forceApprove?: boolean; tx?: PaymentTx },
 ): Promise<{ paid: boolean; order: GemOrder | null; message: string }> {
   const normalizedCode = code.toUpperCase();
   const orderKey = ORDER_PREFIX + normalizedCode;
 
-  return db.$transaction(async (tx) => {
+  return paymentTransaction(info.tx, async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "Setting" WHERE "key" = ${orderKey} FOR UPDATE`;
     if (info.bankRef) {
       const seen = await tx.setting.findUnique({ where: { key: BANKREF_PREFIX + info.bankRef }, select: { key: true } });
       if (seen) return { paid: false, order: null, message: "đã ghi nhận trước đó" };
@@ -660,17 +662,20 @@ export async function recordGameGemPayment(
 
 export async function cancelGameGemOrder(code: string, note?: string): Promise<GemOrder | null> {
   const orderKey = ORDER_PREFIX + code.toUpperCase();
-  const row = await db.setting.findUnique({ where: { key: orderKey } });
-  if (!row) return null;
-  const order = JSON.parse(row.value) as GemOrder;
-  if (order.status === "PAID") return order;
-  const updated: GemOrder = {
-    ...order,
-    status: "CANCELLED",
-    note: note || order.note || "Admin hủy đơn",
-  };
-  await db.setting.update({ where: { key: orderKey }, data: { value: JSON.stringify(updated) } });
-  return updated;
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "Setting" WHERE "key" = ${orderKey} FOR UPDATE`;
+    const row = await tx.setting.findUnique({ where: { key: orderKey } });
+    if (!row) return null;
+    const order = JSON.parse(row.value) as GemOrder;
+    if (order.status === "PAID") return order;
+    const updated: GemOrder = {
+      ...order,
+      status: "CANCELLED",
+      note: note || order.note || "Admin hủy đơn",
+    };
+    await tx.setting.update({ where: { key: orderKey }, data: { value: JSON.stringify(updated) } });
+    return updated;
+  });
 }
 
 /** Nhận quà Kim Cương hàng ngày của Thẻ VIP */

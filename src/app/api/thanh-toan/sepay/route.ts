@@ -1,9 +1,10 @@
+import type { PaymentTx } from "@/lib/payment-transaction";
 import { timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
 import { letterTag } from "@/lib/letter-cards";
 import { findLetterOrderCode, recordLetterPayment } from "@/lib/letter-orders";
-import { findOrderCode, paymentAccount, recordPayment, sepayKey } from "@/lib/payments";
+import { findOrderCode, isOrderExpired, paymentAccount, recordPayment, sepayKey } from "@/lib/payments";
 import { weddingTag } from "@/lib/public-data";
 import { findStudioPlanCode, recordStudioPlanPayment } from "@/lib/studio-plan-orders";
 import { findStudioOrderCode, recordStudioPayment } from "@/lib/studio-payments";
@@ -30,7 +31,11 @@ type SepayTxn = {
 async function authorized(req: Request) {
   const key = await sepayKey();
   if (!key) return false;
-  const got = req.headers.get("authorization")?.replace(/^apikey\s+/i, "").trim() ?? "";
+  const got =
+    req.headers
+      .get("authorization")
+      ?.replace(/^apikey\s+/i, "")
+      .trim() ?? "";
   const a = Buffer.from(got);
   const b = Buffer.from(key);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -48,81 +53,109 @@ export async function POST(req: Request) {
     return Response.json({ success: false, message: "Bad JSON" }, { status: 400 });
   }
 
-  // Chỉ quan tâm tiền vào, đúng tài khoản nhận của trang
+  if (!txn || typeof txn !== "object" || Array.isArray(txn)) return Response.json({ success: false }, { status: 400 });
   if (txn.transferType !== "in") return ok("bỏ qua: không phải tiền vào");
   const account = await paymentAccount();
-  if (account && txn.accountNumber && txn.accountNumber !== account.account) return ok("bỏ qua: tài khoản khác");
-  const amount = Math.round(Number(txn.transferAmount) || 0);
-  if (amount <= 0) return ok("bỏ qua: số tiền 0");
-
-  const bankRef = txn.id != null ? `sepay:${txn.id}` : undefined;
-  if (bankRef && (await db.order.findUnique({ where: { bankRef }, select: { id: true } }))) return ok("đã ghi nhận trước đó");
-
-  const text = `${txn.code ?? ""} ${txn.content ?? ""} ${txn.description ?? ""}`;
-  const code = findOrderCode(text);
-  if (!code) {
-    // Đơn mở khóa tải bản gốc của Creator Studio (mã WDS…)
-    const studioCode = findStudioOrderCode(text);
-    if (!studioCode) {
-      // Đơn gói dung lượng Studio (mã WDP…)
-      const planCode = findStudioPlanCode(text);
-      if (planCode) {
-        if (bankRef && (await db.studioPlanOrder.findUnique({ where: { bankRef }, select: { id: true } }))) return ok("đã ghi nhận trước đó");
-        const planOrder = await db.studioPlanOrder.findUnique({ where: { code: planCode }, select: { id: true, status: true } });
-        if (!planOrder) return ok("bỏ qua: không tìm thấy đơn");
-        if (planOrder.status === "PAID") return ok("đơn đã thanh toán");
-        const r = await recordStudioPlanPayment(planOrder.id, {
-          amount,
-          bankRef,
-          note: `SePay ${amount.toLocaleString("vi-VN")}đ${txn.referenceCode ? ` (${txn.referenceCode})` : ""}`,
-        });
-        return ok(r.paid ? "đã mở gói Studio" : "đã ghi nhận, chưa đủ tiền");
-      }
-      // Đơn mở link thư tay (mã WDT…)
-      const letterCode = findLetterOrderCode(text);
-      if (letterCode) {
-        if (bankRef && (await db.letterOrder.findUnique({ where: { bankRef }, select: { id: true } }))) return ok("đã ghi nhận trước đó");
-        const letterOrder = await db.letterOrder.findUnique({ where: { code: letterCode }, select: { id: true, status: true } });
-        if (!letterOrder) return ok("bỏ qua: không tìm thấy đơn");
-        if (letterOrder.status === "PAID") return ok("đơn đã thanh toán");
-        const r = await recordLetterPayment(letterOrder.id, {
-          amount,
-          bankRef,
-          note: `SePay ${amount.toLocaleString("vi-VN")}đ${txn.referenceCode ? ` (${txn.referenceCode})` : ""}`,
-        });
-        if (r.slug) revalidateTag(letterTag(r.slug), { expire: 0 });
-        return ok(r.paid ? "đã mở link thư tay" : "đã ghi nhận, chưa đủ tiền");
-      }
-      // Đơn nạp Kim Cương cho mini game /restaurant (mã WDG…)
-      const gemCode = findGameGemOrderCode(text);
-      if (!gemCode) return ok("bỏ qua: không có mã đơn");
-      const r = await recordGameGemPayment(gemCode, {
-        amount,
-        bankRef,
-        note: `SePay ${amount.toLocaleString("vi-VN")}đ${txn.referenceCode ? ` (${txn.referenceCode})` : ""}`,
-      });
-      return ok(r.message);
-    }
-    if (bankRef && (await db.studioOrder.findUnique({ where: { bankRef }, select: { id: true } }))) return ok("đã ghi nhận trước đó");
-    const studioOrder = await db.studioOrder.findUnique({ where: { code: studioCode }, select: { id: true, status: true } });
-    if (!studioOrder) return ok("bỏ qua: không tìm thấy đơn");
-    if (studioOrder.status === "PAID") return ok("đơn đã thanh toán");
-    const r = await recordStudioPayment(studioOrder.id, {
-      amount,
-      bankRef,
-      note: `SePay ${amount.toLocaleString("vi-VN")}đ${txn.referenceCode ? ` (${txn.referenceCode})` : ""}`,
-    });
-    return ok(r.paid ? "đã mở khóa tải bản gốc" : "đã ghi nhận, chưa đủ tiền");
+  if (!account) return Response.json({ success: false, message: "Chưa cấu hình tài khoản" }, { status: 503 });
+  const id = String(txn.id ?? "").trim();
+  const amount = Number(txn.transferAmount);
+  if (
+    !txn.accountNumber ||
+    (typeof txn.id === "number" && !Number.isSafeInteger(txn.id)) ||
+    !["string", "number"].includes(typeof txn.id) ||
+    !/^[a-zA-Z0-9_-]{1,80}$/.test(id) ||
+    !["string", "number"].includes(typeof txn.transferAmount) ||
+    !Number.isSafeInteger(amount) ||
+    amount > 2147483647
+  ) {
+    return Response.json({ success: false, message: "Giao dịch không hợp lệ" }, { status: 400 });
   }
-  const order = await db.order.findUnique({ where: { code }, select: { id: true, status: true } });
-  if (!order) return ok("bỏ qua: không tìm thấy đơn");
-  if (order.status === "PAID") return ok("đơn đã thanh toán");
+  if (txn.accountNumber !== account.account) return ok("bỏ qua: tài khoản khác");
+  if (amount <= 0) return ok("bỏ qua: số tiền 0");
+  const bankRef = "sepay:" + id;
+  const text = [txn.code, txn.content, txn.description].filter((v) => typeof v === "string").join(" ");
+  const compact = text.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const codes = new Set(compact.match(/WD[LPST][ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}/g));
+  const gems = text.toUpperCase().match(/\bWDG[A-Z0-9]{6,10}\b/g) ?? [];
+  for (const gem of gems) if (findGameGemOrderCode(gem)) codes.add(gem);
+  const code = codes.size === 1 ? Array.from(codes)[0] : null;
 
-  const { paid, slug } = await recordPayment(order.id, {
-    amount,
-    bankRef,
-    note: `SePay ${amount.toLocaleString("vi-VN")}đ${txn.referenceCode ? ` (${txn.referenceCode})` : ""}`,
+  const result = await db.$transaction(async (tx) => {
+    // Ghi mã duy nhất và cấp quyền trong cùng giao dịch.
+    const claim = await tx.bankReceipt.createMany({ data: [{ bankRef, code, amount }], skipDuplicates: true });
+    if (!claim.count) return { message: "đã ghi nhận trước đó" };
+    const result: Outcome = code
+      ? await apply(tx, code, bankRef, amount)
+      : { message: codes.size ? "nhiều mã đơn" : "bỏ qua: không có mã đơn", issue: codes.size ? "Nhiều mã đơn" : "Thiếu mã đơn" };
+    if (result.issue) await tx.bankReceipt.update({ where: { bankRef }, data: { issue: result.issue } });
+    return result;
   });
-  if (slug) revalidateTag(weddingTag(slug), { expire: 0 });
-  return ok(paid ? "đã nâng gói" : "đã ghi nhận, chưa đủ tiền");
+  if ("tag" in result && result.tag) revalidateTag(result.tag, { expire: 0 });
+  return ok(result.message);
+}
+
+type Outcome = { message: string; issue?: string; tag?: string };
+async function apply(tx: PaymentTx, code: string, bankRef: string, amount: number): Promise<Outcome> {
+  const info = { tx, amount, bankRef, note: `SePay ${amount.toLocaleString("vi-VN")}đ (${bankRef})` };
+  if (code.startsWith("WDG")) {
+    const r = await recordGameGemPayment(code, info);
+    return {
+      message: r.message,
+      issue: !r.order || r.order.bankRef !== bankRef ? "Kiểm tra đơn Gems" : (r.order.paidAmount ?? 0) > r.order.amount ? "Chuyển dư" : undefined,
+    };
+  }
+
+  // Khóa trước khi đọc để số còn thiếu và trạng thái cùng phản ánh lần chuyển gần nhất.
+  const select = { id: true, status: true, amount: true, paidAmount: true, createdAt: true, bankRef: true };
+  const where = { code };
+  async function read() {
+    if (findOrderCode(code)) {
+      await tx.$queryRaw`SELECT 1 FROM "Order" WHERE code = ${code} FOR UPDATE`;
+      return tx.order.findUnique({ where, select });
+    }
+    if (findStudioPlanCode(code)) {
+      await tx.$queryRaw`SELECT 1 FROM "StudioPlanOrder" WHERE code = ${code} FOR UPDATE`;
+      return tx.studioPlanOrder.findUnique({ where, select });
+    }
+    if (findStudioOrderCode(code)) {
+      await tx.$queryRaw`SELECT 1 FROM "StudioOrder" WHERE code = ${code} FOR UPDATE`;
+      return tx.studioOrder.findUnique({ where, select });
+    }
+    if (findLetterOrderCode(code)) {
+      await tx.$queryRaw`SELECT 1 FROM "LetterOrder" WHERE code = ${code} FOR UPDATE`;
+      return tx.letterOrder.findUnique({ where, select });
+    }
+  }
+  const order = await read();
+  if (!order) return { message: "bỏ qua: không tìm thấy đơn", issue: "Không tìm thấy đơn" };
+  if (order.bankRef === bankRef) return { message: "đã ghi nhận trước đó" };
+  if (order.status === "PAID") return { message: "đơn đã thanh toán", issue: "Chuyển thêm sau thanh toán" };
+  if (order.status !== "PENDING") return { message: "đơn đã hủy", issue: "Đơn đã hủy" };
+  if (isOrderExpired(order.createdAt)) return { message: "đơn hết hạn", issue: "Đơn hết hạn" };
+  const total = (order.paidAmount ?? 0) + amount;
+  if (total > 2147483647) return { message: "cần đối soát", issue: "Vượt giới hạn ghi nhận" };
+  const issue = total > order.amount ? `Dư ${(total - order.amount).toLocaleString("vi-VN")}đ` : undefined;
+  const partial = "đã ghi nhận, chưa đủ tiền";
+  if (findOrderCode(code)) {
+    const r = await recordPayment(order.id, info);
+    return {
+      message: r.paid ? "đã nâng gói" : partial,
+      tag: r.slug ? weddingTag(r.slug) : undefined,
+      issue: r.paid && !r.slug ? "Gói đã được mở trước đó" : issue,
+    };
+  }
+  if (findLetterOrderCode(code)) {
+    const r = await recordLetterPayment(order.id, info);
+    return {
+      message: r.paid ? "đã mở link thư tay" : partial,
+      tag: r.slug ? letterTag(r.slug) : undefined,
+      issue: r.paid && !r.slug ? "Thư đã xóa" : issue,
+    };
+  }
+  if (findStudioPlanCode(code)) {
+    const r = await recordStudioPlanPayment(order.id, info);
+    return { message: r.paid ? "đã mở gói Studio" : partial, issue };
+  }
+  const r = await recordStudioPayment(order.id, info);
+  return { message: r.paid ? "đã mở khóa tải bản gốc" : partial, issue };
 }

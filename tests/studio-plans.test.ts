@@ -18,25 +18,35 @@ type PlanOrder = {
 };
 type Profile = { id: string; studioPlan: "PRO" | "MAX" | null; studioPlanUntil: Date | null };
 
+const receipts = vi.hoisted(() => new Map<string, {bankRef:string; issue?:string}>());
 const store = vi.hoisted(() => ({ orders: new Map<string, PlanOrder>(), profile: {} as Profile }));
 
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn(), cacheTag: vi.fn() }));
-vi.mock("@/lib/settings", () => ({ getSettings: async () => ({ SEPAY_API_KEY: "khoa", STUDIO_PRICE_PRO: "", STUDIO_PRICE_MAX: "" }) }));
+vi.mock("@/lib/settings", () => ({ getSettings: async () => ({ SEPAY_API_KEY: "khoa", PAYMENT_BANK_BIN:"970436", PAYMENT_ACCOUNT_NO:"0123456789", PAYMENT_ACCOUNT_NAME:"Test", STUDIO_PRICE_PRO: "", STUDIO_PRICE_MAX: "" }) }));
 vi.mock("@/lib/studio-payments", () => ({ findStudioOrderCode: () => null, recordStudioPayment: vi.fn() }));
 vi.mock("@/game/server/gem-topup", () => ({ findGameGemOrderCode: () => null, recordGameGemPayment: vi.fn() }));
 vi.mock("@/lib/push", () => ({ notify: vi.fn() }));
 vi.mock("@/lib/email", () => ({ emailConfig: vi.fn(), emailLayout: vi.fn(), EmailError: class extends Error {}, sendEmail: vi.fn() }));
 vi.mock("@/lib/db", () => {
   const db = {
+    $queryRaw: async () => [],
+    bankReceipt: {
+      createMany: async ({data:[row]}:{data:{bankRef:string}[]}) => {
+        if(receipts.has(row.bankRef)) return {count:0};
+        receipts.set(row.bankRef,row);
+        return {count:1};
+      },
+      update: async ({where,data}:{where:{bankRef:string};data:{issue:string}}) => Object.assign(receipts.get(where.bankRef)!,data),
+    },
     order: { findUnique: async () => null },
     studioPlanOrder: {
       findUnique: async ({ where }: { where: Partial<PlanOrder> }) => {
         const o = [...store.orders.values()].find((o) => Object.entries(where).every(([k, v]) => o[k as keyof PlanOrder] === v));
         return o ? { ...o } : null;
       },
-      updateMany: async ({ where, data }: { where: { id: string; status: { not: string } }; data: Partial<PlanOrder> }) => {
+      updateMany: async ({ where, data }: { where: { id: string; status: string }; data: Partial<PlanOrder> }) => {
         const o = store.orders.get(where.id);
-        if (!o || o.status === where.status.not) return { count: 0 };
+        if (!o || o.status !== where.status) return { count: 0 };
         Object.assign(o, data);
         return { count: 1 };
       },
@@ -118,12 +128,13 @@ describe("SePay mở gói Studio", () => {
       new Request("https://example.test/api/thanh-toan/sepay", {
         method: "POST",
         headers: { authorization: "Apikey khoa" },
-        body: JSON.stringify({ id, transferType: "in", transferAmount: amount, content }),
+        body: JSON.stringify({ id, accountNumber:"0123456789", transferType: "in", transferAmount: amount, content }),
       }),
     );
     return (await res.json()).message as string;
   };
   beforeEach(() => {
+  receipts.clear();
     store.profile = { id: "p1", studioPlan: null, studioPlanUntil: null };
     store.orders.clear();
     store.orders.set("o1", { id: "o1", code: "WDPABC234", profileId: "p1", plan: "PRO", months: 1, amount: 99_000, status: "PENDING", paidAmount: null, paidAt: null, bankRef: null, note: null });
