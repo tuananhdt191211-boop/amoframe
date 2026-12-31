@@ -218,3 +218,8 @@
     transform: none !important;
   }
 }
+
+.br-theme .wedding-editor .editor-actions :is(button, a) { min-height: 44px; }
+.br-theme .wedding-editor .editor-actions a { display: inline-flex; align-items: center; }
+.br-theme .wedding-editor .editor-actions .btn-primary { background: var(--color-brand); }
+.br-theme .wedding-editor .editor-actions .btn-primary:hover { background: var(--color-brand-dark); }

@@ -403,3 +403,77 @@
 .lx-prose li + li { margin-top: .45rem; }
 .lx-prose code { font-size: .85em; padding: .1em .4em; border-radius: 6px; background: rgb(33 26 23 / 0.06); color: #74101c; }
 #xoa-du-lieu:target { scroll-margin-top: 6rem; }
+
+.lx-header { background: #faf7f1f5; backdrop-filter: blur(12px); }
+.lx-menu-trigger { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+.lx-menu {
+  margin: 0 0 0 auto;
+  width: min(90vw, 24rem);
+  height: 100dvh;
+  max-height: none;
+  background: #faf7f1;
+  color: var(--lx-ink);
+}
+.lx-menu::backdrop { background: rgb(38 17 15 / .4); }
+body:has(.lx-menu[open]) { overflow: hidden; }
+.lx-menu nav a { display: flex; justify-content: space-between; padding: 1.1rem 0; border-bottom: 1px solid var(--lx-line); font-size: 1.08rem; }
+.lx-menu nav span { color: var(--lx-gold); }
+.lx-page :where(a,button,input,select):focus-visible { outline: 2px solid var(--lx-gold); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .hm-paper .lx-account a.btn-primary { display: none; }
+  .lx-header > div { padding-right: .65rem; }
+}
+
+/* Thư viện mẫu */
+.lx-gallery-title, .lx-tools {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+.lx-gallery-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  padding-block: clamp(1.6rem, 4vw, 3.4rem);
+}
+.lx-gallery-title h1 { font-size: clamp(2.1rem, 4.1vw, 3.65rem); line-height: 1.2; font-weight: 400; letter-spacing: -.035em; }
+.lx-gallery-title p { color: var(--lx-dim); margin-top: .75rem; font-size: .95rem; }
+.lx-gallery-title dl { display: flex; text-align: center; }
+.lx-gallery-title dl div { display: flex; flex-direction: column-reverse; gap: .4rem; padding-inline: clamp(1rem, 2.8vw, 2.75rem); }
+.lx-gallery-title dl div + div { border-left: 1px solid #d6c4ae; }
+.lx-gallery-title dd { font-size: 2.3rem; line-height: 1.15; color: var(--lx-gold); font-variant-numeric: lining-nums; }
+.lx-gallery-title dt { font-size: .82rem; color: var(--lx-dim); }
+.lx-tools { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.8fr) auto; align-items: center; gap: .75rem; padding-block: 1rem; }
+.lx-search { position: relative; min-width: 0; }
+.lx-search svg { position: absolute; top: 50%; transform: translateY(-50%); left: 1rem; color: var(--lx-dim); pointer-events:none; }
+.lx-selects { display: grid; grid-template-columns: 1fr 1.2fr .8fr; gap: inherit; grid-column: 2; grid-row: 1; }
+.lx-tools .lx-field, .lx-tools .lx-chip { min-width: 0; width: 100%; min-height: 44px; border: 1px solid #dfd3c7; border-radius: .65rem; }
+.lx-tools .lx-field { text-overflow: ellipsis; padding: .5rem .8rem; }
+.lx-tools input.lx-field { padding-left: 2.7rem; font-size: 1rem; }
+.lx-tools input::placeholder { color: #776860; }
+.lx-tools .lx-chip { color: var(--lx-gold); font-weight: 500; white-space: nowrap; }
+.lx-tools .lx-chip[aria-pressed="true"] { background: var(--lx-gold); color: white; border-color: transparent; }
+.lx-tools .lx-field:focus { border-color: var(--lx-gold); }
+.lx-results { grid-column: 1/-1; display: flex; justify-content: space-between; align-items: center; font-size: .85rem; }
+.lx-results button { color: var(--lx-gold); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; min-height: 2rem; }
+.lx-gallery .lx-device { box-shadow: 0 0 0 1px #40221016, 0 6px 16px #4022100d; }
+.lx-gallery .lx-peek { background: #651123ed; }
+@media (max-width: 899px) {
+  .lx-tools { grid-template-columns: minmax(0,1fr) auto; gap: .55rem; padding-block: .65rem; }
+  .lx-selects { grid-column: 1/-1; grid-row: 2; }
+  .lx-gallery-title { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .lx-gallery-title p { font-size: .86rem; }
+  .lx-gallery-title dl { width: 100%; max-width: 27rem; }
+  .lx-gallery-title dl div { flex: 1; padding-inline: .2rem; }
+  .lx-gallery-title dd { font-size: 1.65rem; }
+  .lx-gallery-title dt { font-size: .72rem; }
+}
+@media (max-width: 480px) {
+  .lx-tools { padding-inline: .85rem; gap: .38rem; }
+  .lx-tools select.lx-field { font-size: .77rem; padding-inline: .35rem; }
+  .lx-tools .lx-chip { padding-inline: .7rem; }
+  .lx-results { font-size: .77rem; }
+}
+.lx-gallery .lx-header .lx-btn-gold { background: var(--lx-gold); border-radius: 50px; }
+.lx-gallery .lx-header .lx-btn-gold:hover { background: #70101e; }

@@ -30,11 +30,11 @@ export default async function NewWeddingPage({ searchParams }: PageProps<"/dashb
 
   return (
     <>
-      <h1 className="mb-2 text-2xl font-normal">{t("Tạo thiệp mới", "New invitation")}</h1>
-      <p className="mb-8 text-sm text-stone-500">
+      <h1 className="mb-3 font-serif text-3xl font-normal tracking-tight sm:text-4xl">{t("Tạo thiệp mới", "New invitation")}</h1>
+      <p className="mb-6 max-w-2xl text-sm leading-relaxed text-stone-600">
         {t(
-          "Điền lần lượt từng bước, thiệp bên cạnh cập nhật ngay khi bạn gõ. Chỉ cần tên, ngày giờ và địa điểm là tạo được thiệp, phần còn lại bổ sung sau cũng được.",
-          "Go step by step; the invitation beside the form updates as you type. Names, date and venue are enough to create it, the rest can be added later.",
+          "Bắt đầu với tên hai bạn, ngày giờ và địa điểm. Bạn có thể xem thử ngay khi nhập và bổ sung ảnh, nhạc sau.",
+          "Start with your names, date, time and venue. Preview as you type and add photos and music later.",
         )}
       </p>
       <div className="card">
@@ -45,7 +45,7 @@ export default async function NewWeddingPage({ searchParams }: PageProps<"/dashb
           submitLabel={t("Tạo thiệp", "Create invitation")}
           defaults={defaults}
           library={library}
-        ownTracks={ownTracks}
+          ownTracks={ownTracks}
           draftKey={`wedding-draft:${user.id}:new`}
           pickedTemplate={picked}
           prefill={latest ? { from: `${latest.groomName} & ${latest.brideName}`, blank } : undefined}

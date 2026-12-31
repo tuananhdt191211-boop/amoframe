@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/mau */
 import type { ReactNode } from "react";
+import "./auth-shell.css";
 import { Logo } from "./Brand";
 import { hrefIn, type SiteLang } from "@/lib/site-lang";
 import { SiteLangSwitch } from "./SiteLangSwitch";
@@ -10,14 +11,11 @@ import { SiteLangSwitch } from "./SiteLangSwitch";
  */
 export function AuthShell({ lang, children }: { lang: SiteLang; children: ReactNode }) {
   return (
-    <main className="br-theme relative isolate grid flex-1 lg:min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+    <main className="br-theme auth-shell relative isolate grid flex-1 lg:min-h-dvh lg:grid-cols-[1.05fr_1fr]">
       {/* ---- Ảnh ---- */}
-      <aside className="relative hidden overflow-hidden bg-stone-200 lg:block">
-        <img src="/mau/white-lg.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="mo-curtain" aria-hidden>
-          <span />
-          <span />
-        </div>
+      <aside className="auth-photo relative hidden overflow-hidden lg:block">
+        <img src="/mau/aodai-lg.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="auth-border" aria-hidden />
       </aside>
 
       {/* ---- Form ---- */}
@@ -26,7 +24,7 @@ export function AuthShell({ lang, children }: { lang: SiteLang; children: ReactN
         <div>
           <Logo size="lg" href={hrefIn(lang, "/")} />
         </div>
-        <div className="card relative mt-8 w-full max-w-md p-6 sm:p-8">
+        <div className="auth-form relative w-full max-w-md">
           {children}
         </div>
       </section>

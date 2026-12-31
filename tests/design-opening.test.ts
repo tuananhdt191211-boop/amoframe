@@ -31,6 +31,16 @@ describe("chọn màn mở khi tự thiết kế", () => {
     expect([...listed, ...Object.keys(REBUILT)].sort()).toEqual(Object.keys(OPENING_LABEL).sort());
   });
 
+  it("Hỷ thư có mẫu miễn phí và thay được màn mở bằng ảnh", () => {
+    const t = getTemplate("hy-thu-dau-son");
+    expect(t.opening).toBe("hy-thu");
+    expect(t.premium).toBeFalsy();
+    expect(t.photoOpening).toBeUndefined();
+    const design = parseDesign({ opening: t.opening });
+    expect(design).toEqual({ opening: "hy-thu" });
+    expect(applyDesign(TEMPLATES.find((item) => item.photoOpening)!, design!)).toMatchObject({ opening: "hy-thu", photoOpening: undefined });
+  });
+
   it("chỉ nhận bộ đã biết", () => {
     expect(parseDesign({ photoOpening: "../x" })).toBeNull();
     expect(parseDesign({ photoOpening: "toString" })).toBeNull();

@@ -14,7 +14,7 @@ import { solarToLunar, canChiYear } from "@/lib/lunar";
 import { OPENING_LABEL, TEMPLATES, getTemplate, isTemplateId, openingLabel } from "@/templates";
 import { TemplateCover } from "@/templates/TemplateCover";
 import { Film } from "@/components/motion/Film";
-import { SplitTitle } from "@/components/motion/SplitTitle";
+import { CollectionMenu } from "@/components/site/CollectionMenu";
 import type { FilmId } from "@/components/motion/films";
 import { HeroStack } from "./HeroStack";
 import { display } from "./landing-fonts";
@@ -25,14 +25,14 @@ import "./home.css";
  * Trang giới thiệu cho khách chưa đăng nhập (người đã đăng nhập được proxy đưa sang /home).
  * Lấy chất liệu từ thiệp giấy (home.css, lớp hm-paper): nền giấy phẳng, mực đen, đỏ áo dài, góc gần vuông.
  * Màu và chi tiết nằm ở ảnh cưới và chính các tấm thiệp; phần khung giữ yên. Không nhãn viết hoa giãn chữ,
- * không chữ chuyển màu, không quầng sáng. Chuyển động lấy từ chính tấm thiệp: rèm lụa mở ra ở đầu trang, phim mở phong bì,
+ * không chữ chuyển màu, không quầng sáng. Chuyển động lấy từ chính tấm thiệp: phim mở phong bì,
  * chồng thiệp xếp lên nhau khi cuộn (motion.css, components/motion). Chạy một lần rồi đứng yên, hoặc đi theo tay cuộn.
  * Thứ tự: tạo thiệp (sản phẩm chính) → các kiểu mở thiệp → mẫu thiệp → cách làm → tính năng trong thiệp → các dịch vụ khác
  * → Creator Studio cho nhiếp ảnh gia → bảng giá → hỏi đáp → lời mời cuối.
  */
 
 /** Chồng thiệp lật được ở đầu trang: chọn các mẫu khác hẳn nhau về màu và bố cục */
-const HERO_CARDS = ["khe-vuon", "hoa-hue", "voan-dem", "theu-lua-dieu", "lattrang-tra", "net-suong"];
+const HERO_CARDS = ["khe-vuon", "hy-thu-dau-son", "hoa-hue", "voan-dem", "theu-lua-dieu", "lattrang-tra", "net-suong"];
 
 /** Hai hàng thiệp trôi ngược chiều nhau khi cuộn ở phần Bộ sưu tập */
 const ROWS = [
@@ -76,7 +76,7 @@ export async function Landing({ lang }: { lang: SiteLang }) {
     <div className="lx-page hm hm-paper flex flex-1 flex-col">
       {/* ================= Header ================= */}
       <header className="lx-header sticky top-0 z-40 h-[64px]">
-        <div className="mx-auto flex h-full w-full max-w-7xl items-center justify-between gap-6 px-5">
+        <div className="mx-auto flex h-full w-full max-w-7xl items-center justify-between gap-2 px-5 xl:gap-6">
           <Logo href={hrefIn(lang, "/")} />
           <nav className="lx-nav hidden items-center gap-7 whitespace-nowrap text-[13.5px] font-medium xl:flex">
             {NAV.map(([href, label]) => (
@@ -85,49 +85,37 @@ export async function Landing({ lang }: { lang: SiteLang }) {
               </NavLink>
             ))}
           </nav>
-          <div className="lx-account flex items-center gap-3">
+          <div className="lx-account ml-auto flex xl:ml-0 items-center gap-3">
             <SiteLangSwitch lang={lang} className="max-xl:hidden" />
             <HeaderAccount lang={lang} />
           </div>
+          <CollectionMenu links={NAV} lang={lang} className="xl:hidden" />
         </div>
       </header>
-      {/* Điện thoại: menu là một hàng chữ cuộn ngang dưới header */}
-      <nav className="lx-nav flex items-center gap-6 overflow-x-auto border-b border-[var(--lx-line)] px-5 py-3 text-[13px] font-medium [scrollbar-width:none] xl:hidden">
-        <SiteLangSwitch lang={lang} />
-        {NAV.map(([href, label]) => (
-          <NavLink key={href} href={href} className="shrink-0">
-            {label}
-          </NavLink>
-        ))}
-      </nav>
 
       <main className="flex-1">
         {/* ================= Phần đầu: tạo thiệp ================= */}
         <section className="hm-hero">
           <div className="hm-hero-text">
-            <h1 className={`${display.className} mo-words text-[2.5rem] font-normal leading-[1.1] tracking-[-0.01em] sm:text-[3.25rem] lg:text-[2.75rem] xl:text-[3.75rem]`}>
-              <SplitTitle text={c.hero.title} />
-            </h1>
-            <p className="mt-6 max-w-[34rem] text-[17px] leading-relaxed text-[var(--lx-dim)]">{c.hero.lead}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={create} className="hm-btn hm-btn-primary">
-                {ui.createFree}
-              </Link>
-              <Link href={to("/templates")} prefetch={false} className="hm-btn hm-btn-outline">
-                {c.hero.browse}
-              </Link>
+            <div className="hm-vow" aria-hidden="true">
+              <svg viewBox="0 0 68 42" width="58" height="36" fill="none" stroke="currentColor" strokeWidth="1.4">
+                <circle cx="24" cy="23" r="14" /><circle cx="43" cy="23" r="14" />
+                <path d="m37 6 3-4h7l3 4-7 7zM37 6h13m-9 0 2-4 3 4-3 7z" fill="var(--lx-bg)" strokeLinejoin="round"/>
+              </svg>
             </div>
-            <p className="mt-5 text-sm text-[var(--lx-dim)]">{c.hero.note}</p>
+            <h1 className={display.className}>{c.hero.title} <em>{c.hero.accent}</em></h1>
+            <p className="hm-intro">{c.hero.lead}</p>
+            <div className="hm-actions">
+              <Link href={create} className="hm-btn hm-btn-primary">{ui.createFree} <span aria-hidden>→</span></Link>
+              <Link href={to("/templates")} prefetch={false} className="hm-browse">{c.hero.browse}</Link>
+            </div>
+            <p className="hm-trial">{c.hero.note}</p>
           </div>
 
-          {/* Một tấm ảnh cưới lớn chạm mép phải, chồng thiệp đặt lên góc: khách kéo / bấm để xem mẫu khác */}
+          {/* Ảnh cưới trong vòm, chồng thiệp đặt lên góc: khách kéo / bấm để xem mẫu khác */}
           <div className="hm-hero-scene">
             <div className="hm-hero-window">
-            <img src="/mau/red-lg.webp" alt={c.hero.photo} width={1200} height={1800} fetchPriority="high" className="hm-hero-photo" />
-            <div className="mo-curtain" aria-hidden>
-              <span />
-              <span />
-            </div>
+              <img src="/mau/red-lg.webp" alt={c.hero.photo} width={1200} height={1800} fetchPriority="high" className="hm-hero-photo" />
             </div>
             <HeroStack
               label={c.hero.stack}
@@ -512,7 +500,7 @@ function SampleDate({ lang, caption }: { lang: SiteLang; caption?: string }) {
 
 function Plan({ name, price, features, main, cta, href, per }: { name: string; price: string; features: string[]; main?: boolean; cta: string; href: string; per: string }) {
   return (
-    <div className="hm-plan">
+    <div className={main ? "hm-plan hm-plan-featured" : "hm-plan"}>
       <h3 className="text-lg font-semibold">{name}</h3>
       <p className="mt-4 flex items-baseline gap-2">
         <span className={`${display.className} text-[2.75rem] leading-none lining-nums`}>{price}</span>

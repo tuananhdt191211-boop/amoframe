@@ -34,6 +34,7 @@ export function SignupForm({ social, lang = "vi" }: { social?: ReactNode; lang?:
         name="password"
         type="password"
         autoComplete="new-password"
+        hint={t.newPasswordHint}
         minLength={8}
         required
         errors={state.errors?.password}

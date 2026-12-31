@@ -217,122 +217,110 @@
 /* ---------- Phần đầu ---------- */
 .hm-hero {
   display: grid;
+  align-items: center;
+  width: min(100%, 80rem);
+  margin-inline: auto;
+  padding: clamp(2rem, 5vw, 4.5rem) 1.25rem;
+  gap: 2.4rem;
 }
-.hm-hero-text {
-  padding: 2.5rem 1.25rem 2.5rem;
+.hm-hero-text { text-align: center; }
+.hm-vow, .hm-actions { display: flex; align-items: center; justify-content: center; }
+.hm-vow { gap: .8rem; color: #9d713f; margin-bottom: 1.15rem; }
+.hm-vow::before, .hm-vow::after { content: ""; width: 3.25rem; height: 1px; background: #cfb797; }
+.hm-hero h1 {
+  font-size: clamp(1.78rem, 9.4vw, 3.8rem);
+  font-weight: 400;
+  line-height: 1.23;
+  letter-spacing: -.035em;
 }
+.hm-hero em { display: block; color: var(--hm-accent); font-weight: 400; }
+.hm-intro {
+  max-width: 29rem;
+  margin: 1.25rem auto 0;
+  color: var(--lx-dim);
+  font-size: clamp(.9rem, 1.25vw, 1.06rem);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+.hm-actions { margin-top: 1.65rem; gap: .6rem 1.4rem; flex-wrap: wrap; }
+.hm-paper .hm-actions .hm-btn-primary, .hm-paper .lx-account a.btn-primary {
+  border-radius: 100px;
+  background: var(--hm-accent);
+  color: white;
+}
+.hm-paper .hm-actions .hm-btn-primary:hover, .hm-paper .lx-account a.btn-primary:hover { background:#681320; }
+.hm-actions .hm-btn span { font-size: 1.25em; line-height: 1; }
+.hm-browse { display: flex; align-items: center; min-height: 44px; font-weight: 500; font-size: .94rem; text-decoration: underline; text-underline-offset: 6px; text-decoration-color: #bf9e83; }
+.hm-browse:hover { color: var(--hm-accent); }
+.hm-trial { font-size: .8rem; color: var(--lx-dim); margin-top: .85rem; }
 .hm-hero-scene {
+  width: min(88%, 29rem);
+  justify-self: center;
   position: relative;
-  padding-bottom: 5.5rem;
+  aspect-ratio: 4/5;
+  margin-left: 9%;
+  margin-bottom: 2.5rem;
 }
-.hm-hero-photo {
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  object-position: 50% 30%;
-}
-.hm-stack {
+.hm-hero-window, .hm-hero-scene::before {
   position: absolute;
-  left: 1.25rem;
-  bottom: 0;
-  width: 10.5rem;
+  inset: 0;
+  border-radius: 50% 50% 3px 3px / 40% 40% 3px 3px;
 }
+.hm-hero-scene::before { content: ""; inset: -9px; border: 1px solid #c6a67b; }
+.hm-hero-window { overflow: hidden; background: #eadfd4; }
+.hm-hero-photo { width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; }
+.hm-stack { position: absolute; left: -9%; bottom: -2.75rem; width: clamp(8.5rem, 46%, 13rem); }
 .hm-stack-bar {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  width: calc(100vw - 2.5rem);
-  margin-top: 1.5rem;
-  font-size: 0.95rem;
-  line-height: 1.4;
+  gap: .4rem;
+  border-radius: 5px;
+  width: max(100%, 10rem);
+  margin-top: .9rem;
+  font-size: .9rem;
+  line-height: 1.45;
+  background: var(--hm-sheet);
+  padding: .4rem .45rem .4rem .8rem;
+  box-shadow: 0 5px 18px #42231112;
 }
 .hm-stack-next {
-  flex-shrink: 0;
-  min-height: 44px;
-  border: 1px solid var(--lx-line);
-  border-radius: 8px;
-  background: var(--hm-sheet);
-  padding: 0 1rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: border-color 0.16s;
+  color: var(--hm-accent);
+  border: 1px solid #e2cfbd;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  font-size: 1.3rem;
 }
-.hm-stack-next:hover {
-  border-color: var(--lx-ink);
+.hm-stack-next:hover { background: #f5e9df; }
+@media (max-width: 520px) {
+  .hm-actions { column-gap: .9rem; }
+  .hm-actions .hm-browse, .hm-paper .hm-actions .hm-btn { font-size: .81rem; }
+  .hm-paper .hm-actions .hm-btn { padding: .7rem .94rem; }
+  .hm-actions .hm-btn span { display: none; }
+  .hm-vow { margin-bottom: .75rem; }
+  .hm-intro { margin-top: 1rem; }
+  .hm-actions { margin-top: 1.2rem; }
 }
-@media (min-width: 640px) and (max-width: 1023px) {
-  .hm-hero-photo {
-    aspect-ratio: 16 / 11;
-  }
-  .hm-stack {
-    width: 14rem;
-  }
+@media (min-width: 900px) {
+  .hm-hero { grid-template-columns: 51% 42%; justify-content: space-between; gap: 0; padding-bottom: 5rem; }
+  .hm-hero-text { text-align: left; }
+  .hm-vow, .hm-actions { justify-content: start; }
+  .hm-vow::before { display:none; }
+  .hm-vow::after { width: 6rem; }
+  .hm-hero h1 { font-size: clamp(2.4rem, 4.95vw, 4.1rem); }
+  .hm-intro { margin: 1.7rem 0 0; max-width: min(84%, 29rem); }
+  .hm-actions { margin-top: 2rem; }
+  .hm-hero-scene { justify-self: end; margin: 0 .7rem 0 0; width: 97%; max-width: 31rem; }
+  .hm-stack { left: -20%; bottom: -.75rem; width: 41%; }
+  .hm-stack-bar { margin-top: 1.2rem; }
 }
-@media (min-width: 1024px) {
-  .hm-hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    min-height: min(calc(100svh - 64px), 52rem);
-  }
-  .hm-hero-text {
-    align-self: center;
-    justify-self: end;
-    width: 100%;
-    max-width: 40rem;
-    padding: 4rem 9.5rem 4rem 1.25rem;
-  }
-  .hm-hero-scene {
-    padding: 0;
-  }
-  .hm-hero-photo {
-    position: absolute;
-    inset: 0;
-    height: 100%;
-    aspect-ratio: auto;
-    object-position: 50% 22%;
-  }
-  .hm-stack {
-    left: -6rem;
-    bottom: 2rem;
-    width: 15rem;
-  }
-  .hm-stack-bar {
-    width: 100%;
-    margin-top: 1.25rem;
-    border-radius: 8px;
-    background: var(--hm-sheet);
-    padding: 0.6rem 0.6rem 0.6rem 0.9rem;
-  }
+@media (prefers-reduced-motion: no-preference) {
+  .hm-hero-photo { animation: hm-settle 1.2s ease-out backwards; }
+  @keyframes hm-settle { from { scale: 1.045; } }
 }
-
-/* Rèm lụa đỏ (hai nửa ảnh rèm thật) kéo sang hai bên khi trang mở, lộ ảnh cưới */
-.hm-hero-window {
-  position: relative;
-  overflow: clip;
-}
-.hm-hero-photo {
-  animation: hm-settle 2.6s 0.25s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-@keyframes hm-settle {
-  from {
-    scale: 1.12;
-  }
-}
-.hm-stack {
-  animation: hm-deal 1.1s 1.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-@keyframes hm-deal {
-  from {
-    opacity: 0;
-    translate: -30% 40%;
-    rotate: -16deg;
-  }
-}
-@media (min-width: 1024px) {
-  .hm-hero-window {
-    position: absolute;
-    inset: 0;
-  }
-}
+.hm-plan-featured { background: #f5e8df; box-shadow: inset 0 3px var(--hm-accent); }
+.hm-plan-featured h3 { color: var(--hm-accent); }
+.hm-plans .hm-plan > p { flex-wrap: wrap; }
 
 /* ---------- Các kiểu mở thiệp: dải phim liền nhau ---------- */
 .hm-openings {
