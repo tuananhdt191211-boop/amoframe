@@ -1,3 +1,4 @@
+import { Receipts } from "./Receipts";
 import Link from "next/link";
 import QRCode from "qrcode";
 import type { Prisma } from "@/generated/prisma/client";
@@ -44,16 +45,17 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
   const actor = await requirePermission("order:read");
   const sp = await searchParams;
   const canPayout = hasPermission(actor, "payout:manage");
-  const ds = (["studio", "goi-studio", "thu-tay", "tra-tho", "game"] as const).find((v) => v === strParam(sp.ds)) ?? "thiep";
+  const ds = (["sepay", "studio", "goi-studio", "thu-tay", "tra-tho", "game"] as const).find((v) => v === strParam(sp.ds)) ?? "thiep";
   const tab = ds === "tra-tho" && !canPayout ? "thiep" : ds;
 
   const cutoff = orderCutoff();
-  const [pendingWedding, pendingStudio, pendingPlan, pendingLetter, owed] = await Promise.all([
+  const [pendingWedding, pendingStudio, pendingPlan, pendingLetter, owed, unresolved] = await Promise.all([
     db.order.count({ where: { status: "PENDING", createdAt: { gt: cutoff } } }),
     db.studioOrder.count({ where: { status: "PENDING", createdAt: { gt: cutoff } } }),
     db.studioPlanOrder.count({ where: { status: "PENDING", createdAt: { gt: cutoff } } }),
     db.letterOrder.count({ where: { status: "PENDING", createdAt: { gt: cutoff } } }),
     canPayout ? db.studioOrder.count({ where: { status: "PAID", payoutAt: null } }) : Promise.resolve(0),
+    db.bankReceipt.count({where:{issue:{not:null},reviewedAt:null}}),
   ]);
 
   return (
@@ -63,6 +65,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
         active={tab}
         tabs={[
           { key: "thiep", label: "Nâng gói thiệp", href: "/admin/orders", count: pendingWedding },
+          { key: "sepay", label: "Đối soát SePay", href: "/admin/orders?ds=sepay", count: unresolved },
           { key: "studio", label: "Mở khóa ảnh Studio", href: "/admin/orders?ds=studio", count: pendingStudio },
           { key: "goi-studio", label: "Gói Studio", href: "/admin/orders?ds=goi-studio", count: pendingPlan },
           { key: "thu-tay", label: "Thư tay", href: "/admin/orders?ds=thu-tay", count: pendingLetter },
@@ -70,6 +73,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
           { key: "game", label: "Nạp Gems (game)", href: "/admin/orders?ds=game" },
         ]}
       />
+      {tab === "sepay" && <Receipts sp={sp} canConfirm={hasPermission(actor,"order:confirm")} />}
       {tab === "thiep" && <WeddingOrders sp={sp} actor={actor} />}
       {tab === "studio" && <StudioOrders sp={sp} actor={actor} />}
       {tab === "goi-studio" && <StudioPlanOrders sp={sp} actor={actor} />}

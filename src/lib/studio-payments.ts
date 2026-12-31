@@ -1,3 +1,4 @@
+import { paymentTransaction, type PaymentTx } from "@/lib/payment-transaction";
 import "server-only";
 import { randomInt } from "node:crypto";
 import { db } from "./db";
@@ -48,22 +49,23 @@ export async function canDownloadOriginal(album: { id: string; allowDownload: bo
 
 /**
  * Ghi nhận tiền về cho đơn mở khóa. Cộng dồn chuyển khoản nhiều lần; đủ tiền thì PAID.
- * Cập nhật có điều kiện status != PAID nên hai webhook đồng thời không ghi nhận hai lần.
+ * Cập nhật có điều kiện status = PENDING nên hai webhook đồng thời không ghi nhận hai lần.
  * Trả về albumId khi đơn vừa chuyển sang PAID.
  */
 export async function recordStudioPayment(
   orderId: string,
-  o: { amount: number; bankRef?: string; note?: string; force?: boolean },
+  o: { amount: number; bankRef?: string; note?: string; force?: boolean; tx?: PaymentTx },
 ): Promise<{ paid: boolean; albumId: string | null }> {
-  return db.$transaction(async (tx) => {
+  return paymentTransaction(o.tx, async (tx) => {
+    if (!o.tx) await tx.$queryRaw`SELECT 1 FROM "StudioOrder" WHERE "id" = ${orderId} FOR UPDATE`;
     const order = await tx.studioOrder.findUnique({ where: { id: orderId } });
-    if (!order || order.status === "PAID") return { paid: order?.status === "PAID", albumId: null };
+    if (!order || order.status !== "PENDING") return { paid: order?.status === "PAID", albumId: null };
 
-    const received = (order.paidAmount ?? 0) + Math.max(0, o.amount);
+    const received = o.force ? Math.max(order.amount, order.paidAmount ?? 0) : (order.paidAmount ?? 0) + Math.max(0, o.amount);
     const paid = o.force || received >= order.amount;
     const note = [order.note, o.note].filter(Boolean).join(" · ").slice(0, 500) || null;
     const { count } = await tx.studioOrder.updateMany({
-      where: { id: order.id, status: { not: "PAID" } },
+      where: { id: order.id, status: "PENDING" },
       data: {
         paidAmount: received,
         ...(o.bankRef && { bankRef: o.bankRef }),

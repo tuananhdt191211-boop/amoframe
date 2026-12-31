@@ -1,6 +1,6 @@
+import { paymentTransaction, type PaymentTx } from "@/lib/payment-transaction";
 import "server-only";
 import { randomInt } from "node:crypto";
-import { db } from "./db";
 import { currentStudioPrices } from "./plan-prices";
 import { applyStudioPlan } from "./studio-plans";
 
@@ -26,20 +26,21 @@ export function findStudioPlanCode(text: string) {
 
 /**
  * Ghi nhận tiền về. Cộng dồn chuyển khoản nhiều lần; đủ tiền thì PAID và mở / gia hạn gói trong cùng giao dịch.
- * Cập nhật có điều kiện status != PAID nên hai webhook đồng thời không cộng hạn hai lần; khóa dòng hồ sơ
+ * Cập nhật có điều kiện status = PENDING nên hai webhook đồng thời không cộng hạn hai lần; khóa dòng hồ sơ
  * để hai đơn khác nhau trả cùng lúc không ghi đè hạn của nhau.
  */
-export async function recordStudioPlanPayment(orderId: string, o: { amount: number; bankRef?: string; note?: string; force?: boolean }): Promise<{ paid: boolean }> {
+export async function recordStudioPlanPayment(orderId: string, o: { amount: number; bankRef?: string; note?: string; force?: boolean; tx?: PaymentTx }): Promise<{ paid: boolean }> {
   const prices = await currentStudioPrices();
-  return db.$transaction(async (tx) => {
+  return paymentTransaction(o.tx, async (tx) => {
+    if (!o.tx) await tx.$queryRaw`SELECT 1 FROM "StudioPlanOrder" WHERE "id" = ${orderId} FOR UPDATE`;
     const order = await tx.studioPlanOrder.findUnique({ where: { id: orderId } });
-    if (!order || order.status === "PAID") return { paid: order?.status === "PAID" };
+    if (!order || order.status !== "PENDING") return { paid: order?.status === "PAID" };
 
-    const received = (order.paidAmount ?? 0) + Math.max(0, o.amount);
+    const received = o.force ? Math.max(order.amount, order.paidAmount ?? 0) : (order.paidAmount ?? 0) + Math.max(0, o.amount);
     const paid = o.force || received >= order.amount;
     const note = [order.note, o.note].filter(Boolean).join(" · ").slice(0, 500) || null;
     const { count } = await tx.studioPlanOrder.updateMany({
-      where: { id: order.id, status: { not: "PAID" } },
+      where: { id: order.id, status: "PENDING" },
       data: { paidAmount: received, ...(o.bankRef && { bankRef: o.bankRef }), note, ...(paid && { status: "PAID", paidAt: new Date() }) },
     });
     if (!count || !paid) return { paid: false };

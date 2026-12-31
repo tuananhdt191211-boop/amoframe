@@ -19,6 +19,7 @@ type Order = {
 };
 type Wedding = { id: string; slug: string; plan: "FREE" | "PREMIUM" | "VIP" };
 
+const receipts = vi.hoisted(() => new Map<string, {bankRef:string; issue?:string}>());
 const store = vi.hoisted(() => ({ orders: new Map<string, Order>(), weddings: new Map<string, Wedding>() }));
 const revalidateTag = vi.hoisted(() => vi.fn());
 
@@ -31,15 +32,24 @@ vi.mock("@/game/server/gem-topup", () => ({ findGameGemOrderCode: () => null, re
 vi.mock("@/lib/db", () => {
   const find = (where: Partial<Order>) => [...store.orders.values()].find((o) => Object.entries(where).every(([k, v]) => o[k as keyof Order] === v));
   const db = {
+    $queryRaw: async () => [],
+    bankReceipt: {
+      createMany: async ({data:[row]}:{data:{bankRef:string}[]}) => {
+        if(receipts.has(row.bankRef)) return {count:0};
+        receipts.set(row.bankRef,row);
+        return {count:1};
+      },
+      update: async ({where,data}:{where:{bankRef:string};data:{issue:string}}) => Object.assign(receipts.get(where.bankRef)!,data),
+    },
     order: {
       findUnique: async ({ where, include }: { where: Partial<Order>; include?: unknown }) => {
         const o = find(where);
         if (!o) return null;
         return include ? { ...o, wedding: { ...store.weddings.get(o.weddingId)! } } : { ...o };
       },
-      updateMany: async ({ where, data }: { where: { id: string; status: { not: string } }; data: Partial<Order> }) => {
+      updateMany: async ({ where, data }: { where: { id: string; status: string }; data: Partial<Order> }) => {
         const o = store.orders.get(where.id);
-        if (!o || o.status === where.status.not) return { count: 0 };
+        if (!o || o.status !== where.status) return { count: 0 };
         Object.assign(o, data);
         return { count: 1 };
       },
@@ -47,7 +57,12 @@ vi.mock("@/lib/db", () => {
     studioOrder: { findUnique: async () => null },
     studioPlanOrder: { findUnique: async () => null },
     wedding: {
-      update: async ({ where, data }: { where: { id: string }; data: Partial<Wedding> }) => Object.assign(store.weddings.get(where.id)!, data),
+      updateMany: async ({where,data}:{where:{id:string;plan:{in:string[]}};data:Partial<Wedding>}) => {
+        const wedding=store.weddings.get(where.id)!;
+        if(!where.plan.in.includes(wedding.plan)) return {count:0};
+        Object.assign(wedding,data);
+        return {count:1};
+      },
     },
     $transaction: async <T,>(fn: (tx: unknown) => Promise<T>): Promise<T> => fn(db),
   };
@@ -69,6 +84,7 @@ function sepay(body: object, key = "khoa-bi-mat") {
 const txn = (id: number, amount: number, content: string) => ({ id, accountNumber: "0123456789", transferType: "in", transferAmount: amount, content, referenceCode: `FT${id}` });
 
 beforeEach(() => {
+  receipts.clear();
   store.orders.clear();
   store.weddings.clear();
   revalidateTag.mockClear();
@@ -154,4 +170,37 @@ describe("webhook SePay", () => {
     const res = await POST(new Request("https://example.test/x", { method: "POST", headers: { authorization: "Apikey khoa-bi-mat" }, body: "{" }));
     expect(res.status).toBe(400);
   });
+});
+
+it("không cộng lại khoản đầu khi thông báo đến muộn sau lần chuyển thứ hai", async () => {
+  for (const id of [10, 11, 10]) await sepay(txn(id, 30_000, "WDLABC234"));
+  expect(store.orders.get("o1")).toMatchObject({status:"PENDING",paidAmount:60_000});
+  expect(receipts.size).toBe(2);
+});
+
+it("đưa giao dịch mơ hồ, dư tiền và đơn hủy vào đối soát", async () => {
+  await sepay(txn(12, 90_000,"WDLABC234 WDLZZZ999"));
+  expect(receipts.get("sepay:12")?.issue).toBe("Nhiều mã đơn");
+  store.orders.get("o1")!.status="CANCELLED";
+  await sepay(txn(13,90_000,"WDLABC234"));
+  expect(store.orders.get("o1")!.paidAmount).toBeNull();
+  expect(receipts.get("sepay:13")?.issue).toBe("Đơn đã hủy");
+  store.orders.get("o1")!.status="PENDING";
+  await sepay(txn(14,90_000,"WDLABC234"));
+  expect(receipts.get("sepay:14")?.issue).toMatch(/Dư/);
+});
+
+it("thiếu ID hoặc tài khoản, số tiền lẻ không tự cấp quyền",async()=>{
+  const valid=txn(15,89_000,"WDLABC234");
+  for(const field of [{id:null},{accountNumber:""},{transferAmount:88999.9}]) {
+    expect((await sepay({...valid,...field})).status).toBe(400);
+  }
+  expect(receipts.size).toBe(0);
+});
+
+it("khoản đến sau hạn chỉ vào sổ đối soát", async () => {
+  Object.assign(store.orders.get("o1")!, {createdAt:new Date(Date.now()-4*86400000)});
+  await sepay(txn(20,89000,"WDLABC234"));
+  expect(store.orders.get("o1")!.status).toBe("PENDING");
+  expect(receipts.get("sepay:20")?.issue).toBe("Đơn hết hạn");
 });

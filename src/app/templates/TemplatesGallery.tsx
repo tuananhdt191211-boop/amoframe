@@ -26,7 +26,7 @@ export function galleryCopy(lang: SiteLang, prices: PlanPrices) {
         browse: "Browse the collection",
         stats: ["Templates", "Openings", "Free templates"],
         note: `Premium templates unlock for ${price}, paid once per wedding. Tap a template to preview it exactly as your guests will see it. Every template can be written in English or bilingual.`,
-        filters: { all: "All", search: "Search: roses, magazine, boarding pass…", searchLabel: "Search templates", openingLabel: "Opening", anyOpening: "Any opening" },
+        filters: { liked:"Favorites", reset:"Clear filters", matches:"matching designs", empty:"No matches. Tap a heart to save a design.", all: "All", search: "Search: roses, magazine, boarding pass…", searchLabel: "Search templates", openingLabel: "Opening", anyOpening: "Any opening" },
       }
     : {
         metaTitle: "Mẫu thiệp cưới",
@@ -36,7 +36,7 @@ export function galleryCopy(lang: SiteLang, prices: PlanPrices) {
         browse: "Xem bộ sưu tập",
         stats: ["Mẫu thiệp", "Màn mở đầu", "Mẫu miễn phí"],
         note: `Mẫu Premium mở khóa với ${price}, trả một lần cho mỗi đám cưới. Bấm vào một mẫu để xem thử đúng như khách của bạn sẽ thấy.`,
-        filters: { all: "Tất cả", search: "Tìm mẫu: hoa hồng, tạp chí, vé máy bay…", searchLabel: "Tìm mẫu thiệp", openingLabel: "Màn mở đầu", anyOpening: "Mọi màn mở đầu" },
+        filters: { liked:"Đã thích", reset:"Xóa bộ lọc", matches:"mẫu phù hợp", empty:"Chưa có mẫu phù hợp. Bấm tim để lưu mẫu yêu thích.", all: "Tất cả", search: "Tìm mẫu: hoa hồng, tạp chí, vé máy bay…", searchLabel: "Tìm mẫu thiệp", openingLabel: "Màn mở đầu", anyOpening: "Mọi màn mở đầu" },
       };
 }
 

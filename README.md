@@ -34,3 +34,7 @@ npm run admin:create -- email@example.com "Tên admin"
 Next.js 16 (App Router, Cache Components), React 19, Tailwind CSS v4, Prisma 7 + PostgreSQL, zod v4, jose và bcryptjs.
 
 Ảnh minh họa trong `public/mau/` lấy từ Unsplash; nguồn ghi ở `public/mau/CREDITS.md`.
+
+## Vận hành
+
+[Xem hướng dẫn mở bán và đối soát SePay](docs/MO-BAN.md).

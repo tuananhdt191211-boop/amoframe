@@ -69,7 +69,7 @@ const TEXT = {
   en: { like: "Like this template", unlike: "Unlike this template", slow: "Too many taps, try again in a few minutes", fail: "Couldn't save your like, please try again", label: "Like" },
 };
 
-function useLikes() {
+export function useLikes() {
   return useSyncExternalStore(subscribe, () => state, () => EMPTY);
 }
 

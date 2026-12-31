@@ -1,3 +1,5 @@
+import { paymentAccount } from "@/lib/payments";
+import { sellerInfo } from "@/lib/settings";
 import Link from "next/link";
 import { aiHealth, parseFallbacks } from "@/lib/ai";
 import { requirePermission } from "@/lib/dal";
@@ -124,8 +126,19 @@ export default async function AdminSystemPage() {
 
   // Cấu hình chung
   const session = process.env.SESSION_SECRET ?? "";
+  const [account,seller] = await Promise.all([paymentAccount(),sellerInfo()]);
+  const launch = [
+    {label:"Tên miền HTTPS",ok:/^https:\/\/[^/]+$/.test(siteUrl()) && !siteUrl().includes("localhost")},
+    {label:"Dữ liệu và kho tệp",ok:ping!==null && lastMig?.finished_at && !failedMig && storage.ok},
+    {label:"Tên và địa chỉ người bán",ok:seller.name && seller.address},
+    {label:"Email hoặc Zalo hỗ trợ",ok:seller.email || seller.zalo},
+    {label:"Tài khoản nhận tiền VietQR",ok:account},
+    {label:"Email khôi phục tài khoản",ok:settings.RESEND_API_KEY && isEmailFrom(settings.EMAIL_FROM)},
+    {label:"Khóa phiên từ 32 ký tự",ok:session.trim().length>=32},
+  ];
+  const missing = launch.filter(item=>!item.ok);
   const integrations: { label: string; ok: boolean; tab: string; note?: string }[] = [
-    { label: "Tài khoản nhận tiền (VietQR)", ok: !!(settings.PAYMENT_BANK_BIN && settings.PAYMENT_ACCOUNT_NO), tab: "thanh-toan" },
+    { label: "Tài khoản nhận tiền (VietQR)", ok: !!account, tab: "thanh-toan" },
     { label: "SePay tự đối soát", ok: !!settings.SEPAY_API_KEY, tab: "thanh-toan", note: "trống = xác nhận đơn bằng tay" },
     { label: "Zalo hỗ trợ", ok: !!settings.SUPPORT_ZALO, tab: "thanh-toan" },
     { label: "Gửi email (Resend)", ok: !!settings.RESEND_API_KEY && isEmailFrom(settings.EMAIL_FROM), tab: "dang-nhap", note: "trống = không có email nhắc hạn, quên mật khẩu" },
@@ -157,6 +170,16 @@ export default async function AdminSystemPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Hệ thống" sub="Tình trạng máy chủ, dữ liệu và các dịch vụ bên ngoài. Tải lại trang để kiểm tra lại." />
+      <Card title="Kiểm tra trước khi mở bán" action={<Link href="/admin/settings" className="text-sm text-brand">Cài đặt →</Link>}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Status tone={missing.length?"amber":"green"}>{launch.length-missing.length}/{launch.length} mục đã cấu hình</Status>
+          <span className="text-sm">{settings.SEPAY_API_KEY?"Đã đặt khóa SePay":"Đối soát thủ công"}</span>
+        </div>
+        <ul className="my-3 grid gap-2 text-sm sm:grid-cols-2">
+          {launch.map(item=><li key={item.label} className={item.ok?"text-emerald-800":"text-amber-900"}>{item.ok?"✓":"Cần kiểm tra · "} {item.label}</li>)}
+        </ul>
+        <p className="text-xs text-stone-600">Danh sách này chỉ kiểm tra cấu hình. Trước khi mở bán, hãy thử tạo thiệp, gửi email, quét QR, đối soát sao kê và khôi phục bản sao lưu.</p>
+      </Card>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {tiles.map((t) => {
