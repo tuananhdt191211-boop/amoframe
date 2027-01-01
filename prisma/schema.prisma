@@ -578,6 +578,7 @@ model CreatorProfile {
   contracts       StudioContract[]
   reviews         StudioReview[]
   clients         StudioClient[]
+  films           StudioFilm[]
   ledger          StudioLedger[]
   domain          StudioDomain?
   createdAt       DateTime         @default(now())
@@ -783,6 +784,73 @@ model StudioAlbumVideo {
 }
 
 /// Khách bấm "Gửi lựa chọn" (chốt): lựa chọn của trình duyệt đó trong album bị khóa cho tới khi chủ album mở lại.
+/// Duyệt phim (src/lib/film-rules.ts): thợ đăng bản dựng, khách mở /film/{token} xem và ghi chú theo mốc giờ
+model StudioFilm {
+  id           String              @id @default(cuid())
+  profileId    String
+  profile      CreatorProfile      @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  title        String
+  /// Khóa bí mật của link gửi khách; đổi = link cũ ngừng chạy
+  token        String              @unique
+  /// Khách đã duyệt bản mới nhất; đăng bản mới hoặc thợ mở lại thì xóa
+  approvedAt   DateTime?
+  approvedName String?
+  versions     StudioFilmVersion[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([profileId, updatedAt])
+}
+
+/// Một bản dựng của phim (bản 1, bản 2…)
+model StudioFilmVersion {
+  id          String           @id @default(cuid())
+  filmId      String
+  film        StudioFilm       @relation(fields: [filmId], references: [id], onDelete: Cascade)
+  number      Int
+  /// Lời thợ nhắn kèm bản này, vd "Bản thô, màu chưa chỉnh"
+  message     String?
+  /// "studio/{profileId}/{filmId}/v-{id}.(mp4|webm|mov)"; null = thợ đã xóa file bản cũ, góp ý vẫn giữ
+  storageKey  String?
+  posterKey   String?
+  /// Byte đã tính vào CreatorProfile.storageBytes (video + ảnh bìa; đang tải là dung lượng giữ chỗ)
+  sizeBytes   Int              @default(0)
+  durationSec Int?
+  width       Int?
+  height      Int?
+  ready       Boolean          @default(false)
+  /// Lần gần nhất khách bấm "Gửi góp ý"
+  sentAt      DateTime?
+  sentName    String?
+  notes       StudioFilmNote[]
+  createdAt   DateTime         @default(now())
+
+  @@unique([filmId, number])
+}
+
+/// Góp ý của khách ở một mốc (startSec) hoặc một đoạn (startSec đến endSec) của bản dựng
+model StudioFilmNote {
+  id        String            @id @default(cuid())
+  versionId String
+  version   StudioFilmVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  /// Cookie vid của trình duyệt đã viết: chỉ trình duyệt này sửa / xóa được
+  visitorId String
+  name      String
+  startSec  Float
+  endSec    Float?
+  /// FILM_TAGS trong film-rules.ts
+  tag       String?
+  body      String
+  /// Thợ trả lời khách
+  reply     String?
+  /// Thợ đánh dấu đã sửa
+  doneAt    DateTime?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([versionId, startSec])
+}
+
 model StudioPickSubmit {
   id          String      @id @default(cuid())
   albumId     String

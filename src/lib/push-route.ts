@@ -5,7 +5,7 @@
 import type { PushType } from "./push-types";
 
 /** Loại tin hiện trong cài đặt của app Studio. "plan" chung với hạn thiệp nên lọc thêm theo đường dẫn */
-export const STUDIO_PUSH_TYPES = ["booking", "proof", "contract", "print", "review", "albumView", "follow", "plan"] as const satisfies readonly PushType[];
+export const STUDIO_PUSH_TYPES = ["booking", "proof", "film", "contract", "print", "review", "albumView", "follow", "plan"] as const satisfies readonly PushType[];
 
 export const isStudioPush = (type: PushType, url = "") => (type === "plan" ? url.startsWith("/dashboard/studio") : (STUDIO_PUSH_TYPES as readonly string[]).includes(type));
 
@@ -41,7 +41,7 @@ export function studioAppUrl(url = "/dashboard/studio"): string {
   if (a === "prints") return b ? `${APP}/print/${b}` : `${APP}/prints`;
   if (a === "finance") return `${APP}/money`;
   if (a === "reviews") return `${APP}/reviews`;
-  // Mua dung lượng, tên miền và mục đã lưu nằm trên web
-  if (a === "plan" || a === "domain" || a === "saved") return url;
+  // Duyệt phim, mua dung lượng, tên miền và mục đã lưu nằm trên web
+  if (a === "films" || a === "plan" || a === "domain" || a === "saved") return url;
   return `${APP}/album/${a}${u.hash === "#anh-khach-chon" ? "?tab=picks" : ""}`;
 }

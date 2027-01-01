@@ -12,6 +12,17 @@ const EN: Record<string, string> = {
   // Ảnh ghép album Studio (src/app/actions/collages.ts)
   "Ảnh ghép cần ít nhất 2 ảnh của album này": "A collage needs at least 2 photos from this album",
   "Ảnh ghép này đã bị xóa": "This collage has been deleted",
+  // Duyệt phim (src/app/actions/films.ts)
+  "Không tìm thấy phim": "Film not found",
+  "Nhập tên phim": "Enter a film title",
+  "Có một bản đang tải dở. Xóa bản đó rồi tải lại.": "A cut is still unfinished. Delete it, then upload again.",
+  "Bản này không nhận góp ý nữa, tải lại trang để xem bản mới nhất": "This cut is closed for notes. Reload the page to see the latest one",
+  "Cho Studio biết tên bạn": "Tell the Studio your name",
+  "Viết góp ý hoặc chọn một nhãn": "Write a note or pick a label",
+  "Mốc thời gian không hợp lệ": "Invalid time",
+  "Góp ý này không sửa được nữa": "This note can no longer be changed",
+  "Góp ý này không còn nữa": "This note no longer exists",
+  "Chưa có góp ý nào để gửi": "There are no notes to send yet",
   // Đặt in ảnh (src/app/actions/prints.ts)
   "Chọn loại sản phẩm in": "Choose a print product type",
   "Nhập tên sản phẩm (vd Ảnh in 13x18)": "Enter a product name (e.g. 13x18 print)",
