@@ -50,7 +50,7 @@ export function PostCard({ post }: { post: BlogCard }) {
         </span>
       </div>
       <div className="flex flex-1 flex-col p-5">
-        <h3 className={`${display.className} text-xl leading-snug text-stone-900 transition group-hover:text-rose-600`}>{post.title}</h3>
+        <h3 className={`${display.className} text-[1.6rem] text-stone-900 transition group-hover:text-rose-600`}>{post.title}</h3>
         <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-stone-500">{post.excerpt}</p>
         <div className="mt-auto flex items-end justify-between gap-3 pt-5">
           <PostMeta post={post} />

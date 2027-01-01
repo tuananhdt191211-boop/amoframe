@@ -92,7 +92,7 @@ export default async function PersonalHome() {
               href={href}
               className={`${href.startsWith("/dashboard/studio") ? "web-only " : ""}br-tile group flex min-w-[5.75rem] flex-1 flex-col items-center gap-2.5 rounded-2xl px-2 py-3.5 text-center text-[12.5px] font-medium text-stone-600 transition-colors duration-300 hover:text-stone-900 sm:min-w-0 ${i > 0 ? "sm:border-l sm:border-stone-900/[0.06] sm:rounded-none" : ""}`}
             >
-              <span className="br-tile-ico grid h-11 w-11 place-content-center rounded-full border border-stone-900/10 bg-white text-[1.15rem] text-stone-800 sm:bg-[#faf7f3]">
+              <span className="br-tile-ico grid h-11 w-11 place-content-center rounded-full border border-stone-900/10 bg-white text-[1.15rem] text-stone-800 sm:bg-[#f8efee]">
                 <Icon name={icon} />
               </span>
               <span className="whitespace-nowrap">{label}</span>
@@ -337,7 +337,7 @@ function WeddingCard({ data, t }: { data: NonNullable<Awaited<ReturnType<typeof 
           <ul className="space-y-2.5">
             {wishes.map((w) => (
               <li key={w.id} className="border-l-2 border-rose-200 py-1 pl-4">
-                <p className="line-clamp-2 font-display text-[15px] italic leading-relaxed text-stone-700">“{w.message}”</p>
+                <p className="line-clamp-2 text-[15px] leading-relaxed text-stone-700">“{w.message}”</p>
                 <p className="mt-1 text-xs text-stone-500">{w.name}</p>
               </li>
             ))}
@@ -416,7 +416,7 @@ function StudioCard({
           <ul className="space-y-2">
             {bookings.map((b) => (
               <li key={b.id}>
-                <Link href={`/dashboard/studio/calendar/${b.id}`} className="flex gap-3 rounded-2xl border border-stone-900/[0.06] bg-[#faf7f3] px-4 py-3 transition-colors hover:border-stone-900/20">
+                <Link href={`/dashboard/studio/calendar/${b.id}`} className="flex gap-3 rounded-2xl border border-stone-900/[0.06] bg-[#f8efee] px-4 py-3 transition-colors hover:border-stone-900/20">
                   <span className="w-[6.5rem] shrink-0 text-xs font-semibold leading-tight text-stone-500">
                     {dayLabel(b.startAt)}
                     <span className="block text-sm text-stone-900">{rangeLabel(b, t.lang)}</span>

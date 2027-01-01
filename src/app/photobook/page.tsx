@@ -40,7 +40,7 @@ export default function PhotobookPage() {
           </div>
         </section>
         <section id="mau" className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 pb-20">
-          <h2 className={`${display.className} border-t border-stone-200/80 pt-8 text-2xl text-stone-900 sm:text-3xl`}><T vi="Chọn kiểu sách" en="Choose a design" /></h2>
+          <h2 className={`${display.className} border-t border-stone-200/80 pt-8 text-3xl text-stone-900 sm:text-4xl`}><T vi="Chọn kiểu sách" en="Choose a design" /></h2>
           <p className="mt-1 text-stone-600"><T vi="Đổi kiểu lúc nào cũng được, ảnh và lời giữ nguyên." en="Switch designs any time, your photos and words stay." /></p>
           <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-7 lg:grid-cols-4">
             {DESIGNS.map((d, i) => (

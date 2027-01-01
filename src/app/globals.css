@@ -4,8 +4,8 @@
 
 @theme inline {
   --font-sans: var(--font-be-vietnam);
-  /* Tiêu đề có chân (Playfair): lớp font-display */
-  --font-display: var(--font-playfair), Georgia, serif;
+  /* Tiêu đề có chân (Imbue, landing-fonts.ts): lớp font-display */
+  --font-display: var(--font-imbue), Georgia, serif;
 }
 
 /* Màu thương hiệu: hồng tươi */
@@ -284,4 +284,14 @@ body {
 html:not([data-lang="en"]) [data-l="en"],
 html[data-lang="en"] [data-l="vi"] {
   display: none !important;
+}
+
+/* Chữ tiêu đề Imbue: dáng cao, chữ thường thấp, nên nâng cỡ theo chiều cao chữ thường để cùng cỡ số với chữ cũ;
+   dòng cao đủ chỗ cho hai tầng dấu tiếng Việt. Không nằm trong layer để thắng leading-* / font-* viết sẵn ở các trang. */
+.ft-display,
+.font-display {
+  font-size-adjust: 0.49;
+  font-weight: 300;
+  line-height: 1.22;
+  letter-spacing: 0;
 }

@@ -1,4 +1,4 @@
-import { Be_Vietnam_Pro, Great_Vibes, Playfair_Display } from "next/font/google";
+import { Be_Vietnam_Pro, Great_Vibes, Imbue, Playfair_Display } from "next/font/google";
 
 /*
  * Font dùng chung giữa giao diện site và mẫu thiệp (src/templates/fonts.ts re-export lại các font này).
@@ -13,11 +13,24 @@ export const beVietnam = Be_Vietnam_Pro({
   weight: ["300", "400", "500", "600", "700"],
 });
 
+const imbue = Imbue({
+  variable: "--font-imbue",
+  subsets: ["latin", "vietnamese"],
+  axes: ["opsz"],
+  display: "swap",
+});
+
 /**
- * Tiêu đề có chân (trang chủ, đăng nhập, mẫu thiệp "playfair"). Font biến thiên: một file cho mọi độ đậm.
+ * Tiêu đề của site: Imbue, chữ có chân nét mảnh, dáng cao và hẹp nên đặt được rất lớn mà câu tiếng Việt vẫn gọn trên điện thoại.
+ * Font biến thiên có trục opsz: cỡ nhỏ tự đậm nét mảnh lên cho dễ đọc. Lớp `ft-display` (globals.css) chỉnh cỡ, độ đậm, dòng cao.
+ */
+export const display = { className: `${imbue.className} ft-display`, style: imbue.style, variable: imbue.variable };
+
+/**
+ * Playfair: chữ AMOFRAME của logo, slide chiếu tiệc và mẫu thiệp "playfair".
  * Không preload: trình duyệt chỉ tải kiểu chữ trang thực sự dùng.
  */
-export const display = Playfair_Display({
+export const playfair = Playfair_Display({
   variable: "--font-playfair",
   subsets: ["latin", "vietnamese"],
   style: ["normal", "italic"],

@@ -336,7 +336,7 @@ function SectionHead({ title, note, children }: { title: ReactNode; note?: React
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 className={`${display.className} text-2xl text-stone-900 sm:text-3xl`}>{title}</h2>
+        <h2 className={`${display.className} text-3xl text-stone-900 sm:text-4xl`}>{title}</h2>
         {note && <p className="mt-1 text-sm text-stone-500">{note}</p>}
       </div>
       {children}
@@ -528,7 +528,7 @@ async function Nearby({ f, title }: { f: Filters; title: ReactNode }) {
 
 function JoinCta() {
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-[#7a0a1a] p-8 text-white sm:p-12">
+    <section className="relative overflow-hidden rounded-2xl bg-[#a5122d] p-8 text-white sm:p-12">
       <h2 className={`${display.className} max-w-xl text-3xl leading-tight sm:text-4xl`}>
         <T vi="Bạn có studio, tiệm váy cưới hay tiệm vest?" en="Do you run a studio, bridal shop or suit shop?" />
       </h2>

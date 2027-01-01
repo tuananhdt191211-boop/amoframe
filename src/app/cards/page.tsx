@@ -67,7 +67,7 @@ export default async function CardsPage() {
             <section key={theme.key} className="mx-auto w-full max-w-6xl px-5 pb-14">
               <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-stone-200/80 pt-8">
                 <div>
-                  <h2 className={`${display.className} text-2xl text-stone-900 sm:text-3xl`}>
+                  <h2 className={`${display.className} text-3xl text-stone-900 sm:text-4xl`}>
                     <T vi={theme.vi} en={theme.en} />
                   </h2>
                   <p className="mt-1 text-stone-600">

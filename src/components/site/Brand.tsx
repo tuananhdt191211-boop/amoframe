@@ -136,24 +136,24 @@ const FOOTER_GROUPS: { title: L; links: [string, keyof (typeof SITE_TEXT)["vi"]]
 export function SiteFooter({ lang }: { lang?: SiteLang }) {
   const to = (href: string) => (href === CREATE_HREF ? createHrefIn(lang ?? "vi") : hrefIn(lang ?? "vi", href));
   return (
-    <footer className="site-footer relative mt-auto border-t border-stone-900/[0.07] bg-[#fffdf9] py-12 text-sm text-stone-600">
+    <footer className="site-footer ui-footer relative mt-auto py-14 text-sm">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-9 px-5 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <div className="col-span-2 lg:col-span-1">
-          <Logo href={to("/")} />
+          <Logo light href={to("/")} />
           <div className="mt-5 flex flex-wrap items-center gap-4">
             <SiteLangSwitch lang={lang} />
-            <InstallLink className="font-semibold text-rose-600 transition hover:text-rose-700" />
+            <InstallLink className="font-medium text-white underline-offset-4 hover:underline" />
           </div>
         </div>
         {FOOTER_GROUPS.map((g) => (
           <nav key={g.title.vi}>
-            <p className="font-semibold text-stone-900">
+            <p className="font-medium text-white">
               <TL t={g.title} lang={lang} />
             </p>
             <ul className="mt-2">
               {g.links.map(([href, label]) => (
                 <li key={href}>
-                  <Link href={to(href)} prefetch={false} className="inline-block py-1.5 transition-colors duration-300 hover:text-stone-900">
+                  <Link href={to(href)} prefetch={false} className="inline-block py-1.5 transition-colors duration-300 hover:text-white">
                     <S k={label} lang={lang} />
                   </Link>
                 </li>

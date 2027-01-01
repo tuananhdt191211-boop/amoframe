@@ -505,7 +505,7 @@ export default function ExplorePage({ searchParams }: PageProps<"/explore">) {
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="kham-pha" />
-      <section className="mx-auto w-full max-w-6xl px-5 pb-8 pt-12">
+      <section className="app-hero mx-auto w-full max-w-6xl px-5 pb-8 pt-12">
         <PageIntro title={<T vi="Khám phá tác phẩm" en="Explore work" />}>
           <T
             vi="Ảnh của các nhiếp ảnh gia và tranh của các họa sĩ trong cộng đồng. Thả tim tác phẩm bạn thích, theo dõi người sáng tác và liên hệ trực tiếp qua Zalo."

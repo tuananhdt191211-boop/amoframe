@@ -5,12 +5,12 @@
  */
 
 .lx-page {
-  --lx-bg: #f7f3ec;
-  --lx-ink: #211a17;
-  --lx-dim: #655a52;
-  --lx-gold: #8f1524;
-  --lx-gold-hi: #8f1524;
-  --lx-line: rgb(33 26 23 / 0.12);
+  --lx-bg: #ffffff;
+  --lx-ink: #1d1216;
+  --lx-dim: #6d5a60;
+  --lx-gold: #a5122d;
+  --lx-gold-hi: #a5122d;
+  --lx-line: rgb(91 13 30 / 0.12);
   position: relative;
   isolation: isolate;
   min-height: 100vh;
@@ -34,13 +34,13 @@
     background 0.2s, border-color 0.2s;
   justify-content: center;
 }
-/* Nút chính: mực đen (cùng .btn-primary) */
+/* Nút chính: đỏ áo dài (cùng .btn-primary) */
 .lx-btn-gold {
   color: white;
-  background: #1c1917;
+  background: #a5122d;
 }
 .lx-btn-gold:hover {
-  background: #33261f;
+  background: #870d23;
 }
 .lx-btn-ghost {
   color: var(--lx-ink);
@@ -55,7 +55,7 @@
 /* ---------- Header ---------- */
 
 .lx-header {
-  background: #f7f3ec;
+  background: #ffffff;
   border-bottom: 1px solid var(--lx-line);
 }
 .lx-nav a:not([hreflang]) {
@@ -91,13 +91,13 @@
   position: relative;
   border-radius: 0.5rem;
   box-shadow:
-    0 0 0 1px rgb(33 26 23 / 0.14);
+    0 0 0 1px rgb(91 13 30 / 0.14);
   overflow: hidden;
 }
 .lx-screen {
   position: relative;
   overflow: hidden;
-  background: #fffdf9;
+  background: #ffffff;
 }
 
 /* ---------- Thẻ mẫu ---------- */
@@ -119,7 +119,7 @@
   font-weight: 600;
   letter-spacing: 0;
   color: white;
-  background: #211a17;
+  background: #1d1216;
   opacity: 0;
   transition:
     opacity 0.2s;
@@ -143,12 +143,12 @@
 }
 .lx-badge-premium {
   color: white;
-  background: #8f1524;
+  background: #a5122d;
 }
 .lx-badge-free {
-  color: #211a17;
-  background: #fffdf9;
-  border: 1px solid rgb(33 26 23 / 0.14);
+  color: #1d1216;
+  background: #ffffff;
+  border: 1px solid rgb(91 13 30 / 0.14);
 }
 .lx-card-name {
   transition: color 0.4s;
@@ -160,7 +160,7 @@
 /* ---------- Thanh lọc ---------- */
 
 .lx-filters {
-  background: #fffdf9;
+  background: #ffffff;
   border-block: 1px solid var(--lx-line);
 }
 .lx-chip {
@@ -178,7 +178,7 @@
 }
 .lx-chip:hover {
   color: var(--lx-ink);
-  border-color: rgb(33 26 23 / 0.35);
+  border-color: rgb(91 13 30 / 0.35);
 }
 .lx-chip[aria-pressed="true"],
 .lx-chip[aria-current="page"] {
@@ -225,14 +225,14 @@
 .lx-account a.btn-primary {
   border-radius: 0.5rem;
   border: 0;
-  background: #1c1917;
+  background: #a5122d;
   color: white;
   font-size: 0.85rem;
   font-weight: 500;
   letter-spacing: 0;
 }
 .lx-account a.btn-primary:hover {
-  background: #33261f;
+  background: #870d23;
   color: white;
 }
 /* Điện thoại hẹp (≤ 419px): logo + "Đăng nhập" + "Tạo thiệp" vừa một hàng, không tràn mép phải */
@@ -311,7 +311,7 @@
   outline-offset: 2px;
 }
 .tpl-heart.is-on {
-  color: #8f1524;
+  color: #a5122d;
   background: white;
 }
 .tpl-heart.is-err {
@@ -334,21 +334,21 @@
     background 0.2s;
 }
 .tpl-heart-pill:hover {
-  border-color: rgb(143 21 36 / 0.45);
+  border-color: rgb(165 18 45 / 0.45);
 }
 .tpl-heart-pill.is-on {
-  color: #8f1524;
-  border-color: rgb(143 21 36 / 0.4);
-  background: #faf1ee;
+  color: #a5122d;
+  border-color: rgb(165 18 45 / 0.4);
+  background: #f8efee;
 }
 .tpl-heart-pill.is-on svg,
 .tpl-heart.is-on svg {
-  color: #8f1524;
+  color: #a5122d;
 }
 /* Nảy một lần khi vừa thả tim */
 .tpl-heart-pop {
   display: inline-flex;
-  animation: tpl-heart-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  animation: tpl-heart-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes tpl-heart-pop {
   0% {
@@ -401,62 +401,56 @@
 .lx-prose ol { list-style: decimal; }
 .lx-prose ol > li::marker { color: var(--lx-gold); font-weight: 600; }
 .lx-prose li + li { margin-top: .45rem; }
-.lx-prose code { font-size: .85em; padding: .1em .4em; border-radius: 6px; background: rgb(33 26 23 / 0.06); color: #74101c; }
+.lx-prose code { font-size: .85em; padding: .1em .4em; border-radius: 6px; background: rgb(91 13 30 / 0.06); color: #870d23; }
 #xoa-du-lieu:target { scroll-margin-top: 6rem; }
 
-.lx-header { background: #faf7f1f5; backdrop-filter: blur(12px); }
+.lx-header { background: #fffffff5; backdrop-filter: blur(12px); }
 .lx-page :where(a,button,input,select):focus-visible { outline: 2px solid var(--lx-gold); outline-offset: 2px; }
 @media (max-width: 600px) {
   .lx-header > div { padding-right: .65rem; }
 }
 
-/* Thư viện mẫu */
+/* Thư viện mẫu: phần đầu là mảng đỏ tràn hai mép */
 .lx-gallery-title, .lx-tools {
-  max-width: 80rem;
-  margin-inline: auto;
-  padding-inline: 1.25rem;
+  padding-inline: max(1.25rem, calc((100% - 80rem) / 2 + 1.25rem));
 }
 .lx-gallery-title {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   gap: 1.5rem;
-  padding-block: clamp(1.6rem, 4vw, 3.4rem);
+  padding-block: clamp(2rem, 5vw, 4.5rem);
+  background: #a5122d;
+  color: #fff;
 }
-.lx-gallery-title h1 { font-size: clamp(2.1rem, 4.1vw, 3.65rem); line-height: 1.2; font-weight: 400; letter-spacing: -.035em; }
-.lx-gallery-title p { color: var(--lx-dim); margin-top: .75rem; font-size: .95rem; }
-.lx-gallery-title dl { display: flex; text-align: center; }
-.lx-gallery-title dl div { display: flex; flex-direction: column-reverse; gap: .4rem; padding-inline: clamp(1rem, 2.8vw, 2.75rem); }
-.lx-gallery-title dl div + div { border-left: 1px solid #d6c4ae; }
-.lx-gallery-title dd { font-size: 2.3rem; line-height: 1.15; color: var(--lx-gold); font-variant-numeric: lining-nums; }
-.lx-gallery-title dt { font-size: .82rem; color: var(--lx-dim); }
+.lx-gallery-title h1 { font-size: clamp(3.4rem, 9vw, 8rem); line-height: 1.12; }
+.lx-gallery-title p { margin-top: .5rem; font-size: 1rem; color: rgb(255 255 255 / .85); }
+.lx-gallery-title dl { display: flex; gap: clamp(1.5rem, 3.5vw, 3.5rem); }
+.lx-gallery-title dl div { display: flex; flex-direction: column-reverse; }
+.lx-gallery-title dd { font-size: clamp(2.1rem, 3.6vw, 3.2rem); line-height: 1.15; font-variant-numeric: lining-nums; }
+.lx-gallery-title dt { font-size: .875rem; color: rgb(255 255 255 / .85); }
 .lx-tools { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.8fr) auto; align-items: center; gap: .75rem; padding-block: 1rem; }
 .lx-search { position: relative; min-width: 0; }
 .lx-search svg { position: absolute; top: 50%; transform: translateY(-50%); left: 1rem; color: var(--lx-dim); pointer-events:none; }
 .lx-selects { display: grid; grid-template-columns: 1fr 1.2fr .8fr; gap: inherit; grid-column: 2; grid-row: 1; }
-.lx-tools .lx-field, .lx-tools .lx-chip { min-width: 0; width: 100%; min-height: 44px; border: 1px solid #dfd3c7; border-radius: .65rem; }
+.lx-tools .lx-field, .lx-tools .lx-chip { min-width: 0; width: 100%; min-height: 44px; border: 1px solid rgb(91 13 30 / .2); border-radius: .65rem; }
 .lx-tools .lx-field { text-overflow: ellipsis; padding: .5rem .8rem; }
 .lx-tools input.lx-field { padding-left: 2.7rem; font-size: 1rem; }
-.lx-tools input::placeholder { color: #776860; }
+.lx-tools input::placeholder { color: #7a666c; }
 .lx-tools .lx-chip { color: var(--lx-gold); font-weight: 500; white-space: nowrap; }
 .lx-tools .lx-chip[aria-pressed="true"] { background: var(--lx-gold); color: white; border-color: transparent; }
 .lx-tools .lx-field:focus { border-color: var(--lx-gold); }
 .lx-results { grid-column: 1/-1; display: flex; justify-content: space-between; align-items: center; font-size: .85rem; }
 .lx-results button { color: var(--lx-gold); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; min-height: 2rem; }
-.lx-gallery .lx-device { box-shadow: 0 0 0 1px #40221016, 0 6px 16px #4022100d; }
-.lx-gallery .lx-peek { background: #651123ed; }
+.lx-gallery .lx-device { box-shadow: 0 0 0 1px #3c0a1414, 0 8px 20px -10px #3c0a1440; }
+.lx-gallery .lx-peek { background: #5b0d1eed; }
 @media (max-width: 899px) {
   .lx-tools { grid-template-columns: minmax(0,1fr) auto; gap: .55rem; padding-block: .65rem; }
   .lx-selects { grid-column: 1/-1; grid-row: 2; }
   .lx-gallery-title { flex-direction: column; align-items: flex-start; gap: 1rem; }
-  .lx-gallery-title p { font-size: .86rem; }
-  .lx-gallery-title dl { width: 100%; max-width: 27rem; }
-  .lx-gallery-title dl div { flex: 1; padding-inline: .2rem; }
-  .lx-gallery-title dd { font-size: 1.65rem; }
-  .lx-gallery-title dt { font-size: .72rem; }
 }
 @media (max-width: 480px) {
-  .lx-tools { padding-inline: .85rem; gap: .38rem; }
+  .lx-tools { gap: .38rem; }
   .lx-tools select.lx-field { font-size: .77rem; padding-inline: .35rem; }
   .lx-tools .lx-chip { padding-inline: .7rem; }
   .lx-results { font-size: .77rem; }

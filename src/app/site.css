@@ -5,30 +5,30 @@
  */
 
 :root {
-  --ui-blush: #f3e0dc;
-  --ui-rose: #8f1524;
-  --ui-rose-deep: #74101c;
-  --ui-plum: #5f0c17;
-  --ui-gold: #8a6a4f;
-  --ui-cream: #fffdf9;
+  --ui-blush: #f3e1e2;
+  --ui-rose: #a5122d;
+  --ui-rose-deep: #870d23;
+  --ui-plum: #5b0d1e;
+  --ui-gold: #870d23;
+  --ui-cream: #ffffff;
   --ui-ink: #1c1917;
-  --ui-ink-soft: #33261f;
-  --ui-line: rgb(33 26 23 / 0.12);
+  --ui-ink-soft: #3b1a22;
+  --ui-line: rgb(91 13 30 / 0.12);
   --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 ::selection {
-  background: rgb(143 21 36 / 0.18);
+  background: rgb(165 18 45 / 0.18);
 }
 
 /* ================= Thành phần cơ bản (ghi đè bản đơn giản trong globals.css) =================
  * Nằm trong layer components như bản gốc, để class tiện ích Tailwind (bg-amber-50, px-4…) vẫn thắng. */
 
 @layer components {
-/* Nút chính: mực đen phẳng, góc 8px, không bóng, không vệt sáng */
+/* Nút chính: đỏ áo dài phẳng, góc 8px, không bóng, không vệt sáng */
 .btn-primary {
   gap: 0.5rem;
-  background: var(--ui-ink);
+  background: var(--ui-rose);
   color: white;
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -39,7 +39,7 @@
   border-radius: 0.5rem;
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--ui-ink-soft);
+  background: var(--ui-rose-deep);
 }
 .btn-primary:active:not(:disabled) {
   transform: translateY(0) scale(0.98);
@@ -62,7 +62,7 @@
 
 .card {
   border-radius: 0.625rem;
-  border-color: rgb(33 26 23 / 0.12);
+  border-color: rgb(91 13 30 / 0.12);
   background: white;
   box-shadow:
     none;
@@ -124,7 +124,7 @@
   font-size: 0.9rem;
   font-weight: 500;
   letter-spacing: 0;
-  color: #655a52;
+  color: #6d5a60;
 }
 
 /* ================= Xuất hiện ================= */
@@ -174,7 +174,7 @@
 /* ================= Header ================= */
 
 .ui-header {
-  background: #f7f3ec;
+  background: #ffffff;
   box-shadow: 0 1px 0 var(--ui-line);
 }
 /* Menu: chữ xám đậm vừa, đường kẻ mảnh trượt từ trái khi rê chuột */
@@ -214,7 +214,7 @@
   width: 44px;
   height: 44px;
   line-height: 1;
-  color: #211a17;
+  color: #1d1216;
 }
 .site-menu {
   margin: 0 0 0 auto;
@@ -223,8 +223,8 @@
   max-height: none;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: #fffdf9;
-  color: #211a17;
+  background: #ffffff;
+  color: #1d1216;
   font-size: 1rem;
 }
 .site-menu::backdrop {
@@ -261,7 +261,7 @@ body:has(.site-menu[open]) {
   gap: 0.25rem;
   padding: 0.3rem;
   border-radius: 0.5rem;
-  background: rgb(33 26 23 / 0.06);
+  background: rgb(91 13 30 / 0.06);
 }
 .ui-seg > * {
   white-space: nowrap;
@@ -283,7 +283,7 @@ body:has(.site-menu[open]) {
 .ui-seg > [aria-pressed="true"] {
   color: var(--ui-ink);
   background: white;
-  box-shadow: 0 1px 2px rgb(33 26 23 / 0.14);
+  box-shadow: 0 1px 2px rgb(91 13 30 / 0.14);
 }
 
 /* Thanh phân đoạn chiếm hết bề ngang, các nút chia đều (form: Lịch hẹn | Bận riêng) */
@@ -362,4 +362,21 @@ body:has(.site-menu[open]) {
   .br-chip:active {
     transform: none;
   }
+}
+
+/* ================= Chân trang: mảng đỏ rượu (SiteFooter, trang chủ) ================= */
+.ui-footer {
+  background: #5b0d1e;
+  color: rgb(255 255 255 / 0.76);
+}
+.ui-footer [role="group"] {
+  border-color: rgb(255 255 255 / 0.25);
+  background: none;
+}
+.ui-footer [role="group"] a {
+  color: rgb(255 255 255 / 0.76);
+}
+.ui-footer [role="group"] a[aria-current="true"] {
+  background: #fff;
+  color: #5b0d1e;
 }
