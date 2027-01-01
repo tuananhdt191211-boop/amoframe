@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CARD_TEMPLATES, THEMES, getCardTemplate } from "@/cards/catalog";
+import { CARD_TEMPLATES, THEME_GROUPS, getCardTemplate, themeOf } from "@/cards/catalog";
 import { LetterCard } from "@/cards/LetterCard";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
@@ -31,7 +31,7 @@ export default async function MyLettersPage() {
         <div className="mt-10 rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-stone-200/70">
           <p className="text-stone-700">{t("Bạn chưa viết lá thư nào. Hôm nay muốn viết cho ai?", "No letters yet. Who would you like to write to today?")}</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            {THEMES.map((x) => (
+            {THEME_GROUPS.flatMap((g) => g.keys).map(themeOf).map((x) => (
               <Link key={x.key} href={`/cards/${x.key}`} className="whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold text-stone-700 ring-1 ring-stone-200 hover:ring-rose-300">{t(x.vi, x.en)}</Link>
             ))}
           </div>

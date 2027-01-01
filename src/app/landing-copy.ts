@@ -57,7 +57,7 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
         title: "Not only invitations",
         desc: "Find a photo studio, see other couples' photos, ask for advice or send a handwritten letter.",
         items: [
-          { title: "Handwritten letters", desc: "Confessions, birthdays, Christmas, New Year: pick a card, write your words, add music, send a link. Free to write and preview." },
+          { title: "Handwritten letters", desc: "Women's Day, Valentine's, Christmas, New Year, birthdays: pick a card, write your words, add music, send a link. Free to write and preview." },
           { title: "Wedding studios", desc: "Find photo studios, bridal gowns and suits near you, with Google Maps ratings." },
           { title: "Wedding moments", desc: "Wedding photos shared by couples, inspiration for your own shoot." },
           { title: "Community", desc: "Ask for advice, see work and connect with photographers and artists." },
@@ -155,7 +155,7 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
       title: "Không chỉ có thiệp cưới",
       desc: "Tìm studio chụp ảnh, xem ảnh cưới của các cặp khác, hỏi kinh nghiệm hoặc gửi một lá thư tay.",
       items: [
-        { title: "Thiệp thư tay", desc: "Tỏ tình, sinh nhật, Giáng Sinh, chúc Tết: chọn mẫu, viết lời của bạn, có nhạc và intro 3D, gửi bằng một link. Viết và xem thử miễn phí." },
+        { title: "Thiệp thư tay", desc: "8/3, 14/2, Giáng Sinh, Tết, 20/10, sinh nhật, tỏ tình: chọn mẫu, viết lời của bạn, có nhạc và intro 3D, gửi bằng một link. Viết và xem thử miễn phí." },
         { title: "Studio cưới", desc: "Tìm studio chụp ảnh, váy cưới và vest gần bạn, kèm đánh giá từ Google Maps." },
         { title: "Khoảnh khắc cưới", desc: "Ảnh cưới do các cặp đôi chia sẻ, nguồn cảm hứng cho bộ ảnh của bạn." },
         { title: "Cộng đồng", desc: "Hỏi kinh nghiệm, xem tác phẩm và kết nối với nhiếp ảnh gia, họa sĩ." },

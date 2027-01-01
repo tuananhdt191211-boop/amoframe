@@ -3,10 +3,10 @@ import type { PhotoOpeningId } from "@/templates/photo-openings";
 import type { Effect } from "@/templates";
 
 /**
- * Danh mục thiệp thư tay: 8 chủ đề × 12 bộ hình × 15 kiểu giấy = 1.440 mẫu.
+ * Danh mục thiệp thư tay: 16 dịp, mỗi dịp 12–16 chủ đề riêng (bộ hình) × 15 kiểu giấy = 3.120 mẫu.
  * Mỗi mẫu là một cặp (bộ hình, kiểu giấy) không lặp trong chủ đề; màu, nét chữ, cách bày hình và lời thư xoay theo mẫu.
  * LetterCard.templateId lưu id mẫu ("to-tinh.hong-do.ke"): đừng đổi khóa chủ đề, bộ hình, kiểu giấy đã có.
- * Thêm chủ đề: đặt ở cuối THEMES (nét chữ, lời thư xoay theo thứ tự chủ đề). Thêm mẫu: thêm một bộ hình (được 15 mẫu) hoặc một kiểu giấy (được 12 mẫu mỗi chủ đề). File này chạy được ở client.
+ * Thêm chủ đề: đặt ở cuối THEMES (nét chữ, lời thư xoay theo thứ tự chủ đề). Thêm mẫu cho chủ đề đã có: thêm bộ hình vào `more`, không thêm vào `arts` (màu và nét chữ tính theo độ dài `arts`, thêm vào đó thì thư đã gửi bị đổi màu). File này chạy được ở client.
  */
 
 export const LAYOUTS = {
@@ -62,8 +62,9 @@ type P3 = [PaletteKey, PaletteKey, PaletteKey];
 export type Art = { id: string; vi: string; en: string; main: Asset; second: Asset; small: [Asset, Asset, Asset]; pal: P3; fx: Effect };
 const A = (id: string, vi: string, en: string, main: Asset, second: Asset, small: [Asset, Asset, Asset], pal: P3, fx: Effect): Art => ({ id, vi, en, main, second, small, pal, fx });
 
-export type Theme = { key: ThemeKey; vi: string; en: string; noteVi: string; noteEn: string; arts: Art[] };
-export type ThemeKey = "to-tinh" | "nguoi-yeu" | "sinh-nhat" | "giang-sinh" | "chuc-tet" | "mung-8-3" | "valentine" | "ky-yeu";
+export type Theme = { key: ThemeKey; vi: string; en: string; noteVi: string; noteEn: string; arts: Art[]; /** Bộ hình thêm sau khi chủ đề đã lên web */ more?: Art[] };
+export type ThemeKey = "to-tinh" | "nguoi-yeu" | "sinh-nhat" | "giang-sinh" | "chuc-tet" | "mung-8-3" | "valentine" | "ky-yeu"
+  | "nam-moi" | "ngay-cua-me" | "ngay-cua-cha" | "thieu-nhi" | "vu-lan" | "trung-thu" | "phu-nu-20-10" | "nha-giao";
 
 export const THEMES: Theme[] = [
   {
@@ -149,6 +150,12 @@ export const THEMES: Theme[] = [
       A("canh-cut", "Chim cánh cụt", "Penguin", "s:canh-cut", "s:hop-qua", ["r:tuyet-bac", "s:khan-len", "s:ngoi-sao"], ["troi", "do", "navy"], "snow"),
       A("dem-thanh", "Đêm an lành", "Silent night", "r:sao-vang", "s:bo-cau", ["s:trang", "s:nen", "s:chuong"], ["navy", "than", "kem"], "stars"),
     ],
+    more: [
+      A("chuong-ngan", "Chuông ngân", "Ringing bells", "s:chuong", "r:canh-thong", ["s:no", "s:ngoi-sao", "r:tuyet-vang"], ["do", "thong", "vang"], "snow"),
+      A("khan-len", "Khăn len ấm", "Warm scarf", "s:khan-len", "s:ca-phe", ["r:tuyet-bac", "s:tat", "s:banh-quy"], ["nude", "troi", "do"], "snow"),
+      A("hop-qua", "Quà dưới gốc thông", "Gifts by the tree", "s:hop-qua", "s:cay-thong", ["s:keo", "r:chau-do", "s:no"], ["thong", "do", "kem"], "snow"),
+      A("tra-mi", "Trà mi mùa đông", "Winter camellia", "f:camellia", "r:tuyet-bac", ["s:nen", "r:chau-vang", "r:tuyet-bac"], ["than", "do", "thong"], "snow"),
+    ],
   },
   {
     key: "chuc-tet",
@@ -169,6 +176,12 @@ export const THEMES: Theme[] = [
       A("nhu-vang", "Kim tuyến vàng", "Golden confetti", "r:giay-vun-vang", "f:peony-magenta", ["s:phao", "s:quyt", "s:long-den"], ["tet", "do", "navy"], "gold"),
       A("lan-trang", "Lan trắng", "White orchid", "f:orchid-white", "f:lotus-bud", ["s:tra", "s:buom", "s:long-den"], ["la", "tim", "tet"], "petals"),
       A("nguyet-que", "Vòng nguyệt quế", "Golden laurel", "r:nguyet-que", "f:hibiscus", ["s:hoa-anh-dao", "s:quyt", "s:ngoi-sao"], ["tet", "than", "vang"], "gold"),
+    ],
+    more: [
+      A("banh-chung", "Bánh chưng xanh", "Chung cake", "s:banh-chung", "r:canh-mai", ["s:quyt", "s:phao", "s:li-xi"], ["la", "tet", "vang"], "petals"),
+      A("li-xi", "Bao lì xì", "Lucky envelope", "s:li-xi", "s:long-den", ["s:co-bon-la", "s:quyt", "s:ngoi-sao"], ["tet", "vang", "do"], "gold"),
+      A("trong-hoi", "Trống hội", "Festival drum", "s:trong", "s:su-tu", ["s:phao", "s:long-den", "s:phao-giay"], ["do", "tet", "navy"], "confetti"),
+      A("tat-nien", "Bữa cơm tất niên", "New Year's Eve dinner", "s:noi-canh", "s:banh-chung", ["s:bat-com", "s:nen", "s:tra"], ["kem", "dao", "tet"], "gold"),
     ],
   },
   {
@@ -191,6 +204,12 @@ export const THEMES: Theme[] = [
       A("vuong-mien", "Nữ hoàng", "Queen", "s:vuong-mien", "f:ranunculus-orange", ["s:ngoi-sao", "s:nhan", "s:no"], ["than", "do", "tim"], "gold"),
       A("hue-tay", "Diên vĩ tím", "Purple iris", "f:iris-pink", "f:crocus", ["s:buom", "s:la", "s:hoa-cuc"], ["tim", "la", "navy"], "petals"),
     ],
+    more: [
+      A("non-la", "Nón lá quê nhà", "Conical hat", "s:non-la", "f:lotus", ["s:sen-3d", "s:buom", "s:la"], ["la", "hong", "kem"], "petals"),
+      A("me-con", "Mẹ và con", "Mother and child", "s:me-con", "s:hoa-hong", ["s:tim", "s:hoa-cuc", "s:thu-tim"], ["dao", "hong", "troi"], "hearts"),
+      A("mu-rong-vanh", "Mũ rộng vành", "Sun hat", "s:mu-rong-vanh", "f:daylily", ["s:buom", "s:hoa-cuc", "s:giay-cao-got"], ["vang", "dao", "nude"], "petals"),
+      A("loa-ken", "Loa kèn trắng", "White lilies", "f:lily-white", "f:tuberose", ["s:buom", "s:nhan", "s:la"], ["la", "than", "troi"], "petals"),
+    ],
   },
   {
     key: "valentine",
@@ -211,6 +230,12 @@ export const THEMES: Theme[] = [
       A("cherry", "Đôi cherry", "Cherries", "s:cherry", "s:no", ["s:tim", "s:hai-tim", "s:dau-tay"], ["do", "la", "hong"], "hearts"),
       A("hong-leo", "Hồng leo", "Climbing roses", "f:rose-pink-stem", "f:rose-peach-2", ["s:thu-tim", "s:buom", "s:tim"], ["dao", "hong", "kem"], "petals"),
       A("trang-sao", "Trăng và sao", "Moon and stars", "s:trang", "r:sao-vang", ["s:hai-tim", "s:ngoi-sao", "s:may"], ["navy", "tim", "do"], "stars"),
+    ],
+    more: [
+      A("gau-bong", "Gấu bông tỏ tình", "Teddy bear", "s:gau-bong", "s:tim-no", ["s:so-co-la", "s:hai-tim", "s:tim"], ["hong", "nude", "do"], "hearts"),
+      A("tinh-ca", "Bản tình ca", "Love song", "s:ghi-ta", "s:not-nhac", ["s:tim", "s:hoa-hong", "s:hai-tim"], ["dao", "than", "tim"], "hearts"),
+      A("hong-trang", "Hồng trắng", "White rose", "f:rose-white", "f:rose-silver", ["s:nhan", "s:tim", "s:bo-cau"], ["troi", "than", "do"], "petals"),
+      A("hen-ho", "Hẹn ở công viên", "Date at the fair", "s:vong-quay", "s:kem", ["s:bong-bay", "s:tim", "s:keo-mut"], ["troi", "hong", "vang"], "hearts"),
     ],
   },
   {
@@ -234,6 +259,180 @@ export const THEMES: Theme[] = [
       A("bay-xa", "Ước mơ bay xa", "Dreams take off", "s:ten-lua", "s:mu-tot-nghiep", ["s:may", "s:ngoi-sao", "s:may-bay"], ["navy", "troi", "dao"], "stars"),
     ],
   },
+  {
+    key: "nam-moi",
+    vi: "Thiệp Tết Dương lịch 1/1",
+    en: "New Year's Day",
+    noteVi: "Đếm ngược, nâng ly và lời chúc cho năm mới",
+    noteEn: "Countdowns, a toast and wishes for the year ahead",
+    arts: [
+      A("phao-hoa", "Pháo hoa giao thừa", "Midnight fireworks", "r:phao-hoa", "s:ruou-no", ["s:ngoi-sao", "s:phao-giay", "s:dong-ho"], ["navy", "than", "do"], "gold"),
+      A("dong-ho", "Phút giao thừa", "The last minute", "s:dong-ho", "s:phao-giay", ["s:ngoi-sao", "s:cung-ly", "s:trang"], ["than", "navy", "vang"], "confetti"),
+      A("binh-minh", "Bình minh đầu năm", "First sunrise", "s:binh-minh", "s:bo-cau", ["s:may", "s:mat-troi", "s:buom"], ["dao", "vang", "troi"], "feathers"),
+      A("nang-ly", "Nâng ly", "Raise a glass", "s:ruou-no", "s:cung-ly", ["s:ngoi-sao", "s:phao-giay", "s:nhan"], ["la", "than", "do"], "gold"),
+      A("giay-mau", "Giấy vụn sắc màu", "Confetti", "r:giay-vun", "s:bong-bay", ["s:phao-giay", "s:hop-qua", "s:cau-vong"], ["troi", "kem", "hong"], "confetti"),
+      A("dem-tiec", "Đêm tiệc", "Party night", "s:bong-guong", "s:not-nhac", ["s:ngoi-sao", "s:cung-ly", "s:tim-lap-lanh"], ["tim", "navy", "hong"], "sparkles"),
+      A("phao-que", "Pháo que", "Sparkler", "s:phao-que", "r:sao-vang", ["s:ngoi-sao", "s:trang", "s:hai-tim"], ["navy", "tim", "do"], "stars"),
+      A("nhu-vang", "Kim tuyến vàng", "Golden confetti", "r:giay-vun-vang", "f:rose-white", ["s:ngoi-sao", "s:cung-ly", "s:no"], ["than", "vang", "do"], "gold"),
+      A("dong-am", "Mùa đông ấm", "Cosy winter", "s:ca-phe", "s:khan-len", ["r:tuyet-bac", "s:banh-quy", "s:tim"], ["nude", "troi", "kem"], "snow"),
+      A("hoa-trang", "Hoa trắng đầu năm", "White flowers", "f:lily-white", "f:tuberose", ["s:bo-cau", "s:buom", "s:la"], ["la", "troi", "kem"], "petals"),
+      A("bay-xa", "Năm mới bay xa", "Fly further", "s:ten-lua", "s:trang", ["s:ngoi-sao", "s:may", "s:co-bon-la"], ["navy", "troi", "tim"], "stars"),
+      A("co-bon-la", "Cỏ bốn lá", "Four-leaf clover", "s:co-bon-la", "s:cau-vong", ["s:hoa-cuc", "s:buom", "s:ngoi-sao"], ["la", "vang", "kem"], "leaves"),
+    ],
+  },
+  {
+    key: "ngay-cua-me",
+    vi: "Thiệp Ngày của Mẹ",
+    en: "Mother's Day",
+    noteVi: "Chủ nhật thứ hai của tháng 5, nói với mẹ điều vẫn để trong lòng",
+    noteEn: "The second Sunday of May, for everything left unsaid to Mum",
+    arts: [
+      A("hong-phan", "Hồng phấn", "Blush roses", "f:rose-pink-2", "f:rose-pink", ["s:tim", "s:thu-tim", "s:buom"], ["hong", "nude", "kem"], "petals"),
+      A("me-con", "Mẹ và con", "Mother and child", "s:me-con", "s:tim-no", ["s:hoa-cuc", "s:hai-tim", "s:hoa-hong"], ["dao", "hong", "vang"], "hearts"),
+      A("noi-canh", "Nồi canh của mẹ", "Mum's soup", "s:noi-canh", "s:bat-com", ["s:la", "s:dau-tay", "s:tim"], ["kem", "dao", "la"], "leaves"),
+      A("cuon-len", "Cuộn len đan dở", "Half-knitted", "s:cuon-len", "s:khan-len", ["s:hai-tim", "s:tra", "s:no"], ["troi", "nude", "tim"], "hearts"),
+      A("mau-don", "Mẫu đơn hồng", "Pink peony", "f:peony-blush", "f:peony-pink", ["s:buom", "s:tim", "s:nhan"], ["hong", "tim", "nude"], "petals"),
+      A("vuon-nha", "Vườn sau nhà", "Back garden", "s:chau-cay", "f:cosmos", ["s:hoa-cuc", "s:buom", "s:la"], ["la", "vang", "troi"], "leaves"),
+      A("gio-cho", "Giỏ đi chợ", "Market basket", "s:gio-may", "s:bo-hoa", ["s:quyt", "s:dua-hau", "s:la"], ["vang", "la", "dao"], "leaves"),
+      A("sen", "Sen hồng", "Pink lotus", "f:lotus-2", "f:lotus-bud", ["s:sen-3d", "s:la", "s:bo-cau"], ["la", "kem", "hong"], "petals"),
+      A("tra-chieu", "Ấm trà chiều", "Afternoon tea", "s:am-tra", "s:banh-quy", ["s:tra", "s:hoa-anh-dao", "s:tim"], ["kem", "la", "nude"], "petals"),
+      A("bo-hoa", "Bó hoa tặng mẹ", "A bouquet for Mum", "f:bouquet-pink", "s:no", ["s:tim", "s:thu-tim", "s:hoa-cuc"], ["nude", "hong", "troi"], "petals"),
+      A("non-me", "Chiếc nón của mẹ", "Mum's hat", "s:non-la", "f:waterlily", ["s:xe-dap", "s:buom", "s:sen-3d"], ["la", "kem", "tim"], "leaves"),
+      A("hong-cam", "Hồng cam", "Coral rose", "f:rose-orange", "f:peony-coral", ["s:tim", "s:buom", "s:thu-tim"], ["dao", "vang", "hong"], "petals"),
+    ],
+  },
+  {
+    key: "ngay-cua-cha",
+    vi: "Thiệp Ngày của Cha",
+    en: "Father's Day",
+    noteVi: "Chủ nhật thứ ba của tháng 6, gửi người ít nói nhất nhà",
+    noteEn: "The third Sunday of June, for the quietest one at home",
+    arts: [
+      A("bo-con", "Bố và con", "Father and child", "s:bo-con", "s:xe-dap", ["s:tim", "s:ngoi-sao", "s:bong-bay"], ["troi", "vang", "la"], "hearts"),
+      A("cau-ca", "Buổi câu cá", "Gone fishing", "s:cau-ca", "s:ca-phe", ["s:la", "s:may", "s:mat-troi"], ["troi", "la", "kem"], "bubbles"),
+      A("ca-vat", "Cà vạt của bố", "Dad's tie", "s:ca-vat", "s:dong-ho-tay", ["s:ngoi-sao", "s:kinh", "s:huy-chuong"], ["navy", "troi", "than"], "gold"),
+      A("do-nghe", "Hộp đồ nghề", "Toolbox", "s:hop-do-nghe", "s:bua", ["s:nha", "s:chia-khoa", "s:o-to"], ["do", "kem", "than"], "leaves"),
+      A("ca-phe", "Cà phê và báo sáng", "Coffee and the paper", "s:ca-phe", "s:bao-giay", ["s:kinh", "s:la", "s:tim"], ["kem", "nude", "than"], "gold"),
+      A("quan-co", "Ván cờ", "A game of chess", "s:quan-co", "s:am-tra", ["s:tra", "s:ngoi-sao", "s:kinh"], ["than", "navy", "kem"], "gold"),
+      A("bong-da", "Trận bóng cuối tuần", "Weekend match", "s:bong-da", "s:cup-vang", ["s:huy-chuong", "s:ngoi-sao", "s:co-bon-la"], ["la", "troi", "navy"], "confetti"),
+      A("o-to", "Những chuyến xe", "On the road", "s:o-to", "s:dia-cau", ["s:may", "s:ngoi-sao", "s:la"], ["dao", "troi", "vang"], "leaves"),
+      A("dai-radio", "Chiếc đài cũ", "The old radio", "s:dai-radio", "s:not-nhac", ["s:bang-hinh", "s:ca-phe", "s:may-anh"], ["nude", "than", "la"], "gold"),
+      A("cup-vang", "Người hùng của con", "My hero", "s:cup-vang", "s:vuong-mien", ["s:ngoi-sao", "s:tim", "s:huy-chuong"], ["vang", "navy", "do"], "gold"),
+      A("mu-non", "Mùa nắng của bố", "Dad's sunny days", "s:non-la", "f:sunflowers", ["s:mat-troi", "s:buom", "s:la"], ["vang", "la", "kem"], "leaves"),
+      A("huong-duong", "Hướng dương", "Sunflowers", "f:sunflowers", "f:ranunculus-orange", ["s:tim", "s:buom", "s:hoa-cuc"], ["vang", "dao", "troi"], "petals"),
+    ],
+  },
+  {
+    key: "thieu-nhi",
+    vi: "Thiệp Quốc tế Thiếu nhi 1/6",
+    en: "Children's Day",
+    noteVi: "Bong bóng, cánh diều và lời chúc cho các bạn nhỏ",
+    noteEn: "Balloons, kites and wishes for little ones",
+    arts: [
+      A("canh-dieu", "Cánh diều", "Kite", "s:dieu", "s:may", ["s:mat-troi", "s:buom", "s:cau-vong"], ["troi", "vang", "la"], "feathers"),
+      A("ky-lan", "Kỳ lân cầu vồng", "Rainbow unicorn", "s:ky-lan", "s:cau-vong", ["s:ngoi-sao", "s:may", "s:tim"], ["tim", "hong", "troi"], "sparkles"),
+      A("khung-long", "Khủng long xanh", "Green dinosaur", "s:khung-long", "s:la", ["s:ngoi-sao", "s:dua-hau", "s:mat-troi"], ["la", "vang", "dao"], "leaves"),
+      A("bong-bay", "Bóng bay", "Balloons", "s:bong-bay", "s:keo-mut", ["s:may", "s:hop-qua", "s:ngoi-sao"], ["hong", "troi", "vang"], "confetti"),
+      A("ngua-go", "Vòng ngựa gỗ", "Carousel", "s:ngua-go", "s:rap-xiec", ["s:ngoi-sao", "s:keo", "s:bong-bay"], ["dao", "kem", "hong"], "confetti"),
+      A("ro-bot", "Bạn rô-bốt", "Robot friend", "s:ro-bot", "s:xep-hinh", ["s:ngoi-sao", "s:but-sap", "s:yo-yo"], ["troi", "navy", "dao"], "sparkles"),
+      A("but-sap", "Hộp bút sáp", "Crayons", "s:but-sap", "s:cau-vong", ["s:mat-troi", "s:hoa-cuc", "s:ngoi-sao"], ["vang", "troi", "hong"], "confetti"),
+      A("gau-truc", "Gấu trúc", "Panda", "s:gau-truc", "s:keo-mut", ["s:la", "s:ga-con", "s:tim"], ["la", "than", "kem"], "leaves"),
+      A("thu-bong", "Thú bông", "Plush friends", "s:gau-bong", "s:tho", ["s:ngoi-sao", "s:tim", "s:keo"], ["nude", "hong", "vang"], "hearts"),
+      A("ten-lua", "Phi hành gia nhí", "Little astronaut", "s:ten-lua", "s:trang", ["s:ngoi-sao", "s:dia-cau", "s:may"], ["navy", "tim", "troi"], "stars"),
+      A("tiec-kem", "Tiệc kem", "Ice cream party", "s:kem", "s:dua-hau", ["s:cherry", "s:dau-tay", "s:keo"], ["dao", "hong", "troi"], "confetti"),
+      A("giay-mau", "Giấy vụn sắc màu", "Confetti", "r:giay-vun", "s:rap-xiec", ["s:bong-bay", "s:phao-giay", "s:yo-yo"], ["kem", "troi", "vang"], "confetti"),
+    ],
+  },
+  {
+    key: "vu-lan",
+    vi: "Thiệp Vu Lan báo hiếu",
+    en: "Vu Lan, for our parents",
+    noteVi: "Rằm tháng Bảy, bông hồng cài áo và lời biết ơn cha mẹ",
+    noteEn: "The seventh full moon, a rose on the chest and thanks to our parents",
+    arts: [
+      A("hong-do", "Bông hồng đỏ", "The red rose", "f:rose-red-2", "f:roses-red", ["s:tim", "s:buom", "s:thu-tim"], ["do", "kem", "nude"], "petals"),
+      A("hong-trang", "Bông hồng trắng", "The white rose", "f:rose-white", "f:rose-silver", ["s:bo-cau", "s:nen", "s:may"], ["troi", "than", "kem"], "feathers"),
+      A("sen-hong", "Sen hồng", "Pink lotus", "f:lotus", "f:lotus-bud", ["s:sen-3d", "s:la", "s:buom"], ["hong", "la", "kem"], "petals"),
+      A("sung-trang", "Súng trắng", "Water lily", "f:waterlily", "s:la", ["s:bo-cau", "s:buom", "s:sen-3d"], ["la", "troi", "tim"], "petals"),
+      A("hoa-dang", "Hoa đăng", "River lanterns", "s:den-dau", "s:sen-3d", ["s:ngoi-sao", "s:nen", "s:trang"], ["navy", "than", "tim"], "fireflies"),
+      A("nen-am", "Ngọn nến", "Candle", "s:nen", "f:lotus-2", ["s:ngoi-sao", "s:sen-3d", "s:la"], ["than", "kem", "do"], "fireflies"),
+      A("bo-cau", "Chim bồ câu", "Dove", "s:bo-cau", "f:lily-white", ["s:may", "s:la", "s:hoa-cuc"], ["troi", "kem", "la"], "feathers"),
+      A("me-con", "Mẹ và con", "Mother and child", "s:me-con", "s:hoa-hong", ["s:tim", "s:hoa-cuc", "s:nen"], ["dao", "nude", "hong"], "petals"),
+      A("bo-con", "Bố và con", "Father and child", "s:bo-con", "s:xe-dap", ["s:tim", "s:la", "s:mat-troi"], ["troi", "la", "vang"], "leaves"),
+      A("non-la", "Chiếc nón lá", "Conical hat", "s:non-la", "f:lotus-3", ["s:la", "s:bat-com", "s:buom"], ["kem", "la", "vang"], "leaves"),
+      A("chen-tra", "Chén trà mời cha", "Tea for Father", "s:am-tra", "s:tra", ["s:la", "s:hoa-anh-dao", "s:sen-3d"], ["kem", "la", "than"], "petals"),
+      A("trang-ram", "Trăng rằm tháng Bảy", "Full moon of July", "s:trang-ram", "f:lotus-bud", ["s:may", "s:ngoi-sao", "s:den-dau"], ["navy", "tim", "than"], "stars"),
+    ],
+  },
+  {
+    key: "trung-thu",
+    vi: "Thiệp Trung thu",
+    en: "Mid-Autumn Festival",
+    noteVi: "Đèn ông sao, bánh nướng bánh dẻo và đêm trăng đoàn viên",
+    noteEn: "Star lanterns, mooncakes and a full-moon reunion",
+    arts: [
+      A("den-ong-sao", "Đèn ông sao", "Star lantern", "s:den-ong-sao", "s:trang-ram", ["s:ngoi-sao", "s:trong", "s:keo"], ["do", "navy", "vang"], "gold"),
+      A("trang-ram", "Trăng rằm", "Full moon", "s:trang-ram", "s:tho-ngoc", ["s:may", "s:ngoi-sao", "s:den-ong-sao"], ["navy", "tim", "than"], "stars"),
+      A("banh-nuong", "Bánh nướng", "Mooncake", "s:banh-trung-thu", "s:am-tra", ["s:tra", "s:ngoi-sao", "s:la"], ["vang", "kem", "dao"], "gold"),
+      A("tho-ngoc", "Thỏ ngọc", "Jade rabbit", "s:tho-ngoc", "s:trang-ram", ["s:may", "s:hoa-cuc", "s:banh-trung-thu"], ["tim", "troi", "hong"], "stars"),
+      A("mua-lan", "Múa lân", "Lion dance", "s:su-tu", "s:trong", ["s:phao-giay", "s:long-den", "s:ngoi-sao"], ["do", "vang", "tet"], "confetti"),
+      A("trong-com", "Tiếng trống", "Festival drum", "s:trong", "s:den-ong-sao", ["s:phao-giay", "s:ngoi-sao", "s:banh-trung-thu"], ["tet", "dao", "vang"], "confetti"),
+      A("long-den", "Lồng đèn đỏ", "Red lanterns", "s:long-den", "s:banh-trung-thu", ["s:ngoi-sao", "s:trang", "s:long-den"], ["do", "than", "tet"], "gold"),
+      A("mam-co", "Mâm cỗ trông trăng", "Moonlight feast", "s:banh-trung-thu", "s:quyt", ["s:dua-hau", "s:keo", "s:den-ong-sao"], ["la", "vang", "dao"], "leaves"),
+      A("sen-thu", "Sen cuối mùa", "Late lotus", "f:lotus-3", "s:am-tra", ["s:tra", "s:la", "s:sen-3d"], ["la", "kem", "hong"], "petals"),
+      A("dem-sao", "Đêm đầy sao", "Starry night", "r:sao-vang", "s:trang-ram", ["s:ngoi-sao", "s:may", "s:long-den"], ["navy", "than", "tim"], "stars"),
+      A("doan-vien", "Đoàn viên", "Reunion", "s:nha", "s:trang-ram", ["s:tra", "s:banh-trung-thu", "s:tim"], ["dao", "kem", "nude"], "fireflies"),
+      A("gau-ruoc-den", "Gấu rước đèn", "Bear with a lantern", "s:gau-bong", "s:den-ong-sao", ["s:ngoi-sao", "s:keo-mut", "s:may"], ["vang", "hong", "troi"], "sparkles"),
+    ],
+  },
+  {
+    key: "phu-nu-20-10",
+    vi: "Thiệp 20/10",
+    en: "Vietnamese Women's Day",
+    noteVi: "Ngày Phụ nữ Việt Nam: gửi mẹ, vợ, người yêu, cô giáo, đồng nghiệp",
+    noteEn: "For mothers, wives, girlfriends, teachers and colleagues in Vietnam",
+    arts: [
+      A("non-la", "Nón lá", "Conical hat", "s:non-la", "f:lotus-2", ["s:sen-3d", "s:buom", "s:hoa-cuc"], ["hong", "la", "kem"], "petals"),
+      A("hong-nhung", "Hồng nhung", "Velvet rose", "f:rose-red-4", "f:rose-red-2", ["s:tim", "s:no", "s:nhan"], ["do", "than", "hong"], "petals"),
+      A("bo-pastel", "Bó hoa nhạt màu", "Pastel bouquet", "f:bouquet-pastel", "s:no", ["s:buom", "s:tim", "s:hoa-cuc"], ["nude", "tim", "troi"], "petals"),
+      A("sen-hong", "Sen hồng", "Pink lotus", "f:lotus", "f:waterlily", ["s:sen-3d", "s:la", "s:buom"], ["la", "hong", "kem"], "petals"),
+      A("mu-rong-vanh", "Mũ rộng vành", "Sun hat", "s:mu-rong-vanh", "f:cosmos", ["s:buom", "s:hoa-cuc", "s:mat-troi"], ["vang", "dao", "la"], "petals"),
+      A("giay-do", "Giày đỏ", "Red heels", "s:giay-cao-got", "s:tui-xach", ["s:son", "s:no", "s:ngoi-sao"], ["do", "hong", "than"], "sparkles"),
+      A("dam-but", "Dâm bụt", "Hibiscus", "f:hibiscus", "f:daylily", ["s:dam-but", "s:buom", "s:la"], ["dao", "vang", "hong"], "petals"),
+      A("cuc-hoa-mi", "Cúc họa mi", "Daisies", "s:hoa-cuc", "f:cosmos", ["s:hoa-cuc", "s:buom", "s:may"], ["troi", "kem", "la"], "petals"),
+      A("mau-don", "Mẫu đơn đậm", "Magenta peony", "f:peony-magenta", "f:peony-pearl", ["s:nhan", "s:buom", "s:tim"], ["tim", "hong", "navy"], "petals"),
+      A("hong-dao", "Hồng đào", "Peach rose", "f:rose-peach", "f:rose-cream", ["s:thu-tim", "s:tim", "s:buom"], ["dao", "nude", "kem"], "petals"),
+      A("lan-trang", "Lan trắng", "White orchid", "f:orchid-white", "f:iris-blue", ["s:buom", "s:nhan", "s:la"], ["troi", "than", "tim"], "petals"),
+      A("vuong-mien", "Nữ hoàng của nhà", "Queen of the house", "s:vuong-mien", "s:hoa-hong", ["s:tim-lap-lanh", "s:ngoi-sao", "s:no"], ["vang", "do", "tim"], "gold"),
+    ],
+  },
+  {
+    key: "nha-giao",
+    vi: "Thiệp 20/11 tặng thầy cô",
+    en: "Teachers' Day",
+    noteVi: "Ngày Nhà giáo Việt Nam: bảng đen, phấn trắng và lời tri ân",
+    noteEn: "Vietnamese Teachers' Day: blackboards, chalk and thanks",
+    arts: [
+      A("bang-phan", "Bảng đen phấn trắng", "Blackboard and chalk", "s:bang-phan", "s:sach", ["s:but-chi", "s:tao-do", "s:hoa-cuc"], ["la", "kem", "nude"], "leaves"),
+      A("co-giao", "Cô giáo", "Her class", "s:co-giao", "f:rose-pink", ["s:tim", "s:sach", "s:hoa-cuc"], ["hong", "dao", "vang"], "petals"),
+      A("thay-giao", "Thầy giáo", "His class", "s:thay-giao", "s:chong-sach", ["s:kinh", "s:but-may", "s:ngoi-sao"], ["troi", "kem", "la"], "leaves"),
+      A("chong-sach", "Chồng sách", "Stack of books", "s:chong-sach", "s:tao-do", ["s:kinh", "s:but-chi", "s:la-phong"], ["kem", "do", "nude"], "leaves"),
+      A("bo-hoa", "Bó hoa tri ân", "Bouquet of thanks", "f:bouquet-pastel", "s:thu-tim", ["s:no", "s:buom", "s:hoa-cuc"], ["nude", "hong", "tim"], "petals"),
+      A("hoa-hong", "Hồng cam", "Coral roses", "f:roses-coral", "s:sach", ["s:tim", "s:buom", "s:but-may"], ["dao", "kem", "hong"], "petals"),
+      A("huong-duong", "Hướng dương", "Sunflowers", "f:sunflowers", "s:but-chi", ["s:huong-duong", "s:sach", "s:buom"], ["vang", "la", "troi"], "leaves"),
+      A("cu-meo", "Cú mèo thông thái", "Wise owl", "s:cu-meo", "s:sach", ["s:kinh", "s:la-phong", "s:ngoi-sao"], ["dao", "than", "navy"], "leaves"),
+      A("con-do", "Người đưa đò", "The ferryman", "s:non-la", "f:lotus", ["s:sach", "s:la", "s:bo-cau"], ["la", "kem", "troi"], "leaves"),
+      A("san-truong", "Sân trường", "Schoolyard", "s:truong-hoc", "s:xe-dap", ["s:but-chi", "s:la-phong", "s:may"], ["troi", "vang", "do"], "leaves"),
+      A("dia-cau", "Quả địa cầu", "The globe", "s:dia-cau", "s:kinh-hien-vi", ["s:thuoc-ke", "s:may-bay", "s:ngoi-sao"], ["navy", "troi", "la"], "stars"),
+      A("cup-vang", "Người thầy số một", "Best teacher", "s:cup-vang", "s:bang-khen", ["s:ngoi-sao", "s:huy-chuong", "s:tao-do"], ["vang", "do", "than"], "gold"),
+    ],
+  },
+];
+
+/** Cách xếp trên trang: dịp có ngày đi theo lịch, còn lại gửi lúc nào cũng được. Chỉ đổi thứ tự hiện, khác với thứ tự THEMES (không được đổi). */
+export const THEME_GROUPS: { vi: string; en: string; keys: ThemeKey[] }[] = [
+  { vi: "Các dịp trong năm", en: "Through the year", keys: ["nam-moi", "chuc-tet", "valentine", "mung-8-3", "ngay-cua-me", "thieu-nhi", "ngay-cua-cha", "vu-lan", "trung-thu", "phu-nu-20-10", "nha-giao", "giang-sinh"] },
+  { vi: "Gửi ngày nào cũng được", en: "Any day", keys: ["to-tinh", "nguoi-yeu", "sinh-nhat", "ky-yeu"] },
 ];
 
 export const THEME_KEYS = THEMES.map((t) => t.key);
@@ -247,8 +446,15 @@ export const HAND_COUNT = 11;
 /** Mẫu gọn, chỉ gồm khóa và số: gửi được cả danh sách xuống trình duyệt */
 export type CardTemplate = { id: string; theme: ThemeKey; art: string; layout: LayoutKey; palette: PaletteKey; hand: number; /** cách bày hình 0–3 */ pose: number; letter: number };
 
+/** Mọi bộ hình của một chủ đề; người dùng thấy như các chủ đề riêng trong dịp đó */
+export const artsOf = (t: Theme) => (t.more ? [...t.arts, ...t.more] : t.arts);
+
 function build(theme: Theme, themeIndex: number): CardTemplate[] {
-  const { arts } = theme;
+  const list = batch(theme, theme.arts, themeIndex * 2, themeIndex);
+  return theme.more ? mix(list, batch(theme, theme.more, themeIndex * 2 + 1, themeIndex + LETTERS_PER_THEME / 2)) : list;
+}
+
+function batch(theme: Theme, arts: Art[], hand0: number, letter0: number): CardTemplate[] {
   const total = arts.length * LAYOUT_KEYS.length;
   // Đi chéo bảng (bộ hình × kiểu giấy) để hai mẫu cạnh nhau luôn khác cả hình lẫn giấy; hết một vòng thì dịch kiểu giấy một ô
   const round = lcm(arts.length, LAYOUT_KEYS.length);
@@ -261,11 +467,27 @@ function build(theme: Theme, themeIndex: number): CardTemplate[] {
       art: art.id,
       layout: LAYOUT_KEYS[l],
       palette: art.pal[(l + Math.floor(i / arts.length)) % art.pal.length],
-      hand: (i * 3 + themeIndex * 2) % HAND_COUNT,
+      hand: (i * 3 + hand0) % HAND_COUNT,
       pose: (l + Math.floor(i / arts.length)) % 4,
-      letter: (i * 11 + themeIndex) % LETTERS_PER_THEME,
+      letter: (i * 11 + letter0) % LETTERS_PER_THEME,
     };
   });
+}
+
+/** Xen mẫu thêm sau vào giữa mẫu cũ cho trang đầu có cả hai; không để hai mẫu cùng kiểu giấy đứng cạnh nhau */
+function mix(base: CardTemplate[], extra: CardTemplate[]) {
+  const out: CardTemplate[] = [];
+  const every = Math.floor(base.length / extra.length);
+  let e = 0;
+  base.forEach((t, i) => {
+    out.push(t);
+    const next = extra[e];
+    if (next && i + 1 >= (e + 1) * every - 1 && next.layout !== t.layout && next.layout !== base[i + 1]?.layout) {
+      out.push(next);
+      e++;
+    }
+  });
+  return [...out, ...extra.slice(e)];
 }
 
 function lcm(a: number, b: number) {
@@ -277,7 +499,7 @@ export const CARD_TEMPLATES: CardTemplate[] = THEMES.flatMap(build);
 const BY_ID = new Map(CARD_TEMPLATES.map((t) => [t.id, t]));
 export const getCardTemplate = (id: string) => BY_ID.get(id);
 export const templatesOf = (theme: ThemeKey) => CARD_TEMPLATES.filter((t) => t.theme === theme);
-export const artOf = (t: CardTemplate) => themeOf(t.theme).arts.find((a) => a.id === t.art)!;
+export const artOf = (t: CardTemplate) => artsOf(themeOf(t.theme)).find((a) => a.id === t.art)!;
 /** "Hồng đỏ · Giấy kẻ dòng" */
 export const cardName = (t: CardTemplate, lang: "vi" | "en" = "vi") => `${artOf(t)[lang]} · ${LAYOUTS[t.layout][lang]}`;
 
