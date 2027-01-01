@@ -10,3 +10,6 @@ deploy/prod.env
 *.tsbuildinfo
 npm-debug.log*
 mobile
+
+# Skill của Claude Code, không cần khi build
+.claude

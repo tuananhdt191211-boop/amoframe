@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Skill của Claude Code không phải giao diện web: đừng sinh class từ đó */
+@source not "../../.claude";
 
 @theme inline {
   --font-sans: var(--font-be-vietnam);

@@ -1,2 +1,5 @@
 # App điện thoại, không thuộc bản build web
 mobile
+
+# Skill của Claude Code, không cần khi build
+.claude

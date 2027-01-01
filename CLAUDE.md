@@ -52,6 +52,15 @@ This file holds the commands and the rules that apply everywhere. Each feature h
 - [docs/agents/game.md](docs/agents/game.md): the `/restaurant` mini game (PixiJS, `src/game/`).
 - `DEPLOY.md` (Vietnamese): production setup; `APP-STORE.md`: store wrappers.
 
+## Design skill (Taste Skill)
+
+`.claude/skills/design-taste-frontend` is the compact release of [Taste Skill 2.6.0](https://github.com/Leonxlnx/taste-skill) (MIT, unmodified; update it by replacing the folder with a newer release zip). Use it when designing or restyling website pages and for its screenshot check. Where it disagrees with this repository, the repository wins:
+
+- The look is decided: `docs/agents/ui-shell.md` (printed invitation, áo dài red, Playfair titles, motion rules, "Do not bring back"). Use the skill for layout, hierarchy, wording and critique, not for a new palette or fonts. Its advice against serifs and cream does not apply here.
+- Its bundled fonts are Latin subsets without full Vietnamese; keep the site's own fonts.
+- Keep React components, `<T>` texts and existing motion helpers; do not paste its generated HTML into the app. No invented claims, prices or reviews.
+- Run its scripts from a scratch folder outside the repository (they write `.taste-skill/`). Leave `CHROME_PATH` unset in the cloud container: the skill finds `/usr/bin/google-chrome`, while the raw `/opt/pw-browsers` binary does not start from it.
+
 ## Architecture
 
 - **Routes** (`src/app`) are English since December 2026. The old Vietnamese paths (`/quan-ly`, `/thiep/[slug]`, `/mau-thiep`…) live in `src/lib/legacy-routes.ts` and `proxy.ts` answers them with a 308 to the new path (invitations already sent, shared links, Google). Never delete an entry there; renaming a route again means adding the old name to that table. `/api/**` keeps its Vietnamese names on purpose (SePay webhook, OAuth callbacks, `.ics` feeds and Caddy's check are configured outside the app). Query parameters and `#anchors` stay Vietnamese.
