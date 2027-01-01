@@ -48,10 +48,20 @@
   max-width: none;
   object-fit: contain;
   user-select: none;
-  filter: drop-shadow(0 0.5em 0.6em rgb(40 20 10 / 0.24));
 }
-.tl-sticker {
-  filter: drop-shadow(0 0.25em 0.25em rgb(40 20 10 / 0.3));
+/* Hình vẽ thẳng lên giấy nên không đổ bóng; giấy đêm thì viền sáng mờ cho hình tối khỏi chìm */
+.tl[data-l="dem"] .tl-img {
+  filter: drop-shadow(0 0 0.5em rgb(255 236 205 / 0.4));
+}
+.tl-wash {
+  position: absolute;
+  background: var(--accent);
+  opacity: 0.3;
+  mask: url(/thiep-tay/ve/loang.webp) center / 100% 100% no-repeat;
+}
+/* Trên giấy tối vệt loang lộ viền, chỉ giữ quầng sáng của giấy */
+.tl[data-l="dem"] .tl-wash {
+  display: none;
 }
 .tl-corner {
   height: auto !important;

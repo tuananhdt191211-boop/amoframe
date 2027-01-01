@@ -3,6 +3,8 @@
 - Hình dán 3D (tim, quà, bóng bay, cây thông, bao lì xì…): Fluent Emoji của Microsoft, giấy phép MIT, lấy qua gói npm `@lobehub/fluent-emoji-3d`. Copyright (c) Microsoft Corporation. https://github.com/microsoft/fluentui-emoji
 - Đèn ông sao, nón lá, bảng phấn: tự vẽ bằng mã trong `scripts/gen-letter-art.py`.
 - Cành thông, quả châu, tuyết, cành mai, cành đào, giấy vụn, pháo hoa và các hình ánh kim: dựng bằng mã trong `scripts/gen-letter-art.py` (cánh hoa lấy từ ảnh có sẵn trong `public/hoa`).
+- Thư mục `ve/`: các hình trên (và ảnh hoa trong `public/hoa`) được vẽ lại thành màu nước bằng `scripts/paint-letter-art.py`.
+- Thư mục `intro/`: ảnh chụp màn mở thật của thiệp thư tay.
 
 ## MIT License (Fluent Emoji)
 

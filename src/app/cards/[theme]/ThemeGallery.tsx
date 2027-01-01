@@ -25,17 +25,16 @@ export function ThemeGallery({ theme, letters }: { theme: ThemeKey; letters: Let
 
   return (
     <>
-      <div role="group" aria-label={tr("Chọn chủ đề", "Pick a theme")} className="-mx-3 mb-6 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] sm:gap-3 sm:overflow-visible sm:px-1">
+      <div role="group" aria-label={tr("Chọn chủ đề", "Pick a theme")} className="lc-arts -mx-3 mb-8 px-3 sm:mx-0 sm:px-0">
         {arts.map((a) => (
           <button
             key={a.id}
             type="button"
             aria-pressed={art === a.id}
             onClick={() => pick(setArt, art === a.id ? "" : a.id)}
-            className={`flex w-[6.5rem] shrink-0 flex-col items-center gap-2 rounded-xl bg-white px-2 pb-2.5 pt-3 ring-1 transition sm:w-auto ${art === a.id ? "text-rose-800 ring-2 ring-rose-700" : "text-stone-700 ring-stone-200 hover:ring-rose-300"}`}
           >
-            <img src={assetUrl(a.main)} alt="" loading="lazy" decoding="async" className="h-14 w-full object-contain" />
-            <span className="flex min-h-[2.5em] items-center text-center text-[13px] font-semibold leading-tight">{tr(a)}</span>
+            <img src={assetUrl(a.main)} alt="" loading="lazy" decoding="async" />
+            <span>{tr(a)}</span>
           </button>
         ))}
       </div>
@@ -62,7 +61,7 @@ export function ThemeGallery({ theme, letters }: { theme: ThemeKey; letters: Let
         {list.slice(0, shown).map((t) => (
           <li key={t.id}>
             <Link href={`/cards/write/${t.id}`} prefetch={false} className="group block">
-              <span className="br-lift block overflow-hidden rounded-xl shadow-md">
+              <span className="br-lift block overflow-hidden rounded-md shadow-md">
                 <LetterCard template={t} text={letters[t.letter]} thumb />
               </span>
               <span className="mt-2 block truncate px-1 text-sm text-stone-600 group-hover:text-stone-900">
