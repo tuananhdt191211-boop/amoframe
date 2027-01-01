@@ -12,54 +12,47 @@ const base = process.argv[2] ?? "http://localhost:3000";
 
 const COPY = {
   home: {
-    vi: ["Thiệp cưới online", "Thiệp cưới online,<br><em>trang nhã</em> như thiệp in", "Gửi qua Zalo, Facebook. Khách xác nhận tham dự ngay trên điện thoại."],
-    en: ["Online wedding invitations", "Online invitations,<br><em>as elegant</em> as print", "Share one link. Guests open it, RSVP and send wishes on their phones."],
+    vi: ["Thiệp cưới online<br>của riêng đôi mình", "Gửi một đường link. Khách mở thiệp và xác nhận tham dự ngay trên điện thoại."],
+    en: ["A wedding invitation<br>that is yours", "Send one link. Guests open it and RSVP on their phones."],
   },
   templates: {
-    vi: ["Bộ sưu tập mẫu thiệp", "Thiệp cưới<br><em>như một tác phẩm</em>", "Hiện đại, cổ điển, Hàn Quốc, truyền thống. Dùng thử miễn phí 7 ngày."],
-    en: ["The collection", "Invitations<br><em>like a work of art</em>", "Modern, classic, Korean, traditional Vietnamese. Free 7-day trial."],
+    vi: ["Chọn mẫu<br>thiệp cưới", "Truyền thống, Hàn Quốc, châu Âu, tối giản. Xem thử không cần đăng ký."],
+    en: ["Pick your<br>invitation", "Vietnamese, Korean, European, minimal. Preview without signing up."],
   },
 };
-const CARDS = ["ao-dai", "anh-hong-phan", "bien-trang-la"];
+const CARDS = ["ao-dai", "polaroid"];
 
 const art = {
-  home: `<img src="/mau/red-lg.webp" style="position:absolute;right:0;top:0;width:500px;height:630px;object-fit:cover;object-position:50% 25%">`,
-  templates: CARDS.map(
-    (id, i) =>
-      `<img src="/thiep-mau/${id}.webp" style="position:absolute;top:${[95, 45, 95][i]}px;left:${[625, 780, 935][i]}px;width:${[225, 260, 225][i]}px;height:${[440, 540, 440][i]}px;object-fit:cover;object-position:top;border-radius:26px;border:6px solid #fff;box-shadow:0 22px 50px rgba(90,40,30,.28);transform:rotate(${[-7, 0, 7][i]}deg);z-index:${i === 1 ? 2 : 1}">`,
-  ).join(""),
+  home: `<img src="/mau/red-lg.webp" style="position:absolute;right:0;top:0;width:520px;height:630px;object-fit:cover;object-position:50% 25%">`,
+  templates: CARDS.map((id, i) => `<img src="/thiep-mau/${id}.webp" style="position:absolute;top:0;right:${(1 - i) * 310}px;width:310px;height:630px;object-fit:cover;object-position:50% 20%">`).join(""),
 };
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 for (const kind of ["home", "templates"])
   for (const lang of ["vi", "en"]) {
-    const [label, title, lead] = COPY[kind][lang];
+    const [title, lead] = COPY[kind][lang];
     await page.goto(base);
     await page.evaluate(
-      ({ label, title, lead, art }) => {
-        const logo = document.querySelector("header svg").outerHTML;
+      ({ title, lead, art, room, size }) => {
         document.body.className = "";
-        document.body.innerHTML = `<div style="position:fixed;inset:0;z-index:99999;background:linear-gradient(120deg,#fffaf6,#fdeee8);font-family:var(--font-be-vietnam);color:#1c1917;overflow:hidden">
+        document.body.innerHTML = `<div style="position:fixed;inset:0;z-index:99999;background:#a5122d;font-family:var(--font-be-vietnam);color:#fff;overflow:hidden">
           ${art}
-          <div style="position:absolute;left:64px;top:0;bottom:0;width:600px;display:flex;flex-direction:column;justify-content:center">
-            <div style="display:flex;align-items:center;gap:16px;margin-bottom:44px"><span id="og-logo" style="width:64px;height:64px">${logo}</span><b style="font-size:26px;letter-spacing:7px;font-weight:600">AMOFRAME</b></div>
-            <div style="font-size:19px;letter-spacing:3px;text-transform:uppercase;font-weight:600;color:#a5122d">${label}</div>
-            <div id="og-t" style="font-family:var(--font-playfair);font-size:58px;line-height:1.16;margin:18px 0 24px;font-weight:500">${title}</div>
-            <div style="font-size:24px;line-height:1.5;color:#57534e;max-width:500px">${lead}</div>
+          <div style="position:absolute;left:60px;top:60px;bottom:60px;width:${room}px;display:flex;flex-direction:column;justify-content:space-between">
+            <div style="font-size:26px">Amoframe</div>
+            <div>
+              <div style="font-family:var(--font-imbue);font-weight:300;font-size:${size}px;line-height:1.12;white-space:nowrap">${title}</div>
+              <div style="font-size:26px;line-height:1.45;margin-top:22px;max-width:530px">${lead}</div>
+            </div>
           </div></div>`;
-        const svg = document.querySelector("#og-logo svg");
-        svg.removeAttribute("class");
-        svg.style.cssText = "width:64px;height:64px";
-        document.querySelectorAll("#og-t em").forEach((e) => (e.style.color = "#a5122d"));
       },
-      { label, title, lead, art: art[kind] },
+      { title, lead, art: art[kind], room: kind === "home" ? 590 : 500, size: kind === "home" ? 108 : 118 },
     );
     await page.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
     });
     await page.waitForTimeout(400);
-    await page.screenshot({ path: `public/og/${kind === "home" ? "trang-chu" : "mau-thiep"}-${lang}.jpg`, type: "jpeg", quality: 86 });
+    await page.screenshot({ path: `public/og/${kind === "home" ? "trang-chu" : "mau-thiep"}-do-${lang}.jpg`, type: "jpeg", quality: 88 });
   }
 await browser.close();
