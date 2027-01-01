@@ -712,7 +712,7 @@ function Body({ t }: { t: Template }) {
           <Center className="gap-1 px-2">
             <p className={`${t.nameFont} text-[10px] text-[var(--accent)]`}>Our little moments</p>
             {[
-              ["white", "groom", "bouquet"],
+              ["aodai", "groom", "bouquet"],
               ["bride", "rings", "roses"],
             ].map((row, r) => (
               <div key={r} className="relative w-full pt-1">
@@ -738,7 +738,7 @@ function Body({ t }: { t: Template }) {
         <Center className="gap-1 px-2.5">
           <p className="text-[4px] font-semibold uppercase tracking-[0.45em] text-[var(--muted)]">— Save the date —</p>
           <div className="grid w-full grid-cols-3 gap-[2px]">
-            {["white", "groom", "bouquet"].map((id) => (
+            {["aodai", "groom", "bouquet"].map((id) => (
               <Pic key={id} className="aspect-square" style={{ backgroundImage: `url(/mau/${id}-sm.webp)` }} />
             ))}
           </div>

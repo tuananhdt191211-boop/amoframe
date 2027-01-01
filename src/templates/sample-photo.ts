@@ -8,12 +8,12 @@ import { lightness } from "./palette";
  * Mẫu truyền thống luôn dùng ảnh áo dài đỏ; mẫu nền tối có ảnh nhẫn cưới, mẫu nền sáng có hoa cưới, thư tay.
  * Thêm ảnh: bỏ `{tên}-sm.webp` + `{tên}-lg.webp` vào public/mau, khai báo ở SAMPLE_PHOTOS (src/app/templates/TemplateFrame.tsx) rồi thêm vào nhóm dưới.
  */
-export type SamplePhotoId = "white" | "red" | "bouquet" | "letter" | "rings" | "roses" | "tea" | "aodai" | "hoa" | "quat" | "thu";
+export type SamplePhotoId = "red" | "bouquet" | "letter" | "rings" | "roses" | "tea" | "aodai" | "hoa" | "quat" | "thu" | "nhanhoa";
 
 const TRADITIONAL = new Set<Template["layout"]>(["oriental", "songhy", "hyred", "kham"]);
-// Ảnh đôi trắng lặp lại để ảnh có người xuất hiện nhiều hơn ảnh chi tiết
-const LIGHT: SamplePhotoId[] = ["white", "bouquet", "white", "letter", "roses"];
-const DARK: SamplePhotoId[] = ["white", "rings", "white", "red"];
+// Ảnh có người (áo dài trắng, đỏ) lặp lại để xuất hiện nhiều hơn ảnh chi tiết. Chỉ dùng ảnh dọc: ảnh ngang để lộ hai dải mờ trong khung vòm
+const LIGHT: SamplePhotoId[] = ["aodai", "bouquet", "red", "letter", "aodai", "nhanhoa", "hoa"];
+const DARK: SamplePhotoId[] = ["aodai", "rings", "red", "quat", "aodai"];
 
 function hash(s: string) {
   let h = 2166136261;

@@ -5,7 +5,8 @@ import { CREATE_HREF } from "@/lib/auth-redirect";
 import { getPlanPrices } from "@/lib/plan-prices";
 import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
 import { display } from "@/components/site/Brand";
-import { LuxeDevice } from "@/components/site/LuxeDevice";
+import { CardPlayer } from "./CardPlayer";
+import { TemplateCard } from "./TemplateCard";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 import { TEMPLATES, categoryLabel, categoryOf, getTemplate, isTemplateId, openingLabel, type Effect, type Template } from "@/templates";
 import { JsonLd } from "@/components/site/JsonLd";
@@ -242,20 +243,11 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
               {t.seeAll} →
             </Link>
           </div>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-8">
+          <CardPlayer />
+          <ul data-mo="off" className="lx-grid lx-grid-4">
             {similarTo(template, 4).map((s) => (
               <li key={s.id}>
-                <Link href={`${base}/${s.id}`} className="lx-card outline-none">
-                  <div className="relative">
-                    <span className={`lx-badge ${s.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{s.premium ? "Premium" : ui.free}</span>
-                    <LuxeDevice t={s}>
-                      <span className="lx-peek">
-                        {ui.preview} <span aria-hidden>⟶</span>
-                      </span>
-                    </LuxeDevice>
-                  </div>
-                  <h3 className="lx-card-name mt-4 truncate text-base font-semibold">{s.name}</h3>
-                </Link>
+                <TemplateCard t={s} lang={lang} as="h3" />
               </li>
             ))}
           </ul>

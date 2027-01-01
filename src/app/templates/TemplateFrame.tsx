@@ -72,7 +72,7 @@ const SAMPLE: InvitationData = {
 /** Ảnh minh họa trong public/mau (nguồn: public/mau/CREDITS.md) */
 const SAMPLE_PHOTOS: InvitationPhoto[] = (
   [
-    ["white", 1200, 1800],
+    ["aodai", 1000, 1500],
     ["red", 1200, 1800],
     ["tea", 1800, 1204],
     ["letter", 1201, 1800],
@@ -84,25 +84,21 @@ const SAMPLE_PHOTOS: InvitationPhoto[] = (
   ] as const
 ).map(([id, width, height]) => ({ id, storageKey: `/mau/${id}`, width, height }));
 
-/** Áo dài trắng, cắt sát hai người từ ảnh `white`: thay cho `white` ở bộ "Ảnh cưới" */
-const AODAI: InvitationPhoto = { id: "aodai", storageKey: "/mau/aodai", width: 1000, height: 1500 };
-
-/** Ảnh chi tiết cắt từ `bouquet`, `red`, `letter`: chỉ làm ảnh bìa của bộ "Ảnh cưới" */
-const DETAILS: InvitationPhoto[] = ["hoa", "quat", "thu"].map((id) => ({ id, storageKey: `/mau/${id}`, width: 900, height: 1350 }));
+/** Ảnh chi tiết cắt từ `bouquet`, `red`, `letter`, `roses`: chỉ làm ảnh bìa */
+const DETAILS: InvitationPhoto[] = [...["hoa", "quat", "thu"].map((id) => ({ id, storageKey: `/mau/${id}`, width: 900, height: 1350 })), { id: "nhanhoa", storageKey: "/mau/nhanhoa", width: 800, height: 1200 }];
 
 const MULTI_PHOTO = new Set<Template["layout"]>(["mosaic", "triptych", "clothesline", "grid6", "layered"]);
 
 /** Ảnh bìa = ảnh của mẫu (samplePhotoOf, khớp ảnh thu nhỏ trong bộ sưu tập), rồi tới các ảnh còn lại cho album */
 function samplePhotos(t: Template) {
-  const byId = new Map(SAMPLE_PHOTOS.map((p) => [p.id, p]));
+  const byId = new Map([...SAMPLE_PHOTOS, ...DETAILS].map((p) => [p.id, p]));
   // Đôi ảnh: hai ảnh chân dung chú rể, cô dâu đứng cạnh nhau
   if (t.layout === "diptych") return [byId.get("groom")!, byId.get("bride")!, ...SAMPLE_PHOTOS.slice(0, 7)];
   const cover = samplePhotoOf(t);
   // Ảnh cưới: ảnh thứ hai (kiểu bìa hai ảnh) là ảnh chi tiết, khác ảnh bìa
   if (t.layout === "anhcuoi") {
-    const all = SAMPLE_PHOTOS.map((p) => (p.id === "white" ? AODAI : p));
     const first: string[] = [cover, cover === "bouquet" || cover === "hoa" ? "letter" : "bouquet"];
-    return [...first.map((id) => [...all, ...DETAILS].find((p) => p.id === id)!), ...all.filter((p) => !first.includes(p.id))];
+    return [...first.map((id) => byId.get(id)!), ...SAMPLE_PHOTOS.filter((p) => !first.includes(p.id))];
   }
   // Bìa nhiều ảnh: ảnh bìa, rồi chân dung chú rể, cô dâu, rồi các ảnh chi tiết, để 6 ô không lặp ảnh
   if (MULTI_PHOTO.has(t.layout)) {

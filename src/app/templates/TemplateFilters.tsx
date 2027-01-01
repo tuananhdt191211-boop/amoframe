@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/thiep-mau */
 
 import { useLikes } from "./TemplateHeart";
 import { useEffect, useState } from "react";
@@ -6,6 +7,7 @@ import { PAGE_SIZE, setPaging, usePaging } from "./paging";
 import { searchKey } from "./search";
 
 type Option = { value: string; label: string; count: number };
+type StyleOption = Option & { /** Địa chỉ ảnh của một mẫu trong phong cách */ cover: string };
 
 /**
  * Bộ lọc mẫu thiệp. Lưới thẻ do server render sẵn (data-cat / data-open / data-plan / data-q trên mỗi <li>);
@@ -14,7 +16,7 @@ type Option = { value: string; label: string; count: number };
  */
 type Text = { liked: string; reset: string; matches: string; empty: string; searchLabel: string; openingLabel: string; free: string };
 
-export function TemplateFilters({ categories, openings, total, text, lang }: { lang: "vi" | "en"; categories: Option[]; openings: Option[]; total: number; text: Text }) {
+export function TemplateFilters({ categories, openings, total, text, lang }: { lang: "vi" | "en"; categories: StyleOption[]; openings: Option[]; total: number; text: Text }) {
   const [cat, setCat] = useState("");
   const [open, setOpen] = useState("");
   const [plan, setPlan] = useState("");
@@ -86,6 +88,21 @@ export function TemplateFilters({ categories, openings, total, text, lang }: { l
   const categoryLabel = vi ? "Phong cách" : "Style";
   const priceLabel = vi ? "Mức giá" : "Price";
   return (
+    <>
+    {/* Chọn phong cách bằng hình: một hàng vuốt ngang được */}
+    <div className="lx-styles" role="group" aria-label={categoryLabel}>
+      <ul data-mo="off">
+        {categories.map((c) => (
+          <li key={c.value}>
+            <button type="button" aria-pressed={cat === c.value} onClick={() => { setCat(cat === c.value ? "" : c.value); back(); }}>
+              <img src={c.cover} alt="" width={450} height={800} loading="lazy" decoding="async" />
+              <span>{c.label}</span>
+              <small>{c.count} {vi ? "mẫu" : "designs"}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
     <div className="lx-filters under-header sticky top-[68px] z-30">
       <style>{css}</style>
       {/* Không có JavaScript thì không có nút xem thêm: hiện cả lưới */}
@@ -123,5 +140,6 @@ export function TemplateFilters({ categories, openings, total, text, lang }: { l
         </div>}
       </div>
     </div>
+    </>
   );
 }

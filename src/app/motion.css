@@ -202,12 +202,12 @@
   :is(.br-theme, .lx-page) a.group .overflow-hidden > img {
     transition: scale 1.1s var(--mo-ease);
   }
-  :is(.hm-card, .lx-card) > div {
+  .hm-card > div {
     transition:
       translate 0.5s var(--mo-ease),
       box-shadow 0.5s;
   }
-  :is(.hm-card, .lx-card):hover > div:first-child {
+  .hm-card:hover > div:first-child {
     translate: 0 -8px;
   }
   .hm-card:hover > div:first-child {
@@ -303,7 +303,7 @@
   .mo-film-print,
   .hm-faq::details-content,
   .hm-photo img,
-  :is(.hm-card, .lx-card) > div,
+  .hm-card > div,
   .br-lift,
   :is(.btn-primary, .lx-btn-gold, .hm-btn-primary) {
     transition: none !important;
