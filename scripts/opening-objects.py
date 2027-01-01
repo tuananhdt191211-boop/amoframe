@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "public/mo-thiep"
 OUT = ROOT / "src/templates/photo-objects.ts"
 # Cách giấy lộ ra: x = mở ngang, bottom = vật che lùi lên trên (giấy lộ từ dưới), top = vật che lùi xuống, box = nằm yên
-REVEAL = {"gapba": "y", "tim": "x", "sach": "x", "gap": "bottom", "canh": "x", "ve": "move", "anh": "top", "pola": "still", "qua": "bottom", "trap": "top", "lua": "bottom"}
+REVEAL = {"gapba": "y", "tim": "x", "sach": "x", "gap": "bottom", "canh": "x", "ve": "move", "anh": "top", "pola": "still", "qua": "bottom", "trap": "top", "lua": "bottom", "mat": "bottom"}
 
 
 def mask(path):

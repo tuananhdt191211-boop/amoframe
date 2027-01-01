@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { OPEN_EVENT } from "./MusicPlayer";
+import { CLOSE_EVENT, OPEN_EVENT } from "./MusicPlayer";
 import { useInvText } from "./InvLang";
 
 /** Phần tử khách bấm vào để làm việc khác: không tính là chạm vào chỗ trống */
@@ -29,6 +29,7 @@ export function Interactions({ glyph, autoScroll = true }: { glyph: string; /** 
     let lastT: number | null = null;
     let applied = 0;
     let leaving: MutationObserver | undefined;
+    let later: number | undefined;
 
     const stop = () => {
       if (frame.current !== null) cancelAnimationFrame(frame.current);
@@ -61,7 +62,7 @@ export function Interactions({ glyph, autoScroll = true }: { glyph: string; /** 
       // Sau khi màn mở đầu và animation phần đầu chạy xong. Màn mở dài (phim mở phong bì) thì đợi nó
       // rời đi đã: cuộn trang bên dưới lúc phim còn chạy làm cả màn mở rung.
       const root = document.documentElement;
-      const go = () => setTimeout(start, Math.max(3600 - (Date.now() - tapped), 2200));
+      const go = () => void (later = window.setTimeout(start, Math.max(3600 - (Date.now() - tapped), 2200)));
       if ("invOpen" in root.dataset) return void go();
       leaving = new MutationObserver(() => {
         if (!("invOpen" in root.dataset)) return;
@@ -69,6 +70,12 @@ export function Interactions({ glyph, autoScroll = true }: { glyph: string; /** 
         go();
       });
       leaving.observe(root, { attributes: true, attributeFilter: ["data-inv-open"] });
+    };
+    // Đóng thiệp lại: dừng tự cuộn và bỏ hẹn giờ cuộn của lần mở trước
+    const onClose = () => {
+      leaving?.disconnect();
+      window.clearTimeout(later);
+      stop();
     };
     const onTouch = () => {
       if (frame.current !== null) {
@@ -88,6 +95,7 @@ export function Interactions({ glyph, autoScroll = true }: { glyph: string; /** 
     const toggle = () => (frame.current !== null ? stop() : start());
 
     window.addEventListener(OPEN_EVENT, onOpen);
+    window.addEventListener(CLOSE_EVENT, onClose);
     window.addEventListener("touchstart", onTouch, { passive: true });
     window.addEventListener("wheel", stop, { passive: true });
     window.addEventListener("keydown", stop);
@@ -96,7 +104,9 @@ export function Interactions({ glyph, autoScroll = true }: { glyph: string; /** 
     return () => {
       stop();
       leaving?.disconnect();
+      window.clearTimeout(later);
       window.removeEventListener(OPEN_EVENT, onOpen);
+      window.removeEventListener(CLOSE_EVENT, onClose);
       window.removeEventListener("touchstart", onTouch);
       window.removeEventListener("wheel", stop);
       window.removeEventListener("keydown", stop);

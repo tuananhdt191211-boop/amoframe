@@ -1307,6 +1307,13 @@ html:not([data-inv-open]) .decor-frame {
   filter: brightness(0.93) contrast(0.96) saturate(0.94);
 }
 /* Ảnh trong ống kính: sáng ở giữa, tối dần ra vành như nhìn qua thấu kính */
+/* Ô bầu dục (mặt dây chuyền): ảnh và chữ cắt theo hình bầu dục của khung */
+.po-card-oval {
+  border-radius: 50%;
+}
+.po-card-text.po-card-oval {
+  padding: 14% 12%;
+}
 .po-card-lens {
   border-radius: 50%;
   filter: brightness(1.04) saturate(0.95);
@@ -1464,6 +1471,35 @@ html:not([data-inv-open]) .decor-frame {
 }
 .po.is-leaving {
   opacity: 0;
+}
+/* Thiệp đã mở: màn mở ẩn (không gỡ), chờ nút "Đóng thiệp" (PhotoOpening, CLOSE_EVENT) */
+.po.is-asleep {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+/* Đóng thiệp: màn hiện lại bằng transition opacity của .po, phim đóng (close.mp4) chạy trên khung cuối
+   của phim mở; chữ, dấu sáp, vệt sáng ẩn tới khi phim xong (lúc đó chúng được gắn lại và hiện dần) */
+.po.is-video .po-video.po-close {
+  opacity: 0;
+}
+.po.is-close-video .po-video.po-close,
+.po.is-close-video .po-video.po-film {
+  opacity: 1;
+}
+.po.is-closing .po-stage,
+.po.po-still-cam .po-stage {
+  animation: none;
+}
+.po.is-closing .po-top,
+.po.is-closing .po-bottom,
+.po.is-closing .po-print,
+.po.is-closing .po-seal,
+.po.is-closing .po-sheen,
+.po.is-closing .po-veil,
+.po.is-closing:not(.is-close-video) .po-card {
+  visibility: hidden;
 }
 /* Nền sáng (spec.ink = "dark"): mực đỏ rượu sẫm, viền sáng như op-on-light; nền ngoài khung không làm tối */
 .po.po-ink-dark {

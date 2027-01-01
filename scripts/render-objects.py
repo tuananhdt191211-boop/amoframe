@@ -1,7 +1,7 @@
 """
 Các màn mở bằng đồ vật (PhotoOpening): --kind ve (vé trong bao da hộ chiếu), lua (giấy can và ruy băng), qua (hộp quà),
 trap (tráp sơn mài), nhan (hộp nhẫn nhung), kinh (ống kính), dia (đĩa than), phim (bảng quay phim), anh (xấp ảnh),
-polaroid. Cách chạy như render-scroll.py.
+polaroid, mat (mặt dây chuyền bầu dục: nắp bật lên, trong là ảnh cưới). Cách chạy như render-scroll.py.
 """
 import sys
 
@@ -10,7 +10,7 @@ KIND = sys.argv[i + 1]
 del sys.argv[i : i + 2]
 from blender_kit import *  # noqa: E402,F403
 
-DUR = dict(ve=3.4, lua=3.2, qua=3.2, trap=3.2, nhan=3.2, kinh=2.8, dia=3.4, phim=2.0, anh=3.4, polaroid=1.0)[KIND]
+DUR = dict(ve=3.4, lua=3.2, qua=3.2, trap=3.2, nhan=3.2, kinh=2.8, dia=3.4, phim=2.0, anh=3.4, polaroid=1.0, mat=3.4)[KIND]
 rng = np.random.default_rng(5)
 M_CARD = material("card", (0.80,) * 3, 0.94, "paper.png", 5, 1.0, 0.04, extra_noise=0.012)
 mark(M_CARD, (0, 0, 0), (1, 0, 0))
@@ -373,6 +373,76 @@ elif KIND == "nhan":
     def pose(t):
         LID.rotation_euler = (math.radians(118) * ease(t, 0.15, 2.8), 0, 0)
         LID.rotation_euler.x *= -1
+elif KIND == "mat":
+    # Mặt dây chuyền vàng bầu dục nằm trên khăn, luồn dải lụa. Bản lề ở mép trên: nắp bật ngửa lên phía trên, trong
+    # đáy là tấm giấy bầu dục (vùng "card": PhotoOpening đặt ảnh cưới hoặc in tên lên đó), lòng nắp lót lụa.
+    # Bầu dục, không hình tim: tim mở đôi là tim vỡ (chủ dự án dặn).
+    M_CLOTH = material("cloth", (0.62,) * 3, 0.97, "linen.png", 11, 1.0, 0.05, tint=0.85)
+    mark(M_CLOTH, (0, 0, 0), (0, 1, 0))
+    make_cloth(M_CLOTH, flat=(7.5, 2.0, 13.5))
+    M_GOLD = plain("gold", (0.98, 0.74, 0.36), 0.07, 0.5, metal=1.0)
+    noise_ramp(M_GOLD, 22, (1, 6), [(0.35, (0.97, 0.72, 0.34)), (0.65, (1.0, 0.77, 0.38))], detail=6, distortion=0.2, bump=0.0012)
+    M_LINE = fabric("lining", 0.62, 1.0, (0, 1, 0), 0.3, 0.45, 0.004)
+    M_SILK = fabric("silk", 0.12, 1.6, (0, 0, 1), 0.25, 0.38, 0.006)
+    M_PEARL = plain("pearl", (0.86, 0.84, 0.80), 0.22, 0.6, sheen=0.4, coat=0.8)
+    # Vàng bóng soi thấy căn phòng: vài tấm tối phía trên (chỉ hiện trong ánh phản chiếu) để vòm nắp có sáng tối
+    M_DARK = plain("room", (0.02,) * 3, 0.9, 0.0)
+    for k, (x0, y0, w_, h_, rz) in enumerate(((-70, -10, 60, 140, 0.0), (20, 35, 60, 20, 0.35), (25, -60, 50, 25, -0.3))):
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(x0 + w_ / 2, y0, 75))
+        pl = bpy.context.object
+        pl.scale, pl.rotation_euler = (w_, h_, 1), (0, 0, rz)
+        pl.data.materials.append(M_DARK)
+        pl.visible_camera = pl.visible_diffuse = pl.visible_shadow = pl.visible_transmission = False
+    EA, EB = 4.5, 5.6  # nửa trục ngang, dọc (cm)
+    YC = -3.0  # tâm mặt dây chuyền lúc đóng
+    HZ = 0.74  # độ cao bản lề
+
+    def ellipse(a, b, n=180):
+        t = np.linspace(0, 2 * math.pi, n, endpoint=False)
+        return np.stack([a * np.cos(t), b * np.sin(t)], -1)
+
+    def disc(name, a, b, z, mat, dome=0.0):
+        r, f = np.meshgrid(np.linspace(0, 1, 40), np.linspace(0, 2 * math.pi, 181), indexing="ij")
+        x, y = a * r * np.cos(f), b * r * np.sin(f)
+        zz = z + dome * (1 - r**2)
+        return grid_mesh(name, np.stack([x, y, zz], -1), np.stack([x + 13, y + 7], -1), *x.shape, mat)
+
+    # Đáy: vỏ vàng dày, gờ tròn ở miệng, lòng sâu
+    o = ellipse(EA, EB)
+    loft("base", o, [(0.40, 0.0), (0.08, 0.10), (0.0, 0.32), (0.0, 0.58), (0.06, 0.70), (0.20, 0.74), (0.30, 0.70), (0.34, 0.56), (0.34, 0.50)], M_GOLD)
+    plate = disc("plate", EA - 0.62, EB - 0.62, 0.53, M_CARD)
+    loft("bezel", ellipse(EA - 0.46, EB - 0.46), [(0.0, 0.50), (0.0, 0.60), (0.08, 0.64), (0.16, 0.60), (0.16, 0.52)], M_GOLD, cap=False)
+    base = [ob for ob in scene.objects if ob.name.split(".")[0] in ("base", "plate", "bezel")]
+
+    # Nắp: vòm vàng, viền hạt, ngọc trai ở đỉnh; lòng nắp lót lụa. Dựng quanh bản lề (0, EB) rồi gắn vào nhóm LID
+    oh = o - [0, EB]
+    lid = loft("lid", oh, [(0.0, 0.0), (0.0, 0.16), (0.12, 0.36), (0.45, 0.60), (1.1, 0.80), (2.0, 0.92), (3.2, 0.96), (3.21, 0.96)], M_GOLD)
+    lin = disc("lid-in", EA - 0.40, EB - 0.40, 0.06, M_LINE, dome=0.50)
+    lin.location.y = -EB
+    # Hai đường chỉ nổi chạy theo vòm nắp
+    tb = np.linspace(0, 2 * math.pi, 240)
+    lines = [tube(f"line{k}", [((EA - d) * math.cos(q), (EB - d) * math.sin(q) - EB, z) for q in tb], 0.045, M_GOLD) for k, (d, z) in enumerate(((0.52, 0.66), (1.35, 0.86)))]
+    ring_ = ring("crown", 0.42, 0.62, 0.90, 1.02, M_GOLD)
+    ring_.location.y = -EB
+    pearl = ball("pearl", 0.44, (0, -EB, 1.24), M_PEARL, 0.92)
+    hinge = tube("hinge", [(-0.9, 0.06, 0.0), (0.9, 0.06, 0.0)], 0.13, M_GOLD)
+    LID = group("LID", [lid, lin, ring_, pearl, *lines])
+    LID.location = (0, EB, HZ)
+    hinge.location = (0, EB, HZ)
+
+    # Khoen và dải lụa: luồn qua khoen bên phải, một đuôi chạy lên, một đuôi vắt xuống góc dưới
+    bail = tube("bail", [(EA + 0.05 + 0.55 * (1 - math.cos(a_)), 0.55 * math.sin(a_), 0.38 + 0.05 * math.sin(a_)) for a_ in np.linspace(0, 2 * math.pi, 48)], 0.11, M_GOLD)
+    a = np.linspace(0, 1, 160)[:, None]
+    up = np.concatenate([EA + 0.6 + 6.5 * a + 0.8 * np.sin(a * 4), 0.1 + 15.5 * a**1.2 + 1.2 * np.sin(a * 5.5), 0.42 - 0.34 * np.clip(a * 6, 0, 1) + 0.04 * np.sin(a * 9)], 1)
+    dn = np.concatenate([EA + 0.6 + 4.2 * a - 1.0 * np.sin(a * 3.2), -0.1 - 14.0 * a**1.1 - 0.9 * np.sin(a * 4.0), 0.42 - 0.34 * np.clip(a * 6, 0, 1) + 0.04 * np.sin(a * 8 + 1)], 1)
+    t1 = ribbon("rib-up", up, 0.36, M_SILK)
+    t2 = ribbon("rib-dn", dn, 0.36, M_SILK)
+    ALL = group("ALL", [*base, LID, hinge, bail, t1, t2])
+    ALL.location = (0, YC, 0)
+    CUT = lambda t: (0.10, 0.80)
+
+    def pose(t):
+        LID.rotation_euler = (-math.radians(168) * ease(t, 0.25, 2.9), 0, 0)
 elif KIND == "kinh":
     table("walnut")
     M_BLK = plain("anodized", (0.018, 0.018, 0.019), 0.42, 0.5)

@@ -22,7 +22,7 @@ import { Interactions } from "./Interactions";
 import { MusicButton, MusicProvider, StationPlayer } from "./MusicPlayer";
 import { AlreadyOpen, Opening } from "./Opening";
 import { OpeningVideo } from "./OpeningVideo";
-import { PhotoOpening } from "./PhotoOpening";
+import { CloseInvitation, PhotoOpening } from "./PhotoOpening";
 import { PHOTO_OPENINGS } from "./photo-openings";
 import { bodyOf, type Body, type Effect, type Template } from "./index";
 import * as FONTS from "./fonts";
@@ -691,6 +691,8 @@ export function Invitation({
           <p className={`${nf} mt-4 text-2xl`}>
             {data.groomName} &amp; {data.brideName}
           </p>
+          {/* Màn mở có phim đóng (bộ làm mới): khách đóng thiệp lại được, phim chạy ngược về lúc chưa mở */}
+          {photoOpening?.close && !openingVideo && !preview && <CloseInvitation className="mt-8" />}
         </footer>
 
         {showBranding && (

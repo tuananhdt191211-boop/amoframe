@@ -68,9 +68,15 @@ export type PhotoOpeningSpec = {
       /** Thay chữ bằng ảnh cưới (tấm ảnh in, polaroid). develop: ảnh hiện dần như ảnh lấy ngay */
       photo?: true;
       develop?: true;
+      /** Ô bầu dục (mặt dây chuyền): ảnh và chữ cắt theo hình bầu dục vừa khung */
+      oval?: true;
     };
   };
-
+  /**
+   * Phim đóng (close.mp4, chính phim mở chạy ngược): có thì cuối thiệp có nút "Đóng thiệp", phong bì / món đồ
+   * đóng lại rồi chạm mở lại được. Chỉ các bộ làm mới từ tháng 1/2027 có; bộ cũ giữ nguyên như trước.
+   */
+  close?: string;
 };
 
 /** Đường đi của tấm thiệp và phần giấy đang lộ ra, theo từng khung hình của video (mọi số là % khung hình) */
@@ -217,10 +223,13 @@ const OBJECT_KINDS = {
   tuyet: [26, 76, [50, 44, 22], { lightFoot: true, cover: true }],
   den: [32, 74, [50, 50, 18], { veil: "full", cover: true }],
   ly: [28, 76, [50, 40, 16], { veil: "soft", cover: true }],
+  mat: [42.5, 73, [50, 57.8, 12], { cover: true }],
   may: [32, 72, [50, 52, 18], { veil: "full", cover: true }],
 } satisfies Record<string, [number, number, [number, number, number], Partial<PhotoOpeningSpec>?]>;
 
 type ObjectKind = keyof typeof OBJECT_KINDS;
+/** Kiểu đồ vật có phim đóng (close.mp4 cạnh open.mp4): chỉ kiểu làm mới, không thêm kiểu cũ vào đây */
+const CLOSABLE: readonly ObjectKind[] = ["mat"];
 type ObjectId = keyof typeof OBJECT_COLORS;
 
 /**
@@ -243,7 +252,9 @@ function object(id: ObjectId): PhotoOpeningSpec {
     hint: "tap",
     ...(tone === "light" && { ink: "dark" as const, text: ink }),
     ...more,
-    ...(card && track && { print: { color: tone === "light" ? ink : "#33251f", card: { ...card, track, ...((kind === "anh" || kind === "kinh") && { photo: true }), ...(kind === "pola" && { photo: true, develop: true }) } } }),
+    ...(card && track && { print: { color: tone === "light" ? ink : "#33251f", card: { ...card, track, ...((kind === "anh" || kind === "kinh") && { photo: true }), ...(kind === "pola" && { photo: true, develop: true }), ...(kind === "mat" && { photo: true, oval: true }) } } }),
+    // Bộ làm mới có phim đóng: mở ra rồi đóng lại được (scripts/make-close-videos.py)
+    ...(CLOSABLE.includes(kind) && { close: `${DIR}/${id}/close.mp4` }),
     // Bảng quay phim: tên khách và ngày cưới viết phấn sẵn trên bảng
     ...(kind === "phim" && { print: { color: "#f3efe6", onEnvelope: "#f3efe6", stay: true, guest: { x: 50, y: 42.5, w: 62 }, date: { x: 50, y: 53, w: 62 } } }),
   } as PhotoOpeningSpec;

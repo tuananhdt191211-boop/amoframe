@@ -49,6 +49,8 @@ OBJECTS = {
     "tuyet": {"xanh": (W, W, W, "#b3c3cc"), "hong": (W, W, W, "#dcbcb8"), "do": (W, W, W, "#8e3436"), "dem": (W, W, W, "#38465e")},
     # đèn trời: màu cố định
     "den": {"dem": (W, W, W, W)},
+    # mặt dây chuyền bầu dục: -, lụa lót nắp, dải lụa, khăn trải
+    "mat": {"hong": (W, "#f3dfe0", "#d99aa5", "#efdfdc"), "xanh": (W, "#e0e9f1", "#8fb0cb", "#e1e7eb"), "kem": (W, "#f5ecdc", "#c6a473", "#ebe2d2"), "ruou": (W, "#f2e1dc", "#7e2636", "#dccbc4")},
     # ly sâm panh: tường
     "ly": {"kem": (W, W, W, "#dccab6"), "hong": (W, W, W, "#dfb9b2"), "reu": (W, W, W, "#a9b49d"), "ruou": (W, W, W, "#7a3a42")},
 }

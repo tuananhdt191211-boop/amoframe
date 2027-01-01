@@ -30,7 +30,7 @@ SPOTS = {
 
 # Đồ vật, khung cảnh: màu lấy thẳng từ bảng màu; ảnh nhỏ lấy ở giây này của phim (lúc đẹp nhất), không có = ảnh lúc đóng
 MAIN = {f"{o}-{k}": (v[0], v[2], v[3]) for o, t in OBJECTS.items() for k, v in t.items()} | {k: (v[4], v[3], v[1]) for k, v in SKIES.items()}
-SHOT = {"quat": 3.3, "hoa": 3.7, "gapba": 0.0, "dia": 3.0, "nhan": 3.0, "kinh": 1.2, "ve": 2.2, "phim": 0.7}
+SHOT = {"quat": 3.3, "hoa": 3.7, "gapba": 0.0, "dia": 3.0, "nhan": 3.0, "kinh": 1.2, "ve": 2.2, "phim": 0.7, "mat": 0.0}
 
 
 def color(px):

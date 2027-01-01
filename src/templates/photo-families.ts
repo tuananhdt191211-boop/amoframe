@@ -40,6 +40,8 @@ export const PHOTO_FAMILIES = [
   { key: "den-", vi: "Đèn trời", en: "Sky lanterns", match: 2, paper: false },
   { key: "tuyet-", vi: "Quả cầu tuyết", en: "Snow globe", match: 2, paper: false },
   { key: "ly-", vi: "Ly sâm panh", en: "Champagne glasses", match: 2, paper: false },
+  // Bộ làm mới (tháng 1/2027), có cả phim đóng
+  { key: "mat-", vi: "Mặt dây chuyền bầu dục", en: "Oval locket", match: 1, paper: false },
 ] as const;
 
 export type PhotoFamily = (typeof PHOTO_FAMILIES)[number]["key"];

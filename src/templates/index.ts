@@ -18,6 +18,7 @@ import {
 import { CATALOG } from "./catalog";
 import { CATALOG_CRAFT } from "./catalog-craft";
 import { CATALOG_MORE } from "./catalog-more";
+import { CATALOG_NEW } from "./catalog-new";
 import { CATALOG_SCENES } from "./catalog-scenes";
 import { CATALOG_SHOT } from "./catalog-shot";
 import type { CraftColors, CraftKind } from "./craft-paint";
@@ -1038,7 +1039,7 @@ const withPaper = (t: Template): Template => {
   return { ...t, photoOpening: id in PHOTO_OPENINGS ? (id as PhotoOpeningId) : familySets(family, t.seal ?? t.colors.accent, t.paper ?? t.colors.surface)[0] };
 };
 
-export const TEMPLATES: Template[] = [...BASE, ...CATALOG, ...CATALOG_MORE, ...CATALOG_CRAFT, ...CATALOG_SHOT, ...CATALOG_SCENES].map(withPaper);
+export const TEMPLATES: Template[] = [...BASE, ...CATALOG, ...CATALOG_MORE, ...CATALOG_CRAFT, ...CATALOG_SHOT, ...CATALOG_SCENES, ...CATALOG_NEW].map(withPaper);
 
 export const DEFAULT_TEMPLATE_ID = "polaroid";
 

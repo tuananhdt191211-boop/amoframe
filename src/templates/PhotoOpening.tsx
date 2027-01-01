@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useInvText } from "./InvLang";
+import { CLOSE_EVENT } from "./MusicPlayer";
 import { useOpening } from "./Opening";
 import { nameFit } from "./name-fit";
 import type { CardTrack, PhotoOpeningSpec } from "./photo-openings";
@@ -53,6 +54,9 @@ function cardAt(track: CardTrack, t: number) {
  * Lúc chờ: máy quay đẩy rất chậm, một vệt sáng lướt qua giấy, con dấu lấp lánh vài lần (không chạy mãi).
  * Chạm: có video thì chạy video mở phong bì rồi mờ sang thiệp; không có (hay video lỗi, tải quá lâu)
  * thì phóng vào con dấu và lóe sáng màu nền thiệp. Giảm chuyển động: chỉ mờ dần.
+ * Bộ có phim đóng (spec.close, chỉ các bộ làm mới) đóng lại được: CLOSE_EVENT (nút "Đóng thiệp" cuối thiệp) cho màn mở hiện lại trên khung cuối của phim,
+ * phát close.mp4 (chính phim mở chạy ngược) về phong bì đóng; chạm lại thì mở như lần đầu.
+ * Không có phim đóng (hay lỗi, giảm chuyển động) thì chỉ mờ dần về ảnh phong bì.
  * CSS (lớp po-*) ở cuối extras.css.
  */
 export function PhotoOpening({
@@ -76,8 +80,16 @@ export function PhotoOpening({
   photoUrl?: string;
 }) {
   const tx = useInvText();
-  const { stage, begin, leave } = useOpening(0, FADE);
+  const { stage, begin, leave, reset } = useOpening(0, FADE);
   const video = useRef<HTMLVideoElement>(null);
+  const closeVideo = useRef<HTMLVideoElement>(null);
+  // Chỉ bộ làm mới có phim đóng; bộ cũ mở xong thì gỡ màn như trước
+  const closeSrc = spec.close;
+  // Đang đóng thiệp: "video" = phát phim đóng, "fade" = chỉ mờ về ảnh phong bì
+  const [closing, setClosing] = useState<"video" | "fade" | null>(null);
+  const closingNow = useRef(false);
+  // Tăng sau mỗi lần đóng: gắn lại chữ, dấu sáp, vệt sáng để hiệu ứng hiện chữ chạy lại từ đầu
+  const [round, setRound] = useState(0);
   const stageBox = useRef<HTMLDivElement>(null);
   const film = useRef<HTMLCanvasElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -104,9 +116,11 @@ export function PhotoOpening({
   // màn hình nên chữ đặt thẳng lên video bị rung khi thiệp trượt, còn canvas và DOM luôn hiện cùng nhịp.
   const track = spec.print?.card?.track;
   useEffect(() => {
-    const el = video.current;
+    // Lúc đóng: phim đóng là phim mở chạy ngược nên chữ bám theo khung hình ở giây (độ dài - t)
+    const reverse = closing === "video";
+    const el = reverse ? closeVideo.current : mode === "video" && !(closeSrc && stage === "open") ? video.current : null;
     const box = card.current;
-    if (mode !== "video" || !el || !box || !track) return;
+    if (!el || !box || !track) return;
     const byFrame = typeof el.requestVideoFrameCallback === "function";
     let id = 0;
     const canvas = film.current;
@@ -117,7 +131,7 @@ export function PhotoOpening({
     }
     const draw = (t: number) => {
       if (canvas) ctx?.drawImage(el, 0, 0, canvas.width, canvas.height);
-      const at = cardAt(track, t);
+      const at = cardAt(track, reverse ? Math.max(0, (el.duration || 0) - t) : t);
       box.style.clipPath = at.clip;
       (box.firstElementChild as HTMLElement).style.transform = at.transform;
       box.style.opacity = "1";
@@ -130,10 +144,82 @@ export function PhotoOpening({
     draw(el.currentTime);
     next();
     return () => (byFrame ? el.cancelVideoFrameCallback(id) : cancelAnimationFrame(id));
-  }, [mode, track]);
+  }, [mode, closing, stage, track, closeSrc]);
+
+  // Thiệp đã mở: màn mở ẩn đi (không gỡ, để phim đóng phát được ngay trong cú bấm "Đóng thiệp")
+  // và tải trước phim đóng
+  useEffect(() => {
+    if (stage !== "open" || !closeSrc) return;
+    const el = closeVideo.current;
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (el && !saveData && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) el.preload = "auto";
+  }, [stage, closeSrc]);
+
+  const finishClose = () => {
+    if (!closingNow.current) return;
+    closingNow.current = false;
+    left.current = false;
+    const el = video.current;
+    if (el) {
+      el.pause();
+      el.currentTime = 0;
+    }
+    setMode(null);
+    setClosing(null);
+    setRound((r) => r + 1);
+  };
+
+  useEffect(() => {
+    if (stage !== "open" || !closeSrc) return;
+    const onClose = () => {
+      if (closingNow.current) return;
+      closingNow.current = true;
+      const el = closeVideo.current;
+      const show = (how: "video" | "fade") => {
+        // Mờ về ảnh phong bì (hay lần mở trước là cảnh phóng vào con dấu): bỏ khung cuối của phim mở
+        setMode((m) => (how === "fade" || m === "zoom" ? null : m));
+        setClosing(how);
+        // Màn mở đã phủ kín: cuộn thiệp về đầu rồi khóa cuộn như lúc chưa mở
+        window.setTimeout(() => {
+          window.scrollTo({ top: 0, behavior: "instant" });
+          reset();
+        }, FADE);
+        if (how === "fade") window.setTimeout(finishClose, FADE + 100);
+        // Phòng khi phim đóng treo giữa chừng
+        else window.setTimeout(finishClose, ((el?.duration || 6) + 3) * 1000);
+      };
+      if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return show("fade");
+      // play() ngay trong cú bấm (iPhone chỉ tải video khi có người chạm); phim chạy rồi mới hiện màn
+      let settled = false;
+      const fallback = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(slow);
+        el.pause();
+        show("fade");
+      };
+      const slow = setTimeout(fallback, LOAD_WAIT);
+      el.addEventListener(
+        "playing",
+        () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(slow);
+          show("video");
+        },
+        { once: true },
+      );
+      el.addEventListener("error", fallback, { once: true });
+      el.currentTime = 0;
+      el.play().catch(fallback);
+    };
+    window.addEventListener(CLOSE_EVENT, onClose);
+    return () => window.removeEventListener(CLOSE_EVENT, onClose);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset/finishClose chỉ đọc ref và setState
+  }, [stage, closeSrc]);
 
   const onOpen = () => {
-    if (stage !== "closed") return;
+    if (stage !== "closed" || closingNow.current) return;
     begin();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const el = video.current;
@@ -176,7 +262,10 @@ export function PhotoOpening({
     el.play().catch(zoom);
   };
 
-  if (stage === "open") return null;
+  // Bộ không có phim đóng: mở xong thì gỡ màn như trước
+  if (stage === "open" && !closeSrc) return null;
+  // Thiệp đang mở và không đóng: màn mở ẩn hẳn (không nhận chạm, không đọc được)
+  const asleep = stage === "open" && !closing;
 
   const vars = {
     "--et": spec.envelope.top / 100,
@@ -203,12 +292,13 @@ export function PhotoOpening({
   return (
     <div
       role="button"
-      tabIndex={0}
+      tabIndex={asleep ? -1 : 0}
+      aria-hidden={asleep || undefined}
       aria-label={tx.openInvitation}
       onClick={onOpen}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen()}
       style={vars}
-      className={`po ${spec.ink === "dark" ? "po-ink-dark" : ""} fixed inset-0 z-50 cursor-pointer overflow-hidden ${stage !== "closed" ? "is-open" : ""} ${mode ? `is-${mode}` : ""} ${spec.cover ? "po-cover" : ""} ${stage === "leaving" ? "is-leaving" : ""}`}
+      className={`po ${spec.ink === "dark" ? "po-ink-dark" : ""} fixed inset-0 z-50 cursor-pointer overflow-hidden ${stage !== "closed" ? "is-open" : ""} ${mode ? `is-${mode}` : ""} ${spec.cover ? "po-cover" : ""} ${stage === "leaving" ? "is-leaving" : ""} ${asleep ? "is-asleep" : ""} ${closing ? "is-closing" : ""} ${closing === "video" ? "is-close-video" : ""} ${round > 0 ? "po-still-cam" : ""}`}
     >
       {/* Nền ngoài khung ảnh: chính ảnh đó, phóng to và làm mờ như vải ngoài tiêu cự */}
       {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh đã tối ưu sẵn */}
@@ -227,9 +317,12 @@ export function PhotoOpening({
             className="po-video"
           />
         )}
-        {track && <canvas ref={film} className="po-video" aria-hidden />}
+        {closeSrc && (
+          <video ref={closeVideo} src={closeSrc} muted playsInline preload="none" onEnded={finishClose} className="po-video po-close" aria-hidden />
+        )}
+        {track && <canvas key={round} ref={film} className="po-video po-film" aria-hidden />}
         {print?.guest && print.date && (
-          <div className={`po-print ${print.onEnvelope ? "po-print-light" : ""} ${print.stay ? "po-print-stay" : ""}`} style={{ color: print.onEnvelope }} aria-hidden>
+          <div key={round} className={`po-print ${print.onEnvelope ? "po-print-light" : ""} ${print.stay ? "po-print-stay" : ""}`} style={{ color: print.onEnvelope }} aria-hidden>
             <div className="po-cell po-in" style={{ ...cell(print.guest), animationDelay: "1.2s" }}>
               <p className={`${headingFont} po-cap`}>{tx.dear}</p>
               <p className={`${nameFont} po-guest`} style={{ fontSize: `calc(var(--w) * ${guestSize})` }}>
@@ -243,19 +336,19 @@ export function PhotoOpening({
           </div>
         )}
         {print?.card && spec.video && (
-          <div ref={card} className={`po-card ${print.card.photo && photoUrl ? "po-card-real" : ""} ${print.card.develop && !photoUrl ? "po-card-film" : ""}`} aria-hidden>
+          <div key={round} ref={card} className={`po-card ${print.card.photo && photoUrl ? "po-card-real" : ""} ${print.card.develop && !photoUrl ? "po-card-film" : ""}`} aria-hidden>
             <div className="po-card-move" style={{ transformOrigin: `50% ${print.card.y + print.card.h / 2}%` }}>
               {print.card.photo && photoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- ảnh của khách, cỡ nhỏ theo khung
                 <img
                   src={photoUrl}
                   alt=""
-                  className={`po-card-photo ${print.card.develop ? "po-develop" : ""} ${track?.r ? "po-card-lens" : ""}`}
+                  className={`po-card-photo ${print.card.develop ? "po-develop" : ""} ${track?.r ? "po-card-lens" : ""} ${print.card.oval ? "po-card-oval" : ""}`}
                   style={{ left: `${print.card.x - print.card.w / 2}%`, top: `${print.card.y}%`, width: `${print.card.w}%`, height: `${print.card.h}%` }}
                 />
               ) : (
               <div
-                className={`po-card-text ${print.card.letter ? "po-letter" : ""} ${track?.r ? "po-card-round" : ""}`}
+                className={`po-card-text ${print.card.letter ? "po-letter" : ""} ${track?.r ? "po-card-round" : ""} ${print.card.oval ? "po-card-oval" : ""}`}
                 style={{
                   left: `${print.card.x}%`,
                   top: `${print.card.y}%`,
@@ -288,13 +381,13 @@ export function PhotoOpening({
             </div>
           </div>
         )}
-        <span className="po-sheen" aria-hidden />
-        {spec.hint !== "tap" && <span className="po-seal" aria-hidden />}
+        <span key={`sheen-${round}`} className="po-sheen" aria-hidden />
+        {spec.hint !== "tap" && <span key={`seal-${round}`} className="po-seal" aria-hidden />}
         <span className="po-flash" aria-hidden />
       </div>
 
       {spec.veil && <span className={`po-veil ${spec.veil === "soft" ? "po-veil-soft" : ""}`} aria-hidden />}
-      <div className="po-top op-fit">
+      <div key={`top-${round}`} className="po-top op-fit">
         <p className={`${headingFont} po-in text-[11px] font-semibold uppercase tracking-[0.42em]`} style={{ animationDelay: "0.4s" }}>
           {tx.invitation}
         </p>
@@ -310,7 +403,7 @@ export function PhotoOpening({
         )}
       </div>
 
-      <div className={`po-bottom op-fit ${spec.lightFoot ? "po-foot-dark" : ""}`}>
+      <div key={`bottom-${round}`} className={`po-bottom op-fit ${spec.lightFoot ? "po-foot-dark" : ""}`}>
         {!spec.dateOnTop && <span className="po-rule po-in" style={{ animationDelay: "1.1s" }} aria-hidden />}
         {print?.guest ? (
           // Ngày và tên khách đã in trên phong bì: phía dưới chỉ còn lời mời và lời nhắc
@@ -339,5 +432,23 @@ export function PhotoOpening({
         </p>
       </div>
     </div>
+  );
+}
+
+/** Nút "Đóng thiệp" cuối thiệp (chỉ khi màn mở có phim đóng, spec.close): phát CLOSE_EVENT */
+export function CloseInvitation({ className = "" }: { className?: string }) {
+  const tx = useInvText();
+  return (
+    <button
+      type="button"
+      onClick={() => window.dispatchEvent(new Event(CLOSE_EVENT))}
+      className={`inline-flex items-center gap-2 rounded-full border border-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--bg)] ${className}`}
+    >
+      <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <rect x="3" y="5.5" width="18" height="13" rx="1.5" />
+        <path d="m3.5 6.5 8.5 6.5 8.5-6.5" />
+      </svg>
+      {tx.closeInvitation}
+    </button>
   );
 }
