@@ -9,6 +9,9 @@ import type { SiteLang } from "./site-lang";
  */
 
 const EN: Record<string, string> = {
+  // Ảnh ghép album Studio (src/app/actions/collages.ts)
+  "Ảnh ghép cần ít nhất 2 ảnh của album này": "A collage needs at least 2 photos from this album",
+  "Ảnh ghép này đã bị xóa": "This collage has been deleted",
   // Đặt in ảnh (src/app/actions/prints.ts)
   "Chọn loại sản phẩm in": "Choose a print product type",
   "Nhập tên sản phẩm (vd Ảnh in 13x18)": "Enter a product name (e.g. 13x18 print)",

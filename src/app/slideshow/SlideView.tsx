@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh thiệp đã đổi cỡ sẵn (-lg.webp), chiếu toàn màn hình */
 import type React from "react";
 import type { CSSProperties, ReactNode } from "react";
+import type { Box } from "@/lib/collage";
 import type { ShowEl, ShowSlide } from "@/lib/slideshow-show";
 import { decorUrl } from "@/lib/slideshow-decor";
 import { SLIDE_BGS, adjustFilter, type PhotoAdjust, type SlideBg, type SlideFx, type SlideMotion, type SlideParticles } from "@/lib/slideshow-slides";
@@ -36,6 +37,10 @@ export function adjustStyle(a: PhotoAdjust | undefined, base?: CSSProperties, ex
     ...(filter && { filter }),
   };
 }
+
+/** Ô của bố cục "smart" đặt bằng style (vị trí tính theo ảnh); bố cục có sẵn để CSS .ss-grid-* lo */
+export const boxStyle = (b: Box | undefined): CSSProperties | undefined =>
+  b && ({ left: `${b[0]}%`, top: `${b[1]}%`, width: `${b[2]}%`, height: `${b[3]}%`, "--ss-rot": `${b[4]}deg` } as CSSProperties);
 
 /** Viền tối quanh ảnh (chỉnh ảnh "Viền tối") */
 export const Vignette = ({ on }: { on?: boolean }) => (on ? <span className="ss-vig" aria-hidden /> : null);
@@ -283,16 +288,16 @@ export function SlideView({
     return (
       <div className={cls}>
         {backdrop}
-        <div className={`ss-grid ss-grid-${slide.layout}`}>
+        <div className={`ss-grid ss-grid-${slide.layout} ${slide.card ? `ss-smart-${slide.card}` : ""}`}>
           {slide.photos.map((p, n) => (
             <figure
               key={n}
               className={`ss-cell ss-cell-${n + 1} ${p.anim ? `ss-an ss-an-${p.anim}` : ""} ${soloCell !== undefined && soloCell !== n ? "ss-cell-still" : ""} ${onCell ? "ss-cell-edit" : ""}`}
-              style={{ "--ss-delay": `${soloCell !== undefined ? 0.15 : 0.25 + n * (slide.stagger ?? 0.22)}s` } as CSSProperties}
+              style={{ ...boxStyle(slide.boxes?.[n]), "--ss-delay": `${soloCell !== undefined ? 0.15 : 0.25 + n * (slide.stagger ?? 0.22)}s` } as CSSProperties}
               {...cellProps(n)}
             >
               <div className="ss-cell-photo">
-                <img src={p.src} alt="" className={`ss-cover ${motionClass(slide.motion, i + n)}`} style={adjustStyle(p.adj, style)} />
+                <img src={p.src} alt="" className={`ss-cover ${motionClass(slide.motion, i + n)}`} style={adjustStyle(p.adj, slide.boxes ? { ...style, objectPosition: "50% 30%" } : style)} />
                 <Vignette on={p.adj?.vignette} />
               </div>
               {badge(n + 1)}

@@ -22,7 +22,7 @@ const BATCH_FILES = 30;
 const BATCH_BYTES = 120 * 1024 * 1024;
 const CONCURRENCY = 4;
 
-function detect(): Platform {
+export function detect(): Platform {
   const ua = navigator.userAgent;
   if (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
   if (/Android/.test(ua)) return "android";
@@ -135,7 +135,7 @@ async function makeZip(files: File[]) {
   return new Blob([...parts, ...central, end.buffer], { type: "application/zip" });
 }
 
-function saveBlob(blob: Blob, name: string) {
+export function saveBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

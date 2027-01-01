@@ -266,3 +266,19 @@ export function eyesClosed(model: Landmarker, img: ImageBitmap) {
     return score("eyeBlinkLeft") > 0.6 && score("eyeBlinkRight") > 0.6;
   });
 }
+
+/** Khung bao mọi khuôn mặt [x0, y0, x1, y1] theo phần của ảnh (0–1), nới lên cho tóc; undefined nếu không thấy mặt */
+export function faceBounds(model: Landmarker, img: ImageBitmap): [number, number, number, number] | undefined {
+  const faces = model.detect(img).faceLandmarks.map((pts) => {
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const;
+  });
+  if (!faces.length) return undefined;
+  // Mặt người đi ngang ở xa (nhỏ hơn 1/3 mặt lớn nhất) không kéo lệch khung
+  const big = Math.max(...faces.map((f) => f[2] - f[0]));
+  const main = faces.filter((f) => f[2] - f[0] >= big / 3);
+  const c = (v: number) => Math.min(1, Math.max(0, v));
+  const hair = Math.max(...main.map((f) => f[3] - f[1])) * 0.35;
+  return [c(Math.min(...main.map((f) => f[0]))), c(Math.min(...main.map((f) => f[1])) - hair), c(Math.max(...main.map((f) => f[2]))), c(Math.max(...main.map((f) => f[3])))];
+}

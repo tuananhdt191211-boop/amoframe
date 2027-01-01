@@ -475,6 +475,12 @@
 .ss-grid-scatter .ss-cell-1 { left: 5%; top: 15%; width: 31%; height: 68%; --ss-tilt: -6deg; }
 .ss-grid-scatter .ss-cell-2 { left: 34.5%; top: 7%; width: 31%; height: 72%; --ss-tilt: 3deg; z-index: 1; }
 .ss-grid-scatter .ss-cell-3 { left: 64%; top: 17%; width: 31%; height: 66%; --ss-tilt: -3deg; }
+/* Ghép thông minh ("smart"): ô đặt bằng style từ collage.ts, ở đây chỉ có kiểu thẻ */
+.ss-smart-polaroid .ss-cell { background: #fbf7f2; box-shadow: 0 1.6cqw 4cqw rgb(0 0 0 / 0.5); }
+.ss-smart-polaroid .ss-cell-photo { inset: 4% 4% 15% 4%; border-radius: 0; box-shadow: none; }
+.ss-smart-stack .ss-cell:not(.ss-cell-1) { background: #fff; z-index: 1; box-shadow: 0 1.6cqw 4cqw rgb(0 0 0 / 0.5); }
+.ss-smart-stack .ss-cell:not(.ss-cell-1) .ss-cell-photo { inset: 0.5cqw; border-radius: 0; box-shadow: none; }
+.ss-grid-smart:not([class*="ss-smart-"]) .ss-cell-photo { border-radius: 0.25cqw; box-shadow: 0 1cqw 3cqw rgb(0 0 0 / 0.35); }
 .ss-caption-low { top: auto; bottom: 4%; }
 
 /* Số ô (chỉ trong trình sắp xếp): khớp số ở hàng của slide, để biết ảnh nào nằm ô nào */
