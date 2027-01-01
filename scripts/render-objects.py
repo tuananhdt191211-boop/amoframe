@@ -377,9 +377,12 @@ elif KIND == "mat":
     # Mặt dây chuyền vàng bầu dục nằm trên khăn, luồn dải lụa. Bản lề ở mép trên: nắp bật ngửa lên phía trên, trong
     # đáy là tấm giấy bầu dục (vùng "card": PhotoOpening đặt ảnh cưới hoặc in tên lên đó), lòng nắp lót lụa.
     # Bầu dục, không hình tim: tim mở đôi là tim vỡ (chủ dự án dặn).
-    M_CLOTH = material("cloth", (0.62,) * 3, 0.97, "linen.png", 11, 1.0, 0.05, tint=0.85)
+    # Khăn lanh pha lụa: ánh sheen mềm, gợn nếp ở hai mép
+    M_CLOTH = material("cloth", (0.62,) * 3, 0.78, "linen.png", 11, 1.0, 0.04, tint=0.8)
+    cb = M_CLOTH.node_tree.nodes["Principled BSDF"]
+    cb.inputs["Sheen Weight"].default_value, cb.inputs["Sheen Roughness"].default_value = 0.7, 0.35
     mark(M_CLOTH, (0, 0, 0), (0, 1, 0))
-    make_cloth(M_CLOTH, flat=(7.5, 2.0, 13.5))
+    make_cloth(M_CLOTH, flat=(5.8, 2.0, 12.5))
     M_GOLD = plain("gold", (0.98, 0.74, 0.36), 0.07, 0.5, metal=1.0)
     noise_ramp(M_GOLD, 22, (1, 6), [(0.35, (0.97, 0.72, 0.34)), (0.65, (1.0, 0.77, 0.38))], detail=6, distortion=0.2, bump=0.0012)
     M_LINE = fabric("lining", 0.62, 1.0, (0, 1, 0), 0.3, 0.45, 0.004)
@@ -414,9 +417,67 @@ elif KIND == "mat":
     loft("bezel", ellipse(EA - 0.46, EB - 0.46), [(0.0, 0.50), (0.0, 0.60), (0.08, 0.64), (0.16, 0.60), (0.16, 0.52)], M_GOLD, cap=False)
     base = [ob for ob in scene.objects if ob.name.split(".")[0] in ("base", "plate", "bezel")]
 
-    # Nắp: vòm vàng, viền hạt, ngọc trai ở đỉnh; lòng nắp lót lụa. Dựng quanh bản lề (0, EB) rồi gắn vào nhóm LID
+    # Hoa văn chạm nổi trên nắp (vẽ thành ảnh độ cao): vòng nguyệt quế bầu dục, đoá hồng cánh xoè quanh ngọc trai,
+    # bốn nhành lá cuộn. Toạ độ ảnh theo toạ độ của nắp: x -EA..EA, y -2EB (mép dưới) .. 0 (bản lề)
+    OW, OH = 900, 1120
+    orn = Image.new("L", (OW, OH), 0)
+    dr = ImageDraw.Draw(orn)
+    px = lambda x, y: (OW / 2 + x / (2 * EA) * OW, OH / 2 - y / (2 * EB) * OH)  # (x, y) tính từ tâm nắp
+
+    def leaf(cx, cy, ang, L, W):
+        pts = []
+        for k in np.linspace(0, 1, 18):
+            pts.append((L * k, W * math.sin(k * math.pi) * (1 - 0.3 * k)))
+        pts += [(L * k, -W * math.sin(k * math.pi) * (1 - 0.3 * k)) for k in np.linspace(1, 0, 18)]
+        ca, sa = math.cos(ang), math.sin(ang)
+        dr.polygon([px(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in pts], fill=255)
+
+    # vòng nguyệt quế: lá đôi dọc một bầu dục, chừa chỗ hai đầu
+    ra, rb = EA * 0.66, EB * 0.66
+    for side in (-1, 1):
+        for q in np.linspace(0.18, math.pi - 0.18, 15):
+            t = -math.pi / 2 + side * q
+            x, y = ra * math.cos(t), rb * math.sin(t)
+            tx, ty = -ra * math.sin(t) * side, rb * math.cos(t) * side
+            tang = math.atan2(ty, tx)
+            for d in (-0.55, 0.55):
+                leaf(x, y, tang + d, 0.62, 0.17)
+        dr.line([px(ra * math.cos(-math.pi / 2 + side * q), rb * math.sin(-math.pi / 2 + side * q)) for q in np.linspace(0.12, math.pi - 0.12, 80)], fill=200, width=5)
+    # đoá hồng quanh ngọc trai
+    for k in range(10):
+        a_ = k * math.pi / 5 + 0.2
+        leaf(0.52 * math.cos(a_), 0.52 * math.sin(a_), a_, 0.78, 0.36)
+    for k in range(8):
+        a_ = k * math.pi / 4
+        leaf(0.95 * math.cos(a_), 0.95 * math.sin(a_), a_ + 0.35, 0.55, 0.16)
+    # nhành lá cuộn trên dưới
+    for sy in (1, -1):
+        for sx in (1, -1):
+            pts = [(sx * (0.35 + 1.2 * u), sy * (1.35 + 0.9 * u + 0.35 * math.sin(u * 5))) for u in np.linspace(0, 1, 40)]
+            dr.line([px(x, y) for x, y in pts], fill=210, width=6)
+            for u in (0.35, 0.7, 1.0):
+                x, y = pts[int(u * 39)]
+                leaf(x, y, math.atan2(sy, sx) + sx * sy * 0.6, 0.42, 0.12)
+    orn = orn.filter(ImageFilter.GaussianBlur(2.2))
+    orn = Image.eval(orn, lambda v: v)
+    # ảnh vẽ theo y tính từ tâm nắp; dời về khung nắp (y -2EB..0) khi gắn vào vật liệu
+    os.makedirs("/tmp", exist_ok=True)
+    orn.save("/tmp/ornament-mat.png")
+    M_GOLD_LID = plain("gold-lid", (0.98, 0.74, 0.36), 0.08, 0.5, metal=1.0)
+    N_, L_ = M_GOLD_LID.node_tree.nodes, M_GOLD_LID.node_tree.links
+    tc, mp_, im_, bp_ = N_.new("ShaderNodeTexCoord"), N_.new("ShaderNodeMapping"), N_.new("ShaderNodeTexImage"), N_.new("ShaderNodeBump")
+    mp_.inputs["Scale"].default_value = (1 / (2 * EA), 1 / (2 * EB), 1)
+    mp_.inputs["Location"].default_value = (0.5, 1.0, 0)
+    im_.image = bpy.data.images.load("/tmp/ornament-mat.png")
+    im_.image.colorspace_settings.name = "Non-Color"
+    im_.extension = "CLIP"
+    bp_.inputs["Strength"].default_value, bp_.inputs["Distance"].default_value = 1.0, 0.05
+    L_.new(tc.outputs["Object"], mp_.inputs[0]), L_.new(mp_.outputs[0], im_.inputs[0]), L_.new(im_.outputs[0], bp_.inputs["Height"])
+    L_.new(bp_.outputs[0], N_["Principled BSDF"].inputs["Normal"])
+
+    # Nắp: vòm vàng chạm hoa, ngọc trai ở đỉnh; lòng nắp lót lụa. Dựng quanh bản lề (0, EB) rồi gắn vào nhóm LID
     oh = o - [0, EB]
-    lid = loft("lid", oh, [(0.0, 0.0), (0.0, 0.16), (0.12, 0.36), (0.45, 0.60), (1.1, 0.80), (2.0, 0.92), (3.2, 0.96), (3.21, 0.96)], M_GOLD)
+    lid = loft("lid", oh, [(0.0, 0.0), (0.0, 0.16), (0.12, 0.36), (0.45, 0.60), (1.1, 0.80), (2.0, 0.92), (3.2, 0.96), (3.21, 0.96)], M_GOLD_LID)
     lin = disc("lid-in", EA - 0.40, EB - 0.40, 0.06, M_LINE, dome=0.50)
     lin.location.y = -EB
     # Hai đường chỉ nổi chạy theo vòm nắp
@@ -437,7 +498,30 @@ elif KIND == "mat":
     dn = np.concatenate([EA + 0.6 + 4.2 * a - 1.0 * np.sin(a * 3.2), -0.1 - 14.0 * a**1.1 - 0.9 * np.sin(a * 4.0), 0.42 - 0.34 * np.clip(a * 6, 0, 1) + 0.04 * np.sin(a * 8 + 1)], 1)
     t1 = ribbon("rib-up", up, 0.36, M_SILK)
     t2 = ribbon("rib-dn", dn, 0.36, M_SILK)
-    ALL = group("ALL", [*base, LID, hinge, bail, t1, t2])
+    # Nơ lụa thắt ở khoen: hai quai xoè sang phải, nút thắt ở giữa
+    B = np.array([EA + 1.25, 0.0])
+    bows = []
+    for k, ang in enumerate((0.62, -0.55)):
+        d, nrm = np.array([math.cos(ang), math.sin(ang)]), np.array([-math.sin(ang), math.cos(ang)])
+        s_ = np.linspace(0, 1, 120)[:, None]
+        xy = B + d * (2.5 * np.sin(s_ * math.pi)) + nrm * (0.62 * np.sin(s_ * 2 * math.pi))
+        z = 0.50 + 0.42 * np.sin(s_ * math.pi)
+        bows.append(ribbon(f"bow{k}", np.concatenate([xy, z], 1), 0.33, M_SILK, ripple=0.03))
+    knot = ball("knot", 0.42, (B[0], B[1], 0.62), M_SILK, 0.55)
+    knot.scale = (0.85, 1.15, 0.55)
+    # Vài cánh hoa khô cùng màu dải lụa rơi trên khăn
+    M_PETAL = plain("petal", (0.12,) * 3, 0.68, 0.2, sheen=0.6, mask=(0, 0, 1))
+    M_PETAL.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = 0.3
+    for k, (x, y, r_, sc) in enumerate(((-3.1, -11.3, 0.6, 0.95), (-1.1, -12.8, 2.1, 0.75), (-6.1, -5.8, 4.0, 0.85), (-6.2, 7.6, 1.2, 0.9))):
+        rr, ff = np.meshgrid(np.linspace(0, 1, 16), np.linspace(0, 2 * math.pi, 49), indexing="ij")
+        wrap = np.angle(np.exp(1j * ff))
+        # cánh hồng: rộng ở đầu có vết lõm nhỏ, thon về cuống
+        R = (1 + 0.20 * np.cos(ff)) * (1 - 0.16 * np.exp(-((wrap / 0.32) ** 2))) * (1 + 0.03 * np.sin(5 * ff + k))
+        X, Y = 0.85 * sc * R * rr * np.sin(ff), 1.0 * sc * R * rr * np.cos(ff)
+        Z = 0.03 + 0.06 * sc * rr**2 + 0.16 * sc * (rr * np.abs(np.sin(ff))) ** 3 + 0.015 * np.sin(rr * 5 + k)  # mép cánh cong lên
+        pm = grid_mesh(f"petal{k}", np.stack([X, Y, Z], -1), np.stack([X, Y], -1), 16, 49, M_PETAL, 0.01)
+        pm.location, pm.rotation_euler = (x, y, 0.02), (0.05, -0.04, r_)
+    ALL = group("ALL", [*base, LID, hinge, bail, t1, t2, *bows, knot])
     ALL.location = (0, YC, 0)
     CUT = lambda t: (0.10, 0.80)
 
