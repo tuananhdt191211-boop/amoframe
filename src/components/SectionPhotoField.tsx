@@ -303,8 +303,13 @@ export function SectionPhotoField({ weddingId, slotKey, label, photos, value, on
           src={photoUrl(selectedPhoto.storageKey, "lg")}
           label={label}
           onClose={() => setEditing(false)}
-          onSaved={() => {
+          onSaved={(photo, { added }) => {
             setEditing(false);
+            // Lưu thành ảnh mới (đổi nền, giữ ảnh gốc): ô này dùng ảnh mới, giữ nguyên khung đã chỉnh
+            if (added && value) {
+              applySlot({ ...value, photoId: photo.id });
+              return;
+            }
             // Cùng id ảnh, file mới: làm mới để danh sách ảnh có khóa mới, và báo xem trước vẽ lại
             onChange?.(value);
             router.refresh();
