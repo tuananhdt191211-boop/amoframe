@@ -28,11 +28,11 @@ html[data-app] .lx-header {
   padding-top: env(safe-area-inset-top);
 }
 html[data-app] .lx-header {
-  height: calc(64px + env(safe-area-inset-top)) !important;
+  height: calc(68px + env(safe-area-inset-top)) !important;
 }
 /* Thanh dính dưới header (tab Cộng đồng, bộ lọc Mẫu thiệp): trên app không còn hàng menu cuộn ngang */
 html[data-app] .under-header {
-  top: calc(64px + env(safe-area-inset-top)) !important;
+  top: calc(68px + env(safe-area-inset-top)) !important;
 }
 /* Nút nổi / thanh lưu dính đáy: đẩy lên trên thanh tab */
 html[data-app] body:has(.app-tabbar) .above-tabbar {

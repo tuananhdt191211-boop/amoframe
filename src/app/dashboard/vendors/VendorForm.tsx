@@ -293,7 +293,7 @@ export function VendorForm({ initial, isAdmin, hasStudio, mapsEnabled }: { initi
                   onChange={(ev) => setQuery(ev.target.value)}
                   onKeyDown={(ev) => ev.key === "Enter" && (ev.preventDefault(), search())}
                   className="field-input !mt-0"
-                  placeholder={tr("Gõ tên như trên Google Maps", "Type the name as on Google Maps")}
+                  aria-label={tr("Gõ tên như trên Google Maps", "Type the name as on Google Maps")} placeholder={tr("Gõ tên như trên Google Maps", "Type the name as on Google Maps")}
                 />
                 <button type="button" onClick={search} disabled={searching} className="btn-secondary shrink-0 px-4 text-sm">
                   {searching ? "…" : tr("Tìm", "Search")}

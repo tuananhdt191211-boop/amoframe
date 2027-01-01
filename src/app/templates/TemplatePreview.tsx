@@ -8,7 +8,10 @@ import { display } from "@/components/site/Brand";
 import { LuxeDevice } from "@/components/site/LuxeDevice";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 import { TEMPLATES, categoryLabel, categoryOf, getTemplate, isTemplateId, openingLabel, type Effect, type Template } from "@/templates";
+import { JsonLd } from "@/components/site/JsonLd";
+import { breadcrumbLd } from "@/lib/seo";
 import { TemplateHeart } from "./TemplateHeart";
+import { styleHref } from "./styles";
 import "../luxe.css";
 import "./preview.css";
 
@@ -153,6 +156,7 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
         </Link>
       </nav>
 
+      <JsonLd graph={[breadcrumbLd([[lang === "en" ? "Home" : "Trang chủ", hrefIn(lang, "/")], [lang === "en" ? "Wedding invitation templates" : "Mẫu thiệp cưới", base], [template.name, `${base}/${template.id}`]])]} />
       <div className="lx-page tp-page" style={{ "--tp-accent": c.accent } as CSSProperties}>
         <div className="tp-layout mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-16 lg:px-8 lg:py-10">
           {/* Thiệp: trên điện thoại tràn màn hình, trên máy tính nằm trong khung điện thoại */}
@@ -179,7 +183,10 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
           {/* Giới thiệu mẫu */}
           <section className="px-5 py-10 lg:order-1 lg:px-0 lg:py-0">
             <p className="text-xs font-semibold text-[var(--lx-gold)]">
-              {categoryLabel(categoryOf(template), lang)} · {openingLabel(template.opening, lang)}
+              <Link href={styleHref(categoryOf(template))} prefetch={false} className="underline-offset-4 hover:underline">
+                {categoryLabel(categoryOf(template), lang)}
+              </Link>{" "}
+              · {openingLabel(template.opening, lang)}
             </p>
             <h1 className={`${display.className} mt-3 text-4xl leading-tight sm:text-5xl lg:text-6xl`}>{template.name}</h1>
             {lang === "vi" && <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--lx-dim)]">{template.description}</p>}

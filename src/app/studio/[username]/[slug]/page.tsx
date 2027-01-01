@@ -59,6 +59,7 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
     ...app,
     title,
     description,
+    alternates: { canonical: `/studio/${username}/${slug}` },
     openGraph: { title, description, ...(cover && { images: [{ url: `${siteUrl()}${studioMediaUrl(cover.id, "preview")}`, width: cover.width, height: cover.height }] }) },
     // Tranh của họa sĩ: xin các bot AI không dùng để huấn luyện
     robots: album.profile.role === "ARTIST" ? "index, follow, noai, noimageai" : undefined,

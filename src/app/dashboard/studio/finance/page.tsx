@@ -16,8 +16,8 @@ import { PrintPaidButton } from "../prints/PrintActions";
 export const metadata: Metadata = { title: "Thu chi & công nợ" };
 
 // Màu biểu đồ: xanh dương = thu, cam = chi (cặp phân biệt được cả với người mù màu đỏ – xanh lá); luôn kèm chú thích + bảng số
-const IN_COLOR = "#2563eb";
-const OUT_COLOR = "#f97316";
+const IN_COLOR = "#2f5d50";
+const OUT_COLOR = "#bb7440";
 
 function short(n: number, lang: "vi" | "en") {
   const a = Math.abs(n);

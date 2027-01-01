@@ -649,7 +649,7 @@ function QuickAdd({ placeholder, disabled, onAdd }: { placeholder: string; disab
       <span className="text-stone-400" aria-hidden>
         <Icon name="plus" />
       </span>
-      <input value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} maxLength={160} enterKeyHint="done" className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-stone-400" />
+      <input value={v} onChange={(e) => setV(e.target.value)} aria-label={placeholder} placeholder={placeholder} maxLength={160} enterKeyHint="done" className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-stone-400" />
       {v.trim() && (
         <button disabled={disabled} className="shrink-0 rounded-md bg-stone-900 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50">
           OK

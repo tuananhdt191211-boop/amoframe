@@ -109,7 +109,7 @@ function CommentForm({ onSubmit, autoFocus, initial = "", placeholder, onCancel 
         autoFocus={autoFocus}
         rows={autoFocus ? 2 : 3}
         maxLength={BLOG_LIMITS.comment}
-        placeholder={placeholder}
+        aria-label={placeholder} placeholder={placeholder}
         className="field-input resize-y text-sm"
       />
       <div className="flex items-center justify-end gap-2">

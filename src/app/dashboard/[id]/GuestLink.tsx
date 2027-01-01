@@ -52,7 +52,7 @@ export function GuestLink({ baseUrl, sides = [] }: { baseUrl: string; sides?: Ex
         </p>
       )}
       <code className="mt-3 block break-all rounded-lg bg-stone-100 px-3 py-2 text-sm">{url}</code>
-      <CopyButton text={url} label={tr("Sao chép link", "Copy link")} copiedLabel={tr("Đã chép", "Copied")} className="text-brand" />
+      <CopyButton text={url} label={tr("Sao chép link", "Copy link")} copiedLabel={tr("Đã chép", "Copied")} className="!rounded-lg text-brand" />
     </div>
   );
 }

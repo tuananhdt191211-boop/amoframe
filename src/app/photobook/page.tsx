@@ -11,7 +11,7 @@ import { DesignCard } from "./DesignCard";
 
 const description = `Làm photobook online cho cặp đôi: ${DESIGNS.length} kiểu sách, mỗi kiểu 3 màu. Tải ảnh lên, sách tự xếp trang, người ấy mở link và lật từng trang.`;
 export const metadata: Metadata = {
-  title: "Photobook cặp đôi · Couple photobook",
+  title: "Photobook online cho cặp đôi",
   description,
   alternates: { canonical: "/photobook" },
   openGraph: bookGraph("Photobook cặp đôi", description),

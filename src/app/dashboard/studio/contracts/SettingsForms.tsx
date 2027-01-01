@@ -82,7 +82,7 @@ export function ContractSettingsForm({
         <p className="text-xs text-stone-500">
           {tr("Mỗi hợp đồng mới lấy điều khoản này (sửa riêng từng khách được). Để trống = dùng mẫu của web.", "Every new contract starts with these terms (adjustable per client). Empty = the site template.")}
         </p>
-        <textarea name="contractTerms" defaultValue={val("contractTerms") || initial.defaultTerms} rows={10} maxLength={CONTRACT_LIMITS.terms} className="field-input resize-y text-sm leading-relaxed" />
+        <textarea name="contractTerms" aria-label={tr("Điều khoản mặc định", "Default terms")} defaultValue={val("contractTerms") || initial.defaultTerms} rows={10} maxLength={CONTRACT_LIMITS.terms} className="field-input resize-y text-sm leading-relaxed" />
         {err(e.contractTerms)}
       </fieldset>
 

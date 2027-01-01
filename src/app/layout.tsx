@@ -8,6 +8,7 @@ import { UploadDock } from "@/components/studio/UploadDock";
 import { APP_MODE_SCRIPT } from "@/components/app/app-mode";
 import { APP_NAME, SITE_NAME, siteUrl } from "@/lib/site";
 import { shareGraph } from "@/lib/share-image";
+import { HOME_DESCRIPTION, HOME_TITLE } from "@/lib/site";
 import { SITE_LANG_SCRIPT } from "@/lib/site-lang";
 import { beVietnam, display } from "./landing-fonts";
 import "./globals.css";
@@ -20,14 +21,14 @@ import "./app-theme.css";
 export const metadata: Metadata = {
   // Link tuyệt đối cho hreflang / canonical (bản tiếng Anh /en, src/lib/site-lang.ts)
   metadataBase: new URL(siteUrl()),
-  title: { default: `${SITE_NAME} – Tạo thiệp cưới online`, template: `%s | ${SITE_NAME}` },
-  description: "Tạo thiệp cưới online đẹp từ mẫu có sẵn, lưu album ảnh cưới và chiếu slide tại tiệc cưới.",
+  title: { default: HOME_TITLE, template: `%s | ${SITE_NAME}` },
+  description: HOME_DESCRIPTION,
   applicationName: SITE_NAME,
   // iPhone: "Thêm vào MH chính" mở toàn màn hình với tên ngắn này
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
   formatDetection: { telephone: false },
   // Ảnh xem trước mặc định khi chia sẻ; trang có ảnh riêng (thiệp, album, bài viết, mẫu thiệp) tự khai báo
-  openGraph: shareGraph("home", "vi"),
+  openGraph: shareGraph("home", "vi", { title: HOME_TITLE, description: HOME_DESCRIPTION }),
   twitter: { card: "summary_large_image" },
 };
 

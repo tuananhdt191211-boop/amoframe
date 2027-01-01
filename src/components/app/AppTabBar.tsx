@@ -13,7 +13,7 @@ import { useTr } from "@/components/useSiteLang";
  * Web máy tính / trình duyệt điện thoại không thấy thanh này. Ẩn ở các màn cần tập trung (soạn thiệp,
  * thiệp khách mời, đăng nhập, quản trị).
  */
-const HIDE = /^\/(invite|letter|book|cards\/write|photobook\/make|slideshow|contract|appointment|preview|admin|login|signup|forgot-password|reset-password|offline|restaurant|farm|pond)(\/|$)|^\/templates\/[^/]+|^\/dashboard\/(new|(?!studio|blog|vendors|account|me|cards$|photobook$)[^/]+)(\/|$)/;
+const HIDE = /^\/(invite|letter|book|cards\/write|photobook\/make|slideshow|contract|appointment|preview|admin|login|signup|forgot-password|reset-password|offline|restaurant|farm|pond)(\/|$)|^\/templates\/(?!style\/)[^/]+|^\/dashboard\/(new|(?!studio|blog|vendors|account|me|cards$|photobook$)[^/]+)(\/|$)/;
 
 type Tab = { href: string; label: L; icon: ReactNode; match: (p: string) => boolean };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, useState } from "react";
+import { usePathname } from "next/navigation";
 import { APP_NAME } from "@/lib/site";
 import { InstallApp } from "./InstallApp";
 import { T } from "@/components/T";
@@ -17,7 +18,9 @@ export function InstallBanner() {
   );
   const [closed, setClosed] = useState(false);
   const tr = useTr();
-  if (closedStored || closed) return null;
+  const path = usePathname();
+  // Chỉ mời ở trang "Thiệp của tôi", không lặp lại ở mọi trang quản lý
+  if (closedStored || closed || path !== "/dashboard") return null;
   return (
     <InstallApp
       render={(open) => (
@@ -38,7 +41,7 @@ export function InstallBanner() {
               localStorage.setItem(KEY, "1");
               setClosed(true);
             }}
-            className="shrink-0 rounded-full px-2 py-1 text-lg leading-none text-stone-400 hover:bg-stone-100"
+            className="h-10 w-10 shrink-0 rounded-lg text-xl leading-none text-stone-400 hover:bg-stone-100"
           >
             ×
           </button>

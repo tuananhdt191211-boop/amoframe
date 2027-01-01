@@ -19,14 +19,16 @@ import { PostCard } from "./PostCard";
 import "../luxe.css";
 import "./community.css";
 import { Icon } from "@/components/MenuIcon";
+import { pageMeta } from "@/lib/seo";
 
 // Đọc ?tab= & bộ lọc theo từng request; dữ liệu công khai đã cache trong community-public.ts
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Cộng đồng nhiếp ảnh & hội họa · Photography & art community",
-  description: `Bảng tin tác phẩm của các nhiếp ảnh gia và họa sĩ trên ${SITE_NAME}, cùng góc bàn luận về máy ảnh, ánh sáng, hậu kỳ, chất liệu và nghề.`,
-};
+export const metadata: Metadata = pageMeta({
+  title: "Cộng đồng nhiếp ảnh cưới và hội họa",
+  description: `Xem tác phẩm mới của nhiếp ảnh gia, họa sĩ trên ${SITE_NAME}; hỏi đáp về chụp ảnh cưới, ánh sáng, hậu kỳ, chất liệu và tìm người chụp cho ngày cưới.`,
+  path: "/community",
+});
 
 type Filters = { tab: "tac-pham" | "ban-luan"; nghe?: "nhiep-anh" | "hoa-si"; theoDoi?: boolean; chuDe?: CommunityTopic; tuan?: boolean; sau?: string };
 
@@ -412,7 +414,7 @@ export default async function CommunityPage({ searchParams }: PageProps<"/commun
       </section>
 
       {/* Hai kiểu bài: Tác phẩm (bảng tin ảnh) và Bàn luận */}
-      <nav className="br-tabs under-header sticky top-[64px] z-30 max-md:top-[106px]" aria-label="Kiểu bài">
+      <nav className="br-tabs under-header sticky top-[68px] z-30" aria-label="Kiểu bài">
         <div className="mx-auto flex max-w-6xl gap-8 px-5 text-sm font-semibold">
           {(
             [

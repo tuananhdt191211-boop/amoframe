@@ -230,7 +230,7 @@ export function TemplatePicker({
                 setLimit(PAGE);
               }}
               // không có name: không lọt vào FormData của form thiệp
-              placeholder={tr(`Tìm trong ${TEMPLATES.length} mẫu: hoa hồng, sen, vé máy bay…`, `Search ${TEMPLATES.length} templates: rose, lotus, boarding pass…`)}
+              aria-label={tr(`Tìm trong ${TEMPLATES.length} mẫu: hoa hồng, sen, vé máy bay…`, `Search ${TEMPLATES.length} templates: rose, lotus, boarding pass…`)} placeholder={tr(`Tìm trong ${TEMPLATES.length} mẫu: hoa hồng, sen, vé máy bay…`, `Search ${TEMPLATES.length} templates: rose, lotus, boarding pass…`)}
               className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-stone-400"
             />
           </div>

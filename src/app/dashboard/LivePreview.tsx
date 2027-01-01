@@ -104,12 +104,24 @@ export function LivePreview({
     win.addEventListener("scroll", () => (scrollY.current = win.scrollY), { passive: true });
   };
 
+  // Điện thoại: nút nổi chỉ hiện khi form thiệp đang trong màn hình (trang quản lý còn mã QR, danh sách khách ở trên form)
+  const anchor = useRef<HTMLButtonElement>(null);
+  const [inForm, setInForm] = useState(false);
+  useEffect(() => {
+    const form = anchor.current?.parentElement;
+    if (!form) return;
+    const io = new IntersectionObserver(([e]) => setInForm(e.isIntersecting), { rootMargin: "-35% 0px -35% 0px" });
+    io.observe(form);
+    return () => io.disconnect();
+  }, []);
+
   return (
     <>
       <button
+        ref={anchor}
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed right-4 z-30 rounded-lg bg-stone-900/90 px-4 py-2.5 text-sm font-semibold text-white shadow-lg backdrop-blur lg:hidden"
+        className={`${inForm ? "" : "invisible"} fixed right-4 z-30 rounded-lg bg-stone-900/90 px-4 py-2.5 text-sm font-semibold text-white shadow-lg backdrop-blur lg:hidden`}
         style={{ bottom: "calc(118px + env(safe-area-inset-bottom))" }}
       >
         <Icon name="eye" /> {tr("Xem trước", "Preview")}

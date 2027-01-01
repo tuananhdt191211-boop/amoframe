@@ -92,7 +92,8 @@ export function BlogAiPanel({
 
       <div className="mt-3 space-y-3">
         <textarea
-          value={notes}
+          aria-label={tr("Ý chính muốn viết", "Key points")}
+            value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={3}
           maxLength={1500}

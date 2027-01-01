@@ -243,12 +243,11 @@
   text-wrap: pretty;
 }
 .hm-actions { margin-top: 1.65rem; gap: .6rem 1.4rem; flex-wrap: wrap; }
-.hm-paper .hm-actions .hm-btn-primary, .hm-paper .lx-account a.btn-primary {
-  border-radius: 100px;
+.hm-paper .hm-actions .hm-btn-primary {
   background: var(--hm-accent);
   color: white;
 }
-.hm-paper .hm-actions .hm-btn-primary:hover, .hm-paper .lx-account a.btn-primary:hover { background:#681320; }
+.hm-paper .hm-actions .hm-btn-primary:hover { background:#681320; }
 .hm-actions .hm-btn span { font-size: 1.25em; line-height: 1; }
 .hm-browse { display: flex; align-items: center; min-height: 44px; font-weight: 500; font-size: .94rem; text-decoration: underline; text-underline-offset: 6px; text-decoration-color: #bf9e83; }
 .hm-browse:hover { color: var(--hm-accent); }

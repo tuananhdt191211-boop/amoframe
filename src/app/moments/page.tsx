@@ -10,14 +10,16 @@ import { getTemplate } from "@/templates";
 import { MomentCard } from "./MomentCard";
 import { Icon } from "@/components/MenuIcon";
 import { T } from "@/components/T";
+import { pageMeta } from "@/lib/seo";
 
 // Đọc ?sap= & ?trang= theo từng request; dữ liệu đã được cache trong getMoments
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Khoảnh khắc cưới · Wedding moments",
-  description: "Những khoảnh khắc cưới đẹp được các cặp đôi chia sẻ. Tìm cảm hứng cho đám cưới của bạn.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "Ảnh cưới đẹp do các cặp đôi chia sẻ",
+  description: "Tường ảnh cưới do các cặp đôi tự chia sẻ, có bảng nổi bật trong tuần. Xem để lấy ý tưởng cho buổi chụp và ngày cưới của hai bạn.",
+  path: "/moments",
+});
 
 export default async function MomentsPage({ searchParams }: PageProps<"/moments">) {
   const sp = await searchParams;

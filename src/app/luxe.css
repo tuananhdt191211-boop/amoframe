@@ -405,22 +405,8 @@
 #xoa-du-lieu:target { scroll-margin-top: 6rem; }
 
 .lx-header { background: #faf7f1f5; backdrop-filter: blur(12px); }
-.lx-menu-trigger { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
-.lx-menu {
-  margin: 0 0 0 auto;
-  width: min(90vw, 24rem);
-  height: 100dvh;
-  max-height: none;
-  background: #faf7f1;
-  color: var(--lx-ink);
-}
-.lx-menu::backdrop { background: rgb(38 17 15 / .4); }
-body:has(.lx-menu[open]) { overflow: hidden; }
-.lx-menu nav a { display: flex; justify-content: space-between; padding: 1.1rem 0; border-bottom: 1px solid var(--lx-line); font-size: 1.08rem; }
-.lx-menu nav span { color: var(--lx-gold); }
 .lx-page :where(a,button,input,select):focus-visible { outline: 2px solid var(--lx-gold); outline-offset: 2px; }
 @media (max-width: 600px) {
-  .hm-paper .lx-account a.btn-primary { display: none; }
   .lx-header > div { padding-right: .65rem; }
 }
 
@@ -475,5 +461,3 @@ body:has(.lx-menu[open]) { overflow: hidden; }
   .lx-tools .lx-chip { padding-inline: .7rem; }
   .lx-results { font-size: .77rem; }
 }
-.lx-gallery .lx-header .lx-btn-gold { background: var(--lx-gold); border-radius: 50px; }
-.lx-gallery .lx-header .lx-btn-gold:hover { background: #70101e; }

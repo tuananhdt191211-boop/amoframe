@@ -86,7 +86,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
           <img src={photoUrl(photos[0].storageKey, "lg")} alt="" className="br-cover absolute inset-0 -z-10 h-full w-full object-cover object-[50%_22%]" />
         )}
         <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/50 to-black/15" aria-hidden />
-        <span className="absolute left-6 top-6 rounded-full border border-white/25 px-2.5 py-0.5 text-xs font-medium text-white/90 backdrop-blur-sm sm:left-8">
+        <span className="absolute left-6 top-6 rounded-md bg-black/50 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm sm:left-8">
           {t("Gói", "Plan")} {planLabel(wedding.plan, L)}
         </span>
         <div className="flex flex-wrap items-end justify-between gap-5">

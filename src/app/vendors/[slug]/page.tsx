@@ -10,6 +10,8 @@ import { getVendor } from "@/lib/vendors-public";
 import { GoogleScore } from "../Cards";
 import { Icon } from "@/components/MenuIcon";
 import { T } from "@/components/T";
+import { JsonLd } from "@/components/site/JsonLd";
+import { breadcrumbLd, localBusinessLd } from "@/lib/seo";
 
 // Mỗi trang một slug, không prerender; nội dung đã cache trong getVendor
 export const instant = false;
@@ -25,6 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/vendors/[slug]">)
   return {
     title: `${v.name} · ${cat?.label} ${provinceName(v.province)}`,
     description,
+    alternates: { canonical: `/vendors/${v.slug}` },
     openGraph: { title: v.name, description, ...(v.images[0] && { images: [vendorImageUrl(v.images[0].key)] }) },
   };
 }
@@ -58,7 +61,9 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[slug]"
   const v = SLUG_RE.test(slug) ? await getVendor(slug) : null;
   if (!v) notFound();
   const cat = vendorCategory(v.category);
-  const place = [v.address, provinceName(v.province)].filter(Boolean).join(", ");
+  const region = provinceName(v.province);
+  // Chủ hay ghi sẵn tỉnh trong địa chỉ: không in tên tỉnh hai lần
+  const place = v.address?.toLowerCase().includes(region.toLowerCase()) ? v.address : [v.address, region].filter(Boolean).join(", ");
   const mapsHref = mapsSearchUrl(v.lat != null && v.lng != null && !(v.googlePlaceId ?? v.externalPlaceId) ? `${v.lat},${v.lng}` : `${v.name}, ${place}`, v.googlePlaceId ?? v.externalPlaceId);
   const placeId = v.googlePlaceId ?? v.externalPlaceId;
   const coords = v.lat != null && v.lng != null ? `${v.lat},${v.lng}` : null;
@@ -69,8 +74,79 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[slug]"
   const zalo = v.zalo?.replace(/\D/g, "");
   const phone = v.phone?.replace(/[^\d+]/g, "");
 
+  // Giá và nút liên hệ: cột phải trên máy tính, ngay dưới ảnh trên điện thoại (khách không phải cuộn qua bản đồ mới gọi được)
+  const contact = (
+    <div className="space-y-4 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
+      {v.priceFrom != null && (
+        <p className="text-sm text-stone-500">
+          <T vi="Giá từ" en="From" />{" "}
+          <b className="text-xl text-stone-900">
+            <T vi={formatPrice(v.priceFrom)} en={formatPrice(v.priceFrom, "en")} />
+          </b>
+        </p>
+      )}
+      <div className="grid gap-2">
+        {phone && (
+          <a href={`tel:${phone}`} className="btn-primary justify-center">
+            <Icon name="call" /> <T vi="Gọi" en="Call" /> {v.phone}
+          </a>
+        )}
+        {zalo && (
+          <a href={`https://zalo.me/${zalo}`} target="_blank" rel="noopener noreferrer" className="btn-secondary justify-center">
+            <Icon name="comment" /> <T vi="Nhắn Zalo" en="Message on Zalo" />
+          </a>
+        )}
+        <a href={dirHref} target="_blank" rel="noopener noreferrer" className="btn-secondary justify-center">
+          <Icon name="compass" /> <T vi="Chỉ đường" en="Directions" />
+        </a>
+      </div>
+      {(v.websiteUrl || v.facebookUrl || (v.profile?.isPublic && v.profile.username)) && (
+        <ul className="space-y-2 border-t border-stone-100 pt-4 text-sm">
+          {v.profile?.isPublic && (
+            <li>
+              <Link href={`/studio/${v.profile.username}`} className="font-semibold text-rose-600 hover:underline">
+                <Icon name="camera" /> <T vi="Xem portfolio trên Studio" en="View the Studio portfolio" /> →
+              </Link>
+            </li>
+          )}
+          {v.websiteUrl && (
+            <li>
+              <a href={v.websiteUrl} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-stone-700 hover:text-rose-600">
+                <Icon name="domain" /> {v.websiteUrl.replace(/^https:\/\/(www\.)?/, "")}
+              </a>
+            </li>
+          )}
+          {v.facebookUrl && (
+            <li>
+              <a href={v.facebookUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-stone-700 hover:text-rose-600">
+                <Icon name="link" /> Facebook
+              </a>
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-col">
+      <JsonLd
+        graph={[
+          localBusinessLd({
+            name: v.name,
+            path: `/vendors/${v.slug}`,
+            description: v.tagline || v.description,
+            images: v.images.map((i) => vendorImageUrl(i.key)),
+            phone,
+            address: v.address,
+            region,
+            lat: v.lat,
+            lng: v.lng,
+            sameAs: [v.websiteUrl, v.facebookUrl],
+          }),
+          breadcrumbLd([["Trang chủ", "/"], ["Studio cưới", "/vendors"], [v.name, `/vendors/${v.slug}`]]),
+        ]}
+      />
       <SiteHeader active="dich-vu-cuoi" />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-6">
@@ -116,6 +192,8 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[slug]"
             ))}
           </div>
         )}
+
+        <div className="mt-6 lg:hidden">{contact}</div>
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_22rem]">
           <div className="min-w-0 space-y-10">
@@ -164,56 +242,7 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[slug]"
           </div>
 
           <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-            <div className="space-y-4 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
-              {v.priceFrom != null && (
-                <p className="text-sm text-stone-500">
-                  <T vi="Giá từ" en="From" />{" "}
-                  <b className="text-xl text-stone-900">
-                    <T vi={formatPrice(v.priceFrom)} en={formatPrice(v.priceFrom, "en")} />
-                  </b>
-                </p>
-              )}
-              <div className="grid gap-2">
-                {phone && (
-                  <a href={`tel:${phone}`} className="btn-primary justify-center">
-                    <Icon name="call" /> <T vi="Gọi" en="Call" /> {v.phone}
-                  </a>
-                )}
-                {zalo && (
-                  <a href={`https://zalo.me/${zalo}`} target="_blank" rel="noopener noreferrer" className="btn-secondary justify-center">
-                    <Icon name="comment" /> <T vi="Nhắn Zalo" en="Message on Zalo" />
-                  </a>
-                )}
-                <a href={dirHref} target="_blank" rel="noopener noreferrer" className="btn-secondary justify-center">
-                  <Icon name="compass" /> <T vi="Chỉ đường" en="Directions" />
-                </a>
-              </div>
-              {(v.websiteUrl || v.facebookUrl || (v.profile?.isPublic && v.profile.username)) && (
-                <ul className="space-y-2 border-t border-stone-100 pt-4 text-sm">
-                  {v.profile?.isPublic && (
-                    <li>
-                      <Link href={`/studio/${v.profile.username}`} className="font-semibold text-rose-600 hover:underline">
-                        <Icon name="camera" /> <T vi="Xem portfolio trên Studio" en="View the Studio portfolio" /> →
-                      </Link>
-                    </li>
-                  )}
-                  {v.websiteUrl && (
-                    <li>
-                      <a href={v.websiteUrl} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-stone-700 hover:text-rose-600">
-                        <Icon name="domain" /> {v.websiteUrl.replace(/^https:\/\/(www\.)?/, "")}
-                      </a>
-                    </li>
-                  )}
-                  {v.facebookUrl && (
-                    <li>
-                      <a href={v.facebookUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-stone-700 hover:text-rose-600">
-                        <Icon name="link" /> Facebook
-                      </a>
-                    </li>
-                  )}
-                </ul>
-              )}
-            </div>
+            <div className="max-lg:hidden">{contact}</div>
 
             {placeId && (
               <Suspense fallback={<div className="h-28 animate-pulse rounded-2xl bg-white/70" />}>

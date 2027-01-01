@@ -11,7 +11,7 @@ import { moneyIn } from "@/lib/site-lang";
 
 const description = `${CARD_TEMPLATES.length.toLocaleString("vi-VN")} mẫu thiệp thư tay: tỏ tình, gửi người yêu, sinh nhật, Giáng Sinh, chúc Tết, 8/3, Valentine, kỷ yếu. Chọn mẫu, viết lời của bạn, có nhạc và intro 3D, gửi bằng một link.`;
 export const metadata: Metadata = {
-  title: "Thiệp thư tay · Handwritten letters",
+  title: "Thiệp thư tay online: sinh nhật, tỏ tình, Giáng Sinh, Tết",
   description,
   alternates: { canonical: "/cards" },
   openGraph: letterGraph("Thiệp thư tay online", description),

@@ -1,15 +1,15 @@
-import { CollectionMenu } from "@/components/site/CollectionMenu";
-import { AppBack } from "@/components/app/AppBack";
 import Link from "next/link";
-import { display, Logo } from "@/components/site/Brand";
+import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
+import { JsonLd } from "@/components/site/JsonLd";
+import { breadcrumbLd } from "@/lib/seo";
 import { getPlanPrices } from "@/lib/plan-prices";
 import type { PlanPrices } from "@/lib/plans";
-import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
-import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
+import { SITE_TEXT, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
 import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryLabel, categoryOf, openingLabel, type Category, type Opening, type Template } from "@/templates";
-import { LuxeDevice as Device } from "@/components/site/LuxeDevice";
+import { TemplateCard } from "./TemplateCard";
 import { TemplateFilters } from "./TemplateFilters";
-import { TemplateHeart } from "./TemplateHeart";
+import { TemplatesMore } from "./TemplatesMore";
+import { styleHref } from "./styles";
 import { searchKey } from "./search";
 import "../luxe.css";
 
@@ -45,45 +45,14 @@ function countBy<K extends string>(keyOf: (t: Template) => K) {
 export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
   const c = galleryCopy(lang, await getPlanPrices());
   const ui = SITE_TEXT[lang];
-  const here = hrefIn(lang, "/templates");
-  const create = createHrefIn(lang);
-  const NAV: [string, string][] = [
-    [here, ui.templates],
-    ["/moments", ui.moments],
-    ["/explore", ui.explore],
-    [hrefIn(lang, "/about#bang-gia"), ui.pricing],
-  ];
   const cats = countBy(categoryOf);
   const opens = countBy((t) => t.opening);
   const freeCount = TEMPLATES.filter((t) => !t.premium).length;
 
   return (
-    <div className="lx-page lx-gallery">
-      <header className="lx-header sticky top-0 z-40 h-[64px]">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-6 px-5">
-          <div className="flex min-w-0 items-center gap-1">
-            <AppBack />
-            <Logo href={hrefIn(lang, "/")} />
-          </div>
-          <nav className="lx-nav hidden items-center gap-8 text-[13px] font-medium tracking-wide md:flex">
-            {NAV.map(([href, label]) => (
-              <Link key={href} href={href} prefetch={false} aria-current={href === here ? "page" : undefined}>
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex shrink-0 items-center gap-2.5 md:ml-0">
-            <SiteLangSwitch lang={lang} className="max-md:hidden" />
-            {/* lx-btn tự đặt display: ẩn qua thẻ bọc */}
-            <span className="max-[370px]:hidden">
-              <Link href={create} className="lx-btn lx-btn-gold shrink-0 !px-4 !py-2 !text-[13px]">
-                {ui.create}
-              </Link>
-            </span>
-          </div>
-          <CollectionMenu links={NAV} lang={lang} className="md:hidden" />
-        </div>
-      </header>
+    <div className="lx-page lx-gallery br-theme">
+      <JsonLd graph={[breadcrumbLd([[lang === "en" ? "Home" : "Trang chủ", hrefIn(lang, "/")], [c.title, hrefIn(lang, "/templates")]])]} />
+      <SiteHeader active="mau-thiep" lang={lang} />
 
       <section className="lx-gallery-title">
         <div>
@@ -132,53 +101,30 @@ export async function TemplatesGallery({ lang }: { lang: SiteLang }) {
               // Thẻ ngoài màn hình không vẽ: font và ảnh của các mẫu chỉ tải khi khách cuộn tới
               className="relative [contain-intrinsic-size:auto_30rem] [content-visibility:auto]"
             >
-              {/* Nút tim nằm ngoài thẻ <a> (không lồng nút trong link) */}
-              <TemplateHeart id={t.id} lang={lang} />
-              {/* Không prefetch: mỗi trang xem trước kéo theo ảnh lớn và font của mẫu đó */}
-              <Link href={hrefIn(lang, `/templates/${t.id}`)} prefetch={false} className="lx-card outline-none">
-                <div className="relative">
-                  <span className={`lx-badge ${t.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{t.premium ? "Premium" : ui.free}</span>
-                  <Device t={t}>
-                    <span className="lx-peek">
-                      {ui.preview} <span aria-hidden>⟶</span>
-                    </span>
-                  </Device>
-                </div>
-                <div className="mt-4 flex items-center gap-2 sm:mt-5">
-                  {/* Bảng màu của mẫu: nền, màu nhấn, chữ */}
-                  <span className="flex shrink-0 -space-x-1" aria-hidden>
-                    {[t.colors.bg, t.colors.accent, t.colors.text].map((color, k) => (
-                      <span key={k} className="h-3 w-3 rounded-full ring-2 ring-[var(--lx-bg)]" style={{ background: color }} />
-                    ))}
-                  </span>
-                  <p className="min-w-0 truncate text-xs font-semibold text-[var(--lx-gold)]">
-                    {categoryLabel(categoryOf(t), lang)} · {openingLabel(t.opening, lang)}
-                  </p>
-                </div>
-                <h2 className={`${display.className} lx-card-name mt-1 text-lg leading-tight sm:mt-1.5 sm:text-xl`}>{t.name}</h2>
-                {/* Mô tả mẫu chỉ có tiếng Việt */}
-                {lang === "vi" && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--lx-dim)] sm:mt-1.5 sm:text-[13px]">{t.description}</p>}
-              </Link>
+              <TemplateCard t={t} lang={lang} />
             </li>
           ))}
         </ul>
+        <TemplatesMore lang={lang} total={TEMPLATES.length} />
+
+        {/* Trang riêng từng phong cách (song ngữ tại chỗ) */}
+        <nav className="mt-16 border-t border-[var(--lx-line)] pt-10" aria-labelledby="phong-cach">
+          <h2 id="phong-cach" className={`${display.className} text-2xl sm:text-3xl`}>
+            {lang === "en" ? "Browse by style" : "Xem theo phong cách"}
+          </h2>
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {(Object.keys(CATEGORY_LABEL) as Category[]).map((k) => (
+              <li key={k}>
+                <Link href={styleHref(k)} prefetch={false} className="br-chip">
+                  {categoryLabel(k, lang)} ({cats.get(k) ?? 0})
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </main>
 
-      <footer className="site-footer flex flex-col items-center gap-4 border-t border-[var(--lx-line)] py-10">
-        <Logo href={hrefIn(lang, "/")} />
-        <nav className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-[var(--lx-dim)]">
-          <Link href="/terms" prefetch={false} className="transition hover:text-[var(--lx-ink)]">
-            {ui.terms}
-          </Link>
-          <Link href="/refund-policy" prefetch={false} className="transition hover:text-[var(--lx-ink)]">
-            {ui.refund}
-          </Link>
-          <Link href="/privacy" prefetch={false} className="transition hover:text-[var(--lx-ink)]">
-            {ui.privacy}
-          </Link>
-        </nav>
-        <SiteLangSwitch lang={lang} />
-      </footer>
+      <SiteFooter lang={lang} />
     </div>
   );
 }

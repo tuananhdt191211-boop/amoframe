@@ -517,14 +517,14 @@ export function SlideshowEditor({
                               value={r.title}
                               maxLength={TEXT_TITLE_MAX}
                               onChange={(e) => patch(r.key, { title: e.target.value })}
-                              placeholder={tr("Tiêu đề, VD: Ngày đầu gặp nhau", "Title, e.g. The day we met")}
+                              aria-label={tr("Tiêu đề, VD: Ngày đầu gặp nhau", "Title, e.g. The day we met")} placeholder={tr("Tiêu đề, VD: Ngày đầu gặp nhau", "Title, e.g. The day we met")}
                               className={`field-input !py-1.5 text-sm ${r.title.trim() ? "" : "!border-amber-400"}`}
                             />
                             <input
                               value={r.subtitle ?? ""}
                               maxLength={TEXT_SUB_MAX}
                               onChange={(e) => patch(r.key, { subtitle: e.target.value })}
-                              placeholder={tr("Dòng phụ, VD: Hà Nội, mùa thu 2021", "Subtitle, e.g. Hanoi, autumn 2021")}
+                              aria-label={tr("Dòng phụ, VD: Hà Nội, mùa thu 2021", "Subtitle, e.g. Hanoi, autumn 2021")} placeholder={tr("Dòng phụ, VD: Hà Nội, mùa thu 2021", "Subtitle, e.g. Hanoi, autumn 2021")}
                               className="field-input !py-1.5 text-sm"
                             />
                           </>
@@ -534,7 +534,7 @@ export function SlideshowEditor({
                               value={r.caption ?? ""}
                               maxLength={CAPTION_MAX}
                               onChange={(e) => patch(r.key, { caption: e.target.value })}
-                              placeholder={tr("Chú thích (không bắt buộc)", "Caption (optional)")}
+                              aria-label={tr("Chú thích (không bắt buộc)", "Caption (optional)")} placeholder={tr("Chú thích (không bắt buộc)", "Caption (optional)")}
                               className="field-input !py-1.5 text-sm"
                             />
                             {r.kind === "group" && (
@@ -748,7 +748,7 @@ export function SlideshowEditor({
       </div>
 
       {/* Thanh lưu */}
-      <div className="above-tabbar sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white/95 p-2.5 pl-4 shadow-lg">
+      <div className="above-tabbar sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-2.5 pl-4 shadow-lg">
         <p className="text-sm text-stone-600">
           {error ? (
             <span className="text-red-600">{error}</span>

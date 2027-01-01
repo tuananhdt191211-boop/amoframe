@@ -16,11 +16,13 @@ import { Avatar } from "@/components/studio/MasonryGallery";
 import { zaloLink } from "@/components/studio/StudioServer";
 import { Icon } from "@/components/MenuIcon";
 import { T, TL, type L } from "@/components/T";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Khám phá Studio",
-  description: "Tác phẩm của các nhiếp ảnh gia và họa sĩ: ảnh cưới, chân dung, phong cảnh, tranh sơn dầu, màu nước… Tìm người chụp, người vẽ cho ngày vui của bạn.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "Tìm nhiếp ảnh gia, họa sĩ chụp và vẽ cưới",
+  description: "Xem portfolio của nhiếp ảnh gia và họa sĩ: ảnh cưới, chân dung, phong cảnh, tranh sơn dầu, màu nước. Theo dõi, xem bảng giá và đặt lịch trực tiếp.",
+  path: "/explore",
+});
 
 type Search = Record<string, string | string[] | undefined>;
 type Filters = { tab?: string; nghe?: string; chuyenMon?: string; can?: string; sap?: string; sau?: string };

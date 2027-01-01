@@ -4,11 +4,13 @@ import { LegalSection, LegalShell, Li, P, SellerInfo, type Toc } from "@/compone
 import { PLANS } from "@/lib/plans";
 import { SITE_NAME } from "@/lib/site";
 import "../luxe.css";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Chính sách hoàn tiền · Refund policy",
+export const metadata: Metadata = pageMeta({
+  title: "Chính sách hoàn tiền",
   description: `Khi nào ${SITE_NAME} hoàn tiền gói thiệp, ảnh gốc Studio và chuyển khoản nhầm, cách gửi yêu cầu và thời gian nhận lại tiền.`,
-};
+  path: "/refund-policy",
+});
 
 const UPDATED = "22/12/2026";
 

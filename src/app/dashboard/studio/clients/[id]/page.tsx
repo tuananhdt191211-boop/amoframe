@@ -209,7 +209,7 @@ export default async function ClientPage({ params }: PageProps<"/dashboard/studi
             )}
             {freeAlbums.length > 0 ? (
               <form action={setAlbumClient.bind(null, client.id)} className="flex gap-2">
-                <select name="albumId" className="field-input min-w-0 flex-1" defaultValue="">
+                <select name="albumId" aria-label={t("Chọn album để gắn", "Pick an album to attach")} className="field-input min-w-0 flex-1" defaultValue="">
                   <option value="" disabled>
                     {t("Chọn album để gắn…", "Pick an album to attach…")}
                   </option>
@@ -334,7 +334,7 @@ export default async function ClientPage({ params }: PageProps<"/dashboard/studi
                 )}
               </p>
               <form action={mergeClient.bind(null, client.id)} className="mt-3 flex gap-2">
-                <select name="intoId" required defaultValue="" className="field-input min-w-0 flex-1">
+                <select name="intoId" aria-label={t("Chọn khách để gộp vào", "Client to merge into")} required defaultValue="" className="field-input min-w-0 flex-1">
                   <option value="" disabled>
                     {t("Chọn khách…", "Choose a client…")}
                   </option>

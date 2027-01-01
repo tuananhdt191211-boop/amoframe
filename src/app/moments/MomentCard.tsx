@@ -76,8 +76,8 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
       <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2.5 pt-10 text-white">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{couple}</p>
-          <Link href={`/templates/${templateId}`} className="text-[11px] text-white/80 hover:underline">
-            {tr("Mẫu", "Template")} {templateName} →
+          <Link href={`/templates/${templateId}`} className="block truncate text-xs text-white/80 hover:underline">
+            {tr("Mẫu", "Template")} {templateName}
           </Link>
         </div>
         <button
@@ -93,7 +93,7 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
       </figcaption>
 
       <div className="absolute right-2 top-2 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
-        <button type="button" onClick={() => setMenu((m) => !m)} aria-label={tr("Báo cáo ảnh", "Report photo")} className="rounded-full bg-black/40 px-2 text-white backdrop-blur">
+        <button type="button" onClick={() => setMenu((m) => !m)} aria-label={tr("Báo cáo ảnh", "Report photo")} className="grid h-9 w-9 place-content-center rounded-full bg-black/40 text-white backdrop-blur">
           ⋯
         </button>
         {menu && (

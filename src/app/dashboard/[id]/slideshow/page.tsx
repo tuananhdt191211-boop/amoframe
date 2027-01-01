@@ -78,7 +78,7 @@ export default async function SlideshowAdminPage({ params }: PageProps<"/dashboa
               <h2 className="text-lg font-semibold">{t("Link trình chiếu", "Slideshow link")}</h2>
               {link ? (
                 <>
-                  <input readOnly value={link} className="field-input font-mono text-xs" />
+                  <input readOnly aria-label={t("Link trình chiếu", "Slideshow link")} value={link} className="field-input font-mono text-xs" />
                   <div className="flex flex-wrap gap-2">
                     <a href={link} target="_blank" rel="noopener noreferrer" className="btn-primary !px-5 !py-2 text-sm">
                       ▶ {t("Mở slideshow", "Open the slideshow")}

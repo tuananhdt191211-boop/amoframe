@@ -5,10 +5,13 @@ import { TEMPLATES } from "@/templates";
 import { TemplatesGallery } from "./TemplatesGallery";
 import "../luxe.css";
 
+const title = `${TEMPLATES.length} mẫu thiệp cưới online đẹp`;
+const description = "Mẫu thiệp cưới online hoa tươi, tối giản, truyền thống, Hàn Quốc, chất liệu Việt… có màn mở thiệp, nhạc nền, album ảnh. Xem thử ngay, không cần đăng ký.";
+
 export const metadata: Metadata = {
-  title: "Mẫu thiệp cưới",
-  description: `${TEMPLATES.length} mẫu thiệp cưới online: hoa tươi, tối giản, truyền thống, Hàn Quốc… với màn mở đầu 3D, nhạc nền, album ảnh và hiệu ứng chuyển động.`,
-  openGraph: shareGraph("templates", "vi"),
+  title,
+  description,
+  openGraph: shareGraph("templates", "vi", { title, description }),
   alternates: langAlternates("/templates", "vi"),
 };
 

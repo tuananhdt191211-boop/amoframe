@@ -33,6 +33,7 @@ Built so far: auth, invitation create/edit from 739 templates, the public invita
 This file holds the commands and the rules that apply everywhere. Each feature has its own notes in `docs/agents/`, with the conventions, invariants and owner decisions for that area:
 
 - [docs/agents/i18n.md](docs/agents/i18n.md): the VI/EN site: `/en` twins, `<T>`, `useTr`, `getTr`, server messages. Read it before adding any UI text.
+- [docs/agents/seo.md](docs/agents/seo.md): page titles, canonical links, structured data, template style pages.
 - [docs/agents/ui-shell.md](docs/agents/ui-shell.md): page transitions, app mode (PWA / store wrappers), phone layout rules, the site theme.
 - [docs/agents/pages.md](docs/agents/pages.md): landing page, personal home (`/home`), `/templates`, privacy page, PWA install, Web Push.
 - [docs/agents/auth.md](docs/agents/auth.md): Google / Facebook login, account avatar and its sync with the Studio avatar.

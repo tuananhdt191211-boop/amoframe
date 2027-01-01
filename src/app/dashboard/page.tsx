@@ -66,7 +66,7 @@ export default async function DashboardPage() {
                       <img src="/phim/giay-song-hy.webp" alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover" />
                     )}
                     <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/25 to-transparent" aria-hidden />
-                    <span className="absolute left-4 top-4 rounded-full border border-white/25 px-2.5 py-0.5 text-xs font-medium text-white/90 backdrop-blur-sm">
+                    <span className="absolute left-4 top-4 rounded-md bg-black/50 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
                       {planLabel(w.plan, t.lang)}
                     </span>
                     {days >= 0 && (

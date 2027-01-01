@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import { mapsKey, openNow, placeRating, searchPlaces } from "@/lib/google-places";
+import { pageMeta } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 import {
   distanceKm,
@@ -28,10 +29,26 @@ import { T } from "@/components/T";
 // Đọc bộ lọc trên URL theo từng request; dữ liệu đã cache trong vendors-public.ts / google-places.ts
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Studio cưới, váy cô dâu & vest chú rể gần bạn · Wedding studios near you",
-  description: `Tìm studio chụp ảnh cưới, tiệm váy cô dâu và vest chú rể gần bạn: khoảng cách, giờ mở cửa, đánh giá Google Maps, gọi và chỉ đường một chạm. Trên ${SITE_NAME}.`,
-};
+/**
+ * Google: mỗi mục ở một tỉnh ("Studio chụp ảnh Đà Nẵng") là một trang riêng khi trên web đã có đơn vị ở đó;
+ * mọi bộ lọc khác (vị trí, sao, bán kính, câu hỏi) chỉ về trang gốc để không thành trang trùng.
+ */
+export async function generateMetadata({ searchParams }: PageProps<"/vendors">): Promise<Metadata> {
+  const f = parseFilters(await searchParams);
+  const { focus, area } = f;
+  const cats = focus.categories as readonly string[];
+  if (area?.kind === "province" && (await getVendors(null)).some((v) => v.province === area.province.value && cats.includes(v.category)))
+    return pageMeta({
+      title: `${focus.label} cưới ở ${area.province.name}`.replace("cô dâu cưới", "cô dâu").replace("chú rể cưới", "chú rể"),
+      description: `Danh sách ${focus.short} ở ${area.province.name}: ảnh mẫu, giá từ, địa chỉ, số điện thoại và chỉ đường. Gọi hoặc nhắn Zalo trực tiếp, không qua trung gian.`,
+      path: `/vendors?${new URLSearchParams({ ...(focus.value !== FOCUS[0].value && { muc: focus.value }), tinh: area.province.value })}`,
+    });
+  return pageMeta({
+    title: "Tìm studio chụp ảnh cưới, váy cưới, vest gần bạn",
+    description: "Studio chụp ảnh cưới, tiệm váy cô dâu và vest chú rể theo tỉnh thành: ảnh mẫu, giá, giờ mở cửa, đánh giá Google Maps. Gọi và chỉ đường một chạm.",
+    path: "/vendors",
+  });
+}
 
 type At = { lat: number; lng: number };
 type Province = (typeof PROVINCES)[number];
@@ -185,7 +202,10 @@ export default async function VendorsPage({ searchParams }: PageProps<"/vendors"
             </Suspense>
           </>
         ) : (
-          <PickArea focus={focus} />
+          // Chưa chọn khu vực: xem ngay các đơn vị đã có trên web; chưa có ai thì mời chọn khu vực
+          <Suspense key={`v${key}`} fallback={<GridSkeleton />}>
+            <Listed f={f} empty={<PickArea focus={focus} />} />
+          </Suspense>
         )}
         <JoinCta />
       </main>
@@ -346,25 +366,24 @@ function PickArea({ focus }: { focus: Focus }) {
 const inFocus = (f: Filters) => (f.kind as { categories?: readonly string[] }).categories ?? (f.focus.categories as readonly string[]);
 
 /** Nhà cung cấp đã đăng ký và được duyệt trên web: luôn xếp trước kết quả Google */
-async function Listed({ f }: { f: Filters }) {
+async function Listed({ f, empty = null }: { f: Filters; empty?: ReactNode }) {
   const { area } = f;
-  if (!area) return null;
   const cats = inFocus(f);
   const all = (await getVendors(null)).filter((v) => cats.includes(v.category));
   const list = all
-    .map((v) => ({ v, km: area.kind === "near" && v.lat != null && v.lng != null ? distanceKm(area.at, { lat: v.lat, lng: v.lng }) : null }))
+    .map((v) => ({ v, km: area?.kind === "near" && v.lat != null && v.lng != null ? distanceKm(area.at, { lat: v.lat, lng: v.lng }) : null }))
     .filter(({ v, km }) =>
-      area.kind === "near" ? (km !== null ? km <= f.radius : v.province === area.province.value) : v.province === area.province.value,
+      !area ? true : area.kind === "near" ? (km !== null ? km <= f.radius : v.province === area.province.value) : v.province === area.province.value,
     )
     // Trang chính chủ quản lý trước, rồi theo khoảng cách
     .sort((a, b) => Number(b.v.isClaimed) - Number(a.v.isClaimed) || (a.km ?? Infinity) - (b.km ?? Infinity))
     .slice(0, 36);
-  if (!list.length) return null;
+  if (!list.length) return empty;
   const ratings = await Promise.all(list.map(({ v }) => placeRating(v.googlePlaceId)));
   return (
     <section>
       <SectionHead
-        title={<T vi={`Trên ${SITE_NAME}`} en={`On ${SITE_NAME}`} />}
+        title={area ? <T vi={`Trên ${SITE_NAME}`} en={`On ${SITE_NAME}`} /> : <T vi={`${f.focus.label} trên cả nước`} en={`${f.focus.en} across Vietnam`} />}
         note={
           <T
             vi="Trang có huy hiệu ✓ Đã xác thực do chính chủ quản lý: ảnh mẫu, bảng giá và liên hệ trực tiếp"

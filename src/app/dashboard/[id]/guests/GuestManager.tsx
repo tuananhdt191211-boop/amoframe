@@ -282,11 +282,11 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder={tr("Tìm tên, nhóm, SĐT…", "Search name, group, phone…")}
+                aria-label={tr("Tìm tên, nhóm, SĐT…", "Search name, group, phone…")} placeholder={tr("Tìm tên, nhóm, SĐT…", "Search name, group, phone…")}
                 className="field-input min-w-0 flex-1 basis-full !py-2 sm:max-w-xs sm:basis-0"
               />
               {hasSides && (
-                <select value={side} onChange={(e) => setSide(e.target.value)} className="field-input w-auto flex-1 !py-2 sm:flex-none">
+                <select value={side} aria-label={tr("Lọc theo nhà", "Filter by side")} onChange={(e) => setSide(e.target.value)} className="field-input w-auto flex-1 !py-2 sm:flex-none">
                   <option value="">{tr("Cả hai họ", "Both families")}</option>
                   <option value="groom">{tr("Nhà trai", "Groom's family")}</option>
                   <option value="bride">{tr("Nhà gái", "Bride's family")}</option>
@@ -294,7 +294,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
                 </select>
               )}
               {events.length > 0 && (
-                <select value={event} onChange={(e) => setEvent(e.target.value)} className="field-input w-auto min-w-0 flex-1 !py-2 sm:flex-none">
+                <select value={event} aria-label={tr("Lọc theo tiệc", "Filter by event")} onChange={(e) => setEvent(e.target.value)} className="field-input w-auto min-w-0 flex-1 !py-2 sm:flex-none">
                   <option value="">{tr("Mọi lễ", "All events")}</option>
                   {events.map((x) => (
                     <option key={x.id} value={x.id}>
@@ -304,7 +304,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
                 </select>
               )}
               {groups.length > 0 && (
-                <select value={group} onChange={(e) => setGroup(e.target.value)} className="field-input w-auto flex-1 !py-2 sm:flex-none">
+                <select value={group} aria-label={tr("Lọc theo nhóm", "Filter by group")} onChange={(e) => setGroup(e.target.value)} className="field-input w-auto flex-1 !py-2 sm:flex-none">
                   <option value="">{tr("Mọi nhóm", "All groups")}</option>
                   {groups.map((x) => (
                     <option key={x}>{x}</option>

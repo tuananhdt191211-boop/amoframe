@@ -3,7 +3,7 @@ import Link from "next/link";
 import { StatusPage } from "@/components/site/StatusPage";
 import { T } from "@/components/T";
 
-export const metadata: Metadata = { title: "Không tìm thấy trang · Page not found", robots: { index: false } };
+export const metadata: Metadata = { title: "Không tìm thấy trang", robots: { index: false } };
 
 /** 404 cho mọi đường dẫn không có và mọi notFound() (thiệp đã ẩn / đổi link, album riêng tư…) */
 export default function NotFound() {
