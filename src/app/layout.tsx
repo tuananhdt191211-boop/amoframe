@@ -10,7 +10,7 @@ import { APP_NAME, SITE_NAME, siteUrl } from "@/lib/site";
 import { shareGraph } from "@/lib/share-image";
 import { HOME_DESCRIPTION, HOME_TITLE } from "@/lib/site";
 import { SITE_LANG_SCRIPT } from "@/lib/site-lang";
-import { beVietnam, display } from "./landing-fonts";
+import { beVietnam, display, playfair } from "./landing-fonts";
 import "./globals.css";
 import "./site.css";
 import "./bright-theme.css";
@@ -33,8 +33,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // App đã cài: thanh trạng thái trắng liền với header (app-theme.css); trong trình duyệt là màu nền giấy
-  themeColor: [{ media: "(display-mode: standalone)", color: "#ffffff" }, { color: "#f7f3ec" }],
+  // App đã cài: thanh trạng thái trắng liền với header (app-theme.css); trong trình duyệt cũng nền trắng
+  themeColor: [{ media: "(display-mode: standalone)", color: "#ffffff" }, { color: "#ffffff" }],
   // Bản app vẽ tràn cả vùng tai thỏ / thanh home; app-shell.css chừa khoảng bằng env(safe-area-inset-*)
   viewportFit: "cover",
 };
@@ -42,7 +42,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // data-app do script trong <head> đặt trước khi vẽ (chỉ khi chạy như app), nên React không so thuộc tính này
-    <html lang="vi" className={`${beVietnam.variable} ${display.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="vi" className={`${beVietnam.variable} ${display.variable} ${playfair.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: APP_MODE_SCRIPT }} />
         {/* Ngôn ngữ giao diện (trang /en hoặc nút VI / EN): đặt trước khi vẽ để <T> không nháy chữ */}

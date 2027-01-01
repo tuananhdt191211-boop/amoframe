@@ -249,7 +249,7 @@ function AuthorRanking({ authors, compact = false }: { authors: Weekly["authors"
         const to = authorLink(a);
         const inner = (
           <>
-            <span className={`w-6 shrink-0 text-center font-serif text-base font-bold ${k < 3 ? "text-rose-600" : "text-stone-400"}`}>{k + 1}</span>
+            <span className={`w-6 shrink-0 text-center text-base font-bold ${k < 3 ? "text-rose-600" : "text-stone-400"}`}>{k + 1}</span>
             <Avatar name={a.name} url={authorAvatar(a)} size="sm" />
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-sm font-semibold text-stone-900">{a.name}</span>

@@ -1,14 +1,13 @@
-.auth-shell .auth-photo { margin: 1.5rem 0 1.5rem 1.5rem; border-radius: 4px; background: #dfd6cd; }
-.auth-border { position: absolute; inset: 1rem; border: 1px solid rgb(255 248 228 / 70%); }
+.auth-shell .auth-photo { background: #5b0d1e; }
 .auth-form { margin-top: 2rem; padding-inline: .5rem; }
-.auth-form h1 { line-height: 1.25; font-size: clamp(2rem, 3.3vw, 2.75rem); letter-spacing: -.03em; }
-.auth-form h1 + p { margin-block: .65rem 1.5rem; line-height: 1.6; color: #625753; }
-.auth-form .field-input { min-height: 48px; font-size: 1rem; background: #fffefa; border: 1px solid #d8ccc1; box-shadow: none; }
-.auth-form .field-input:focus { border-color: var(--color-brand); box-shadow: 0 0 0 3px #8f152412; }
+.auth-form h1 { line-height: 1.25; font-size: clamp(2.5rem, 4vw, 3.5rem); }
+.auth-form h1 + p { margin-block: .65rem 1.5rem; line-height: 1.6; color: #6d5a60; }
+.auth-form .field-input { min-height: 48px; font-size: 1rem; background: #fff; border: 1px solid rgb(91 13 30 / .3); box-shadow: none; }
+.auth-form .field-input:focus { border-color: var(--color-brand); box-shadow: 0 0 0 3px #a5122d12; }
 .auth-form .field-input[aria-invalid="true"] { border-color: #aa1833; }
 .auth-form .btn-primary { background: var(--color-brand); min-height: 48px; }
-.auth-form .btn-primary:hover:not(:disabled) { background: #661122; }
-.auth-form .text-stone-400 { color: #71665d; line-height: 1.6; }
+.auth-form .btn-primary:hover:not(:disabled) { background: #870d23; }
+.auth-form .text-stone-400 { color: #6d5a60; line-height: 1.6; }
 .auth-form :is(a,button):focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
 @media (max-width: 480px) {
   .auth-form { padding: 0; }

@@ -1,12 +1,12 @@
 /*
- * Giao diện chung của site: thiệp giấy in (lớp .br-theme trên gốc trang, các lớp br-*; nạp một lần trong layout.tsx).
+ * Giao diện chung của site: nền trắng, đỏ lụa áo dài, đỏ rượu, hồng nhạt (lớp .br-theme trên gốc trang, các lớp br-*; nạp một lần trong layout.tsx).
  * Viết trang bằng màu Tailwind bình thường (stone / rose / white…). Trang chủ và Mẫu thiệp dùng luxe.css
  * (lx-*, cùng bảng màu). Trang quản trị và thiệp cưới không dùng lớp này.
  */
 
 .br-theme {
-  color: #211a17;
-  background: #f7f3ec;
+  color: #1d1216;
+  background: #ffffff;
   /* Chữ nhẹ hơn một bậc: font-bold = 600, font-semibold = 500 (đậm quá trông nặng, kiểu "trang công cụ") */
   --font-weight-bold: 600;
   --font-weight-semibold: 500;
@@ -16,26 +16,31 @@
    Mọi rose-* / orange-* của Tailwind đổi sang họ đỏ và giấy này; góc bo lớn (2xl, 3xl) kéo về 8 đến 10px. */
 .br-theme,
 .lx-page {
-  --color-rose-50: #faf1ee;
-  --color-rose-100: #f3e0dc;
-  --color-rose-200: #e6c6c1;
-  --color-rose-300: #cf9a94;
-  --color-rose-400: #b8606a;
-  --color-rose-500: #a52a3b;
-  --color-rose-600: #8f1524;
-  --color-rose-700: #74101c;
-  --color-rose-800: #5f0c17;
-  --color-rose-900: #4a0a13;
-  --color-brand: #8f1524;
-  --color-brand-dark: #74101c;
-  --color-orange-50: #f5efe6;
-  --color-orange-100: #ece2d4;
-  --color-orange-200: #dccdb9;
-  --color-orange-300: #c4ad92;
-  --color-orange-400: #a88a69;
-  --color-orange-500: #8a6a4f;
-  --color-orange-600: #75573e;
-  --color-orange-700: #5d4430;
+  --color-rose-50: #f8efee;
+  --color-rose-100: #f3e1e2;
+  --color-rose-200: #e9c9cd;
+  --color-rose-300: #dcb7bb;
+  --color-rose-400: #c8566a;
+  --color-rose-500: #a5122d;
+  --color-rose-600: #a5122d;
+  --color-rose-700: #870d23;
+  --color-rose-800: #5b0d1e;
+  --color-rose-900: #3f0a17;
+  --color-stone-900: #1d1216;
+  --color-stone-500: #6d5a60;
+  --color-stone-200: #ece2e3;
+  --color-stone-100: #f6eeee;
+  --color-stone-50: #fcf8f8;
+  --color-brand: #a5122d;
+  --color-brand-dark: #870d23;
+  --color-orange-50: #f8efee;
+  --color-orange-100: #f3e1e2;
+  --color-orange-200: #e9c9cd;
+  --color-orange-300: #dcb7bb;
+  --color-orange-400: #b98a92;
+  --color-orange-500: #870d23;
+  --color-orange-600: #870d23;
+  --color-orange-700: #5b0d1e;
   /* Màu trạng thái (xanh, vàng, lam, tím của Tailwind) trầm lại như mực in, không tươi như bảng màu mặc định */
   --color-sky-50: #eff2f3;
   --color-sky-100: #e0e6e9;
@@ -65,14 +70,14 @@
   --radius-2xl: 0.5rem;
   --radius-3xl: 0.625rem;
 }
-/* Tiêu đề trang: Playfair mảnh, khít chữ, không nghiêng, không chuyển màu.
+/* Tiêu đề trang: Imbue mảnh (ft-display trong globals.css), không nghiêng, không chuyển màu.
    Trong layer base để lớp tiện ích Tailwind trên thẻ (font-sans, leading-*) vẫn thắng. */
 @layer base {
   .br-theme h1 {
     font-family: var(--font-display);
-    font-weight: 400;
-    letter-spacing: -0.012em;
-    line-height: 1.12;
+    font-weight: 300;
+    font-size-adjust: 0.49;
+    line-height: 1.2;
     font-variant-numeric: lining-nums;
   }
   .br-theme :is(h2, h3) {
@@ -133,7 +138,7 @@
 /* ===== Thanh tab dính dưới header ===== */
 .br-tabs {
   border-block: 1px solid rgb(28 25 23 / 0.07);
-  background: #fffdf9;
+  background: #ffffff;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -182,7 +187,7 @@
     transition: box-shadow 0.2s;
   }
   .br-lift:hover {
-    box-shadow: 0 0 0 1px rgb(33 26 23 / 0.35);
+    box-shadow: 0 0 0 1px rgb(91 13 30 / 0.35);
   }
   /* Mũi tên trượt sang phải khi rê chuột vào link chứa nó */
   :is(a, button):hover > .br-arrow,
@@ -200,7 +205,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #211a17;
+  background: #5b0d1e;
   color: white;
 }
 
@@ -208,7 +213,7 @@
 .br-rule {
   display: block;
   height: 1px;
-  background: rgb(33 26 23 / 0.12);
+  background: rgb(91 13 30 / 0.12);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -223,3 +228,30 @@
 .br-theme .wedding-editor .editor-actions a { display: inline-flex; align-items: center; }
 .br-theme .wedding-editor .editor-actions .btn-primary { background: var(--color-brand); }
 .br-theme .wedding-editor .editor-actions .btn-primary:hover { background: var(--color-brand-dark); }
+
+/* ===== Phần đầu các trang công khai (.app-hero): mảng hồng nhạt tràn hai mép, tiêu đề lớn. Bản app giữ phần đầu gọn (app-shell.css) ===== */
+:is(.br-theme, .lx-page) :is(h1, h2) {
+  text-wrap: balance;
+}
+html:not([data-app]) .br-theme:has(.app-hero) {
+  overflow-x: clip;
+}
+html:not([data-app]) .app-hero {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  padding-block: clamp(2.25rem, 5vw, 4.25rem);
+}
+html:not([data-app]) .app-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw);
+  background: #f8efee;
+}
+html:not([data-app]) .app-hero h1 {
+  font-size: clamp(2.9rem, 6.2vw, 5.4rem);
+  line-height: 1.16;
+  color: #5b0d1e;
+}

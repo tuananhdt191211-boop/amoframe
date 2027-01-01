@@ -7,7 +7,7 @@ import { SiteLangSwitch } from "./SiteLangSwitch";
 
 /**
  * Khung trang đăng nhập / đăng ký (bản tiếng Việt: src/app/(auth)/layout.tsx, tiếng Anh: src/app/en/(auth)/layout.tsx): màn hình chia đôi, trái là ảnh cưới thật
- * (public/mau, Unsplash License), phải là form trên nền giấy. Điện thoại chỉ thấy phần form.
+ * (public/mau, Unsplash License), phải là form trên nền trắng. Điện thoại chỉ thấy phần form.
  */
 export function AuthShell({ lang, children }: { lang: SiteLang; children: ReactNode }) {
   return (
@@ -15,7 +15,6 @@ export function AuthShell({ lang, children }: { lang: SiteLang; children: ReactN
       {/* ---- Ảnh ---- */}
       <aside className="auth-photo relative hidden overflow-hidden lg:block">
         <img src="/mau/aodai-lg.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="auth-border" aria-hidden />
       </aside>
 
       {/* ---- Form ---- */}

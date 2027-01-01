@@ -27,7 +27,7 @@ import {
 } from "next/font/google";
 
 // Ba font này dùng chung với giao diện site: khai báo một lần ở landing-fonts.ts để không tải trùng
-export { beVietnam, display as playfair, script as greatVibes } from "@/app/landing-fonts";
+export { beVietnam, playfair, script as greatVibes } from "@/app/landing-fonts";
 
 // Mọi font đều có bộ ký tự tiếng Việt (font hệ thống làm vỡ dấu, đừng dùng).
 // preload: false vì file này được import ở mọi trang có mẫu thiệp: trình duyệt chỉ tải font mà trang thực sự dùng.

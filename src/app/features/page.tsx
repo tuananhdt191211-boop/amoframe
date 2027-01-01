@@ -19,7 +19,7 @@ import { pageMeta } from "@/lib/seo";
 
 /*
  * /features: giới thiệu từng chức năng của web cho khách (không có trò chơi /restaurant /farm /pond).
- * Trang tĩnh, song ngữ bằng <T>. Phong cách như trang chủ (hm-*): ảnh thật, chữ có chân, kẻ mảnh, không emoji / biểu tượng.
+ * Trang tĩnh, song ngữ bằng <T>. Phong cách như trang chủ (hm-*): ảnh thật, chữ có chân, mảng màu phẳng, không emoji / biểu tượng.
  * Số liệu gói (số ảnh, số bài, thời hạn) đọc từ PLANS, giá từ getPlanPrices để luôn khớp. Thêm chức năng mới thì thêm một dòng vào GROUPS.
  */
 
@@ -457,68 +457,65 @@ const cell = (v: L | string) => (typeof v === "string" ? v : <T vi={v.vi} en={v.
 export default async function FeaturesPage() {
   const rows = compareRows(await getPlanPrices());
   return (
-    <div className="lx-page hm flex min-h-screen flex-col">
+    <div className="lx-page hm hm-paper flex min-h-screen flex-col">
       <SiteHeader active="tinh-nang" />
       <main className="flex-1">
         {/* ================= Mở đầu + mục lục ================= */}
-        <section className="hm-blush py-16 sm:py-24">
-          <div className="mx-auto max-w-7xl px-5">
-            <div className="mo-hero">
-            <div>
-              <h1 className={`${display.className} text-[2.5rem] font-normal leading-[1.08] sm:text-[3.4rem]`}>
-                <T vi={`Mọi thứ ${SITE_NAME} làm được cho đám cưới của bạn`} en={`Everything ${SITE_NAME} does for your wedding`} />
-              </h1>
-              <p className="mt-6 max-w-2xl text-[16.5px] leading-relaxed text-[var(--lx-dim)]">
-                <T
+        <section className="hm-hero ft-hero">
+          <div className="hm-hero-text">
+            <h1 className={display.className}>
+              <T vi={`Mọi thứ ${SITE_NAME} làm được cho đám cưới của bạn`} en={`Everything ${SITE_NAME} does for your wedding`} />
+            </h1>
+            <p className="hm-intro">
+              <T
                   vi="Từ tấm thiệp gửi khách, danh sách khách mời, quà mừng, nhạc, ảnh, đến sổ thu chi, tìm studio cưới, và bộ công cụ riêng cho nhiếp ảnh gia. Mỗi phần dưới đây nói ngắn gọn chức năng đó làm gì."
                   en="From the invitation you send, the guest list, gifts, music and photos, to the wedding budget, finding a studio, and a toolkit for photographers. Each part below says briefly what it does."
                 />
-              </p>
-              <div className="mt-9 flex flex-wrap items-center gap-6">
-                <Link href={CREATE_HREF} className="hm-btn hm-btn-primary">
-                  <T vi="Tạo thiệp miễn phí" en="Create a free invitation" />
-                </Link>
-                <a href="#so-sanh-goi" className="hm-link">
-                  <T vi="So sánh các gói" en="Compare plans" /> <span aria-hidden>→</span>
-                </a>
-              </div>
+            </p>
+            <div className="hm-actions">
+              <Link href={CREATE_HREF} className="hm-btn hm-btn-light">
+                <T vi="Tạo thiệp miễn phí" en="Create a free invitation" />
+              </Link>
+              <a href="#so-sanh-goi" className="hm-browse">
+                <T vi="So sánh các gói" en="Compare plans" />
+              </a>
             </div>
-            <Film id="quat-do" className="mo-hero-film max-lg:mt-10" eager />
-            </div>
-            <nav aria-label="Mục lục · Contents" className="mt-14 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-              {[...GROUPS.map((g) => [g.id, g.label] as const), ["so-sanh-goi", { vi: "So sánh các gói", en: "Compare plans" }] as const].map(([id, label], i) => (
-                <a key={id} href={`#${id}`} className="hm-rule group flex items-baseline gap-4 py-3.5 text-[15px] transition hover:text-rose-700">
-                  <span className={`${display.className} w-6 text-[var(--lx-dim)] lining-nums`}>{String(i + 1).padStart(2, "0")}</span>
-                  <T vi={label.vi} en={label.en} />
-                </a>
-              ))}
-            </nav>
           </div>
+          <Film id="quat-do" className="hm-hero-film" eager />
         </section>
+        <nav aria-label="Mục lục · Contents" className="hm-wrap ft-index">
+          {[...GROUPS.map((g) => [g.id, g.label] as const), ["so-sanh-goi", { vi: "So sánh các gói", en: "Compare plans" }] as const].map(([id, label]) => (
+            <a key={id} href={`#${id}`} className={display.className}>
+              <T vi={label.vi} en={label.en} />
+            </a>
+          ))}
+        </nav>
 
         {/* ================= Từng nhóm chức năng ================= */}
         {GROUPS.map((g, gi) => (
-          <section key={g.id} id={g.id} className={`scroll-mt-28 py-20 sm:py-28 ${g.dark ? "hm-dark relative overflow-hidden" : "border-t border-[var(--lx-line)]"}`}>
-            <div className={`mx-auto grid max-w-7xl gap-12 px-5 lg:gap-20 ${gi % 2 ? "lg:grid-cols-[1.2fr_0.8fr]" : "lg:grid-cols-[0.8fr_1.2fr]"}`}>
+          <section key={g.id} id={g.id} className={`scroll-mt-28 hm-section ${g.dark ? "hm-dark" : gi % 2 ? "" : "hm-soft"}`}>
+            <div className={`hm-wrap grid gap-12 lg:gap-20 ${gi % 2 ? "lg:grid-cols-[1.1fr_1fr]" : "lg:grid-cols-[1fr_1.1fr]"}`}>
               <div className={`lg:sticky lg:top-28 lg:self-start ${gi % 2 ? "lg:order-last" : ""}`}>
-                <h2 className={`${display.className} text-[2.1rem] font-normal leading-[1.1] sm:text-[2.8rem]`}>
-                  <T vi={g.title.vi} en={g.title.en} />
-                </h2>
-                <p className={`mt-5 text-[16px] leading-relaxed ${g.dark ? "text-white/70" : "text-[var(--lx-dim)]"}`}>
-                  <T vi={g.desc.vi} en={g.desc.en} />
-                </p>
-                <div className="hm-photo mt-9 aspect-[4/3] max-lg:max-w-md" aria-hidden>
+                <div className="hm-heading">
+                  <h2 className={display.className}>
+                    <T vi={g.title.vi} en={g.title.en} />
+                  </h2>
+                  <p>
+                    <T vi={g.desc.vi} en={g.desc.en} />
+                  </p>
+                </div>
+                <div className="hm-photo mt-9 aspect-[4/3]" aria-hidden>
                   <img src={g.img} alt="" loading="lazy" />
                 </div>
               </div>
               <div className="grid content-start gap-x-10 gap-y-9 sm:grid-cols-2">
                 {g.items.map((f) => (
-                  <div key={f.t.vi} className="hm-rule pt-5">
+                  <div key={f.t.vi}>
                     <h3 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg font-semibold">
                       <T vi={f.t.vi} en={f.t.en} />
                       {f.tag && <TagBadge tag={f.tag} dark={g.dark} />}
                     </h3>
-                    <p className={`mt-2 leading-relaxed ${g.dark ? "text-white/70" : "text-[var(--lx-dim)]"}`}>
+                    <p className={`mt-2 leading-relaxed ${g.dark ? "text-white/80" : "text-[var(--lx-dim)]"}`}>
                       <T vi={f.d.vi} en={f.d.en} />
                     </p>
                   </div>
@@ -529,13 +526,13 @@ export default async function FeaturesPage() {
         ))}
 
         {/* ================= So sánh gói ================= */}
-        <section id="so-sanh-goi" className="scroll-mt-28 border-t border-[var(--lx-line)] py-20 sm:py-28">
+        <section id="so-sanh-goi" className="scroll-mt-28 hm-section">
           <div className="mx-auto max-w-5xl px-5">
-            <div className="max-w-2xl">
-              <h2 className={`${display.className} text-[2.1rem] font-normal leading-[1.1] sm:text-5xl`}>
+            <div className="hm-heading">
+              <h2 className={display.className}>
                 <T vi="Gói nào có gì" en="What each plan includes" />
               </h2>
-              <p className="mt-5 text-[16px] leading-relaxed text-[var(--lx-dim)]">
+              <p>
                 <T
                   vi="Gói tính theo từng đám cưới, trả một lần, không gia hạn hằng tháng. Nâng cấp sau chỉ trả phần chênh lệch."
                   en="Plans are per wedding, paid once, no monthly renewal. Upgrading later costs only the difference."
@@ -584,7 +581,7 @@ export default async function FeaturesPage() {
                 <T vi={`Dùng thử ${free.trialDays} ngày`} en={`Start the ${free.trialDays}-day trial`} />
               </Link>
               <Link href="/templates" prefetch={false} className="hm-link">
-                <T vi="Xem mẫu thiệp" en="Browse templates" /> <span aria-hidden>→</span>
+                <T vi="Xem mẫu thiệp" en="Browse templates" />
               </Link>
             </div>
           </div>

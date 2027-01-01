@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/mau */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { HeaderAccount, MenuAccount } from "@/components/HeaderAccount";
 import { Logo } from "@/components/site/Brand";
@@ -10,7 +10,6 @@ import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/s
 import { InstallLink } from "@/components/pwa/InstallApp";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 import { landingCopy } from "./landing-copy";
-import { solarToLunar, canChiYear } from "@/lib/lunar";
 import { OPENING_LABEL, TEMPLATES, getTemplate, isTemplateId, openingLabel } from "@/templates";
 import { TemplateCover } from "@/templates/TemplateCover";
 import { Film } from "@/components/motion/Film";
@@ -18,23 +17,20 @@ import { JsonLd } from "@/components/site/JsonLd";
 import { SiteMenu } from "@/components/site/SiteMenu";
 import { faqLd, organizationLd, serviceLd, websiteLd } from "@/lib/seo";
 import type { FilmId } from "@/components/motion/films";
-import { HeroStack } from "./HeroStack";
+import { LunarDate } from "./LunarDate";
+import { TryOpening } from "./TryOpening";
 import { display } from "./landing-fonts";
 import "./luxe.css";
 import "./home.css";
 
 /*
  * Trang giới thiệu cho khách chưa đăng nhập (người đã đăng nhập được proxy đưa sang /home).
- * Lấy chất liệu từ thiệp giấy (home.css, lớp hm-paper): nền giấy phẳng, mực đen, đỏ áo dài, góc gần vuông.
- * Màu và chi tiết nằm ở ảnh cưới và chính các tấm thiệp; phần khung giữ yên. Không nhãn viết hoa giãn chữ,
- * không chữ chuyển màu, không quầng sáng. Chuyển động lấy từ chính tấm thiệp: phim mở phong bì,
- * chồng thiệp xếp lên nhau khi cuộn (motion.css, components/motion). Chạy một lần rồi đứng yên, hoặc đi theo tay cuộn.
- * Thứ tự: tạo thiệp (sản phẩm chính) → các kiểu mở thiệp → mẫu thiệp → cách làm → tính năng trong thiệp → các dịch vụ khác
+ * Bảng màu chung của cả hai app: nền trắng, đỏ lụa áo dài, đỏ rượu, hồng nhạt (home.css). Tiêu đề Imbue cỡ lớn.
+ * Điểm nhấn là chính sản phẩm: cánh cửa đỏ mở ra ảnh cưới, khách gõ tên mình rồi xem phong bì mở, chọn ngày dương ra ngày âm.
+ * Chuyển động chạy một lần rồi đứng yên, hoặc đi theo tay cuộn (motion.css, components/motion).
+ * Thứ tự: phần đầu → thử mở thiệp → mẫu thiệp → cách làm → ngày âm → tính năng trong thiệp → các dịch vụ khác
  * → Creator Studio cho nhiếp ảnh gia → bảng giá → hỏi đáp → lời mời cuối.
  */
-
-/** Chồng thiệp lật được ở đầu trang: chọn các mẫu khác hẳn nhau về màu và bố cục */
-const HERO_CARDS = ["khe-vuon", "hy-thu-dau-son", "hoa-hue", "voan-dem", "theu-lua-dieu", "lattrang-tra", "net-suong"];
 
 /** Hai hàng thiệp trôi ngược chiều nhau khi cuộn ở phần Bộ sưu tập */
 const ROWS = [
@@ -42,11 +38,8 @@ const ROWS = [
   ["thu-in-cam-dat", "da-tiec-luc-bao", "maydan-hong-dat", "thu-tay-ngoc-trai", "hoa-hue", "theu-lua-dieu", "voan-dem", "lattrang-tra", "net-suong"],
 ];
 
-/** Sáu thước phim mở thiệp chạy lần lượt ngay dưới phần đầu; bấm vào xem thử một mẫu mở kiểu đó */
+/** Sáu kiểu mở cho khách thử với tên mình (TryOpening), cùng thứ tự tên trong landing-copy.ts */
 const OPENINGS: FilmId[] = ["giay-song-hy", "hoa-do", "cua-do", "cuon-sen-trang", "nhan-do", "quat-do"];
-
-/** Ngày cưới mẫu (cùng ngày với thiệp mẫu) để minh họa phần lịch âm */
-const SAMPLE_DATE = { day: 20, month: 12, year: 2027 };
 
 /** Thẻ ảnh các mục khác của site (chữ theo ngôn ngữ trong landing-copy.ts, cùng thứ tự) */
 const SERVICES: { href: string; img: string }[] = [
@@ -115,73 +108,49 @@ export async function Landing({ lang }: { lang: SiteLang }) {
       </header>
 
       <main className="flex-1">
-        {/* ================= Phần đầu: tạo thiệp ================= */}
+        {/* ================= Phần đầu: câu chào trên nền đỏ, cánh cửa đỏ mở ra ảnh cưới ================= */}
         <section className="hm-hero">
           <div className="hm-hero-text">
-            <div className="hm-vow" aria-hidden="true">
-              <svg viewBox="0 0 68 42" width="58" height="36" fill="none" stroke="currentColor" strokeWidth="1.4">
-                <circle cx="24" cy="23" r="14" /><circle cx="43" cy="23" r="14" />
-                <path d="m37 6 3-4h7l3 4-7 7zM37 6h13m-9 0 2-4 3 4-3 7z" fill="var(--lx-bg)" strokeLinejoin="round"/>
-              </svg>
-            </div>
-            <h1 className={display.className}>{c.hero.title} <em>{c.hero.accent}</em></h1>
+            <h1 className={`${display.className} mo-words`}>
+              {[c.hero.title, c.hero.accent].map((line, i) => (
+                <span key={line} className="mo-word" style={{ "--i": i * 2 } as CSSProperties}>
+                  <span>{line} </span>
+                </span>
+              ))}
+            </h1>
             <p className="hm-intro">{c.hero.lead}</p>
             <div className="hm-actions">
-              <Link href={create} className="hm-btn hm-btn-primary">{ui.createFree} <span aria-hidden>→</span></Link>
+              <Link href={create} className="hm-btn hm-btn-light">{ui.createFree}</Link>
               <Link href={to("/templates")} prefetch={false} className="hm-browse">{c.hero.browse}</Link>
             </div>
             <p className="hm-trial">{c.hero.note}</p>
           </div>
+          <Film id="cua-do" className="hm-hero-film" delay={500} eager>
+            <img src="/mau/red-lg.webp" alt="" width={1200} height={1800} fetchPriority="high" />
+          </Film>
+        </section>
 
-          {/* Ảnh cưới trong vòm, chồng thiệp đặt lên góc: khách kéo / bấm để xem mẫu khác */}
-          <div className="hm-hero-scene">
-            <div className="hm-hero-window">
-              <img src="/mau/red-lg.webp" alt={c.hero.photo} width={1200} height={1800} fetchPriority="high" className="hm-hero-photo" />
-            </div>
-            <HeroStack
-              label={c.hero.stack}
-              next={c.hero.next}
-              view={ui.preview}
-              cards={HERO_CARDS.filter(isTemplateId).map((id) => {
-                const t = getTemplate(id);
-                return { id, name: t.name, href: to(`/templates/${id}`), cover: <TemplateCover key={id} template={t} className="h-full" /> };
+        {/* ================= Thử mở thiệp với tên của khách ================= */}
+        <section className="hm-section">
+          <div className="hm-wrap">
+            <Heading title={c.openings.title(openings)}>{c.openings.desc}</Heading>
+            <TryOpening
+              copy={c.openings.form}
+              signup={to("/signup")}
+              next={lang === "en" ? "/dashboard/new?lang=en" : "/dashboard/new"}
+              options={OPENINGS.map((film, i) => {
+                const t = TEMPLATES.find((x) => x.photoOpening === film);
+                return { film, name: c.openings.names[i], href: to(t ? `/templates/${t.id}` : "/templates") };
               })}
             />
           </div>
         </section>
 
-        {/* ================= Các kiểu mở thiệp: sáu thước phim liền nhau ================= */}
-        <section className="hm-openings">
-          <div className="mx-auto max-w-7xl px-5">
-            <Heading title={c.openings.title(openings)}>{c.openings.desc}</Heading>
-          </div>
-          <ul className="hm-films" data-mo="off">
-            {OPENINGS.map((film, i) => {
-              const t = TEMPLATES.find((x) => x.photoOpening === film);
-              return (
-                <li key={film}>
-                  <Link href={to(t ? `/templates/${t.id}` : "/templates")} prefetch={false} className="group block">
-                    <Film id={film} delay={i * 260} className="hm-film">
-                      {film === "cua-do" ? <img src="/mau/white-lg.webp" alt="" loading="lazy" className="object-[50%_85%]" /> : <CardNames />}
-                    </Film>
-                    <span className="hm-film-name">
-                      {c.openings.names[i]}
-                      <span aria-hidden className="br-arrow">
-                        →
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
         {/* ================= Bộ sưu tập mẫu ================= */}
-        <section id="mau-thiep" className="hm-sheet scroll-mt-20 overflow-x-clip py-20 sm:py-28">
-          <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 md:flex-row md:items-end md:justify-between">
+        <section id="mau-thiep" className="hm-section hm-soft scroll-mt-16 overflow-x-clip">
+          <div className="hm-wrap hm-split">
             <Heading title={c.collection.title}>{c.collection.desc(openings)}</Heading>
-            <Link href={to("/templates")} prefetch={false} className="hm-link shrink-0 self-start md:self-auto">
+            <Link href={to("/templates")} prefetch={false} className="hm-btn hm-btn-primary">
               {c.collection.all}
             </Link>
           </div>
@@ -190,10 +159,10 @@ export async function Landing({ lang }: { lang: SiteLang }) {
         </section>
 
         {/* ================= Ba bước: ba tấm thiệp xếp chồng lên nhau khi cuộn ================= */}
-        <section className="py-20 sm:py-28">
-          <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 md:flex-row md:items-end md:justify-between">
+        <section className="hm-section">
+          <div className="hm-wrap hm-split">
             <Heading title={c.steps.title} />
-            <Link href={create} className="hm-btn hm-btn-primary shrink-0 self-start md:self-auto">
+            <Link href={create} className="hm-btn hm-btn-primary">
               {c.steps.cta}
             </Link>
           </div>
@@ -201,11 +170,10 @@ export async function Landing({ lang }: { lang: SiteLang }) {
             {c.steps.items.map(([title, desc], i) => (
               <li key={title}>
                 <div className="hm-step-text">
-                  <span className={`${display.className} hm-step-no`} aria-hidden>
-                    {i + 1}
-                  </span>
-                  <h3 className={`${display.className} text-[1.75rem] leading-tight sm:text-4xl`}>{title}</h3>
-                  <p className="mt-3 max-w-md leading-relaxed opacity-80 sm:mt-4 sm:text-[17px]">{desc}</p>
+                  <h3 className={display.className}>
+                    {i + 1}. {title}
+                  </h3>
+                  <p>{desc}</p>
                 </div>
                 <div className="hm-step-art" aria-hidden>
                   {i === 0 && (
@@ -216,19 +184,19 @@ export async function Landing({ lang }: { lang: SiteLang }) {
                     </div>
                   )}
                   {i === 1 && (
-                    <div className="hm-write">
-                      <p className={display.className}>
+                    <div className={`${display.className} hm-write`}>
+                      <p>
                         <span>Minh Khang</span>
                         <i>&</i>
                         <span>Thu Hà</span>
                       </p>
-                      <SampleDate lang={lang} />
+                      <span>20.12.2027</span>
                     </div>
                   )}
                   {i === 2 && (
                     <Film id="giay-song-hy" className="h-full w-full">
                       <span className="text-[4cqw]">{c.steps.dear}</span>
-                      <span className={`${display.className} mt-[1cqw] text-[8cqw] leading-tight`}>{c.steps.guest}</span>
+                      <span className={`${display.className} mt-[1cqw] text-[9cqw]`}>{c.steps.guest}</span>
                     </Film>
                   )}
                 </div>
@@ -237,84 +205,83 @@ export async function Landing({ lang }: { lang: SiteLang }) {
           </ol>
         </section>
 
-        {/* ================= Tính năng trong thiệp ================= */}
-        <section id="tinh-nang" className="hm-sheet scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto grid max-w-7xl gap-12 px-5 lg:grid-cols-[1.35fr_1fr] lg:gap-20">
-            <div>
-              <Heading title={c.features.title}>{c.features.desc}</Heading>
-              <dl className="mt-10">
-                {c.features.items.map(([title, desc]) => (
-                  <div key={title} className="hm-rule grid gap-1 py-5 sm:grid-cols-[11rem_1fr] sm:gap-6">
-                    <dt className="font-semibold">{title}</dt>
-                    <dd className="leading-relaxed text-[var(--lx-dim)]">{desc}</dd>
-                  </div>
-                ))}
-              </dl>
-              <Link href="/features" prefetch={false} className="hm-link mt-6">
-                {c.features.all}
-              </Link>
-            </div>
-            <div className="lg:sticky lg:top-24 lg:self-start">
-              <div className="hm-photo aspect-[4/5]">
-                <img src="/mau/bouquet-lg.webp" alt="" loading="lazy" className="mo-drift" />
-              </div>
-              <SampleDate lang={lang} caption={c.features.dateNote} />
-            </div>
+        {/* ================= Ngày cưới phóng lớn: chọn ngày dương, ra ngày âm ================= */}
+        <section className="hm-section hm-soft">
+          <div className="hm-wrap">
+            <LunarDate lang={lang} title={c.features.dateNote} label={c.features.dateLabel} />
           </div>
         </section>
 
-        {/* ================= Các dịch vụ khác ================= */}
-        <section id="dich-vu" className="scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto max-w-7xl px-5">
-            <Heading title={c.services.title}>{c.services.desc}</Heading>
-            <div className="hm-services mt-12">
-              {SERVICES.map((s, i) => (
-                <Link key={s.href} href={s.href} prefetch={false} className="hm-service group">
-                  <div className="hm-photo">
-                    <img src={s.img} alt="" loading="lazy" />
-                  </div>
-                  <div>
-                    <h3 className={`${display.className} text-[1.375rem] leading-snug decoration-1 underline-offset-4 group-hover:underline sm:text-2xl`}>{c.services.items[i].title}</h3>
-                    <p className="mt-1.5 max-w-md text-[15px] leading-relaxed text-[var(--lx-dim)]">{c.services.items[i].desc}</p>
-                  </div>
-                </Link>
+        {/* ================= Tính năng trong thiệp ================= */}
+        <section id="tinh-nang" className="hm-features scroll-mt-16">
+          <div className="hm-features-photo">
+            <img src="/mau/bouquet-lg.webp" alt="" loading="lazy" className="mo-drift" />
+          </div>
+          <div className="hm-features-text">
+            <Heading title={c.features.title}>{c.features.desc}</Heading>
+            <dl>
+              {c.features.items.map(([title, desc]) => (
+                <div key={title} data-mo="rise">
+                  <dt>{title}</dt>
+                  <dd>{desc}</dd>
+                </div>
               ))}
-            </div>
+            </dl>
+            <Link href="/features" prefetch={false} className="hm-link mt-10">
+              {c.features.all}
+            </Link>
+          </div>
+        </section>
+
+        {/* ================= Các dịch vụ khác: rê vào tên nào thì ảnh bên phải đổi theo ================= */}
+        <section id="dich-vu" className="hm-section scroll-mt-16">
+          <div className="hm-wrap">
+            <Heading title={c.services.title}>{c.services.desc}</Heading>
+            <ul className="hm-services" data-mo="off">
+              {SERVICES.map((s, i) => (
+                <li key={s.href}>
+                  <Link href={s.href} prefetch={false}>
+                    <img src={s.img} alt="" loading="lazy" />
+                    <span>
+                      <h3 className={display.className}>{c.services.items[i].title}</h3>
+                      <p>{c.services.items[i].desc}</p>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
         {/* ================= Creator Studio ================= */}
-        <section id="creator-studio" className="hm-dark scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-[1fr_1.15fr] lg:gap-20">
-            <div>
-              <h2 className={`${display.className} text-[2rem] font-normal leading-[1.15] sm:text-[2.75rem]`}>{c.studio.title}</h2>
-              <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-white/70">{c.studio.desc}</p>
-              <ul className="mt-8 max-w-lg">
-                {c.studio.points.map((p) => (
-                  <li key={p} className="hm-rule py-4 text-[15px] text-white/90">
-                    {p}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-8 flex flex-wrap items-center gap-6">
-                <Link href="/dashboard/studio" prefetch={false} className="hm-btn hm-btn-light">
-                  {c.studio.cta}
-                </Link>
-                <Link href="/explore" prefetch={false} className="hm-link">
-                  {c.studio.see}
-                </Link>
-              </div>
+        <section id="creator-studio" className="hm-dark hm-studio scroll-mt-16">
+          <div className="hm-studio-text">
+            <Heading title={c.studio.title}>{c.studio.desc}</Heading>
+            <ul>
+              {c.studio.points.map((p) => (
+                <li key={p} data-mo="rise">
+                  {p}
+                </li>
+              ))}
+            </ul>
+            <div className="hm-actions">
+              <Link href="/dashboard/studio" prefetch={false} className="hm-btn hm-btn-light">
+                {c.studio.cta}
+              </Link>
+              <Link href="/explore" prefetch={false} className="hm-browse">
+                {c.studio.see}
+              </Link>
             </div>
-            {/* Ống kính mở khẩu, trong vòng kính là một khung của buổi chụp */}
-            <Film id="kinh-dong" className="hm-lens">
-              <img src="/mau/aodai-lg.webp" alt="" loading="lazy" />
-            </Film>
           </div>
+          {/* Ống kính mở khẩu, trong vòng kính là một khung của buổi chụp */}
+          <Film id="kinh-dong" className="hm-lens">
+            <img src="/mau/aodai-lg.webp" alt="" loading="lazy" />
+          </Film>
         </section>
 
         {/* ================= Bảng giá ================= */}
-        <section id="bang-gia" className="scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto max-w-7xl px-5">
+        <section id="bang-gia" className="hm-section scroll-mt-16">
+          <div className="hm-wrap">
             <Heading title={c.pricing.title}>{c.pricing.desc}</Heading>
             <div className="hm-plans mt-12">
               {(["FREE", "PREMIUM", "VIP"] as const).map((plan) => (
@@ -340,8 +307,8 @@ export async function Landing({ lang }: { lang: SiteLang }) {
         </section>
 
         {/* ================= Hỏi đáp ================= */}
-        <section id="hoi-dap" className="hm-sheet scroll-mt-20 py-20 sm:py-28">
-          <div className="mx-auto grid max-w-7xl gap-10 px-5 md:grid-cols-[1fr_1.6fr] md:gap-20">
+        <section id="hoi-dap" className="hm-section hm-soft scroll-mt-16">
+          <div className="hm-wrap grid gap-10 md:grid-cols-[1fr_1.6fr] md:gap-20">
             <div className="md:sticky md:top-28 md:self-start">
               <Heading title={c.faq.title}>
                 {c.faq.desc}
@@ -366,7 +333,7 @@ export async function Landing({ lang }: { lang: SiteLang }) {
         {/* ================= Lời mời cuối: nền đỏ áo dài nối liền với ảnh ================= */}
         <section className="hm-final">
           <div className="hm-final-text">
-            <h2 className={`${display.className} text-[2.25rem] font-normal leading-[1.15] sm:text-[3.25rem]`}>{c.final.title}</h2>
+            <h2 className={display.className}>{c.final.title}</h2>
             <p className="mt-5 max-w-md text-[17px] leading-relaxed text-white/85">{c.final.desc}</p>
             <Link href={create} className="hm-btn hm-btn-light mt-8">
               {ui.createFree}
@@ -377,13 +344,13 @@ export async function Landing({ lang }: { lang: SiteLang }) {
       </main>
 
       {/* ================= Footer ================= */}
-      <footer className="site-footer border-t border-[var(--lx-line)] bg-white py-16 text-sm text-[var(--lx-dim)]">
-        <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-          <div>
-            <Logo href={hrefIn(lang, "/")} />
+      <footer className="site-footer ui-footer py-16 text-sm">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-5 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+          <div className="col-span-2 lg:col-span-1">
+            <Logo light href={hrefIn(lang, "/")} />
             <p className="mt-4 max-w-xs leading-relaxed">{c.footer.tagline}</p>
             <SiteLangSwitch lang={lang} className="mt-5" />
-            <InstallLink className="mt-5 block font-semibold text-[var(--lx-ink)] underline-offset-4 hover:underline" />
+            <InstallLink className="mt-5 block font-medium text-white underline-offset-4 hover:underline" />
           </div>
           <FooterCol
             title={c.footer.invitations}
@@ -417,7 +384,7 @@ export async function Landing({ lang }: { lang: SiteLang }) {
             ]}
           />
         </div>
-        <p className="mx-auto mt-14 max-w-7xl border-t border-[var(--lx-line)] px-5 pt-6 text-xs">© {SITE_NAME}</p>
+        <p className="mx-auto mt-14 max-w-7xl px-5 text-xs">© {SITE_NAME}</p>
       </footer>
     </div>
   );
@@ -439,9 +406,9 @@ function NavLink({ href, className, children }: { href: string; className?: stri
 
 function Heading({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="max-w-2xl">
-      <h2 className={`${display.className} text-balance text-[2rem] font-normal leading-[1.15] sm:text-[2.75rem]`}>{title}</h2>
-      {children && <p className="mt-4 text-[17px] leading-relaxed text-[var(--lx-dim)]">{children}</p>}
+    <div className="hm-heading">
+      <h2 className={display.className}>{title}</h2>
+      {children && <p>{children}</p>}
     </div>
   );
 }
@@ -449,27 +416,17 @@ function Heading({ title, children }: { title: string; children?: ReactNode }) {
 function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
   return (
     <div>
-      <p className="font-semibold text-[var(--lx-ink)]">{title}</p>
+      <p className="font-medium text-white">{title}</p>
       <ul className="mt-4 space-y-2.5">
         {links.map(([href, label]) => (
           <li key={href}>
-            <NavLink href={href} className="transition hover:text-[var(--lx-ink)]">
+            <NavLink href={href} className="transition hover:text-white">
               {label}
             </NavLink>
           </li>
         ))}
       </ul>
     </div>
-  );
-}
-
-/** Tên cô dâu chú rể mẫu, in lên tờ thiệp trong phim khi phong bì đã mở */
-function CardNames() {
-  return (
-    <span className={`${display.className} text-[7.5cqw] leading-[1.25]`}>
-      Minh Khang
-      <br />& Thu Hà
-    </span>
   );
 }
 
@@ -495,39 +452,15 @@ function TemplateRow({ ids, lang, dir }: { ids: string[]; lang: SiteLang; dir: "
   );
 }
 
-/**
- * Khối ngày cưới như in trên thiệp Việt: thứ, ngày, tháng rồi dòng "nhằm ngày" âm lịch.
- * Ngày âm tính thật bằng src/lib/lunar.ts, đúng như trên thiệp của khách.
- */
-function SampleDate({ lang, caption }: { lang: SiteLang; caption?: string }) {
-  const { day, month, year } = SAMPLE_DATE;
-  const date = new Date(Date.UTC(year, month - 1, day, 5));
-  const lunar = solarToLunar(day, month, year);
-  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang === "en" ? "en-US" : "vi-VN", { timeZone: "Asia/Ho_Chi_Minh", ...o }).format(date);
-  return (
-    <figure className="mt-8">
-      <div className={`${display.className} hm-date`}>
-        <span>{part({ weekday: "long" })}</span>
-        <strong>{day}</strong>
-        <span>{lang === "en" ? part({ month: "long" }) : `Tháng ${month}`}</span>
-      </div>
-      <p className="mt-3 text-center text-[15px]">
-        {lang === "en" ? `Lunar date: day ${lunar.day}, month ${lunar.month}, ${canChiYear(lunar.year)}` : `Nhằm ngày ${lunar.day} tháng ${lunar.month} năm ${canChiYear(lunar.year)}`}
-      </p>
-      {caption && <figcaption className="mt-3 text-center text-sm text-[var(--lx-dim)]">{caption}</figcaption>}
-    </figure>
-  );
-}
-
 function Plan({ name, price, features, main, cta, href, per }: { name: string; price: string; features: string[]; main?: boolean; cta: string; href: string; per: string }) {
   return (
     <div className={main ? "hm-plan hm-plan-featured" : "hm-plan"}>
-      <h3 className="text-lg font-semibold">{name}</h3>
+      <h3 className="text-lg font-medium">{name}</h3>
       <p className="mt-4 flex items-baseline gap-2">
-        <span className={`${display.className} text-[2.75rem] leading-none lining-nums`}>{price}</span>
-        <span className="text-sm text-[var(--lx-dim)]">{per}</span>
+        <span className={`${display.className} hm-plan-price`}>{price}</span>
+        <span className="text-sm opacity-75">{per}</span>
       </p>
-      <Link href={href} className={`hm-btn mt-7 w-full ${main ? "hm-btn-primary" : "hm-btn-outline"}`}>
+      <Link href={href} className={`hm-btn mt-7 w-full ${main ? "hm-btn-light" : "hm-btn-outline"}`}>
         {cta}
       </Link>
       <ul className="mt-7 space-y-3 text-[15px] leading-relaxed">

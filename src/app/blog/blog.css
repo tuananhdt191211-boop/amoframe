@@ -34,14 +34,14 @@
 .bl-prose em {
 }
 .bl-prose a {
-  color: #8f1524;
+  color: #a5122d;
   text-decoration: underline;
-  text-decoration-color: rgb(143 21 36 / 0.4);
+  text-decoration-color: rgb(165 18 45 / 0.4);
   text-underline-offset: 3px;
   transition: text-decoration-color 0.2s;
 }
 .bl-prose a:hover {
-  text-decoration-color: #8f1524;
+  text-decoration-color: #a5122d;
 }
 .bl-prose ul,
 .bl-prose ol {
@@ -60,14 +60,14 @@
   top: 0.78em;
   width: 5px;
   height: 5px;
-  background: #8f1524;
+  background: #a5122d;
   border-radius: 999px;
 }
 .bl-prose ol {
   list-style: decimal;
 }
 .bl-prose ol > li::marker {
-  color: #8f1524;
+  color: #a5122d;
   font-weight: 650;
 }
 .bl-prose li + li {
@@ -76,7 +76,7 @@
 .bl-prose blockquote {
   position: relative;
   padding: 0.4em 0 0.4em 1.4em;
-  border-left: 2px solid #8f1524;
+  border-left: 2px solid #a5122d;
   color: #57534e;
   font-family: var(--bl-display, "Playfair Display"), serif;
   font-style: normal;
@@ -99,7 +99,7 @@
     border-color 0.2s;
 }
 .bl-card:hover {
-  border-color: rgb(33 26 23 / 0.35);
+  border-color: rgb(91 13 30 / 0.35);
 }
 
 /* Chữ vào trang */
@@ -115,7 +115,7 @@
 
 /* Tim bật lên khi bấm thích */
 .bl-like[data-on="true"] svg {
-  animation: bl-like 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  animation: bl-like 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes bl-like {
   40% {

@@ -254,7 +254,7 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
                       </span>
                     </LuxeDevice>
                   </div>
-                  <h3 className={`${display.className} lx-card-name mt-4 truncate text-lg`}>{s.name}</h3>
+                  <h3 className="lx-card-name mt-4 truncate text-base font-semibold">{s.name}</h3>
                 </Link>
               </li>
             ))}

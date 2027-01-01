@@ -1,5 +1,5 @@
 import { Film } from "@/components/motion/Film";
-import { playfair } from "@/templates/fonts";
+import { display } from "@/app/landing-fonts";
 import { CREATE_HREF } from "@/lib/auth-redirect";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -36,7 +36,7 @@ export default async function MomentsPage({ searchParams }: PageProps<"/moments"
       <section className="app-hero mx-auto max-w-6xl px-5 w-full pb-6 pt-12">
         <div className="mo-hero">
         <div>
-        <h1 className={`${playfair.className} text-4xl font-normal sm:text-5xl`}>
+        <h1 className={`${display.className} text-4xl font-normal sm:text-5xl`}>
           <T vi="Khoảnh khắc cưới" en="Wedding moments" />
         </h1>
         <p className="mt-3 max-w-xl text-stone-600">

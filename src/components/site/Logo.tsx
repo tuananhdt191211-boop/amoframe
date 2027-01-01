@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { display } from "@/app/landing-fonts";
+import { playfair } from "@/app/landing-fonts";
 import { SITE_NAME } from "@/lib/site";
 
 /* Logo dùng được ở cả server lẫn client (trang lỗi). Các trang khác nhập qua Brand.tsx */
@@ -55,7 +55,7 @@ export function Logo({ href = "/", light = false, size = "md" }: { href?: string
       {/* light: trên nền tối (trang đăng nhập admin) */}
       <span aria-hidden className="leading-none">
         <span
-          className={`${display.className} -mr-[0.3em] block whitespace-nowrap font-medium uppercase tracking-[0.24em] sm:tracking-[0.3em] ${lg ? "text-[1.45rem]" : "text-[0.95rem] sm:text-[1.2rem]"} ${
+          className={`${playfair.className} -mr-[0.3em] block whitespace-nowrap font-medium uppercase tracking-[0.24em] sm:tracking-[0.3em] ${lg ? "text-[1.45rem]" : "text-[0.95rem] sm:text-[1.2rem]"} ${
             light ? "bg-gradient-to-r from-[#f1d6bf] via-[#d8ab88] to-[#f1d6bf] bg-clip-text text-transparent" : "text-stone-900"
           }`}
         >

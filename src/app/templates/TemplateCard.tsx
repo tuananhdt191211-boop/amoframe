@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { S, T } from "@/components/T";
 import { LuxeDevice as Device } from "@/components/site/LuxeDevice";
-import { display } from "@/components/site/Brand";
 import { hrefIn, type SiteLang } from "@/lib/site-lang";
 import { categoryLabel, categoryOf, openingLabel, type Template } from "@/templates";
 import { TemplateHeart } from "./TemplateHeart";
@@ -33,7 +32,7 @@ export function TemplateCard({ t, lang }: { t: Template; lang?: SiteLang }) {
             <T lang={lang} vi={`${categoryLabel(categoryOf(t))} · ${openingLabel(t.opening)}`} en={`${categoryLabel(categoryOf(t), "en")} · ${openingLabel(t.opening, "en")}`} />
           </p>
         </div>
-        <h2 className={`${display.className} lx-card-name mt-1 text-lg leading-tight sm:mt-1.5 sm:text-xl`}>{t.name}</h2>
+        <h2 className="lx-card-name mt-1 text-base font-semibold leading-snug sm:mt-1.5 sm:text-lg">{t.name}</h2>
         {/* Mô tả mẫu chỉ có tiếng Việt */}
         {lang !== "en" && (
           <p data-l={lang ? undefined : "vi"} className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--lx-dim)] sm:mt-1.5 sm:text-[13px]">
