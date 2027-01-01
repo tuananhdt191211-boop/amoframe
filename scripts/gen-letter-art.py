@@ -32,6 +32,16 @@ STICKERS = {
     "mu-tot-nghiep": "1f393", "truong-hoc": "1f3eb", "chong-sach": "1f4da", "ba-lo": "1f392", "but-chi": "270f-fe0f", "bang-khen": "1f4dc",
     "huy-chuong": "1f3c5", "cup-vang": "1f3c6", "ghi-ta": "1f3b8", "bong-ro": "1f3c0", "thuoc-ke": "1f4d0", "co-cu-nhan": "1f469-200d-1f393",
     "cau-cu-nhan": "1f468-200d-1f393", "ghim": "1f4cc", "la-phong": "1f341", "bang-hinh": "1f4fc", "cuon-phim": "1f39e-fe0f", "luu-but": "1f4dd",
+    # Các dịp trong năm (01/2027)
+    "dong-ho": "1f55b", "binh-minh": "1f305", "ruou-no": "1f37e", "bong-guong": "1faa9", "phao-que": "1f387",
+    "cuon-len": "1f9f6", "noi-canh": "1f372", "chau-cay": "1fab4", "gio-may": "1f9fa", "bat-com": "1f35a", "me-con": "1f469-200d-1f467",
+    "ca-vat": "1f454", "cau-ca": "1f3a3", "hop-do-nghe": "1f9f0", "quan-co": "265f-fe0f", "o-to": "1f697", "dong-ho-tay": "231a", "bong-da": "26bd",
+    "dai-radio": "1f4fb", "bua": "1f528", "kinh": "1f453", "bao-giay": "1f4f0", "bo-con": "1f468-200d-1f466",
+    "dieu": "1fa81", "ky-lan": "1f984", "khung-long": "1f995", "xep-hinh": "1f9e9", "but-sap": "1f58d-fe0f", "yo-yo": "1fa80", "ngua-go": "1f3a0",
+    "ro-bot": "1f916", "rap-xiec": "1f3aa", "gau-truc": "1f43c", "mat-troi": "1f31e",
+    "banh-trung-thu": "1f96e", "trang-ram": "1f315", "tho-ngoc": "1f407", "su-tu": "1f981", "trong": "1f941", "den-dau": "1fa94",
+    "mu-rong-vanh": "1f452", "giay-cao-got": "1f460", "dam-but": "1f33a",
+    "cu-meo": "1f989", "tao-do": "1f34e", "dia-cau": "1f30f", "kinh-hien-vi": "1f52c", "co-giao": "1f469-200d-1f3eb", "thay-giao": "1f468-200d-1f3eb", "li-xi": "1f9e7",
 }
 
 
@@ -42,7 +52,11 @@ def save(img, name, size=None, q=84):
 
 
 def sticker(src, name):
-    im = Image.open(src).convert("RGBA")
+    outline(Image.open(src).convert("RGBA"), name)
+
+
+def outline(im, name):
+    """Viền trắng cắt bế quanh một hình 256px"""
     pad = 14
     c = Image.new("RGBA", (im.width + pad * 2, im.height + pad * 2))
     c.alpha_composite(im, (pad, pad))
@@ -391,10 +405,180 @@ def confetti(name, cols):
     save(im, name, 760)
 
 
+# ---------- Nhãn dán tự vẽ, những thứ bộ Fluent không có (vẽ 1024px rồi thu về 256px) ----------
+def den_ong_sao():
+    """Đèn ông sao: năm cánh giấy bóng kính gấp nổi, vòng tua giấy, cán tre"""
+    im = Image.new("RGBA", (1024, 1024))
+    d = ImageDraw.Draw(im)
+    cx, cy = 512, 430
+    d.line([(512, 560), (512, 1010)], fill=(150, 104, 52, 255), width=26)
+    d.line([(506, 560), (506, 1010)], fill=(214, 166, 98, 255), width=9)
+    n = 60  # vòng tua giấy quanh đèn
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        b = a + math.pi / n
+        c = ((250, 204, 72), (238, 96, 128), (92, 190, 150))[i % 3]
+        d.polygon([(cx + 352 * math.cos(a), cy + 352 * math.sin(a)), (cx + 414 * math.cos(b), cy + 414 * math.sin(b)), (cx + 352 * math.cos(a + 2 * math.pi / n), cy + 352 * math.sin(a + 2 * math.pi / n))], fill=c + (255,))
+    d.ellipse([cx - 360, cy - 360, cx + 360, cy + 360], outline=(246, 190, 60, 255), width=20)
+    d.ellipse([cx - 350, cy - 350, cx + 350, cy + 350], outline=(255, 232, 150, 255), width=6)
+    pts = star_pts(cx, cy, 372, 158, 5)
+    for i in range(10):  # mỗi cánh gập đôi: nửa sáng, nửa tối
+        p, q = pts[i], pts[(i + 1) % 10]
+        face = Image.new("RGBA", im.size)
+        ImageDraw.Draw(face).polygon([(cx, cy), p, q], fill=((246, 62, 66) if i % 2 else (196, 20, 42)) + (255,))
+        im.alpha_composite(face)
+    # Ánh nến bên trong hắt ra giữa đèn
+    glow = Image.new("RGBA", im.size, (255, 206, 92, 0))
+    g = Image.new("L", im.size)
+    ImageDraw.Draw(g).ellipse([cx - 150, cy - 150, cx + 150, cy + 150], fill=215)
+    star = Image.new("L", im.size)
+    ImageDraw.Draw(star).polygon(pts, fill=255)
+    glow.putalpha(ImageChops.multiply(g.filter(ImageFilter.GaussianBlur(70)), star))
+    im.alpha_composite(glow)
+    d = ImageDraw.Draw(im)
+    d.line(pts + pts[:2], fill=(255, 208, 84, 255), width=17, joint="curve")
+    for p in pts[::2]:
+        d.line([(cx, cy), p], fill=(255, 190, 80, 255), width=5)
+    for k in range(5):  # hoa giấy dán giữa đèn
+        a = 2 * math.pi * k / 5 - math.pi / 2
+        x, y = cx + 34 * math.cos(a), cy + 34 * math.sin(a)
+        d.ellipse([x - 32, y - 32, x + 32, y + 32], fill=(255, 244, 214, 255))
+    im.alpha_composite(ball(44, (250, 188, 50), dark=0.6), (cx - 22, cy - 22))
+    for side in (-1, 1):  # tua rua hai cánh dưới
+        x, y = pts[4 if side > 0 else 6]
+        for j in range(-3, 4):
+            d.line([(x, y + 6), (x + j * 9, y + 150)], fill=((250, 204, 72) if j % 2 else (238, 96, 128)) + (255,), width=8)
+        im.alpha_composite(ball(40, (250, 196, 60), dark=0.5), (int(x - 20), int(y - 8)))
+    return im
+
+
+def non_la():
+    """Nón lá nhìn nghiêng: các vành tre, thớ lá, quai lụa"""
+    S = 1024
+    im = Image.new("RGBA", (S, S))
+    top, L_, R_, by, ry = (512, 150), 56, 968, 640, 120
+    d = ImageDraw.Draw(im)
+    # Quai lụa vòng dưới vành
+    strap = [(200 + 624 * t / 60, 690 + 250 * math.sin(math.pi * t / 60)) for t in range(61)]
+    d.line(strap, fill=(188, 52, 104, 255), width=46, joint="curve")
+    d.line([(x, y - 9) for x, y in strap], fill=(238, 124, 164, 255), width=18, joint="curve")
+    # Lòng nón tối ở mép sau
+    d.ellipse([L_, by - ry, R_, by + ry], fill=(176, 132, 78, 255))
+    rim = [(512 + 456 * math.cos(t), by + ry * math.sin(t)) for t in [math.pi * i / 90 for i in range(91)]]
+    cone = Image.new("L", (S, S))
+    ImageDraw.Draw(cone).polygon([top] + rim, fill=255)
+    body = Image.new("RGBA", (S, S))
+    b = ImageDraw.Draw(body)
+    rr = random.Random(3)
+    for i in range(90):  # từng thớ lá, sáng ở bên trái
+        u = i / 90
+        k = 0.74 + 0.3 * math.exp(-((u - 0.64) ** 2) / 0.05) + rr.uniform(-0.035, 0.035)
+        b.polygon([top, rim[i], rim[i + 1]], fill=tuple(min(255, int(v * k)) for v in (250, 228, 180)) + (255,))
+    for i in range(0, 91, 9):
+        b.line([top, rim[i]], fill=(190, 148, 92, 255), width=4)
+    for k in range(2, 15):  # mười mấy vành tre
+        t = k / 15
+        ring = [(top[0] + (x - top[0]) * t, top[1] + (y - top[1]) * t) for x, y in rim]
+        b.line(ring, fill=(206, 164, 104, 255), width=6)
+        b.line([(x, y + 6) for x, y in ring], fill=(255, 244, 214, 255), width=3)
+    b.line([(x, y - 9) for x, y in rim], fill=(170, 118, 62, 255), width=22)
+    b.line([(x, y - 14) for x, y in rim], fill=(226, 180, 112, 255), width=8)
+    body.putalpha(ImageChops.multiply(body.getchannel("A"), cone))
+    im.alpha_composite(body)
+    return im
+
+
+def bang_phan():
+    """Bảng đen khung gỗ, nét phấn vẽ tim, hoa và mặt trời, phấn và khăn lau dưới máng"""
+    S = 1024
+    im = Image.new("RGBA", (S, S))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([30, 150, 994, 850], 46, fill=(150, 96, 48, 255))
+    d.rounded_rectangle([30, 150, 994, 826], 46, fill=(204, 146, 84, 255))
+    d.rounded_rectangle([44, 160, 980, 190], 15, fill=(232, 184, 124, 255))
+    d.rounded_rectangle([92, 212, 932, 770], 20, fill=(26, 74, 58, 255))
+    d.polygon([(104, 224), (560, 224), (300, 758), (104, 758)], fill=(36, 92, 72, 255))
+    chalk = Image.new("L", (S, S))
+    c = ImageDraw.Draw(chalk)
+    h = heart_poly(512, 480, 176)
+    c.line(h + h[:2], fill=255, width=24, joint="curve")
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        x, y = 232 + 42 * math.cos(a), 590 + 42 * math.sin(a)
+        c.ellipse([x - 32, y - 32, x + 32, y + 32], outline=255, width=11)
+    c.line([(232, 640), (238, 735)], fill=255, width=12)
+    c.ellipse([752, 276, 846, 370], outline=255, width=13)
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        c.line([(799 + 64 * math.cos(a), 323 + 64 * math.sin(a)), (799 + 92 * math.cos(a), 323 + 92 * math.sin(a))], fill=255, width=11)
+    c.polygon(star_pts(224, 330, 62, 27, 5), outline=255, width=11)
+    for y, w in ((590, 170), (640, 130), (690, 150)):
+        c.line([(716 + i * 10, y + 5 * math.sin(i * 0.9)) for i in range(w // 10)], fill=255, width=12)
+    grain = Image.effect_noise((S, S), 120).point(lambda v: 255 if v > 92 else 120)
+    tint = Image.new("RGBA", (S, S), (250, 246, 230, 255))
+    tint.putalpha(ImageChops.multiply(chalk, grain).filter(ImageFilter.GaussianBlur(1)))
+    im.alpha_composite(tint)
+    d = ImageDraw.Draw(im)
+    for x, w, col in ((180, 130, (255, 252, 244)), (340, 100, (250, 176, 190)), (470, 84, (250, 220, 120))):
+        d.rounded_rectangle([x, 792, x + w, 824], 14, fill=col + (255,))
+    d.rounded_rectangle([700, 756, 866, 826], 16, fill=(70, 98, 168, 255))
+    d.rounded_rectangle([700, 756, 866, 784], 14, fill=(232, 196, 138, 255))
+    return im
+
+
+def banh_chung():
+    """Bánh chưng vuông gói lá dong, lạt giang buộc ô cờ, nơ lạt đỏ"""
+    S = 1024
+    im = Image.new("RGBA", (S, S))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([110, 190, 914, 960], 70, fill=(28, 74, 36, 255))
+    d.rounded_rectangle([110, 130, 914, 890], 70, fill=(70, 134, 62, 255))
+    leaf = Image.new("RGBA", (S, S))
+    b = ImageDraw.Draw(leaf)
+    b.polygon([(110, 130), (914, 130), (512, 510)], fill=(104, 168, 82, 255))
+    b.polygon([(110, 130), (512, 510), (110, 890)], fill=(86, 150, 72, 255))
+    b.polygon([(914, 130), (914, 890), (512, 510)], fill=(62, 122, 56, 255))
+    b.polygon([(110, 890), (914, 890), (512, 510)], fill=(52, 108, 50, 255))
+    for i in range(1, 15):  # gân lá song song từng mặt gấp
+        t = i / 15
+        b.line([(110 + 402 * t, 130 + 380 * t), (914 - 402 * t, 130 + 380 * t)], fill=(128, 190, 102, 255), width=4)
+        b.line([(110 + 402 * t, 130 + 380 * t), (110 + 402 * t, 890 - 380 * t)], fill=(106, 170, 88, 255), width=4)
+        b.line([(914 - 402 * t, 130 + 380 * t), (914 - 402 * t, 890 - 380 * t)], fill=(80, 142, 70, 255), width=4)
+        b.line([(110 + 402 * t, 890 - 380 * t), (914 - 402 * t, 890 - 380 * t)], fill=(70, 130, 62, 255), width=4)
+    m = Image.new("L", (S, S))
+    ImageDraw.Draw(m).rounded_rectangle([110, 130, 914, 890], 70, fill=255)
+    leaf.putalpha(ImageChops.multiply(leaf.getchannel("A"), m))
+    im.alpha_composite(leaf)
+    d = ImageDraw.Draw(im)
+    for k in (0.3, 0.7):
+        x, y = 110 + 804 * k, 130 + 760 * k
+        for o, w, c in ((7, 34, (24, 62, 30)), (0, 30, (226, 190, 112)), (-7, 8, (252, 232, 172))):
+            d.line([(x + o, 132), (x + o, 958 if o == 0 else 888)], fill=c + (255,), width=w)
+            d.line([(112, y + o), (912, y + o)], fill=c + (255,), width=w)
+    for sd in (-1, 1):  # nơ đỏ ở giữa
+        d.polygon([(512, 510), (512 + sd * 210, 400), (512 + sd * 190, 600)], fill=(206, 32, 40, 255))
+        d.polygon([(512, 510), (512 + sd * 200, 500), (512 + sd * 190, 600)], fill=(164, 18, 32, 255))
+        d.polygon([(512, 520), (512 + sd * 60, 720), (512 + sd * 140, 690)], fill=(188, 24, 36, 255))
+    im.alpha_composite(ball(96, (226, 44, 48), dark=0.55), (464, 462))
+    return im
+
+
+DRAWN = {"banh-chung": banh_chung, "den-ong-sao": den_ong_sao, "non-la": non_la, "bang-phan": bang_phan}
+
+
+def drawn(name):
+    im = DRAWN[name]()
+    im = im.crop(im.getchannel("A").getbbox())
+    im.thumbnail((240, 240), Image.LANCZOS)
+    outline(im, name)
+
+
 def main(assets, only=()):
     if only:
         for name in only:
-            if name == "canh-phuong":
+            if name in DRAWN:
+                drawn(name)
+            elif name == "canh-phuong":
                 poinciana(name)
             else:
                 sticker(os.path.join(assets, STICKERS[name] + ".webp"), name)
@@ -402,6 +586,8 @@ def main(assets, only=()):
     if assets:
         for name, code in STICKERS.items():
             sticker(os.path.join(assets, code + ".webp"), name)
+    for name in DRAWN:
+        drawn(name)
     down, pi = math.pi / 2, math.pi
     fir("canh-thong", 1200, 900, [(40, 80, 0.45, 820), (60, 60, 0.05, 620), (40, 90, 0.95, 560), (300, 200, -0.1, 420), (320, 260, 1.05, 380)], berries=3)
     fir("thong-qua-chau", 1300, 1000, [(30, 60, 0.35, 900), (40, 40, 0.02, 700), (30, 80, 0.85, 560), (420, 180, 0.9, 340), (520, 170, -0.05, 420)], berries=2,

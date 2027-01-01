@@ -72,7 +72,7 @@ const TABS: Tab[] = [
 // Album Studio và lịch hẹn của thợ nằm ở app Amoframe Studio (nút Tạo này chỉ có trong app Thiệp, web không có)
 const CREATE: { href: string; icon: IconName; label: L; note: L }[] = [
   { href: "/dashboard/new", icon: "invite", label: { vi: "Tạo thiệp cưới", en: "Create an invitation" }, note: { vi: "Chọn mẫu, điền thông tin, gửi khách", en: "Pick a template, fill in, send to guests" } },
-  { href: "/cards", icon: "heart", label: { vi: "Viết thiệp thư tay", en: "Write a letter card" }, note: { vi: "Tỏ tình, sinh nhật, Giáng Sinh, Tết…", en: "Love, birthday, Christmas, New Year…" } },
+  { href: "/cards", icon: "heart", label: { vi: "Viết thiệp thư tay", en: "Write a letter card" }, note: { vi: "8/3, 14/2, Giáng Sinh, Tết, sinh nhật…", en: "Love, birthday, Christmas, New Year…" } },
   { href: "/community", icon: "image", label: { vi: "Đăng lên Cộng đồng", en: "Post to Community" }, note: { vi: "Khoe tác phẩm hoặc hỏi đáp", en: "Show your work or ask a question" } },
   { href: "/dashboard/blog/new", icon: "pen", label: { vi: "Viết bài blog", en: "Write a blog post" }, note: { vi: "Chia sẻ kinh nghiệm cưới", en: "Share wedding tips" } },
 ];

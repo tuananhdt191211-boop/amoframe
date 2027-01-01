@@ -27,6 +27,9 @@ export const TUNES = {
   "hoi-xuan": ["Hội xuân", "Spring Festival", "Amoframe"],
   "mua-phuong": ["Mùa phượng", "Flame Tree Season", "Amoframe"],
   "tan-truong": ["Tan trường", "After School", "Amoframe"],
+  "ram-trung-thu": ["Rằm tháng Tám", "Mid-Autumn Moon", "Amoframe"],
+  "long-me": ["Lời ru của mẹ", "Mother's Lullaby", "Amoframe"],
+  "thay-co": ["Bảng đen phấn trắng", "Blackboard and Chalk", "Amoframe"],
 } as const satisfies Record<string, readonly [vi: string, en: string, by: string]>;
 
 export type TuneKey = keyof typeof TUNES;
@@ -52,26 +55,70 @@ const BY_ART: Record<CardTemplate["theme"], Record<string, readonly [TuneKey, Tu
     "canh-thong": ["dem-thanh", "tannenbaum"], "qua-chau": ["jingle", "merry"], "day-thong": ["tannenbaum", "merry"], "cay-thong": ["tannenbaum", "jingle"],
     "ong-gia-noel": ["jingle", "merry"], "nguoi-tuyet": ["merry", "jingle"], "tuan-loc": ["jingle", "merry"], "bong-tuyet": ["dem-thanh", "greensleeves"],
     "nen-am": ["dem-thanh", "tannenbaum"], "nha-banh": ["merry", "tannenbaum"], "canh-cut": ["merry", "jingle"], "dem-thanh": ["dem-thanh", "greensleeves"],
+    "chuong-ngan": ["jingle", "dem-thanh"], "khan-len": ["merry", "tannenbaum"], "hop-qua": ["jingle", "merry"], "tra-mi": ["greensleeves", "dem-thanh"],
   },
   "chuc-tet": {
     "canh-dao": ["xuan-sang", "tra-xuan"], "canh-mai": ["xuan-sang", "hoi-xuan"], "long-den": ["hoi-xuan", "tra-xuan"], "phao-hoa": ["hoi-xuan", "auld"],
     "quyt-vang": ["xuan-sang", "hoi-xuan"], "de-con": ["hoi-xuan", "xuan-sang"], "tra-xuan": ["tra-xuan", "xuan-sang"], "phao-do": ["hoi-xuan", "xuan-sang"],
     "tra-mi": ["tra-xuan", "xuan-sang"], "nhu-vang": ["auld", "xuan-sang"], "lan-trang": ["tra-xuan", "auld"], "nguyet-que": ["xuan-sang", "tra-xuan"],
+    "banh-chung": ["hoi-xuan", "xuan-sang"], "li-xi": ["xuan-sang", "hoi-xuan"], "trong-hoi": ["hoi-xuan", "auld"], "tat-nien": ["tra-xuan", "auld"],
   },
   "mung-8-3": {
     "bo-hong": ["canon", "nang-som"], tulip: ["minuet", "nang-som"], "mau-don": ["gymnopedie", "canon"], "bo-hoa": ["nang-som", "minuet"],
     "son-moi": ["vong-xoay", "nhieu-sao"], "sen-trang": ["tra-xuan", "gymnopedie"], "hong-kem": ["elise", "canon"], "hong-hac": ["nang-som", "bong-bong"],
     "dong-tien": ["minuet", "nang-som"], "buom-xuan": ["vong-xoay", "minuet"], "vuong-mien": ["minuet", "canon"], "hue-tay": ["gymnopedie", "elise"],
+    "non-la": ["tra-xuan", "nang-som"], "me-con": ["ru", "nang-som"], "mu-rong-vanh": ["vong-xoay", "minuet"], "loa-ken": ["gymnopedie", "canon"],
   },
   valentine: {
     "so-co-la": ["nhieu-sao", "vong-xoay"], "hong-nhung": ["canon", "elise"], "mui-ten": ["vong-xoay", "nang-som"], "tim-nhu": ["elise", "gymnopedie"],
     "nhan-doi": ["canon", "gymnopedie"], "nu-hon": ["nhieu-sao", "canon"], "dau-tay": ["nang-som", "vong-xoay"], "ruou-vang": ["gymnopedie", "nhieu-sao"],
     "chia-khoa": ["vong-xoay", "elise"], cherry: ["nang-som", "nhieu-sao"], "hong-leo": ["greensleeves", "canon"], "trang-sao": ["nhieu-sao", "gymnopedie"],
+    "gau-bong": ["vong-xoay", "ru"], "tinh-ca": ["nhieu-sao", "elise"], "hong-trang": ["canon", "gymnopedie"], "hen-ho": ["vong-xoay", "bong-bong"],
   },
   "ky-yeu": {
     "canh-phuong": ["mua-phuong", "auld"], "mu-cu-nhan": ["tan-truong", "canon"], "san-truong": ["tan-truong", "mua-phuong"], "cuon-phim": ["auld", "mua-phuong"],
     "chong-sach": ["mua-phuong", "nang-som"], "hoa-tot-nghiep": ["canon", "mua-phuong"], "ba-lo": ["tan-truong", "nang-som"], "ghi-ta": ["mua-phuong", "tan-truong"],
     "doi-cu-nhan": ["tan-truong", "canon"], "huong-duong": ["nang-som", "tan-truong"], "cup-vang": ["tan-truong", "auld"], "bay-xa": ["nhieu-sao", "tan-truong"],
+  },
+  "nam-moi": {
+    "phao-hoa": ["auld", "nhieu-sao"], "dong-ho": ["auld", "bong-bong"], "binh-minh": ["nang-som", "gymnopedie"], "nang-ly": ["bong-bong", "auld"],
+    "giay-mau": ["bong-bong", "minuet"], "dem-tiec": ["nhieu-sao", "bong-bong"], "phao-que": ["nhieu-sao", "auld"], "nhu-vang": ["canon", "auld"],
+    "dong-am": ["greensleeves", "gymnopedie"], "hoa-trang": ["gymnopedie", "canon"], "bay-xa": ["bong-bong", "nang-som"], "co-bon-la": ["nang-som", "minuet"],
+  },
+  "ngay-cua-me": {
+    "hong-phan": ["canon", "long-me"], "me-con": ["long-me", "ru"], "noi-canh": ["long-me", "nang-som"], "cuon-len": ["ru", "long-me"],
+    "mau-don": ["gymnopedie", "canon"], "vuon-nha": ["nang-som", "long-me"], "gio-cho": ["long-me", "minuet"], "sen": ["tra-xuan", "long-me"],
+    "tra-chieu": ["tra-xuan", "gymnopedie"], "bo-hoa": ["minuet", "canon"], "non-me": ["long-me", "tra-xuan"], "hong-cam": ["elise", "nang-som"],
+  },
+  "ngay-cua-cha": {
+    "bo-con": ["nang-som", "ru"], "cau-ca": ["nang-som", "greensleeves"], "ca-vat": ["minuet", "canon"], "do-nghe": ["nang-som", "tan-truong"],
+    "ca-phe": ["nhieu-sao", "greensleeves"], "quan-co": ["gymnopedie", "minuet"], "bong-da": ["tan-truong", "bong-bong"], "o-to": ["tan-truong", "nang-som"],
+    "dai-radio": ["auld", "greensleeves"], "cup-vang": ["tan-truong", "canon"], "mu-non": ["greensleeves", "nang-som"], "huong-duong": ["nang-som", "canon"],
+  },
+  "thieu-nhi": {
+    "canh-dieu": ["nang-som", "bong-bong"], "ky-lan": ["vong-xoay", "minuet"], "khung-long": ["bong-bong", "tan-truong"], "bong-bay": ["bong-bong", "vong-xoay"],
+    "ngua-go": ["vong-xoay", "bong-bong"], "ro-bot": ["bong-bong", "tan-truong"], "but-sap": ["minuet", "nang-som"], "gau-truc": ["ru", "vong-xoay"],
+    "thu-bong": ["ru", "vong-xoay"], "ten-lua": ["nhieu-sao", "bong-bong"], "tiec-kem": ["bong-bong", "nang-som"], "giay-mau": ["tan-truong", "bong-bong"],
+  },
+  "vu-lan": {
+    "hong-do": ["long-me", "canon"], "hong-trang": ["gymnopedie", "long-me"], "sen-hong": ["tra-xuan", "long-me"], "sung-trang": ["gymnopedie", "tra-xuan"],
+    "hoa-dang": ["long-me", "gymnopedie"], "nen-am": ["gymnopedie", "long-me"], "bo-cau": ["greensleeves", "gymnopedie"], "me-con": ["long-me", "ru"],
+    "bo-con": ["long-me", "nang-som"], "non-la": ["tra-xuan", "long-me"], "chen-tra": ["tra-xuan", "gymnopedie"], "trang-ram": ["long-me", "nhieu-sao"],
+  },
+  "trung-thu": {
+    "den-ong-sao": ["ram-trung-thu", "hoi-xuan"], "trang-ram": ["ram-trung-thu", "nhieu-sao"], "banh-nuong": ["ram-trung-thu", "tra-xuan"], "tho-ngoc": ["ram-trung-thu", "ru"],
+    "mua-lan": ["hoi-xuan", "ram-trung-thu"], "trong-com": ["hoi-xuan", "ram-trung-thu"], "long-den": ["ram-trung-thu", "tra-xuan"], "mam-co": ["ram-trung-thu", "hoi-xuan"],
+    "sen-thu": ["tra-xuan", "ram-trung-thu"], "dem-sao": ["nhieu-sao", "ram-trung-thu"], "doan-vien": ["ram-trung-thu", "long-me"], "gau-ruoc-den": ["ram-trung-thu", "vong-xoay"],
+  },
+  "phu-nu-20-10": {
+    "non-la": ["tra-xuan", "nang-som"], "hong-nhung": ["canon", "elise"], "bo-pastel": ["canon", "nang-som"], "sen-hong": ["tra-xuan", "gymnopedie"],
+    "mu-rong-vanh": ["nang-som", "vong-xoay"], "giay-do": ["nhieu-sao", "vong-xoay"], "dam-but": ["nang-som", "minuet"], "cuc-hoa-mi": ["nang-som", "vong-xoay"],
+    "mau-don": ["elise", "gymnopedie"], "hong-dao": ["canon", "nang-som"], "lan-trang": ["gymnopedie", "tra-xuan"], "vuong-mien": ["minuet", "canon"],
+  },
+  "nha-giao": {
+    "bang-phan": ["thay-co", "mua-phuong"], "co-giao": ["thay-co", "nang-som"], "thay-giao": ["thay-co", "greensleeves"], "chong-sach": ["mua-phuong", "thay-co"],
+    "bo-hoa": ["canon", "thay-co"], "hoa-hong": ["thay-co", "elise"], "huong-duong": ["nang-som", "thay-co"], "cu-meo": ["minuet", "thay-co"],
+    "con-do": ["thay-co", "tra-xuan"], "san-truong": ["mua-phuong", "thay-co"], "dia-cau": ["thay-co", "nhieu-sao"], "cup-vang": ["tan-truong", "thay-co"],
   },
 };
 
