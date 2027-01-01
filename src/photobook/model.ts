@@ -11,10 +11,9 @@ export type Book = { designId: string } & BookText & BookContent;
 export type BookPhoto = { id: string; key: string; width: number; height: number };
 export type PhotoMap = Record<string, BookPhoto>;
 
-export const LIMITS = { title: 40, nameA: 24, nameB: 24, letter: 700, note: 120, caption: 120, words: 320 } as const;
+const LIMITS = { title: 40, nameA: 24, nameB: 24, letter: 700, note: 120, caption: 120, words: 320 } as const;
 export const MAX_PAGES = 40;
-export const MAX_PHOTOS = 60;
-export const captionLimit = (k: LayoutKey) => (k === "words" ? LIMITS.words : LIMITS.caption);
+const captionLimit = (k: LayoutKey) => (k === "words" ? LIMITS.words : LIMITS.caption);
 
 export const photoMap = (photos: BookPhoto[]): PhotoMap => Object.fromEntries(photos.map((p) => [p.id, p]));
 
@@ -26,46 +25,6 @@ export function facesOf(pages: number): Face[] {
   if (inner.length % 2 === 0) inner.push({ t: "days" });
   inner.push({ t: "letter" });
   return [{ t: "cover" }, { t: "end" }, ...inner, { t: "end" }, { t: "back" }];
-}
-
-/** Đổi cách xếp mà không mất ảnh nào đang có, trừ khi ô mới ít hơn */
-export function withLayout(page: Page, k: LayoutKey): Page {
-  const kept = page.s.filter((x) => x !== null);
-  return { k, s: LAYOUTS[k].boxes.map((_, i) => kept[i] ?? null), t: page.t.slice(0, captionLimit(k)) };
-}
-
-/** Nhịp xếp trang: xen trang nhiều ảnh với trang một ảnh lớn cho cuốn sách khỏi đều đều */
-const TALL: LayoutKey[] = ["one", "duo", "full", "four", "one", "strip", "duo", "full"];
-const FLAT: LayoutKey[] = ["two", "wide", "two"];
-
-/** Tự xếp ảnh vào trang theo thứ tự tải lên: ảnh dọc vào ô dọc, ảnh ngang vào ô ngang. Mỗi ảnh dùng đúng một lần. */
-export function arrange(photos: Pick<BookPhoto, "id" | "width" | "height">[]): Page[] {
-  const left = [...photos];
-  const pages: Page[] = [];
-  const flat = (p: { width: number; height: number }) => p.width > p.height * 1.08;
-  let tall = 0;
-  let wide = 0;
-  while (left.length) {
-    const first = left[0];
-    // Một ảnh ngang đi kèm hai ảnh dọc gần đó
-    const near = left.slice(1, 4).filter((p) => !flat(p));
-    let k: LayoutKey;
-    let take: typeof left;
-    if (flat(first) && near.length >= 2 && wide % 2 === 1) {
-      [k, take] = ["three", [first, near[0], near[1]]];
-      wide++;
-    } else {
-      const same = left.slice(0, 6).filter((p) => flat(p) === flat(first));
-      const order = flat(first) ? FLAT : TALL;
-      let i = flat(first) ? wide++ : tall++;
-      while (LAYOUTS[order[i % order.length]].boxes.length > same.length) i++;
-      k = order[i % order.length];
-      take = same.slice(0, LAYOUTS[k].boxes.length);
-    }
-    pages.push({ k, s: take.map((p) => ({ id: p.id })), t: "" });
-    for (const p of take) left.splice(left.indexOf(p), 1);
-  }
-  return pages;
 }
 
 /** Mã các ảnh đang dùng trong sách */
@@ -94,7 +53,7 @@ export function cleanDate(v: unknown): string {
   return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v) && v >= "1940-01-01" && v < "2100-01-01" ? v : "";
 }
 
-/** Làm sạch dữ liệu trình duyệt gửi lên. `owned`: ảnh người này được dùng; ảnh khác bị bỏ khỏi ô. */
+/** Làm sạch dữ liệu đã lưu trước khi vẽ. `owned`: ảnh người này được dùng; ảnh khác bị bỏ khỏi ô. */
 export function cleanBook(raw: unknown, owned: ReadonlySet<string>): Book | null {
   const r = (raw ?? {}) as Record<string, unknown>;
   if (typeof r.designId !== "string") return null;

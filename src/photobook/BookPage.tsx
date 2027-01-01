@@ -9,26 +9,20 @@ import { FONTS } from "./fonts";
 import { coverShots, dateDots, facesOf, type Book, type Face, type PhotoMap, type Shot } from "./model";
 
 /**
- * Một mặt giấy của photobook. Ảnh thu nhỏ, bản xem trước và sách người nhận mở đều dùng chung,
+ * Một mặt giấy của photobook. Ảnh bìa thu nhỏ và sách người nhận mở đều dùng chung,
  * mọi kích thước tính theo em (1em = 1% bề ngang trang) nên đừng dùng px hay đơn vị màn hình ở đây và trong book.css.
  */
-type Edit = {
-  /** Ô đang chọn; -1 = không ô nào */
-  active: number;
-  onPick: (slot: number) => void;
-  label: (slot: number) => string;
-};
-type Props = { book: Book; photos: PhotoMap; face: Face; /** Ảnh cỡ nhỏ cho lưới */ thumb?: boolean; edit?: Edit };
+type Props = { book: Book; photos: PhotoMap; face: Face; /** Ảnh cỡ nhỏ cho lưới */ thumb?: boolean };
 
 const font = (k: FontKey, size: number): { className: string; style: CSSProperties } => ({ className: FONTS[k].cls, style: { fontSize: `${size * FONTS[k].k}em` } });
 /** Thu chữ khi dài hơn `n` ký tự để tên và tiêu đề không tràn */
 const fit = (size: number, n: number, text: string) => Math.round(size * Math.min(1, n / Math.max(1, text.length)) * 100) / 100;
 const names = (b: Book, sep = " & ") => [b.nameA, b.nameB].filter(Boolean).join(sep);
 
-export function BookPage({ book, photos, face, thumb = false, edit }: Props) {
+export function BookPage({ book, photos, face, thumb = false }: Props) {
   const { design, color } = designOf(book.designId);
   const vars = { "--cover": color.cover, "--on": color.on, "--paper": color.paper, "--ink": color.ink, "--accent": color.accent } as CSSProperties;
-  const ctx: Ctx = { book, photos, design, color, thumb, edit };
+  const ctx: Ctx = { book, photos, design, color, thumb };
   const hard = face.t === "cover" || face.t === "back";
   return (
     <div className={`pb pb-${design.key} ${hard ? "pb-hard" : `pb-sheet pb-s-${design.sheet}`}`} style={vars}>
@@ -37,7 +31,7 @@ export function BookPage({ book, photos, face, thumb = false, edit }: Props) {
   );
 }
 
-type Ctx = { book: Book; photos: PhotoMap; design: BookDesign; color: BookColor; thumb: boolean; edit?: Edit };
+type Ctx = { book: Book; photos: PhotoMap; design: BookDesign; color: BookColor; thumb: boolean };
 
 function draw(face: Face, x: Ctx): ReactNode {
   switch (face.t) {
@@ -63,13 +57,14 @@ function draw(face: Face, x: Ctx): ReactNode {
   }
 }
 
-/** Một ô ảnh: ảnh cắt theo điểm người dùng chỉnh, viền theo kiểu sách. Khi sửa, ô bấm được để đổi ảnh. */
-function Photo({ x, shot, slot, box, cls = "", bare = false }: { x: Ctx; shot: Shot | null; slot: number; box?: CSSProperties; cls?: string; bare?: boolean }) {
+/** Một ô ảnh: ảnh cắt theo điểm người dùng chỉnh, viền theo kiểu sách. */
+function Photo({ x, shot, box, cls = "", bare = false }: { x: Ctx; shot: Shot | null; box?: CSSProperties; cls?: string; bare?: boolean }) {
   const p = shot && x.photos[shot.id];
-  const pos = `${shot?.x ?? 50}% ${shot?.y ?? 38}%`;
-  const inside = (
-    <span className="pb-crop">
-      {p ? (
+  if (!p) return null;
+  const pos = `${shot.x ?? 50}% ${shot.y ?? 38}%`;
+  return (
+    <span className={`pb-ph ${bare ? "" : `pb-f-${x.design.frame}`} ${cls}`} style={box}>
+      <span className="pb-crop">
         <img
           src={photoUrl(p.key, x.thumb ? "sm" : "lg")}
           srcSet={x.thumb ? undefined : `${photoUrl(p.key, "sm")} 640w, ${photoUrl(p.key, "lg")} 1800w`}
@@ -80,18 +75,8 @@ function Photo({ x, shot, slot, box, cls = "", bare = false }: { x: Ctx; shot: S
           draggable={false}
           style={{ objectPosition: pos, transformOrigin: pos, transform: shot.z ? `scale(${shot.z})` : undefined }}
         />
-      ) : (
-        <span className="pb-empty" aria-hidden>＋</span>
-      )}
+      </span>
     </span>
-  );
-  const className = `pb-ph ${bare ? "" : `pb-f-${x.design.frame}`} ${cls}`;
-  if (!x.edit) return p ? <span className={className} style={box}>{inside}</span> : null;
-  const { active, onPick, label } = x.edit;
-  return (
-    <button type="button" className={`${className} pb-pick`} style={box} aria-pressed={active === slot} aria-label={label(slot)} onClick={() => onPick(slot)}>
-      {inside}
-    </button>
   );
 }
 
@@ -112,7 +97,6 @@ function PhotoPage(x: Ctx & { i: number }) {
           key={n}
           x={x}
           shot={page.s[n] ?? null}
-          slot={n}
           bare={full || page.k === "strip"}
           cls={full ? "pb-full" : ""}
           box={{ left: `${left}em`, top: `${top}em`, width: `${width}em`, height: `${height}em`, rotate: x.design.tilt && r ? `${r}deg` : undefined, zIndex: n + 1 }}
@@ -183,7 +167,7 @@ const Heart = () => (
 function Cover(x: Ctx) {
   const { book, design } = x;
   const shots = coverShots(book);
-  const pic = (cls: string, bare = true, slot = 0) => <Photo key={slot} x={x} shot={shots[slot] ?? null} slot={slot} cls={cls} bare={bare} />;
+  const pic = (cls: string, bare = true, slot = 0) => <Photo key={slot} x={x} shot={shots[slot] ?? null} cls={cls} bare={bare} />;
   const who = names(book);
   const title = (size: number, n = 14) => (book.title ? <h2 {...font(design.title, fit(size, n, book.title))}>{book.title}</h2> : null);
   const date = book.since ? dateDots(book.since) : "";

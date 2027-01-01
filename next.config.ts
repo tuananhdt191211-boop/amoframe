@@ -17,10 +17,19 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return ["/studio-app", "/studio-app/:path((?!_expo/|assets/|pwa/).*)"].map((source) => ({ source, destination: "/studio-app/index.html" }));
   },
+  // Photobook đã ngừng (01/2027): trang làm sách cũ về Thiệp thư tay, link sửa sách về danh sách sách của chủ.
+  // /book/{slug} đã gửi vẫn mở được (docs/agents/photobook.md).
+  async redirects() {
+    return [
+      { source: "/photobook", destination: "/cards", permanent: false },
+      { source: "/photobook/make/:design", destination: "/cards", permanent: false },
+      { source: "/dashboard/photobook/:id", destination: "/dashboard/photobook", permanent: false },
+    ];
+  },
   async headers() {
     const cache = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=604800" }];
     return [
-      ...["/hoa/:path*", "/phim/:path*", "/mau/:path*", "/giay/:path*", "/thiep-tay/:path*", "/nhac-thu/:path*", "/photobook/:file*.webp", "/app/:path*"].map((source) => ({ source, headers: cache })),
+      ...["/hoa/:path*", "/phim/:path*", "/mau/:path*", "/giay/:path*", "/thiep-tay/:path*", "/nhac-thu/:path*", "/app/:path*"].map((source) => ({ source, headers: cache })),
       // Tên file có mã băm: không bao giờ đổi nội dung
       ...["/studio-app/_expo/:path*", "/studio-app/assets/:path*"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] })),
       // Service worker của web app: trình duyệt luôn hỏi bản mới để cập nhật kịp

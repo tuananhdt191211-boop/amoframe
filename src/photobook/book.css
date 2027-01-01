@@ -16,7 +16,6 @@
 .pb-ph { position: absolute; display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
 .pb-crop { position: absolute; inset: 0; overflow: hidden; display: block; background: color-mix(in oklab, var(--ink) 9%, var(--paper)); }
 .pb-crop img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
-.pb-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9em; color: color-mix(in oklab, var(--ink) 45%, transparent); }
 .pb-f-white { background: #fff; box-shadow: 0 0.8em 2.4em rgb(40 10 15 / 0.2); }
 .pb-f-white .pb-crop { inset: 2.2em; }
 .pb-f-tape { background: #fff; box-shadow: 0 0.6em 1.8em rgb(50 30 10 / 0.24); }
@@ -181,12 +180,6 @@
 .cv-mins { width: 100%; display: flex; justify-content: space-between; margin-top: 1.4em; opacity: 0.8; }
 .cv-mins span { font-size: 2.8em; }
 .cv-ctl { width: 62em; margin-top: 0.5em; flex: none; }
-
-/* Ô bấm được trong trình làm sách */
-.pb-pick { cursor: pointer; }
-.pb-pick:hover .pb-crop::after, .pb-pick[aria-pressed="true"] .pb-crop::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1em color-mix(in oklab, #e11d48 45%, transparent); }
-.pb-pick[aria-pressed="true"] .pb-crop::after { box-shadow: inset 0 0 0 1em #e11d48; }
-.pb-pick:focus-visible { outline: 0.8em solid #e11d48; }
 
 /* ── Cuốn sách lật được ── */
 .bk { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: pan-y pinch-zoom; background: radial-gradient(120% 90% at 50% 20%, color-mix(in oklab, var(--desk) 55%, #fff), var(--desk) 70%); user-select: none; -webkit-user-select: none; }

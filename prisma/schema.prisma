@@ -1976,7 +1976,7 @@ model LetterCard {
   @@index([userId, createdAt])
 }
 
-/// Photobook cho cặp đôi (/photobook, src/photobook): sách ảnh lật trang, không liên quan đám cưới.
+/// Photobook cho cặp đôi (src/photobook): đã ngừng làm sách mới, bảng giữ lại cho các sách đã lưu.
 /// Người có link /book/{slug} xem được; slug ngẫu nhiên dài nên không đoán được.
 model Photobook {
   id        String           @id @default(cuid())
@@ -2004,7 +2004,7 @@ model Photobook {
   @@index([trackId])
 }
 
-/// Ảnh tải lên cho photobook. bookId trống = vừa tải lên, chưa lưu sách (dọn sau 7 ngày).
+/// Ảnh tải lên cho photobook. bookId trống = vừa tải lên, chưa lưu sách.
 model PhotobookPhoto {
   id        String     @id @default(cuid())
   ownerId   String

@@ -32,14 +32,6 @@ export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[
       ],
     },
     {
-      // Photobook dành cho mọi cặp đôi, không thuộc nhóm thiệp cưới (chủ web yêu cầu)
-      title: { vi: "Photobook cặp đôi", en: "Couple photobook" },
-      items: [
-        { href: "/dashboard/photobook", icon: "book", label: { vi: "Photobook của tôi", en: "My photobooks" }, note: { vi: "Sách ảnh lật trang của hai bạn", en: "Flip-through books of your photos" }, match: (p) => p.startsWith("/dashboard/photobook") },
-        { href: "/photobook", icon: "plus", label: { vi: "Làm photobook mới", en: "New photobook" } },
-      ],
-    },
-    {
       title: { vi: "Studio & sáng tạo", en: "Studio & creative" },
       items: [
         {
