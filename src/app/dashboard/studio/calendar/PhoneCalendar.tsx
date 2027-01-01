@@ -106,7 +106,7 @@ export function CalendarSync({ initialToken, siteUrl }: { initialToken: string |
   return (
     <div className="space-y-4 text-sm text-stone-600">
       <p className="rounded-xl bg-emerald-50 px-3 py-2 text-emerald-800 ring-1 ring-emerald-200">
-        ✓ {tr("Đã bật. Bấm nút của máy bạn để đăng ký (chỉ cần làm một lần).", "On. Tap the button for your device to subscribe (only once).")}
+        <Icon name="check" /> {tr("Đã bật. Bấm nút của máy bạn để đăng ký (chỉ cần làm một lần).", "On. Tap the button for your device to subscribe (only once).")}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">{p === "android" ? [android, ios] : [ios, android]}</div>
       <ul className="list-disc space-y-1 pl-5 text-xs text-stone-500">

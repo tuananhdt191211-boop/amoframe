@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import { CONTRACT_STATUS, formatDateTimeVN, formatDateVN, formatVnd, readItems, subtotalOf, vndInWords, type ContractStatusKey } from "@/lib/contracts";
 import { bankName } from "@/lib/vietqr";
 
@@ -132,7 +133,7 @@ export function ContractDocument({ c, party }: { c: ContractDoc; party: Contract
               </div>
               <div className="shrink-0 text-right">
                 <p className="font-semibold tabular-nums">{formatVnd(p.amountVnd)}</p>
-                {p.paidAt && <p className="text-[11px] font-semibold text-emerald-700">✓ Đã thanh toán</p>}
+                {p.paidAt && <p className="text-[11px] font-semibold text-emerald-700"><Icon name="check" /> Đã thanh toán</p>}
               </div>
             </li>
           ))}

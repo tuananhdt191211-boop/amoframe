@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { useActionState, useState, useTransition } from "react";
 import { removeStudioDomain, saveStudioDomain, verifyStudioDomain, type DomainState } from "@/app/actions/studio";
 import { useTr } from "@/components/useSiteLang";
@@ -52,7 +53,7 @@ export function DomainActions({ verified }: { verified: boolean }) {
       >
         {tr("Gỡ tên miền", "Remove domain")}
       </button>
-      {msg.ok && <span className="text-sm font-semibold text-emerald-600">✓ {tr("Đã kích hoạt", "Activated")}</span>}
+      {msg.ok && <span className="text-sm font-semibold text-emerald-600"><Icon name="check" /> {tr("Đã kích hoạt", "Activated")}</span>}
     </div>
   );
 }

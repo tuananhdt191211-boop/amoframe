@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { useActionState } from "react";
 import { saveBookingSettings } from "@/app/actions/booking";
 import { BOOKING_LIMITS } from "@/lib/booking";
@@ -19,7 +20,7 @@ export function BookingSettings({ initial, profileUrl }: { initial: { enabled: b
           <span className="block text-xs text-stone-500">
             {tr("Khách thấy lịch trống / kín (không thấy tên khách hay chi tiết) và gửi yêu cầu. Bạn xác nhận ở đây.", "Clients see free / full days (no names or details) and send a request. You confirm here.")}{" "}
             <a href={profileUrl} className="font-semibold text-rose-600 hover:underline">
-              {tr("Xem trang", "View page")} →
+              {tr("Xem trang", "View page")} <Icon name="arrowRight" />
             </a>
           </span>
         </span>

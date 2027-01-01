@@ -167,7 +167,7 @@ async function RecentVideos() {
                     <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105 group-hover:opacity-100" />
                   )}
                   <span className="absolute inset-0 flex items-center justify-center">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 pl-0.5 text-lg text-rose-600 shadow-lg transition group-hover:scale-110">▶</span>
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 pl-0.5 text-lg text-rose-600 shadow-lg transition group-hover:scale-110"><Icon name="play" /></span>
                   </span>
                   {v.durationSec ? <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white">{formatDuration(v.durationSec)}</span> : null}
                 </div>
@@ -211,7 +211,7 @@ async function WeeklyBoard() {
                     <p className="truncate font-semibold text-stone-900 group-hover:text-rose-600">{a.title}</p>
                     <p className="truncate text-xs text-stone-500">{a.profile.displayName}</p>
                     <p className="mt-1.5 flex flex-wrap gap-x-2.5 text-xs text-stone-600">
-                      {a.week.likes > 0 && <span className="font-semibold text-rose-600">♥ {a.week.likes} <T vi="tuần này" en="this week" /></span>}
+                      {a.week.likes > 0 && <span className="font-semibold text-rose-600"><Icon name="heart" className="fill-current" /> {a.week.likes} <T vi="tuần này" en="this week" /></span>}
                       {a.views > 0 && <span><Icon name="eye" /> {a.views.toLocaleString("vi-VN")}</span>}
                       <span>
                         {a.count} <T vi="ảnh" en="photos" />
@@ -243,7 +243,7 @@ async function WeeklyBoard() {
                     </span>
                   </span>
                   <span className="shrink-0 text-right text-xs">
-                    <span className="block font-semibold text-rose-600">♥ {c.week.likes}</span>
+                    <span className="block font-semibold text-rose-600"><Icon name="heart" className="fill-current" /> {c.week.likes}</span>
                     {c.week.follows > 0 && <span className="block text-stone-500">+{c.week.follows} <T vi="theo dõi" en="followers" /></span>}
                   </span>
                 </Link>
@@ -262,12 +262,12 @@ function Pager({ f, nextCursor }: { f: Filters; nextCursor: string | null }) {
     <div className="mt-10 flex justify-center gap-3">
       {f.sau && (
         <Link href={href(f, {})} className="btn-secondary">
-          ↑ <T vi="Về đầu" en="Back to start" />
+          <Icon name="arrowUp" /> <T vi="Về đầu" en="Back to start" />
         </Link>
       )}
       {nextCursor && (
         <Link href={href(f, { sau: nextCursor })} className="btn-secondary">
-          <T vi="Xem thêm" en="More" /> →
+          <T vi="Xem thêm" en="More" /> <Icon name="arrowRight" />
         </Link>
       )}
     </div>
@@ -369,7 +369,7 @@ async function ClientRequests({ f }: { f: Filters }) {
       <p className="mt-8 text-center text-sm text-stone-500">
         <T vi="Bạn đang tìm thợ?" en="Looking for a creator?" />{" "}
         <Link href="/dashboard/studio" className="font-semibold text-rose-600 hover:underline">
-          <T vi="Tạo hồ sơ khách hàng" en="Create a client profile" /> →
+          <T vi="Tạo hồ sơ khách hàng" en="Create a client profile" /> <Icon name="arrowRight" />
         </Link>
       </p>
     </>

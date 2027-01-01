@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
+import { Icon } from "@/components/MenuIcon";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { setSectionPhotoList } from "@/app/actions/media";
@@ -219,7 +220,7 @@ export function SectionGalleryField({ weddingId, slotKey = "album", photos, init
                       title={tr("Chuyển lên trước", "Move earlier")}
                       className="rounded px-1.5 py-0.5 hover:bg-white/20 disabled:opacity-30"
                     >
-                      ←
+                      <Icon name="arrowLeft" />
                     </button>
                     {idx > 0 && (
                       <button
@@ -229,7 +230,7 @@ export function SectionGalleryField({ weddingId, slotKey = "album", photos, init
                         title={tr("Đưa lên vị trí #1 (mở đầu Carousel)", "Make #1 opening photo")}
                         className="rounded px-1.5 py-0.5 text-[10px] text-amber-300 hover:bg-white/20"
                       >
-                        ★ #1
+                        <Icon name="star" className="fill-current" /> #1
                       </button>
                     )}
                     <button
@@ -239,7 +240,7 @@ export function SectionGalleryField({ weddingId, slotKey = "album", photos, init
                       title={tr("Chuyển ra sau", "Move later")}
                       className="rounded px-1.5 py-0.5 hover:bg-white/20 disabled:opacity-30"
                     >
-                      →
+                      <Icon name="arrowRight" />
                     </button>
                   </div>
                 </li>

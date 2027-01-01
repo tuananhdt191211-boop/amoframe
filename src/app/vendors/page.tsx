@@ -309,7 +309,7 @@ function FilterBar({ f, href }: { f: Filters; href: (c: Partial<Filters>) => str
           <Row label={<T vi="Lọc" en="Filter" />}>
             {[4, 4.5].map((s) => (
               <Link key={s} href={href({ minStars: f.minStars === s ? 0 : s })} scroll={false} aria-current={f.minStars === s ? "page" : undefined} className={chip}>
-                ★ {s.toLocaleString("vi-VN")}+
+                <Icon name="star" className="fill-current" /> {s.toLocaleString("vi-VN")}+
               </Link>
             ))}
             <Link href={href({ openOnly: !f.openOnly })} scroll={false} aria-current={f.openOnly ? "page" : undefined} className={chip}>
@@ -411,7 +411,7 @@ async function Photographers({ area }: { area: NonNullable<Area> }) {
         note={<T vi="Xem portfolio, album mẫu và đặt lịch trực tiếp với thợ" en="See portfolios and sample albums, and book the photographer directly" />}
       >
         <Link href="/explore" className="text-sm font-semibold text-rose-600 hover:underline">
-          <T vi="Khám phá thêm" en="Explore more" /> →
+          <T vi="Khám phá thêm" en="Explore more" /> <Icon name="arrowRight" />
         </Link>
       </SectionHead>
       <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:thin]">
@@ -491,7 +491,7 @@ async function Nearby({ f, title }: { f: Filters; title: ReactNode }) {
         }
       >
         <a href={mapLink} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-rose-600 hover:underline">
-          <Icon name="map" /> <T vi="Xem trên bản đồ" en="View on the map" /> ↗
+          <Icon name="map" /> <T vi="Xem trên bản đồ" en="View on the map" /> <Icon name="external" />
         </a>
       </SectionHead>
       {shown.length ? (
@@ -539,7 +539,7 @@ function JoinCta() {
         />
       </p>
       <Link href="/dashboard/vendors/new" className="mt-6 inline-flex rounded-lg bg-white px-6 py-3 text-sm font-semibold text-stone-900 transition hover:bg-rose-50">
-        <T vi="Đăng ký miễn phí" en="Register for free" /> →
+        <T vi="Đăng ký miễn phí" en="Register for free" /> <Icon name="arrowRight" />
       </Link>
     </section>
   );

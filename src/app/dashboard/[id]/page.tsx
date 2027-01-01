@@ -1,3 +1,4 @@
+import { InvitationViewer } from "@/components/InvitationViewer";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { getPlanPrices } from "@/lib/plan-prices";
@@ -78,71 +79,63 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
   );
 
   return (
-    <div className="space-y-8">
-      {/* Phần đầu: ảnh bìa (ảnh đầu album) phủ tối, tên hai bạn chữ có chân, ngày cưới, đếm ngược */}
-      <header className={`br-noir relative flex min-h-[15rem] flex-col justify-end rounded-2xl px-6 pb-7 pt-20 sm:min-h-[16rem] sm:px-8`}>
+    <div className="-mt-5 space-y-5 sm:mt-0 sm:space-y-7">
+      <header className="relative isolate overflow-hidden rounded-[20px] bg-[#540e22] p-5 text-white shadow-sm sm:p-8">
         {photos[0] && (
-          // eslint-disable-next-line @next/next/no-img-element -- ảnh thiệp đã nén sẵn (webp) qua /media
-          <img src={photoUrl(photos[0].storageKey, "lg")} alt="" className="br-cover absolute inset-0 -z-10 h-full w-full object-cover object-[50%_22%]" />
+          // eslint-disable-next-line @next/next/no-img-element -- ảnh đã nén sẵn qua /media
+          <img src={photoUrl(photos[0].storageKey, "lg")} alt="" className="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover object-[center_32%] sm:w-2/3" />
         )}
-        <span className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/50 to-black/15" aria-hidden />
-        <span className="absolute left-6 top-6 rounded-md bg-black/50 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm sm:left-8">
-          {t("Gói", "Plan")} {planLabel(wedding.plan, L)}
+        <span aria-hidden className="absolute inset-0 -z-10" style={{ background: photos[0]
+          ? "linear-gradient(90deg,#410b1e 0%,#460d21da 34%,#40091b55 100%),linear-gradient(0deg,#26041499,transparent)"
+          : "radial-gradient(ellipse at top right,#a4364d,#70162c 54%,#45091e)" }} />
+        <svg aria-hidden viewBox="0 0 190 190" fill="none" stroke="currentColor" className={`pointer-events-none absolute -right-7 -top-8 -z-10 w-48 text-[#ffdfaa] sm:w-72 ${photos[0] ? "opacity-15" : "opacity-35"}`}>
+          <circle cx="75" cy="81" r="51" /><circle cx="75" cy="81" r="55" />
+          <circle cx="138" cy="100" r="51" /><circle cx="138" cy="100" r="55" />
+          <path d="M52 33 38 21l4-10 15-5 9 6-3 17M38 21l28-9m-17 6 8 13 1-16" />
+        </svg>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ffdfa8]/40 bg-black/10 px-3 py-1 text-xs font-medium text-[#ffebcb]">
+          <Icon name={wedding.plan === "FREE" ? "invite" : "crown"} /> {t("Gói", "Plan")} {planLabel(wedding.plan, L)}
         </span>
-        <div className="flex flex-wrap items-end justify-between gap-5">
-          <div className="min-w-0">
-            <h1 className="text-balance break-words text-[2rem] font-normal leading-[1.08] text-white [text-shadow:0_2px_24px_rgb(0_0_0/0.35)] sm:text-[2.8rem]">
-              {wedding.groomName} &amp; {wedding.brideName}
-            </h1>
-            <p className="mt-2.5 text-sm text-white/75 first-letter:uppercase">
-              {formatWeddingDate(wedding.eventDate, L)}
-              {days > 0 && <span className="text-white/55"> · {t(`còn ${days} ngày`, `${days} day${days === 1 ? "" : "s"} to go`)}</span>}
-            </p>
-          </div>
-          <Link
-            href={`/invite/${wedding.slug}`}
-            target="_blank"
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-medium text-stone-900 transition hover:bg-rose-50"
-          >
-            {t("Xem thiệp", "View invitation")} <span className="br-arrow" aria-hidden>↗</span>
-          </Link>
-        </div>
+        <h1 className="mt-5 max-w-3xl text-[clamp(1.55rem,6.7vw,2.75rem)] leading-tight text-white [overflow-wrap:anywhere]" style={{ fontFamily: 'Georgia, "Times New Roman", serif', fontSizeAdjust: "none", fontWeight: 400 }}>
+          {wedding.groomName} <i className="text-[#ffd9a3]">&amp;</i> {wedding.brideName}
+        </h1>
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-white/90">
+          <Icon name="calendar" /> <span className="first-letter:uppercase">{formatWeddingDate(wedding.eventDate, L)}</span>
+          {days > 0 && <span>· {t(`còn ${days} ngày`, `${days} day${days === 1 ? "" : "s"} to go`)}</span>}
+        </p>
+        <InvitationViewer
+          src={`/invite/${wedding.slug}`}
+          title={t("Xem thiệp", "View invitation")}
+          back={t("Quay lại", "Back")}
+          className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#fff9ee] px-5 text-sm font-semibold text-[#6c1027] transition hover:bg-white"
+        >
+          <Icon name="eye" className="text-lg" /> {t("Xem thiệp", "View invitation")}
+        </InvitationViewer>
       </header>
 
       <AccessNotice wedding={wedding} prices={prices} lang={L} />
 
-      <section className="card grid gap-6 sm:grid-cols-[1fr_auto]">
-        <div>
-          <h2 className="text-lg font-semibold">{t("Gửi thiệp", "Send the invitation")}</h2>
-          <p className="mb-4 mt-1 text-sm text-stone-500">
-            {t("Gửi link chung qua Zalo/Facebook, hoặc tạo link ghi riêng tên từng khách", "Share one link on Zalo/Facebook, or make a link with each guest's name")}
-            {sides.length > 0 ? t(" và link riêng cho khách nhà trai / nhà gái", " and separate links for the groom's / bride's guests") : ""}.
-          </p>
-          <Link
-            href={`/dashboard/${wedding.id}/guests`}
-            className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 px-4 py-3 transition hover:bg-rose-50"
-          >
-            <span>
-              <span className="block font-semibold text-stone-900"><Icon name="users" /> {t("Danh sách khách mời", "Guest list")}{guestCount ? ` (${guestCount})` : ""}</span>
-              <span className="block text-sm text-stone-600">
-                {t(
-                  "Dán cả danh sách tên, gửi link riêng cho từng người, xem ai đã mở thiệp và ai sẽ đến.",
-                  "Paste your whole list, send each guest a personal link, see who opened it and who is coming.",
-                )}
-              </span>
+      <section className="grid gap-5 rounded-[20px] border border-stone-200 bg-white p-4 shadow-xs sm:p-6 md:grid-cols-[minmax(0,1fr)_12rem] md:gap-8">
+        <div className="min-w-0">
+          <h2 className="text-xl font-semibold">{t("Gửi thiệp", "Send invitation")}</h2>
+          <Link href={`/dashboard/${wedding.id}/guests`} className="my-4 flex items-center gap-3 rounded-xl bg-rose-50 p-3 transition hover:bg-rose-100">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-lg text-rose-700"><Icon name="users" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">{t("Danh sách khách mời", "Guest list")} ({guestCount})</span>
+              <span className="mt-0.5 block text-xs leading-5 text-stone-600">{t("Gửi hàng loạt, xem phản hồi", "Send in bulk and track replies")}</span>
             </span>
-            <span className="shrink-0 text-rose-600">→</span>
+            <Icon name="next" className="text-rose-700" />
           </Link>
-          <p className="mb-2 text-sm font-semibold text-stone-700">{t("Hoặc tạo nhanh một link", "Or make a quick link")}</p>
           <GuestLink baseUrl={inviteUrl} sides={sides} />
         </div>
-        <div className="text-center">
-          <div
-            className="mx-auto w-40 [&_svg]:h-auto [&_svg]:w-full"
-            // SVG do thư viện qrcode sinh từ link thiệp
+        <div className="flex items-center gap-4 border-t border-stone-200 pt-4 md:flex-col md:justify-center md:border-l md:border-t-0 md:pl-6 md:pt-0 md:text-center">
+          <div className="w-24 shrink-0 md:w-36 [&_svg]:h-auto [&_svg]:w-full"
             dangerouslySetInnerHTML={{ __html: qrSvg }}
           />
-          <p className="mt-2 text-xs text-stone-500">{t("Mã QR để in lên thiệp giấy", "QR code for printed invitations")}</p>
+          <div>
+            <p className="text-sm font-semibold">{t("Mã QR thiệp chung", "Invitation QR code")}</p>
+            <p className="mt-1 text-xs leading-5 text-stone-500">{t("In trên thiệp giấy để khách quét và xem.", "Print on invitations for guests to scan.")}</p>
+          </div>
         </div>
       </section>
 
@@ -160,7 +153,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
               : t("Chiếu ảnh cưới và lời chúc trực tiếp lên màn hình tiệc (gói Premium trở lên).", "Show your photos and live wishes on the reception screen (Premium and above).")}
           </span>
         </span>
-        <span className="shrink-0 text-rose-600">→</span>
+        <span className="shrink-0 text-rose-600"><Icon name="arrowRight" /></span>
       </Link>
 
       {next && (
@@ -275,7 +268,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
               <li key={r.id} className={`flex items-start justify-between gap-4 py-3 ${r.played ? "opacity-50" : ""}`}>
                 <div className="min-w-0">
                   <p className="font-medium">
-                    {r.played && "✓ "}
+                    {r.played && <Icon name="check" />}
                     {r.song}
                   </p>
                   <p className="text-sm text-stone-600">

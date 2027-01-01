@@ -11,7 +11,9 @@ export function LangSwitch({ lang }: { lang: InvLang }) {
     if (to === lang) return;
     const url = new URL(window.location.href);
     url.searchParams.set("lang", to);
-    window.location.assign(url.toString());
+    // Changing languages inside a preview must not add another Back step.
+    if (window.self !== window.top) window.location.replace(url.toString());
+    else window.location.assign(url.toString());
   };
   return (
     <div

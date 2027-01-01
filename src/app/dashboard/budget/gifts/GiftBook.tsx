@@ -387,7 +387,7 @@ export function GiftBook({
           </p>
         )}
         <button type="button" disabled={pending} onClick={add} className="btn-primary mt-4 w-full !py-2.5 sm:w-auto sm:!px-8">
-          ✓ {tr("Ghi vào sổ", "Add to the book")}
+          <Icon name="check" /> {tr("Ghi vào sổ", "Add to the book")}
         </button>
       </section>
 
@@ -395,13 +395,13 @@ export function GiftBook({
         <div className="above-tabbar fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 sm:bottom-6" role="status">
           <p className="flex max-w-md items-center gap-3 rounded-full bg-stone-900 py-2 pl-4 pr-2 text-sm text-white shadow-xl">
             <span className="min-w-0 truncate">
-              ✓ {toast.name} · <b className="tabular-nums">{valueOf(lang, toast)}</b>
+              <Icon name="check" /> {toast.name} · <b className="tabular-nums">{valueOf(lang, toast)}</b>
             </span>
             <button type="button" onClick={() => undo(toast)} className="shrink-0 rounded-md bg-white/15 px-3 py-1 text-xs font-semibold hover:bg-white/25">
               {tr("Hoàn tác", "Undo")}
             </button>
             <button type="button" onClick={() => setToast(null)} aria-label={tr("Đóng", "Close")} className="shrink-0 px-1 text-white/60 hover:text-white">
-              ✕
+              <Icon name="close" />
             </button>
           </p>
         </div>

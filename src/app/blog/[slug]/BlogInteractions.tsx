@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { addBlogComment, moderateBlogComment, toggleBlogLike, type BlogCommentView } from "@/app/actions/blog";
@@ -72,7 +73,7 @@ export function LikeBar({ postId, slug, title, initialLiked, initialCount, logge
         <span className="sr-only">{tr("lượt thích", "likes")}</span>
       </button>
       <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-lg border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-rose-300">
-        {copied ? `✓ ${tr("Đã chép link", "Link copied")}` : `↗ ${tr("Chia sẻ", "Share")}`}
+        <Icon name={copied ? "check" : "share"} /> {copied ? tr("Đã chép link", "Link copied") : tr("Chia sẻ", "Share")}
       </button>
     </div>
   );

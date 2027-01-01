@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { useActionState, useState } from "react";
 import { updateAiSettings } from "@/app/actions/admin";
 
@@ -85,7 +86,7 @@ export function AiSettingsForm({
               </span>
               {h?.resting ? (
                 <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800" title={h.resting.reason}>
-                  ⏸ Đang nghỉ tới {time(h.resting.until)}: {h.resting.reason.split(" (")[0]}
+                  <Icon name="pause" /> Đang nghỉ tới {time(h.resting.until)}: {h.resting.reason.split(" (")[0]}
                 </span>
               ) : h?.lastOk ? (
                 <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">● Trả lời tốt lúc {time(h.lastOk)}</span>
@@ -102,11 +103,11 @@ export function AiSettingsForm({
                 {i > 0 && (
                   <>
                     <button type="button" onClick={() => move(i, -1)} className="rounded-full px-2 py-1 text-xs text-stone-500 hover:bg-stone-200" aria-label="Lên trước">
-                      ↑
+                      <Icon name="arrowUp" />
                     </button>
                     {i < list.length - 1 && (
                       <button type="button" onClick={() => move(i, 1)} className="rounded-full px-2 py-1 text-xs text-stone-500 hover:bg-stone-200" aria-label="Xuống sau">
-                        ↓
+                        <Icon name="arrowDown" />
                       </button>
                     )}
                     <button type="button" onClick={() => setList((l) => l.filter((_, k) => k !== i))} className="rounded-full px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">
@@ -133,7 +134,7 @@ export function AiSettingsForm({
               <p className="rounded-xl bg-sky-50 px-4 py-2.5 text-xs text-sky-900">
                 {preset.note}{" "}
                 <a href={preset.keyUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
-                  Lấy khóa ↗
+                  Lấy khóa <Icon name="external" />
                 </a>
               </p>
             )}
@@ -201,7 +202,7 @@ export function AiSettingsForm({
           onClick={() => setList((l) => [...l, EMPTY])}
           className="w-full rounded-2xl border-2 border-dashed border-stone-300 py-3 text-sm font-semibold text-stone-600 transition hover:border-rose-300 hover:text-rose-600"
         >
-          ＋ Thêm AI dự phòng (tự chuyển khi AI trên hết lượt hoặc lỗi)
+          <Icon name="plus" /> Thêm AI dự phòng (tự chuyển khi AI trên hết lượt hoặc lỗi)
         </button>
       )}
 

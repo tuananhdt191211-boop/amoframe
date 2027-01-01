@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 
@@ -42,6 +43,8 @@ export async function getSession(): Promise<Session | null> {
   // App điện thoại không có cookie: gửi cùng loại khóa trong header Authorization
   const token = (await cookies()).get(COOKIE_NAME)?.value ?? bearerToken((await headers()).get("authorization"));
   if (!token) return null;
+  // jwtVerify reads the current time to check expiry. Run it at request time.
+  await io();
   try {
     const { payload } = await jwtVerify(token, getKey(), { algorithms: ["HS256"] });
     return typeof payload.userId === "string" ? { userId: payload.userId, issuedAt: (payload.iat ?? 0) * 1000 } : null;

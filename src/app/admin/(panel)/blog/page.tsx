@@ -126,7 +126,7 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
                   {status === "PENDING" && asAiReview(p.aiReview) && <AiReviewBox review={asAiReview(p.aiReview)!} />}
                   {status === "PUBLISHED" && (
                     <p className="mt-1 text-xs text-stone-500">
-                      ♥ {p.likeCount} · <Icon name="comment" /> {p.commentCount} ·{" "}
+                      <Icon name="heart" className="fill-current" /> {p.likeCount} · <Icon name="comment" /> {p.commentCount} ·{" "}
                       <Link href={`/blog/${p.slug}`} className="text-brand underline">
                         Xem trên blog
                       </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { farmArt } from "@/game/art/farm-svg";
 import { FARM_SPRITE_ASSETS } from "@/game/data/farm";
 import { POND_SPRITE_ASSETS } from "@/game/data/pond";
@@ -331,7 +332,7 @@ export function FurnitureSpritesClient({
     await patchAction(
       `swap:${src.itemId}:${target.id}`,
       { action: "swapItems", itemA: src.itemId, itemB: target.id, side: src.side },
-      `Đã tráo ảnh ${src.name} ↔ ${target.name}`,
+      `Đã tráo ảnh ${src.name} ⇄ ${target.name}`,
     );
   }
 
@@ -379,7 +380,7 @@ export function FurnitureSpritesClient({
             target="_blank"
             className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-700"
           >
-            Mở Game ↗
+            Mở Game <Icon name="external" />
           </Link>
         </div>
       </div>
@@ -388,9 +389,9 @@ export function FurnitureSpritesClient({
       <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 pb-2">
         {(
           [
-            ["furniture", `🪑 Đồ nội thất (${allFurniture.length})`],
-            ["exterior", `🏠 Mặt ngoài & Gạch sàn (${allExterior.length + allTiles.length})`],
-            ["character", `👕 Quần áo & Nhân vật (${catalog.outfits.length} bộ mới + ${BUILT_IN_CHAR_ASSETS.length} gốc)`],
+            ["furniture", `Đồ nội thất (${allFurniture.length})`],
+            ["exterior", `Mặt ngoài & Gạch sàn (${allExterior.length + allTiles.length})`],
+            ["character", `Quần áo & Nhân vật (${catalog.outfits.length} bộ mới + ${BUILT_IN_CHAR_ASSETS.length} gốc)`],
             ["farm", `Nông trại & ao (${FARM_TAB_ASSETS.length})`],
           ] as const
         ).map(([k, label]) => (
@@ -442,7 +443,7 @@ export function FurnitureSpritesClient({
             }
             className="rounded-lg bg-amber-600 px-3 py-1.5 font-bold text-white hover:bg-amber-700"
           >
-            📋 Copy Style Ref Prompt
+            <Icon name="clipboard" /> Copy Style Ref Prompt
           </button>
         </div>
       </div>
@@ -554,7 +555,7 @@ export function FurnitureSpritesClient({
                         </span>
                         <span className="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600">{furnitureFunctionLabel(def)}</span>
                         <span className="rounded-full bg-orange-50 px-2 py-0.5 font-semibold text-orange-700">
-                          {def.gemPrice ? `${def.gemPrice} 💎` : `${def.price} vàng`} · Lv.{def.unlockLevel}
+                          {def.gemPrice ? `${def.gemPrice} kim cương` : `${def.price} vàng`} · Lv.{def.unlockLevel}
                         </span>
                       </div>
                     </div>
@@ -659,15 +660,15 @@ export function FurnitureSpritesClient({
                               }
                               className="rounded-lg bg-amber-100 px-2 py-1 font-semibold text-amber-900 hover:bg-amber-200"
                             >
-                              ✂️ Tách đôi
+                              <Icon name="scissors" /> Tách đôi
                             </button>
                             <button
                               type="button"
                               disabled={Boolean(busyKey)}
-                              onClick={() => patchAction(`${def.id}:swapSides`, { action: "swapSides", itemId: def.id }, `Đã đổi Trước ↔ Sau của ${def.name}`)}
+                              onClick={() => patchAction(`${def.id}:swapSides`, { action: "swapSides", itemId: def.id }, `Đã đổi Trước ⇄ Sau của ${def.name}`)}
                               className="rounded-lg border border-stone-200 px-2 py-1 font-medium text-stone-700 hover:bg-stone-50"
                             >
-                              ⇄ Trước ↔ Sau
+                              Trước <Icon name="swap" /> Sau
                             </button>
                           </>
                         )}
@@ -690,13 +691,13 @@ export function FurnitureSpritesClient({
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-2 pt-2">
               <button type="button" disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium disabled:opacity-40">
-                ← Trang trước
+                <Icon name="arrowLeft" /> Trang trước
               </button>
               <span className="text-sm font-semibold text-stone-700">
                 Trang {safePage} / {totalPages} ({filteredFurniture.length} món)
               </span>
               <button type="button" disabled={safePage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium disabled:opacity-40">
-                Trang sau →
+                Trang sau <Icon name="arrowRight" />
               </button>
             </div>
           )}
@@ -750,7 +751,7 @@ export function FurnitureSpritesClient({
                               <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-stone-700">{it.id}</code>
                               <span className="rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-800">{EXTERIOR_SLOT_LABEL[it.slot]}</span>
                               <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">
-                                {it.gemPrice ? `${it.gemPrice} 💎` : `${it.price} vàng`} · +{it.decorBonus} đẹp · Lv.{it.unlockLevel}
+                                {it.gemPrice ? `${it.gemPrice} kim cương` : `${it.price} vàng`} · +{it.decorBonus} đẹp · Lv.{it.unlockLevel}
                               </span>
                             </div>
                           </div>
@@ -954,7 +955,7 @@ export function FurnitureSpritesClient({
                                 onClick={() => copyPrompt(savedPrompts[key] || buildCustomOutfitPartPrompt(co, part), `Prompt ${label}`)}
                                 className="flex-1 rounded-md bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
                               >
-                                📋 Copy {part === "outfit" ? "Áo" : part === "hair" ? "Tóc/Mũ" : part === "shoe_l" ? "Giày L" : "Giày R"}
+                                <Icon name="clipboard" /> Copy {part === "outfit" ? "Áo" : part === "hair" ? "Tóc/Mũ" : part === "shoe_l" ? "Giày L" : "Giày R"}
                               </button>
                               <button
                                 type="button"
@@ -972,7 +973,7 @@ export function FurnitureSpritesClient({
                                 }
                                 className="rounded-md bg-violet-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-violet-700"
                               >
-                                ✨ Research
+                                Research
                               </button>
                             </div>
                           </div>
@@ -1216,7 +1217,7 @@ function PromptBox({
               onClick={onResearch}
               className="rounded-md bg-violet-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-violet-700"
             >
-              ✨ Research
+              Research
             </button>
           )}
           <button
@@ -1224,7 +1225,7 @@ function PromptBox({
             onClick={() => onCopy(draft)}
             className="rounded-md bg-amber-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-amber-700"
           >
-            📋 Copy
+            <Icon name="clipboard" /> Copy
           </button>
         </div>
       </div>
@@ -1260,7 +1261,7 @@ function PromptBox({
   );
 }
 
-/* ───────────── Modal ✨ AI Research Prompt (sinh 3 phương án form) ───────────── */
+/* ───────────── Modal AI Research Prompt (sinh 3 phương án form) ───────────── */
 
 const QUICK_IDEAS = [
   "Đổi sang dáng tròn mềm mại, thân thiện hơn",
@@ -1324,7 +1325,7 @@ function PromptResearchModal({
       <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-3">
           <div>
-            <h3 className="text-base font-bold text-stone-900">✨ AI Research Form & Prompt — {target.name}</h3>
+            <h3 className="text-base font-bold text-stone-900">AI Research Form & Prompt — {target.name}</h3>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-stone-600">
               <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono">{target.itemId}</code>
               {target.sizeLabel && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">{target.sizeLabel}</span>}
@@ -1333,7 +1334,7 @@ function PromptResearchModal({
             </div>
           </div>
           <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-sm font-bold text-stone-500 hover:bg-stone-100">
-            ✕
+            <Icon name="close" />
           </button>
         </div>
 
@@ -1381,7 +1382,7 @@ function PromptResearchModal({
               onClick={() => runResearch()}
               className="shrink-0 rounded-lg bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-700 disabled:opacity-50"
             >
-              {loading ? "⏳ Đang Research..." : "✨ Tự Research 3 phương án"}
+              {loading ? "Đang Research..." : "Tự Research 3 phương án"}
             </button>
           </div>
         </div>
@@ -1417,7 +1418,7 @@ function PromptResearchModal({
                     onClick={() => onCopy(c.prompt)}
                     className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
                   >
-                    📋 Copy Prompt
+                    <Icon name="clipboard" /> Copy Prompt
                   </button>
                   <button
                     type="button"
@@ -1432,7 +1433,7 @@ function PromptResearchModal({
                     }}
                     className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                   >
-                    {savingIdx === idx ? "Đang lưu..." : "✅ Chọn, Lưu & Copy"}
+                    {savingIdx === idx ? "Đang lưu..." : "Chọn, Lưu & Copy"}
                   </button>
                 </div>
               </div>
@@ -1530,15 +1531,15 @@ function SpriteSlotBox({
         {info.url && (
           <>
             <button type="button" disabled={disabled} title="Lật ngang" onClick={onFlip} className="rounded-md border border-stone-300 bg-white px-1.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100">
-              ↔
+              <Icon name="swap" />
             </button>
             {onStartSwap && (
               <button type="button" disabled={disabled} title="Tráo với món khác" onClick={onStartSwap} className="rounded-md border border-stone-300 bg-white px-1.5 py-1 text-[11px] font-semibold text-sky-700 hover:bg-sky-50">
-                ⇄
+                <Icon name="swap" />
               </button>
             )}
             <button type="button" disabled={disabled} title="Ẩn / gỡ ảnh" onClick={onHide} className="rounded-md border border-stone-300 bg-white px-1.5 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50">
-              ✕
+              <Icon name="close" />
             </button>
           </>
         )}
@@ -1724,7 +1725,7 @@ function CreateFurnitureModal({
           <Field label="Loại tiền">
             <select value={currency} onChange={(e) => setCurrency(e.target.value as "coins" | "gems")} className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5">
               <option value="coins">Vàng</option>
-              <option value="gems">Kim Cương 💎</option>
+              <option value="gems">Kim Cương</option>
             </select>
           </Field>
           <Field label={currency === "gems" ? "Giá Kim Cương" : "Giá Vàng"}>
@@ -1895,7 +1896,7 @@ function CreateExteriorModal({
           <Field label="Tiền mua">
             <select value={currency} onChange={(e) => setCurrency(e.target.value as "coins" | "gems")} className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5">
               <option value="coins">Vàng</option>
-              <option value="gems">Kim Cương 💎</option>
+              <option value="gems">Kim Cương</option>
             </select>
           </Field>
           <Field label="Giá">
@@ -2150,7 +2151,7 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
         <div className="mb-4 flex items-center justify-between border-b border-stone-100 pb-2.5">
           <h3 className="text-base font-bold text-stone-900">{title}</h3>
           <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-sm font-bold text-stone-500 hover:bg-stone-100">
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         {children}

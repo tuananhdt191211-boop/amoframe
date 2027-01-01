@@ -171,7 +171,7 @@ export function QuickSearch({ pages }: { pages: Page[] }) {
                 <li className="px-4 py-2 text-xs text-stone-500">Không thấy dữ liệu khớp. Mã đơn, email hoặc tên cần ít nhất 2 ký tự.</li>
               )}
             </ul>
-            <p className="border-t border-stone-100 px-4 py-2 text-[11px] text-stone-400">↑↓ chọn · Enter mở · gõ “/” ở bất kỳ đâu để mở lại</p>
+            <p className="border-t border-stone-100 px-4 py-2 text-[11px] text-stone-400"><Icon name="arrowUp" /><Icon name="arrowDown" /> chọn · Enter mở · gõ “/” ở bất kỳ đâu để mở lại</p>
           </div>
         </div>
       )}

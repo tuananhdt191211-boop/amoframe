@@ -210,7 +210,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang,
 
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setPanel(panel === "add" ? null : "add")} className="btn-primary px-4 py-2 text-sm">
-          ＋ {tr("Thêm khách", "Add guests")}
+          <Icon name="plus" /> {tr("Thêm khách", "Add guests")}
         </button>
         <button type="button" onClick={() => setPanel(panel === "import" ? null : "import")} className="btn-secondary px-4 py-2 text-sm">
           <Icon name="upload" /> {tr("Nhập từ file", "Import a file")}

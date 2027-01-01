@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import { paymentAccount } from "@/lib/payments";
 import { sellerInfo } from "@/lib/settings";
 import Link from "next/link";
@@ -170,7 +171,7 @@ export default async function AdminSystemPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Hệ thống" sub="Tình trạng máy chủ, dữ liệu và các dịch vụ bên ngoài. Tải lại trang để kiểm tra lại." />
-      <Card title="Kiểm tra trước khi mở bán" action={<Link href="/admin/settings" className="text-sm text-brand">Cài đặt →</Link>}>
+      <Card title="Kiểm tra trước khi mở bán" action={<Link href="/admin/settings" className="text-sm text-brand">Cài đặt <Icon name="arrowRight" /></Link>}>
         <div className="flex flex-wrap items-center gap-2">
           <Status tone={missing.length?"amber":"green"}>{launch.length-missing.length}/{launch.length} mục đã cấu hình</Status>
           <span className="text-sm">{settings.SEPAY_API_KEY?"Đã đặt khóa SePay":"Đối soát thủ công"}</span>
@@ -251,7 +252,7 @@ export default async function AdminSystemPage() {
           {storage.mode === "disk" && <p className="mt-2 text-xs text-stone-500">Ổ đĩa chỉ hợp với một máy chủ riêng; chạy nhiều máy chủ hoặc Vercel thì phải dùng S3 / R2.</p>}
         </Card>
 
-        <Card title="Trợ lý AI" action={<Link href="/admin/settings?tab=ai" className="text-sm text-brand hover:underline">Cài đặt →</Link>}>
+        <Card title="Trợ lý AI" action={<Link href="/admin/settings?tab=ai" className="text-sm text-brand hover:underline">Cài đặt <Icon name="arrowRight" /></Link>}>
           {chain.length === 0 ? (
             <p className="text-sm text-stone-500">Chưa cấu hình: tìm kiếm AI, trợ lý viết blog, AI chấm duyệt và nút Dịch đang tắt.</p>
           ) : (
@@ -307,7 +308,7 @@ export default async function AdminSystemPage() {
           </div>
         </Card>
 
-        <Card title="Tích hợp" action={<Link href="/admin/settings" className="text-sm text-brand hover:underline">Cài đặt →</Link>}>
+        <Card title="Tích hợp" action={<Link href="/admin/settings" className="text-sm text-brand hover:underline">Cài đặt <Icon name="arrowRight" /></Link>}>
           <ul className="divide-y divide-stone-100 text-sm">
             {integrations.map((it) => (
               <li key={it.label} className="flex flex-wrap items-baseline justify-between gap-2 py-2">

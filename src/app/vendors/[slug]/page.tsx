@@ -50,7 +50,7 @@ async function Rating({ placeId, mapsHref }: { placeId: string; mapsHref: string
         <GoogleScore rating={r.rating} count={r.count} size="lg" />
       </div>
       <p className="mt-2 text-xs font-semibold text-rose-600">
-        <T vi="Đọc các đánh giá" en="Read the reviews" /> ↗
+        <T vi="Đọc các đánh giá" en="Read the reviews" /> <Icon name="external" />
       </p>
     </a>
   );
@@ -105,7 +105,7 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[slug]"
           {v.profile?.isPublic && (
             <li>
               <Link href={`/studio/${v.profile.username}`} className="font-semibold text-rose-600 hover:underline">
-                <Icon name="camera" /> <T vi="Xem portfolio trên Studio" en="View the Studio portfolio" /> →
+                <Icon name="camera" /> <T vi="Xem portfolio trên Studio" en="View the Studio portfolio" /> <Icon name="arrowRight" />
               </Link>
             </li>
           )}
@@ -154,7 +154,7 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[slug]"
           <Link href="/vendors" className="hover:text-rose-600">
             <T vi="Studio cưới" en="Wedding studios" />
           </Link>
-          <span aria-hidden>›</span>
+          <span aria-hidden><Icon name="next" /></span>
           <Link href={`/vendors?muc=${v.category}&tinh=${v.province}`} className="hover:text-rose-600">
             {cat && <T vi={cat.label} en={cat.en} />} {provinceName(v.province)}
           </Link>
@@ -167,7 +167,7 @@ export default async function VendorPage({ params }: PageProps<"/vendors/[slug]"
           <h1 className={`${display.className} mt-2 text-4xl leading-tight text-stone-900 sm:text-5xl`}>{v.name}</h1>
           {v.isClaimed ? (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
-              ✓ <T vi="Đã xác thực chính chủ" en="Verified by the owner" />
+              <Icon name="check" /> <T vi="Đã xác thực chính chủ" en="Verified by the owner" />
             </p>
           ) : (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">

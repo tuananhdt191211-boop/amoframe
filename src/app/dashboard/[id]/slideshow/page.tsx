@@ -43,7 +43,7 @@ export default async function SlideshowAdminPage({ params }: PageProps<"/dashboa
     <div className="space-y-6">
       <div>
         <Link href={`/dashboard/${wedding.id}`} className="text-sm text-stone-500 hover:text-stone-800">
-          ← {wedding.groomName} &amp; {wedding.brideName}
+          <Icon name="arrowLeft" /> {wedding.groomName} &amp; {wedding.brideName}
         </Link>
         <h1 className="mt-2 text-2xl font-normal">{t("Slideshow tiệc cưới", "Reception slideshow")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-stone-600">
@@ -81,7 +81,7 @@ export default async function SlideshowAdminPage({ params }: PageProps<"/dashboa
                   <input readOnly aria-label={t("Link trình chiếu", "Slideshow link")} value={link} className="field-input font-mono text-xs" />
                   <div className="flex flex-wrap gap-2">
                     <a href={link} target="_blank" rel="noopener noreferrer" className="btn-primary !px-5 !py-2 text-sm">
-                      ▶ {t("Mở slideshow", "Open the slideshow")}
+                      <Icon name="play" /> {t("Mở slideshow", "Open the slideshow")}
                     </a>
                     <CopyButton text={link} label={t("Chép link", "Copy link")} copiedLabel={t("Đã chép", "Copied")} className="!mt-0 text-stone-600" />
                     {qr && (

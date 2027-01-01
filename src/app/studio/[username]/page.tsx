@@ -268,7 +268,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                 {profile.location && <span><Icon name="pin" /> {profile.location}</span>}
                 {creator && rating.count > 0 && (
                   <a href="#danh-gia" className="font-semibold text-stone-700 hover:text-rose-600">
-                    <span className="text-amber-400">★</span> {rating.average.toFixed(1)}{" "}
+                    <span className="text-amber-400"><Icon name="star" className="fill-current" /></span> {rating.average.toFixed(1)}{" "}
                     <span className="font-normal text-stone-500">
                       · {rating.count} <T vi="đánh giá" en={rating.count > 1 ? "reviews" : "review"} />
                     </span>
@@ -368,7 +368,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                         .filter(Boolean)
                         .map((l, i) => (
                           <li key={i} className="flex gap-2">
-                            <span className="text-rose-400" aria-hidden>✓</span>
+                            <span className="text-rose-400" aria-hidden><Icon name="check" /></span>
                             <span className="min-w-0 break-words">{l}</span>
                           </li>
                         ))}
@@ -412,7 +412,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                 en="Add an intro, your area and Website / Instagram / Facebook / TikTok links so clients can reach you more easily."
               />{" "}
               <Link href="/dashboard/studio" className="font-semibold text-rose-600 hover:underline">
-                <T vi="Sửa hồ sơ" en="Edit profile" /> →
+                <T vi="Sửa hồ sơ" en="Edit profile" /> <Icon name="arrowRight" />
               </Link>
             </p>
           )}

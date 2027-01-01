@@ -1,3 +1,6 @@
+import { HomeMusic } from "@/components/HomeMusic";
+import { getHomeTracks } from "@/lib/home-music";
+import { InvitationViewer } from "@/components/InvitationViewer";
 /* eslint-disable @next/next/no-img-element -- ảnh Studio đi qua route có kiểm tra quyền */
 import { Film } from "@/components/motion/Film";
 import type { Metadata } from "next";
@@ -34,7 +37,7 @@ export const metadata: Metadata = { title: "Trang chủ · Home", robots: { inde
 export default async function PersonalHome() {
   const user = await getCurrentUser();
   if (!user) return <Landing lang="vi" />;
-  const [wedding, studio, t, push] = await Promise.all([getWeddingHome(user.id), getStudioHome(user.id), getTr(), vapidKeys().catch(() => null)]);
+  const [wedding, studio, t, push, tracks] = await Promise.all([getWeddingHome(user.id), getStudioHome(user.id), getTr(), vapidKeys().catch(() => null), getHomeTracks()]);
   // Tên người Việt gọi bằng chữ cuối ("Nguyễn Thu Trang" → Trang); tên ngắn (vd "Mây Studio") giữ nguyên
   const words = (user.name || user.email.split("@")[0]).trim().split(/\s+/);
   const name = words.length >= 3 ? words.at(-1) : words.join(" ");
@@ -70,6 +73,7 @@ export default async function PersonalHome() {
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader />
+      <HomeMusic tracks={tracks} lang={t.lang} />
       <main className="ui-stagger mx-auto w-full max-w-6xl flex-1 px-5 pb-24 pt-8 sm:pt-14 lg:px-8" style={{ "--d0": "0.05s" } as CSSProperties}>
         <header>
           <p className="text-xs font-medium text-stone-500">{formatDay(dayKey(new Date()), t.lang)}</p>
@@ -144,7 +148,7 @@ export default async function PersonalHome() {
                     )}
                   </p>
                   <Link href="/dashboard/new" className="btn-secondary mt-4 inline-flex text-sm">
-                    {t("Tạo thiệp miễn phí", "Create one for free")} <span className="br-arrow" aria-hidden>→</span>
+                    {t("Tạo thiệp miễn phí", "Create one for free")} <span className="br-arrow" aria-hidden><Icon name="arrowRight" /></span>
                   </Link>
                 </Card>
               </div>
@@ -188,7 +192,7 @@ function Card({ title, href, more, children, className = "" }: { title: ReactNod
         <h2 className="min-w-0 truncate text-[15px] font-semibold text-stone-900">{title}</h2>
         {href && (
           <Link href={href} className="shrink-0 whitespace-nowrap text-[13px] text-stone-500 transition-colors hover:text-stone-900">
-            {more ?? <T vi="Xem" en="View" />} <span className="br-arrow" aria-hidden>→</span>
+            {more ?? <T vi="Xem" en="View" />} <span className="br-arrow" aria-hidden><Icon name="arrowRight" /></span>
           </Link>
         )}
       </div>
@@ -218,7 +222,7 @@ function Welcome({ hasStudio, t }: { hasStudio: boolean; t: Tr }) {
       </p>
       <div className="mt-6 flex flex-wrap gap-2.5">
         <Link href="/dashboard/new" className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-2.5 text-sm font-medium text-stone-900 transition hover:bg-rose-50">
-          {t("Tạo thiệp ngay", "Create it now")} <span className="br-arrow" aria-hidden>→</span>
+          {t("Tạo thiệp ngay", "Create it now")} <span className="br-arrow" aria-hidden><Icon name="arrowRight" /></span>
         </Link>
         <Link href={t.lang === "en" ? "/en/templates" : "/templates"} className="inline-flex items-center rounded-lg border border-white/25 px-6 py-2.5 text-sm font-medium text-white transition hover:border-white/60">
           {t("Xem mẫu thiệp", "Browse templates")}
@@ -316,7 +320,7 @@ function WeddingCard({ data, t }: { data: NonNullable<Awaited<ReturnType<typeof 
           />
           <Stat label={t("Lời chúc mới", "New wishes")} value={stats.newWishes} sub={t("trong 7 ngày", "in 7 days")} />
         </div>
-        {stats.newRsvps > 0 && <p className="text-sm font-medium text-emerald-700">✓ {t(`${stats.newRsvps} khách vừa xác nhận trong 7 ngày qua`, `${stats.newRsvps} guests replied in the last 7 days`)}</p>}
+        {stats.newRsvps > 0 && <p className="text-sm font-medium text-emerald-700"><Icon name="check" /> {t(`${stats.newRsvps} khách vừa xác nhận trong 7 ngày qua`, `${stats.newRsvps} guests replied in the last 7 days`)}</p>}
 
         {next && (
           <Link
@@ -328,7 +332,7 @@ function WeddingCard({ data, t }: { data: NonNullable<Awaited<ReturnType<typeof 
               <span className="mt-0.5 block text-sm text-stone-800">{next[1]}</span>
             </span>
             <span className="br-arrow text-stone-400 group-hover:text-stone-900" aria-hidden>
-              →
+              <Icon name="arrowRight" />
             </span>
           </Link>
         )}
@@ -351,9 +355,13 @@ function WeddingCard({ data, t }: { data: NonNullable<Awaited<ReturnType<typeof 
           <Link href={`/dashboard/${id}/guests`} className="btn-primary justify-center whitespace-nowrap !px-2 text-[13px] sm:!px-3 sm:text-sm">
             {t("Gửi thiệp", "Send")}
           </Link>
-          <a href={`/invite/${focus.slug}`} target="_blank" rel="noopener" className="btn-secondary justify-center whitespace-nowrap !px-2 text-[13px] sm:!px-3 sm:text-sm">
-            {t("Xem thiệp", "View")} <span className="max-[379px]:hidden"><span className="br-arrow" aria-hidden>↗</span></span>
-          </a>
+          <InvitationViewer
+            src={`/invite/${focus.slug}`}
+            title={t("Xem thiệp", "View invitation")}
+            back={t("Quay lại", "Back")}
+            className="btn-secondary justify-center whitespace-nowrap !px-2 text-[13px] sm:!px-3 sm:text-sm">
+            <Icon name="eye" className="max-[379px]:hidden" /> {t("Xem thiệp", "View")}
+          </InvitationViewer>
         </div>
 
         {others.length > 0 && (
@@ -407,7 +415,7 @@ function StudioCard({
             <span>
               <Icon name="calendar" /> {t(`${requests} yêu cầu đặt lịch chờ bạn xác nhận`, `${requests} booking request${requests === 1 ? "" : "s"} waiting for you`)}
             </span>
-            <span className="br-arrow" aria-hidden>→</span>
+            <span className="br-arrow" aria-hidden><Icon name="arrowRight" /></span>
           </Link>
         )}
         {bookings.length === 0 ? (
@@ -464,7 +472,7 @@ function StudioCard({
         {profile._count.albums === 0 ? (
           <Link href="/dashboard/studio" className="flex items-center justify-between rounded-2xl border border-stone-900/[0.08] px-4 py-3.5 text-sm text-stone-800 transition-colors hover:border-stone-900/30">
             <span>{t("Tạo album đầu tiên để gửi ảnh cho khách", "Create your first album to deliver photos")}</span>
-            <span className="br-arrow" aria-hidden>→</span>
+            <span className="br-arrow" aria-hidden><Icon name="arrowRight" /></span>
           </Link>
         ) : (
           <>
@@ -491,7 +499,7 @@ function Row({ href, icon, children }: { href: string; icon: IconName; children:
         </span>
         <span className="min-w-0 flex-1 text-stone-700">{children}</span>
         <span className="br-arrow text-stone-300 group-hover:text-stone-900" aria-hidden>
-          →
+          <Icon name="arrowRight" />
         </span>
       </Link>
     </li>

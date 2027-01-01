@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -45,7 +46,7 @@ export default async function CollagePage({ params }: PageProps<"/dashboard/stud
   return (
     <>
       <Link href={`/dashboard/studio/${album.id}`} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← {album.title}
+        <Icon name="arrowLeft" /> {album.title}
       </Link>
       <h1 className="mt-2 text-2xl font-normal">{t("Ghép ảnh", "Photo collages")}</h1>
       <p className="mt-1 max-w-2xl text-sm text-stone-600">

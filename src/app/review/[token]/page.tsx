@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ảnh đại diện Studio phát qua route riêng, đã đổi cỡ sẵn */
+import { Icon } from "@/components/MenuIcon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -92,7 +93,7 @@ async function Review({ token }: { token: string }) {
 
         {p.isPublic && (
           <Link href={`/studio/${p.username}#danh-gia`} className="mt-6 inline-block text-sm font-semibold text-rose-600 hover:underline">
-            {t("Xem trang Studio", "View the Studio page")} →
+            {t("Xem trang Studio", "View the Studio page")} <Icon name="arrowRight" />
           </Link>
         )}
       </div>

@@ -74,7 +74,7 @@ export function BookingWidget({
             className="rounded-md px-3 py-1 text-lg hover:bg-stone-100 disabled:opacity-30"
             aria-label={tr("Tháng trước", "Previous month")}
           >
-            ‹
+            <Icon name="back" />
           </button>
           <p className="font-bold text-stone-900">{monthLabel(month, lang)}</p>
           <button
@@ -84,7 +84,7 @@ export function BookingWidget({
             className="rounded-md px-3 py-1 text-lg hover:bg-stone-100 disabled:opacity-30"
             aria-label={tr("Tháng sau", "Next month")}
           >
-            ›
+            <Icon name="next" />
           </button>
         </div>
         <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-stone-500">

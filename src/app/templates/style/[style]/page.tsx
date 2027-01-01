@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -57,7 +58,7 @@ async function Style({ params }: Pick<PageProps<"/templates/style/[style]">, "pa
       />
       <nav className="text-sm text-[var(--lx-dim)]">
         <Link href="/templates" className="inline-block py-1.5 hover:text-[var(--lx-ink)]">
-          ‹ <T vi={`Tất cả ${TEMPLATES.length} mẫu`} en={`All ${TEMPLATES.length} templates`} />
+          <Icon name="back" /> <T vi={`Tất cả ${TEMPLATES.length} mẫu`} en={`All ${TEMPLATES.length} templates`} />
         </Link>
       </nav>
       <h1 className={`${display.className} mt-3 text-[2.1rem] font-normal leading-[1.15] sm:text-5xl`}>

@@ -157,7 +157,7 @@ export function ImportGuests({ weddingId, hasSides, groups, existing, onDone }: 
                 aria-label={tr(`Bỏ ${g.name}`, `Drop ${g.name}`)}
                 className="shrink-0 rounded-full px-2.5 py-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
               >
-                ✕
+                <Icon name="close" />
               </button>
             </li>
           ))}

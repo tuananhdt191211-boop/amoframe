@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { getMyWedding } from "@/lib/dal";
 import { formatWeddingDate } from "@/lib/dates";
@@ -66,7 +67,7 @@ export default async function GuestListPage({ params }: PageProps<"/dashboard/[i
     <div className="space-y-6">
       <div>
         <Link href={`/dashboard/${wedding.id}`} className="text-sm text-stone-500 hover:text-stone-800">
-          ← {wedding.groomName} &amp; {wedding.brideName}
+          <Icon name="arrowLeft" /> {wedding.groomName} &amp; {wedding.brideName}
         </Link>
         <h1 className="mt-2 text-2xl font-normal">{t("Danh sách khách mời", "Guest list")}</h1>
         <p className="mt-1 text-sm text-stone-500">

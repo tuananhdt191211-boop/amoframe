@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { useActionState } from "react";
 import { updateJamendoSettings } from "@/app/actions/admin";
 
@@ -15,7 +16,7 @@ export function JamendoSettingsForm({ initial }: { initial: string }) {
           <a href="https://devportal.jamendo.com" target="_blank" rel="noopener noreferrer" className="font-medium text-stone-800 underline">
             devportal.jamendo.com
           </a>{" "}
-          để bật kho nhạc trực tuyến: tạo tài khoản → <b>My Applications</b> → tạo ứng dụng → chép <b>Client ID</b> vào đây.
+          để bật kho nhạc trực tuyến: tạo tài khoản <Icon name="arrowRight" /> <b>My Applications</b> <Icon name="arrowRight" /> tạo ứng dụng → chép <b>Client ID</b> vào đây.
         </p>
         <p>
           Gói miễn phí của Jamendo dành cho mục đích phi thương mại; web bán gói thiệp nên đọc điều khoản và liên hệ Jamendo nếu cần giấy phép thương mại.

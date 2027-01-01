@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ảnh thiệp đã nén sẵn (webp) qua /media */
+import { Icon } from "@/components/MenuIcon";
 import { Film } from "@/components/motion/Film";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -43,7 +44,7 @@ export default async function DashboardPage() {
             {t("Bạn chưa có thiệp nào. Chọn một mẫu, điền tên và ngày cưới: chỉ mất vài phút.", "No invitations yet. Pick a template, add your names and date: it takes a few minutes.")}
           </p>
           <Link href="/dashboard/new" className="mt-7 inline-flex items-center gap-2 rounded-lg bg-white px-6 py-2.5 text-sm font-medium text-stone-900 transition hover:bg-rose-50">
-            {t("Tạo thiệp ngay", "Create it now")} <span className="br-arrow" aria-hidden>→</span>
+            {t("Tạo thiệp ngay", "Create it now")} <span className="br-arrow" aria-hidden><Icon name="arrowRight" /></span>
           </Link>
           </div>
         </div>
@@ -86,7 +87,7 @@ export default async function DashboardPage() {
                       {getTemplate(w.templateId).name} · {w._count.rsvps} {t("phản hồi", "RSVPs")} · {w._count.photos} {t("ảnh", "photos")}
                     </span>
                     <span className={`shrink-0 font-medium ${isPaid(w.plan) ? "text-rose-700" : "text-stone-400"} group-hover:text-stone-900`}>
-                      {t("Quản lý", "Manage")} <span className="br-arrow" aria-hidden>→</span>
+                      {t("Quản lý", "Manage")} <span className="br-arrow" aria-hidden><Icon name="arrowRight" /></span>
                     </span>
                   </div>
                 </Link>

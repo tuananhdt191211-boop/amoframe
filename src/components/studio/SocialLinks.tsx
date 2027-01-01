@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import type { ReactNode } from "react";
 import { LINK_KINDS, LINK_META, linkLabel, type LinkKind } from "@/lib/studio-links";
 
@@ -79,7 +80,7 @@ export function SocialList({ links, zalo }: { links: Links; zalo?: { href: strin
               <span className="block truncate font-semibold text-stone-900 group-hover:text-rose-600">{r.label}</span>
             </span>
             <span className="ml-auto text-stone-300 transition group-hover:translate-x-0.5 group-hover:text-rose-500" aria-hidden>
-              ↗
+              <Icon name="external" />
             </span>
           </a>
         </li>

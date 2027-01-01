@@ -1,5 +1,7 @@
 "use server";
 
+import { HOME_MUSIC_KEY } from "@/lib/home-playlist";
+import { resolveHomeTracks } from "@/lib/home-music";
 import { resolve4 } from "node:dns/promises";
 import { isIP } from "node:net";
 import { isHostname } from "@/lib/custom-domain";
@@ -142,7 +144,7 @@ export async function moderatePhoto(photoId: string, approve: boolean) {
 /* ---------------- Kho nhạc chung ---------------- */
 
 async function libraryTrack(trackId: string) {
-  return db.track.findFirst({ where: { id: trackId, weddingId: null } });
+  return db.track.findFirst({ where: { id: trackId, weddingId: null, ownerId: null } });
 }
 
 /** Sửa tên bài / ca sĩ / nhóm của bài trong kho */
@@ -156,6 +158,7 @@ export async function updateLibraryTrack(trackId: string, _prev: FormState, form
   for (const slug of await slugsUsingTrack(trackId)) updateTag(weddingTag(slug));
   for (const slug of await bookSlugsUsingTrack(trackId)) updateTag(bookTag(slug));
   updateTag(letterTrackTag(trackId));
+  updateTag(HOME_MUSIC_KEY);
   refresh();
   return { ok: true, message: "Đã lưu", values: raw };
 }
@@ -173,6 +176,7 @@ export async function deleteLibraryTrack(trackId: string) {
   for (const slug of slugs) updateTag(weddingTag(slug));
   for (const slug of books) updateTag(bookTag(slug));
   updateTag(letterTrackTag(trackId));
+  updateTag(HOME_MUSIC_KEY);
   refresh();
 }
 
@@ -685,4 +689,23 @@ export async function addStaffByEmail(_prev: FormState, formData: FormData): Pro
   await logAdminAction({ actorId: actor.id, action: "USER_PERMISSIONS", targetType: "USER", targetId: user.id, metadata: { from: "USER", role: "STAFF", permissions: perms } });
   refresh();
   return { ok: true, message: `Đã thêm ${email} làm nhân viên. Họ đăng nhập ở /admin/login.` };
+}
+
+export async function saveHomePlaylist(_prev: FormState, form: FormData): Promise<FormState> {
+  const actor = await requirePermission("music:manage");
+  const ids = [...new Set(form.getAll("track").map(String))];
+  const enabled = form.has("enabled");
+  if (enabled && !ids.length) return { message: "Chọn ít nhất một bài hoặc tắt nhạc trang chủ." };
+  if (ids.length > 500 || ids.some((id) => id.length > 128)) return { message: "Danh sách không hợp lệ hoặc vượt quá 500 bài." };
+  if ((await resolveHomeTracks(ids)).length !== ids.length) return { message: "Có bài không còn trong kho chung. Vui lòng tải lại trang." };
+  const value = JSON.stringify({ enabled, ids });
+  await db.setting.upsert({
+    where: { key: HOME_MUSIC_KEY },
+    create: { key: HOME_MUSIC_KEY, value },
+    update: { value },
+  });
+  updateTag(HOME_MUSIC_KEY);
+  await logAdminAction({ actorId: actor.id, action: "SETTINGS_UPDATE", targetType: "SETTINGS", targetId: HOME_MUSIC_KEY, metadata: { enabled, count: ids.length } });
+  refresh();
+  return { ok: true, message: enabled ? `Đã lưu ${ids.length} bài cho trang chủ.` : "Đã tắt nhạc trang chủ." };
 }

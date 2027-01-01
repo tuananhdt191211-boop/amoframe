@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { setUserBlocked } from "@/app/actions/admin";
@@ -105,7 +106,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/users/
   return (
     <div className="space-y-6">
       <Link href="/admin/users" className="text-sm font-semibold text-brand">
-        ← Người dùng
+        <Icon name="arrowLeft" /> Người dùng
       </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl bg-white p-5 shadow-sm">
@@ -181,7 +182,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/users/
                   </Link>
                 )}
                 <Link href={`/admin/invitations?q=${w.id}`} className="text-xs font-semibold text-brand">
-                  Quản lý →
+                  Quản lý <Icon name="arrowRight" />
                 </Link>
               </div>
             </li>
@@ -217,7 +218,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/users/
             title="Creator Studio"
             action={
               <Link href={`/admin/studio/${studio.id}`} className="text-xs font-semibold text-brand hover:underline">
-                Chi tiết →
+                Chi tiết <Icon name="arrowRight" />
               </Link>
             }
           >
@@ -303,7 +304,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/users/
             title="Lịch sử quản trị"
             action={
               <Link href={`/admin/audit-log?dt=${user.id}`} className="text-xs font-semibold text-brand hover:underline">
-                Tất cả →
+                Tất cả <Icon name="arrowRight" />
               </Link>
             }
           >
@@ -321,7 +322,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/users/
             </ul>
             {byThem > 0 && (
               <Link href={`/admin/audit-log?ai=${user.id}`} className="mt-2 block text-sm font-semibold text-brand">
-                Người này đã thực hiện {byThem} thao tác quản trị →
+                Người này đã thực hiện {byThem} thao tác quản trị <Icon name="arrowRight" />
               </Link>
             )}
           </Card>

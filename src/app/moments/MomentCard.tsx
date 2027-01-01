@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- ảnh đã được nén/đổi cỡ sẵn khi tải lên */
 
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
@@ -70,7 +71,7 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
       </button>
       {pop > 0 && (
         <span key={pop} className="pointer-events-none absolute inset-0 flex items-center justify-center text-6xl text-white" aria-hidden>
-          <span className="animate-[moment-heart_0.8s_ease-out_forwards]">♥</span>
+          <span className="animate-[moment-heart_0.8s_ease-out_forwards]"><Icon name="heart" className="fill-current" /></span>
         </span>
       )}
       <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2.5 pt-10 text-white">
@@ -87,7 +88,7 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
           aria-label={liked ? tr("Bỏ thích", "Unlike") : tr("Thả tim", "Like")}
           className="flex shrink-0 items-center gap-1 rounded-full bg-black/30 px-2.5 py-1 text-sm backdrop-blur transition active:scale-90"
         >
-          <span className={liked ? "text-rose-400" : ""}>{liked ? "♥" : "♡"}</span>
+          <span className={liked ? "text-rose-400" : ""}><Icon name="heart" className={liked ? "fill-current" : ""} /></span>
           <span className="tabular-nums">{count}</span>
         </button>
       </figcaption>
@@ -138,7 +139,7 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
             <div className="mt-4 flex items-center gap-4 text-white" onClick={(e) => e.stopPropagation()}>
               <span className="font-semibold">{couple}</span>
               <button type="button" onClick={like} className="rounded-md bg-white/15 px-3 py-1">
-                {liked ? "♥" : "♡"} {count}
+                <Icon name="heart" className={liked ? "fill-current" : ""} /> {count}
               </button>
             </div>
             <button type="button" aria-label={tr("Đóng", "Close")} className="absolute right-4 top-3 text-3xl text-white">

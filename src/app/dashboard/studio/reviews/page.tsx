@@ -43,7 +43,7 @@ export default async function ReviewsPage() {
     <div className="space-y-6">
       <div>
         <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-          ← Creator Studio
+          <Icon name="arrowLeft" /> Creator Studio
         </Link>
         <h1 className="mt-2 text-3xl font-normal">
           <Icon name="star" /> {t("Đánh giá từ khách", "Client reviews")}

@@ -1,9 +1,10 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { usePathname, useRouter } from "next/navigation";
 
 /** Màn gốc của 4 tab: không có nút quay lại */
-const ROOTS = new Set(["/", "/explore", "/community", "/dashboard/me"]);
+const ROOTS = new Set(["/", "/home", "/explore", "/community", "/dashboard/me"]);
 
 /** Trang "cha" khi không có lịch sử để lùi (mở thẳng từ thông báo, link chia sẻ…) */
 function parentOf(path: string) {
@@ -30,9 +31,7 @@ export function AppBack() {
         className="app-back"
         onClick={() => (window.history.length > 1 ? router.back() : router.push(parentOf(path)))}
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M15 5l-7 7 7 7" />
-        </svg>
+        <Icon name="back" className="text-2xl" />
       </button>
     </span>
   );

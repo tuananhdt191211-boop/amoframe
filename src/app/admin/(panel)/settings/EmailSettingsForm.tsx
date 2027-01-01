@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { useActionState } from "react";
 import { updateEmailSettings } from "@/app/actions/admin";
 
@@ -20,10 +21,10 @@ export function EmailSettingsForm({ initial }: { initial: Values }) {
           (3.000 email/tháng).
         </li>
         <li>
-          <b>Domains</b> → thêm tên miền của web, thêm các bản ghi DNS Resend đưa ra (ở Cloudflare / nhà cung cấp tên miền) rồi chờ trạng thái <b>Verified</b>.
+          <b>Domains</b> <Icon name="arrowRight" /> thêm tên miền của web, thêm các bản ghi DNS Resend đưa ra (ở Cloudflare / nhà cung cấp tên miền) rồi chờ trạng thái <b>Verified</b>.
         </li>
         <li>
-          <b>API Keys</b> → tạo khóa quyền <b>Sending access</b>, dán vào đây. Địa chỉ gửi phải thuộc tên miền đã xác minh.
+          <b>API Keys</b> <Icon name="arrowRight" /> tạo khóa quyền <b>Sending access</b>, dán vào đây. Địa chỉ gửi phải thuộc tên miền đã xác minh.
         </li>
       </ol>
       <label className="block">

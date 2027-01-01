@@ -7,7 +7,7 @@ export function PlanBadge({ plan }: { plan: "FREE" | "PREMIUM" | "VIP" }) {
   if (plan === "VIP")
     return <span className="shrink-0 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white"><Icon name="crown" /> VIP</span>;
   return plan === "PREMIUM" ? (
-    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">★ Premium</span>
+    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"><Icon name="star" className="fill-current" /> Premium</span>
   ) : (
     <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">Miễn phí</span>
   );
@@ -42,7 +42,7 @@ export function Pagination({ page, hasMore, href }: { page: number; hasMore: boo
     <div className="mt-4 flex items-center justify-between text-sm">
       {page > 1 ? (
         <Link href={href(page - 1)} className="font-semibold text-brand">
-          ← Trang trước
+          <Icon name="arrowLeft" /> Trang trước
         </Link>
       ) : (
         <span />
@@ -50,7 +50,7 @@ export function Pagination({ page, hasMore, href }: { page: number; hasMore: boo
       <span className="text-stone-500">Trang {page}</span>
       {hasMore ? (
         <Link href={href(page + 1)} className="font-semibold text-brand">
-          Trang sau →
+          Trang sau <Icon name="arrowRight" />
         </Link>
       ) : (
         <span />

@@ -69,7 +69,7 @@ export default async function ContractsPage({ searchParams }: PageProps<"/dashbo
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href="/dashboard/studio/calendar" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-            ← {t("Lịch làm việc", "Calendar")}
+            <Icon name="arrowLeft" /> {t("Lịch làm việc", "Calendar")}
           </Link>
           <h1 className="mt-2 text-3xl font-normal">
             <Icon name="contract" /> {t("Hợp đồng & thanh toán", "Contracts & payments")}
@@ -83,7 +83,7 @@ export default async function ContractsPage({ searchParams }: PageProps<"/dashbo
             <Icon name="settings" /> {t("Gói & cài đặt", "Packages & settings")}
           </Link>
           <Link href="/dashboard/studio/contracts/new" className="btn-primary !px-5 !py-2 text-sm">
-            ＋ {t("Hợp đồng mới", "New contract")}
+            <Icon name="plus" /> {t("Hợp đồng mới", "New contract")}
           </Link>
         </div>
       </div>
@@ -96,7 +96,7 @@ export default async function ContractsPage({ searchParams }: PageProps<"/dashbo
             {pkgCount === 0 && <li>{t("Tạo vài gói dịch vụ (giá, quyền lợi) để lập hợp đồng bằng một chạm.", "Create a few service packages (price, what is included) to draft contracts in one tap.")}</li>}
           </ul>
           <Link href="/dashboard/studio/contracts/settings" className="mt-2 inline-block font-semibold text-rose-600 hover:underline">
-            {t("Mở cài đặt", "Open settings")} →
+            {t("Mở cài đặt", "Open settings")} <Icon name="arrowRight" />
           </Link>
         </div>
       )}

@@ -64,7 +64,7 @@ export function AlbumStatsSection({ stats, lang }: { stats: AlbumStats; lang: Si
                   <li key={m.id} className="overflow-hidden rounded-xl bg-stone-50 ring-1 ring-stone-200/70">
                     <img src={studioMediaUrl(m.id, "thumb")} alt={m.fileName ?? ""} loading="lazy" className="aspect-square w-full object-cover" />
                     <p className="flex flex-wrap gap-x-2 px-2 py-1.5 text-[11px] text-stone-600">
-                      <span>♥ {num(m.likes)}</span>
+                      <span><Icon name="heart" className="fill-current" /> {num(m.likes)}</span>
                       <span>
                         <Icon name="eye" /> {num(m.views)}
                       </span>

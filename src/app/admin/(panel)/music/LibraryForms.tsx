@@ -1,8 +1,10 @@
 "use client";
 
+import type { PlayerTrack } from "@/lib/tracks";
+import type { HomePlaylist } from "@/lib/home-playlist";
 import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState } from "react";
-import { updateLibraryTrack } from "@/app/actions/admin";
+import { saveHomePlaylist, updateLibraryTrack } from "@/app/actions/admin";
 import { JamendoSearch } from "@/components/music/JamendoSearch";
 import { MAX_MUSIC_MB, MUSIC_ACCEPT } from "@/lib/tracks";
 
@@ -136,5 +138,48 @@ export function JamendoLibraryAdd({ jamendoIds }: { jamendoIds: string[] }) {
         }}
       />
     </div>
+  );
+}
+
+export function HomePlaylistForm({ tracks, settings }: { tracks: PlayerTrack[]; settings: HomePlaylist }) {
+  const [result, save, pending] = useActionState(saveHomePlaylist, {});
+  const [enabled, setEnabled] = useState(settings.enabled);
+  const [ids, setIds] = useState(() => new Set(settings.ids));
+  const [query, setQuery] = useState("");
+  const selected = tracks.filter((track) => ids.has(track.id));
+  const [preview, setPreview] = useState("");
+  return (
+    <form action={save} id="home-music" className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Nhạc trang chủ · {selected.length} bài</h2>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input type="checkbox" name="enabled" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> Bật nhạc trang chủ
+        </label>
+      </div>
+      <p className="text-sm text-stone-600">Mỗi lần vào trang chủ, khách chạm lần đầu để nghe một bài ngẫu nhiên. Chọn nhạc có sẵn hoặc tải bài vào kho chung bên dưới. Danh sách này độc lập với nhạc trên thiệp cưới.</p>
+      <input type="search" aria-label="Tìm nhạc trang chủ" placeholder="Tìm tên bài, nghệ sĩ…" value={query} onChange={(e) => setQuery(e.target.value)} className="field-input" />
+      {selected.map((track) => <input key={track.id} type="hidden" name="track" value={track.id} />)}
+      <div className="max-h-72 divide-y divide-stone-100 overflow-auto">
+        {tracks.filter((t) => `${t.title} ${t.artist ?? ""}`.toLowerCase().includes(query.trim().toLowerCase())).map((t) => (
+          <div key={t.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+            <label className="flex flex-1 items-center gap-3 py-1">
+              <input type="checkbox" checked={ids.has(t.id)} onChange={(e) => {
+                const next = new Set(ids);
+                if (e.target.checked) next.add(t.id);
+                else next.delete(t.id);
+                setIds(next);
+              }} />
+              <span>{t.title} <small className="text-stone-500">{t.artist} · {t.id.startsWith("local:") ? "Có sẵn" : "Kho chung"}</small></span>
+            </label>
+            <button type="button" className="shrink-0 text-brand" onClick={() => setPreview(preview === t.src ? "" : t.src)}>
+              {preview === t.src ? "Dừng" : "Nghe thử"}
+            </button>
+          </div>
+        ))}
+      </div>
+      {preview && <audio key={preview} src={preview} className="w-full" controls autoPlay onEnded={() => setPreview("")} />}
+      <button type="submit" disabled={pending} className="btn-primary">{pending ? "Đang lưu…" : "Lưu nhạc trang chủ"}</button>
+      <p role="status" className={result.ok ? "text-sm text-emerald-700" : "text-sm text-red-700"}>{result.message}</p>
+    </form>
   );
 }

@@ -321,7 +321,7 @@ export function QualityCheck({ albumId, items }: { albumId: string; items: QcIte
         </p>
       )}
       {scanned && !running && errorItems.length === 0 && groups.length === 0 && (
-        <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">✓ {tr("Không thấy ảnh lỗi hay ảnh giống nhau nào.", "No problem or look-alike photos found.")}</p>
+        <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><Icon name="check" /> {tr("Không thấy ảnh lỗi hay ảnh giống nhau nào.", "No problem or look-alike photos found.")}</p>
       )}
 
       {(errorItems.length > 0 || groups.length > 0) && (
@@ -423,7 +423,7 @@ export function QualityCheck({ albumId, items }: { albumId: string; items: QcIte
                   )}
                 </div>
               ) : (
-                <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">✓ {tr("Đã chọn xong mọi nhóm ảnh giống nhau.", "Every look-alike group is done.")}</p>
+                <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><Icon name="check" /> {tr("Đã chọn xong mọi nhóm ảnh giống nhau.", "Every look-alike group is done.")}</p>
               )}
 
               {openGroups.map((g, gi) => (
@@ -580,7 +580,7 @@ function GroupCard(props: {
                 <button type="button" onClick={() => props.onToggle(id)} aria-pressed={kept} aria-label={kept ? tr("Bỏ giữ tấm này", "Unkeep") : tr("Giữ tấm này", "Keep this one")} className="block w-full">
                   <img src={studioMediaUrl(id, "thumb")} alt="" loading="lazy" className={`aspect-square w-full object-cover transition ${kept ? "" : "opacity-55 grayscale-[40%]"}`} />
                 </button>
-                {kept && <Badge className="left-1 top-1 bg-rose-500 text-white">✓ {tr("Giữ", "Keep")}</Badge>}
+                {kept && <Badge className="left-1 top-1 bg-rose-500 text-white"><Icon name="check" /> {tr("Giữ", "Keep")}</Badge>}
                 {!kept && hidden && <Badge className="left-1 top-1 bg-stone-900/80 text-white">{tr("Đã ẩn", "Hidden")}</Badge>}
                 {it?.picked && <Badge className="bottom-1 left-1 bg-emerald-600 text-white">{tr("Khách chọn", "Client pick")}</Badge>}
                 <button
@@ -636,19 +636,19 @@ function Viewer(props: {
           {it?.picked && <span className="ml-2 text-emerald-300">{tr("Khách đã chọn", "Picked by a client")}</span>}
         </p>
         <button type="button" onClick={props.onClose} className="rounded-md px-3 py-1 text-lg leading-none hover:bg-white/10" aria-label={tr("Đóng", "Close")}>
-          ✕
+          <Icon name="close" />
         </button>
       </div>
       <div className="relative min-h-0 flex-1" onClick={(e) => e.stopPropagation()}>
         <img key={id} src={studioMediaUrl(id, "preview")} alt="" className="absolute inset-0 h-full w-full object-contain" />
         {props.index > 0 && (
           <button type="button" onClick={() => go(-1)} aria-label={tr("Ảnh trước", "Previous")} className="absolute left-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-xl hover:bg-black/70">
-            ‹
+            <Icon name="back" />
           </button>
         )}
         {props.index < props.ids.length - 1 && (
           <button type="button" onClick={() => go(1)} aria-label={tr("Ảnh sau", "Next")} className="absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-xl hover:bg-black/70">
-            ›
+            <Icon name="next" />
           </button>
         )}
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { useActionState } from "react";
 import { updateMapsSettings } from "@/app/actions/admin";
 
@@ -11,11 +12,11 @@ export function MapsSettingsForm({ initial }: { initial: string }) {
     <form key={value} action={action} className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
       <div className="space-y-2 text-sm text-stone-500">
         <p>
-          Vào console.cloud.google.com → chọn (hoặc tạo) project → <b>Billing</b>: gắn thẻ thanh toán (Google có hạn mức miễn phí mỗi tháng, vượt
-          mới tính phí) → <b>APIs &amp; Services → Library</b>: bật <b>Places API (New)</b> → <b>Credentials → Create credentials → API key</b>.
+          Vào console.cloud.google.com → chọn (hoặc tạo) project <Icon name="arrowRight" /> <b>Billing</b>: gắn thẻ thanh toán (Google có hạn mức miễn phí mỗi tháng, vượt
+          mới tính phí) <Icon name="arrowRight" /> <b>APIs &amp; Services → Library</b>: bật <b>Places API (New)</b> <Icon name="arrowRight" /> <b>Credentials → Create credentials → API key</b>.
         </p>
         <p>
-          Bấm vào khóa vừa tạo → <b>API restrictions</b>: chọn <i>Restrict key</i> và chỉ tích <b>Places API (New)</b>. Ở <i>Application
+          Bấm vào khóa vừa tạo <Icon name="arrowRight" /> <b>API restrictions</b>: chọn <i>Restrict key</i> và chỉ tích <b>Places API (New)</b>. Ở <i>Application
           restrictions</i> để <b>None</b> (máy chủ gọi Google, không qua trình duyệt). Nên đặt thêm <b>Quotas</b> và <b>Budget alert</b> để không
           bị tính phí bất ngờ.
         </p>

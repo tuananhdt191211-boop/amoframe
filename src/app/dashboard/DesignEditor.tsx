@@ -259,7 +259,7 @@ export function DesignEditor({ defaultValue, templateId, allowed, upgradeHref, o
             </select>
           </label>
           <button type="button" onClick={() => onOpening(true, true)} className="mt-2 rounded-md border border-stone-300 px-3 py-1 text-xs font-semibold hover:border-brand hover:text-brand">
-            ▶ {tr("Xem thử màn mở", "Try the opening")}
+            <Icon name="play" /> {tr("Xem thử màn mở", "Try the opening")}
           </button>
           {eff.photoOpening && (
             <div className="mt-3">

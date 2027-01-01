@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ảnh đã được nén sẵn khi tải lên */
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { moderatePhoto } from "@/app/actions/admin";
@@ -132,7 +133,7 @@ export default async function InboxPage() {
 
       {total === 0 && (
         <Card>
-          <Empty>✓ Mọi thứ đã được xử lý.</Empty>
+          <Empty><Icon name="check" /> Mọi thứ đã được xử lý.</Empty>
         </Card>
       )}
 
@@ -176,7 +177,7 @@ export default async function InboxPage() {
                         question={`Xác nhận đã nhận ${formatVnd(o.amount - (o.paidAmount ?? 0))} cho đơn ${o.code}?\nGhi chú:`}
                         action={confirmStudioOrder.bind(null, o.id)}
                       >
-                        ✓ Đã nhận
+                        <Icon name="check" /> Đã nhận
                       </PromptButton>
                       <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelStudioOrder.bind(null, o.id)}>
                         Hủy
@@ -207,7 +208,7 @@ export default async function InboxPage() {
                         question={`Xác nhận đã nhận ${formatVnd(o.amount - (o.paidAmount ?? 0))} cho đơn ${o.code}?\nGhi chú:`}
                         action={confirmStudioPlanOrder.bind(null, o.id)}
                       >
-                        ✓ Đã nhận
+                        <Icon name="check" /> Đã nhận
                       </PromptButton>
                       <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelStudioPlanOrder.bind(null, o.id)}>
                         Hủy
@@ -234,7 +235,7 @@ export default async function InboxPage() {
                   {canConfirm && (
                     <div className="flex gap-2">
                       <PromptButton tone="primary" question={`Xác nhận đã nhận ${formatVnd(o.amount - (o.paidAmount ?? 0))} cho đơn ${o.code}?\nGhi chú:`} action={confirmLetterOrder.bind(null, o.id)}>
-                        ✓ Đã nhận
+                        <Icon name="check" /> Đã nhận
                       </PromptButton>
                       <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelLetterOrder.bind(null, o.id)}>
                         Hủy
@@ -283,7 +284,7 @@ export default async function InboxPage() {
               <p className="mt-3 text-sm">
                 Có {reportedPhotos} ảnh đang công khai bị báo cáo.{" "}
                 <Link href="/admin/moderation?tab=bao-cao" className="font-semibold text-brand">
-                  Xem từng ảnh →
+                  Xem từng ảnh <Icon name="arrowRight" />
                 </Link>
               </p>
             )}
@@ -365,7 +366,7 @@ export default async function InboxPage() {
               <p className="mt-3 text-sm">
                 {claims} yêu cầu nhận trang chờ đối chiếu ảnh xác minh.{" "}
                 <Link href="/admin/vendors?tab=nhan-trang" className="font-semibold text-brand">
-                  Mở →
+                  Mở <Icon name="arrowRight" />
                 </Link>
               </p>
             )}
@@ -388,7 +389,7 @@ function Queue({ k, count, wide, children }: { k: QueueKey; count?: number; wide
       }
       action={
         <Link href={q.href} className="text-xs font-semibold text-brand hover:underline">
-          Tất cả →
+          Tất cả <Icon name="arrowRight" />
         </Link>
       }
     >

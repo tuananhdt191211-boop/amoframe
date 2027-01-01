@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- hình trang trí tĩnh đã nén sẵn trong public/hoa, public/thiep-tay */
+import { Icon } from "@/components/MenuIcon";
 import type { CSSProperties, ReactNode } from "react";
 import { CORNER, GARLAND, PALETTES, artOf, assetUrl, type Asset, type CardTemplate, type LetterText } from "./catalog";
 import { HANDS } from "./fonts";
@@ -141,7 +142,7 @@ export function LetterCard({ template: t, text, thumb = false, write = false, cl
               </div>
             </div>
           </div>
-          {t.layout === "gap" && <span className="tl-seal" aria-hidden><b>♥</b></span>}
+          {t.layout === "gap" && <span className="tl-seal" aria-hidden><b><Icon name="heart" className="fill-current" /></b></span>}
         </div>
       </div>
     </div>

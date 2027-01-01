@@ -124,12 +124,12 @@ export default async function MomentsPage({ searchParams }: PageProps<"/moments"
           <div className="mt-10 flex justify-center gap-3">
             {page > 1 && (
               <Link href={link(sort, page - 1)} className="btn-secondary">
-                ← <T vi="Trang trước" en="Previous page" />
+                <Icon name="arrowLeft" /> <T vi="Trang trước" en="Previous page" />
               </Link>
             )}
             {hasMore && (
               <Link href={link(sort, page + 1)} className="btn-secondary">
-                <T vi="Xem thêm" en="See more" /> →
+                <T vi="Xem thêm" en="See more" /> <Icon name="arrowRight" />
               </Link>
             )}
           </div>

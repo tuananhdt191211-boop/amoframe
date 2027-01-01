@@ -65,7 +65,7 @@ export default async function MyVendorsPage({ searchParams }: PageProps<"/dashbo
           </Link>
           {canAdd && (
             <Link href="/dashboard/vendors/new" className="btn-primary whitespace-nowrap px-5 py-2 text-sm">
-              ＋ {t("Đăng ký dịch vụ", "Add a listing")}
+              <Icon name="plus" /> {t("Đăng ký dịch vụ", "Add a listing")}
             </Link>
           )}
         </div>
@@ -153,7 +153,7 @@ export default async function MyVendorsPage({ searchParams }: PageProps<"/dashbo
                   <div className="mt-3 flex flex-wrap items-center gap-4">
                     {live && (
                       <Link href={`/vendors/${v.slug}`} className="text-sm font-semibold text-brand hover:underline">
-                        {t("Xem trang", "View page")} ↗
+                        {t("Xem trang", "View page")} <Icon name="external" />
                       </Link>
                     )}
                     <Link href={`/dashboard/vendors/${v.id}`} className="text-sm font-semibold text-stone-600 hover:text-stone-900">
