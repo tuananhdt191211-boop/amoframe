@@ -448,11 +448,57 @@ def tan_truong():
     return s
 
 
+def ram():
+    """Tự viết: Rằm tháng Tám, ngũ cung tươi vui, trống rước đèn, sáo và đàn tranh"""
+    s = Song(120, 4)
+    a = "G5:1 E:.5 G A:1 G | E:.5 D C D E:2 | G:1 A:.5 G E:1 D | C:.5 D E G D:2 | G:1 E:.5 G A:1 C6 | A5:.5 G E G A:2 | C6:.5 A5 G E D:1 E | C:3 r:1"
+    b = "A5:1 C6:.5 A5 G:1 E | G:.5 A G E D:2 | E:1 G:.5 E D:1 C | D:.5 E G A G:2 | C6:1 A5:.5 C6 D:1 C | A5:.5 G A C6 A5:2 | G:.5 E G A D:1 E | C:3 r:1"
+    ca, cb = "C | Am | C | G5 | C | F5 | Am G5 | C", "F5 | G5 | C | G5 | F5 | Am | G5 | C"
+    kit = [(0, 41, 60), (1, 43, 40), (1.5, 43, 34), (2, 41, 54), (2.5, 41, 34), (3, 43, 46), (0, 76, 26), (1, 76, 22), (2, 76, 26), (3, 76, 22)]
+    s.drum(kit, 1)
+    for i, (m, c, p) in enumerate([(a, ca, FLUTE), (b, cb, KOTO), (a, ca, GLOCK)]):
+        at, ns, ch = 4 + i * 32, melody(m, 4)[0], chords(c, 4)
+        s.tune(p, ns, at, 76), s.back("oom", HARP, ch, at, 48), s.back("low", BASS, ch, at, 56), s.drum(kit, 7 if i == 2 else 8, at)
+        if i == 2:
+            s.tune(FLUTE, ns, at, 64)
+    return s
+
+
+def long_me():
+    """Tự viết: Lời ru của mẹ, nhịp võng ba phách, ngũ cung thứ, sáo trúc và đàn hạc"""
+    s = Song(72, 3)
+    a = "A4:1 C5:.5 D E:1 | G:1.5 E:.5 D:1 | E:1 D:.5 C A4:1 | D5:3 | E:1 G:.5 A G:1 | E:1.5 D:.5 C:1 | D:.5 E D C A4:1 | A4:3"
+    b = "A5:1.5 G:.5 E:1 | G:1 E:.5 D E:1 | C6:1 A5:.5 G A:1 | G:3 | A:1 G:.5 E D:1 | E:1.5 G:.5 D:1 | C:.5 D E D C:1 | A4:3"
+    ca, cb = "Am | C | Am | G5 | C | Am | G5 | Am", "F | C | F | C | Am | G5 | F5 G5 | Am"
+    for i, (m, c, p) in enumerate([(a, ca, SHAKU), (b, cb, FLUTE), (a, ca, PIANO)]):
+        at, ch = i * 24, chords(c, 3)
+        s.back("arp", HARP, ch, at, 46), s.back("pad", STRINGS, ch, at, 28), s.tune(p, melody(m, 3)[0], at, 72)
+        if i == 2:
+            s.tune(FLUTE, melody(m, 3)[0], at, 46)
+    return s
+
+
+def thay_co():
+    """Tự viết: Bảng đen phấn trắng, piano ấm, biết ơn"""
+    s = Song(84, 4)
+    a = "E5:1 G:.5 E C:1 D | E:1.5 D:.5 B4:2 | C5:1 E:.5 C A4:1 C5 | B4:.5 C5 D E D:2 | F:1 A:.5 F C:1 F | E:1.5 D:.5 C:2 | D:.5 E F E D:1 B4 | C5:4"
+    b = "G5:1 A:.5 G E:1 G | F:1 E:.5 D F:2 | A:1 B:.5 A G:1 E | D:.5 E F G G:2 | C6:1 B5:.5 A G:1 E | F:1 A:.5 G E:2 | D:.5 E F D E:1 D | C:4"
+    ca, cb = "C | Em | Am | G | F | C | Dm G | C", "C | Dm | F C | G | Am Em | F C | Dm G | C"
+    for i, (m, c, p) in enumerate([(a, ca, PIANO), (b, cb, FLUTE), (a, ca, PIANO)]):
+        at, ch = i * 32, chords(c, 4)
+        s.back("arp", PIANO if i != 1 else GUITAR, ch, at, 46), s.tune(p, melody(m, 4)[0], at, 78), s.back("low", BASS, ch, at, 44)
+        i and s.back("pad", STRINGS, ch, at, 30)
+        if i == 2:
+            s.tune(CELESTA, melody(m, 4)[0], at, 48)
+    return s
+
+
 SONGS = {
     "canon": canon, "elise": elise, "gymnopedie": satie, "minuet": minuet, "greensleeves": greensleeves, "ru": lullaby,
     "sinh-nhat": birthday, "bong-bong": party, "jingle": jingle, "dem-thanh": silent, "merry": wewish, "tannenbaum": tannenbaum,
     "auld": auld, "nang-som": guitar, "nhieu-sao": stars, "vong-xoay": waltz, "xuan-sang": xuan, "tra-xuan": tra, "hoi-xuan": hoi,
     "mua-phuong": phuong, "tan-truong": tan_truong,
+    "ram-trung-thu": ram, "long-me": long_me, "thay-co": thay_co,
 }
 
 if __name__ == "__main__":
