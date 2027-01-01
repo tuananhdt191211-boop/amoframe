@@ -9,6 +9,7 @@ import { formatWeddingDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { MAIN_EVENT_ID, eventsFor, isSide, sideFromParam } from "@/lib/events";
 import { GUEST_TOKEN_PARAM, GUEST_TOKEN_RE } from "@/lib/guests";
+import { inviteShareImage } from "@/lib/share-invite";
 import { rsvpClosedWhy, rsvpClosesAt } from "@/lib/rsvp";
 import { getTemplate } from "@/templates";
 import { applyDesign, parseDesign } from "@/templates/design";
@@ -44,11 +45,11 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/inv
     const title = `${wedding.groomName} & ${wedding.brideName} — Wedding invitation`;
     const when = primary.date.toLocaleDateString("en-GB", { timeZone: "Asia/Ho_Chi_Minh", day: "numeric", month: "long", year: "numeric" });
     const description = `You are warmly invited to our ${eventTitleIn(primary.title, "en", wedding.eventTitleEn).toLowerCase()} on ${when} at ${primary.venueName}.`;
-    return { title, description, openGraph: { title, description, locale: "en_US" }, robots: { index: false } };
+    return { title, description, openGraph: { title, description, locale: "en_US", images: [inviteShareImage(wedding, { side: sideOf(query.ben), lang: "en" })] }, robots: { index: false } };
   }
   const title = `Thiệp cưới ${wedding.groomName} & ${wedding.brideName}`;
   const description = `Trân trọng kính mời bạn đến dự ${primary.title.toLowerCase()} vào ${formatWeddingDate(primary.date)} tại ${primary.venueName}.`;
-  return { title, description, openGraph: { title, description }, robots: { index: false } };
+  return { title, description, openGraph: { title, description, images: [inviteShareImage(wedding, { side: sideOf(query.ben), lang: "vi" })] }, robots: { index: false } };
 }
 
 export default async function PublicInvitationPage({ params, searchParams }: PageProps<"/invite/[slug]">) {

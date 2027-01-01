@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { shareGraph } from "@/lib/share-image";
+import { templateGraph } from "@/lib/share-image";
 import { langAlternates } from "@/lib/site-lang";
 import { TEMPLATES, categoryLabel, categoryOf, getTemplate } from "@/templates";
 import { PreviewFallback, TemplatePreview } from "../TemplatePreview";
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/templates/[id]">)
   const t = getTemplate(id);
   const title = `${t.name}: mẫu thiệp cưới ${categoryLabel(categoryOf(t)).toLowerCase()}`;
   const description = `${t.description}. Mẫu thiệp cưới online có nhạc, album ảnh, bản đồ, xác nhận tham dự. Xem thử trên điện thoại, không cần đăng ký.`;
-  return { title, description, openGraph: shareGraph("templates", "vi", { title, description }), alternates: langAlternates(`/templates/${t.id}`, "vi") };
+  return { title, description, openGraph: templateGraph(t, "vi", { title, description }), alternates: langAlternates(`/templates/${t.id}`, "vi") };
 }
 
 /**

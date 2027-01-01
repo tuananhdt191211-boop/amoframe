@@ -37,7 +37,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/hop-dong/*/pdf": ["./src/assets/fonts/*.ttf"],
     // Ảnh xem trước khi chia sẻ link thiệp
-    "/invite/*/opengraph-image": ["./src/assets/fonts/*.ttf"],
+    "/invite/*/share-image": ["./src/assets/fonts/**/*.ttf", "./public/mo-thiep/*/still.webp"],
+    "/templates/*/share-image": ["./src/assets/fonts/**/*.ttf", "./public/thiep-mau/*.webp"],
     // Biểu tượng dự phòng khi studio chưa có ảnh đại diện (album thành app)
     "/api/studio/album-app/*/icon": ["./public/app/thiep-512.png"],
   },
