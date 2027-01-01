@@ -186,8 +186,8 @@ export async function getTrendingAlbums(limit = 6) {
       slug: true,
       title: true,
       viewCount: true,
-      _count: { select: { items: true } },
-      items: { orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 1, select: { id: true } },
+      _count: { select: { items: { where: { hiddenAt: null } } } },
+      items: { where: { hiddenAt: null }, orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }], take: 1, select: { id: true } },
       profile: { select: { id: true, username: true, displayName: true, role: true, avatarKey: true } },
     },
   });

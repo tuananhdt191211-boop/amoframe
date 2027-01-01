@@ -1,5 +1,6 @@
 import "server-only";
 import bcrypt from "bcryptjs";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
 import { PICK_LIMIT_MAX } from "./proofing";
 import { both } from "./site-messages";
@@ -71,27 +72,31 @@ export async function saveAlbumSettingsFor(album: { id: string; visibility: Visi
   return { ok: true, visibility };
 }
 
+type Tx = Prisma.TransactionClient;
+
+/** Cộng / trừ dung lượng Studio ngay trong một câu lệnh (nhiều ảnh xóa, thay cùng lúc không ghi đè số của nhau), không để âm */
+export async function addStorage(tx: Tx, profileId: string, delta: number) {
+  await tx.$executeRaw`UPDATE "CreatorProfile" SET "storageBytes" = GREATEST(0, "storageBytes" + ${BigInt(Math.trunc(delta))}::bigint) WHERE "id" = ${profileId}`;
+}
+
+type MediaFiles = { id: string; sizeBytes: number; thumbKey: string; previewKey: string; originalKey: string | null; beforeKey: string | null };
+
 /** Xóa một ảnh: trừ dung lượng rồi xóa các file */
-export async function removeStudioMedia(media: { id: string; sizeBytes: number; thumbKey: string; previewKey: string; originalKey: string | null; beforeKey: string | null; album: { profileId: string; profile: { storageBytes: bigint } } }) {
-  const nextBytes =
-    media.album.profile.storageBytes > BigInt(media.sizeBytes)
-      ? media.album.profile.storageBytes - BigInt(media.sizeBytes)
-      : BigInt(0);
+export async function removeStudioMedia(media: MediaFiles & { album: { profileId: string } }) {
+  await removeMediaRows(media.album.profileId, [media]);
+}
 
-  await db.$transaction(async (tx) => {
-    await tx.studioMedia.delete({ where: { id: media.id } });
-    await tx.creatorProfile.update({
-      where: { id: media.album.profileId },
-      data: { storageBytes: nextBytes },
-    });
+/** Xóa nhiều ảnh của cùng một Studio. Ảnh đã bị xóa ở nơi khác được bỏ qua, dung lượng chỉ trừ cho ảnh thật sự vừa xóa */
+export async function removeMediaRows(profileId: string, rows: MediaFiles[]) {
+  if (!rows.length) return 0;
+  const gone = await db.$transaction(async (tx) => {
+    const deleted = await tx.$queryRaw<{ id: string; sizeBytes: number }[]>`DELETE FROM "StudioMedia" WHERE "id" = ANY(${rows.map((r) => r.id)}) RETURNING "id", "sizeBytes"`;
+    await addStorage(tx, profileId, -deleted.reduce((n, d) => n + d.sizeBytes, 0));
+    return new Set(deleted.map((d) => d.id));
   });
-
-  await Promise.allSettled([
-    deleteFile(media.thumbKey),
-    deleteFile(media.previewKey),
-    ...(media.originalKey ? [deleteFile(media.originalKey)] : []),
-    ...(media.beforeKey ? [deleteFile(media.beforeKey)] : []),
-  ]);
+  const keys = rows.filter((r) => gone.has(r.id)).flatMap((r) => [r.thumbKey, r.previewKey, r.originalKey, r.beforeKey]).filter((k): k is string => !!k);
+  for (let i = 0; i < keys.length; i += 20) await Promise.allSettled(keys.slice(i, i + 20).map((k) => deleteFile(k)));
+  return gone.size;
 }
 
 /** Xóa cả album cùng mọi ảnh, video trong đó */
@@ -102,13 +107,8 @@ export async function removeStudioAlbum(album: { id: string; profileId: string }
   ]);
   await db.$transaction(async (tx) => {
     await tx.studioAlbum.delete({ where: { id: album.id } });
-    const profile = await tx.creatorProfile.findUniqueOrThrow({ where: { id: album.profileId }, select: { storageBytes: true } });
     // Ảnh + video tải lên (file nằm chung thư mục album, deleteStudioFolder xóa cả hai)
-    const freed = BigInt(used._sum.sizeBytes ?? 0) + BigInt(videoBytes._sum.sizeBytes ?? 0);
-    await tx.creatorProfile.update({
-      where: { id: album.profileId },
-      data: { storageBytes: profile.storageBytes > freed ? profile.storageBytes - freed : BigInt(0) },
-    });
+    await addStorage(tx, album.profileId, -((used._sum.sizeBytes ?? 0) + (videoBytes._sum.sizeBytes ?? 0)));
   });
   await deleteStudioFolder(album.profileId, album.id).catch(() => undefined);
 }

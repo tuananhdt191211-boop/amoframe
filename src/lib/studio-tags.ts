@@ -90,7 +90,9 @@ export function storageLimitOf(p: { storageLimitGb: number | null; studioPlan: S
 export type StudioVariant = "thumb" | "preview" | "before" | "original";
 
 /** Ảnh Studio chỉ phát qua route có kiểm tra quyền, không bao giờ qua /media */
-export const studioMediaUrl = (id: string, variant: StudioVariant = "thumb") => `/api/studio/media/${id}?variant=${variant}`;
+export const studioMediaUrl = (id: string, variant: StudioVariant = "thumb", v?: string) => `/api/studio/media/${id}?variant=${variant}${v ? `&v=${v}` : ""}`;
+/** Mã phiên bản file của ảnh: thay bản đã chỉnh là đổi link, trình duyệt không dùng lại bản cũ */
+export const mediaVersion = (previewKey: string) => (previewKey.split("/").pop() ?? "").slice(0, 8);
 /** Mã phiên bản của bản "trước khi chỉnh" (đuôi khóa file): đổi ảnh trước là đổi link, không dính cache cũ */
 export const beforeVersion = (beforeKey: string | null | undefined) => (beforeKey ? (beforeKey.split("/").pop() ?? "").slice(0, 8) : null);
 /** Link bản trước khi chỉnh, kèm phiên bản */

@@ -30,7 +30,7 @@ async function Review({ token }: { token: string }) {
         body: true,
         submittedAt: true,
         reply: true,
-        album: { select: { title: true, visibility: true, items: { where: { hiddenAt: null }, take: 1, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true } } } },
+        album: { select: { title: true, visibility: true, items: { where: { hiddenAt: null }, take: 1, orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true } } } },
         profile: {
           select: { id: true, username: true, displayName: true, role: true, avatarKey: true, isPublic: true, user: { select: { blockedAt: true } } },
         },

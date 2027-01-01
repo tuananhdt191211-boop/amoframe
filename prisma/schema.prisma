@@ -618,6 +618,12 @@ model StudioAlbum {
   /// Khách của album (Quản lý khách hàng)
   clientId         String?
   client           StudioClient?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  /// Thứ tự ảnh (src/lib/album-order.ts): NEW mới tải lên trước | SHOT theo giờ chụp | NAME theo tên file | MANUAL thợ tự xếp
+  photoOrder       String          @default("NEW")
+  /// Các phần của album [{ id, title, from }] (album-order.ts readSections); null = không chia phần
+  sections         Json?
+  /// Chỉnh lệch giờ giữa các máy chụp { "tên máy": số giây cộng thêm }
+  cameraShifts     Json?
   /// Hạn bàn giao: sau ngày này khách không mở được album (thợ vẫn thấy, gia hạn được); null = không hạn
   expiresAt        DateTime?
   createdAt        DateTime        @default(now())
@@ -676,6 +682,10 @@ model StudioMedia {
   /// Tổng lượt mở xem ảnh (mỗi khách tối đa 1 lần/ngày, không tính chủ)
   viewCount   Int             @default(0)
   sortOrder   Int             @default(0)
+  /// Phần của album chứa ảnh (StudioAlbum.sections); null = chưa xếp
+  sectionId   String?
+  /// Ảnh bìa album (mỗi album tối đa một); không có thì lấy ảnh đầu tiên
+  isCover     Boolean         @default(false)
   metadata    Json? // EXIF { camera, lens, focalLength, fNumber, shutter, iso } hoặc Artwork { medium, dimensions, year, status }
   likes       StudioLike[]
   picks       StudioPick[]

@@ -17,7 +17,7 @@ import { editableAlbumWhere, hasPermission } from "@/lib/permissions";
 import { removeStudioAlbum, removeStudioMedia, saveAlbumSettingsFor, type StudioActionState } from "@/lib/studio-album-save";
 import { saveCreatorProfileFor } from "@/lib/studio-profile-save";
 import { orderCutoff, paymentAccount } from "@/lib/payments";
-import { clientIp, hit, hitShared } from "@/lib/rate-limit";
+import { clientIp, hit, hitShared, resetShared } from "@/lib/rate-limit";
 import {
   ACCESS_ALBUM_SELECT,
   albumAccess,
@@ -162,6 +162,7 @@ async function createStudioAlbumIn(
       watermarkPreview: parsed.data.watermarkPreview,
       allowDownload: parsed.data.allowDownload,
       allowProofing: parsed.data.allowProofing,
+      photoOrder: "SHOT",
     },
   });
 
@@ -220,7 +221,9 @@ async function unlockAlbumWithPasscodeIn(
   if (!pin) return { error: "Vui lòng nhập mã PIN" };
 
   // Mã PIN ngắn nên phải chặn dò: tối đa 8 lần thử mỗi 15 phút cho mỗi IP + album
-  if (!(await hitShared(`studio-pin:${await clientIp()}:${albumId}`, 8, 15 * 60_000))) {
+  // Nhập đúng thì xóa bộ đếm: cả nhà chung một Wi-Fi mở album lần lượt không bị khóa oan
+  const key = `studio-pin:${await clientIp()}:${albumId}`;
+  if (!(await hitShared(key, 8, 15 * 60_000))) {
     return { error: "Bạn đã thử quá nhiều lần, vui lòng đợi 15 phút rồi thử lại" };
   }
 
@@ -238,6 +241,7 @@ async function unlockAlbumWithPasscodeIn(
     return { error: "Mã PIN không đúng, vui lòng thử lại" };
   }
 
+  await resetShared(key);
   await grantAlbumPasscode(album.id);
   return { ok: true };
 }

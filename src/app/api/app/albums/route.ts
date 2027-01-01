@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     // Đuôi ngẫu nhiên: hai album cùng tên không trùng link, và link không đoán được từ tên khách
     const slug = `${slugify(title) || "album"}-${randomBytes(3).toString("hex")}`;
     const album = await db.studioAlbum.create({
-      data: { profileId: profile.id, title, slug, ...lock, clientId, allowProofing: true },
+      data: { profileId: profile.id, title, slug, ...lock, clientId, allowProofing: true, photoOrder: "SHOT" },
       select: { id: true },
     });
     revalidateTag(studioProfileTag(profile.username), { expire: 0 });

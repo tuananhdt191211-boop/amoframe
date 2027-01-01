@@ -1,7 +1,9 @@
 import { ApiError, appRoute, appStudio, checkState, readBody, refreshTags, toForm } from "@/lib/app-api";
 import { albumLock } from "@/lib/app-album";
 import { readAlbum } from "@/lib/app-data";
+import { UNSORTED } from "@/lib/album-order";
 import { db } from "@/lib/db";
+import { arrangeAlbum } from "@/lib/studio-arrange";
 import { removeStudioAlbum, removeStudioMedia, saveAlbumSettingsFor } from "@/lib/studio-album-save";
 import { STUDIO_FEED_TAG, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
 
@@ -15,7 +17,15 @@ async function own(profileId: string, id: string) {
 
 export async function GET(request: Request, { params }: Ctx) {
   return appRoute(request, async () => {
-    const album = await readAlbum(await appStudio(), (await params).id);
+    const profile = await appStudio();
+    const { id } = await params;
+    // App mở lại album sau mỗi lượt tải: đưa ảnh vừa tải vào đúng chỗ trước khi trả danh sách
+    const fresh = await db.studioMedia.findFirst({ where: { albumId: id, sortOrder: UNSORTED, album: { profileId: profile.id } }, select: { id: true } });
+    if (fresh) {
+      await arrangeAlbum(id);
+      refreshTags(studioAlbumTag(id), studioProfileTag(profile.username), STUDIO_FEED_TAG);
+    }
+    const album = await readAlbum(profile, id);
     if (!album) throw new ApiError("Không tìm thấy album", 404);
     return album;
   });

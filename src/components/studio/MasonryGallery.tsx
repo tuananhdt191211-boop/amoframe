@@ -36,6 +36,10 @@ export type GalleryItem = {
   before?: string | null;
   author?: { username: string; displayName: string; role: keyof typeof ROLE_LABEL; avatarUrl?: string | null };
   album?: { href: string; title: string };
+  /** Phiên bản file (mediaVersion): thay bản đã chỉnh là đổi link ảnh */
+  v?: string;
+  /** Phần của album chứa ảnh (sections) */
+  section?: string | null;
   /** Tổng lượt xem (mỗi khách 1 lần/ngày) */
   viewCount?: number;
   /** Nhãn góc trên ảnh, vd "🔥 #1 tuần" / "+12 ♥ tuần này" (Khám phá, xếp Nổi bật tuần) */
@@ -55,6 +59,8 @@ export type GalleryViewer = {
 
 type Props = {
   items: GalleryItem[];
+  /** Các phần của album, đúng thứ tự trong `items`: lưới có tiêu đề từng phần và hàng nút nhảy tới */
+  sections?: { id: string; title: string }[];
   /**
    * Trạng thái người xem, chưa chờ xong: lưới ảnh hiện ngay rồi tô tim / lưu / chọn khi có.
    * Cùng một component từ đầu tới cuối, nên ảnh khách vừa mở không bị đóng lại lúc trạng thái về tới.
@@ -138,7 +144,7 @@ function retryThumb(e: SyntheticEvent<HTMLImageElement>) {
  * Bấm ảnh mở Lightbox: bản preview, EXIF hoặc thông số tranh, tim, lưu, bình luận, chọn ảnh + ghi chú (proofing),
  * tải bản gốc khi được phép.
  */
-export function MasonryGallery({ items: allItems, viewer, allowDownload = false, canDelete = false, canLike = true, showAuthor = false, proofingAlbumId, pickLimit = null, printHref, emptyText }: Props) {
+export function MasonryGallery({ items: allItems, sections, viewer, allowDownload = false, canDelete = false, canLike = true, showAuthor = false, proofingAlbumId, pickLimit = null, printHref, emptyText }: Props) {
   const tr = useTr();
   const [liked, setLiked] = useState(() => new Set<string>());
   const [saved, setSaved] = useState(() => new Set<string>());
@@ -307,6 +313,15 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
   }
 
   const pickCount = Object.keys(picks).length;
+  const indexed = items.map((item, i) => ({ item, i }));
+  const known = new Set(sections?.map((s) => s.id));
+  // Ảnh chưa thuộc phần nào đứng cuối (arrange xếp vậy), không có tiêu đề riêng khi album không chia phần
+  const groups = sections?.length
+    ? [
+        ...sections.map((s) => ({ ...s, rows: indexed.filter((x) => x.item.section === s.id) })),
+        { id: "khac", title: tr("Ảnh khác", "More photos"), rows: indexed.filter((x) => !x.item.section || !known.has(x.item.section)) },
+      ].filter((g) => g.rows.length)
+    : [{ id: "", title: "", rows: indexed }];
 
   return (
     <>
@@ -344,8 +359,22 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
         </div>
       )}
 
-      <div ref={grid} className="columns-2 gap-3 sm:columns-3 lg:columns-4">
-        {items.map((item, i) => {
+      {groups.length > 1 && (
+        <nav className="mb-6 flex flex-wrap justify-center gap-2 text-sm font-semibold" aria-label={tr("Các phần của album", "Album sections")}>
+          {groups.map((g) => (
+            <button key={g.id} type="button" onClick={() => document.getElementById(`phan-${g.id}`)?.scrollIntoView({ block: "start" })} className="rounded-lg bg-white px-3.5 py-2 text-stone-700 ring-1 ring-stone-200 transition hover:text-rose-700 hover:ring-rose-300">
+              {g.title} <span className="font-normal text-stone-500">{g.rows.length}</span>
+            </button>
+          ))}
+        </nav>
+      )}
+
+      <div ref={grid}>
+      {groups.map((g) => (
+      <section key={g.id} id={g.id ? `phan-${g.id}` : undefined} className="scroll-mt-24">
+      {g.title && <h2 className="mb-4 mt-10 text-center text-2xl font-normal text-stone-900">{g.title}</h2>}
+      <div className="columns-2 gap-3 sm:columns-3 lg:columns-4">
+        {g.rows.map(({ item, i }) => {
           const isLiked = liked.has(item.id);
           const isPicked = item.id in picks;
           return (
@@ -361,7 +390,7 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
                 aria-label={item.caption ? `${tr("Xem ảnh", "View photo")}: ${item.caption}` : tr("Xem ảnh", "View photo")}
               >
                 <img
-                  src={studioMediaUrl(item.id, "thumb")}
+                  src={studioMediaUrl(item.id, "thumb", item.v)}
                   alt={item.caption ?? ""}
                   width={item.width}
                   height={item.height}
@@ -432,6 +461,9 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
             </figure>
           );
         })}
+      </div>
+      </section>
+      ))}
       </div>
 
       {proofing && (pickCount > 0 || locked) && (
@@ -565,7 +597,7 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
   const close = useEffectEvent(onClose);
   const leave = useEffectEvent(() => onLeave(item.id));
   const retryLabel = tr("Ảnh chưa tải được, bấm để thử lại", "Photo didn't load, tap to retry");
-  const photos = useMemo(() => items.map((i) => ({ id: i.id, width: i.width, height: i.height, thumb: studioMediaUrl(i.id, "thumb"), full: studioMediaUrl(i.id, "preview"), alt: i.caption ?? "" })), [items]);
+  const photos = useMemo(() => items.map((i) => ({ id: i.id, width: i.width, height: i.height, thumb: studioMediaUrl(i.id, "thumb", i.v), full: studioMediaUrl(i.id, "preview", i.v), alt: i.caption ?? "" })), [items]);
   const mount = useEffectEvent((el: HTMLElement) =>
     mountPhotoStage(el, {
       photos,
@@ -730,7 +762,7 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
         <div ref={holder} className="absolute inset-0" style={{ opacity: "var(--stage-fade, 1)" }} />
         {compare && item.before && (
           <div className="absolute inset-0 bg-[#0c0a09]">
-            <BeforeAfter key={item.id} id={item.id} version={item.before} width={item.width} height={item.height} />
+            <BeforeAfter key={item.id} id={item.id} v={item.v} version={item.before} width={item.width} height={item.height} />
           </div>
         )}
 
@@ -843,7 +875,7 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
  * Kéo so sánh trước / sau: ảnh đã chỉnh nằm dưới, ảnh trước khi chỉnh đè lên và bị cắt theo vị trí thanh kéo.
  * Khung tính cỡ bằng container query (vừa khít vùng ảnh, giữ tỉ lệ); kéo bằng chuột / ngón tay, phím mũi tên qua ô range.
  */
-function BeforeAfter({ id, version, width, height }: { id: string; version: string; width: number; height: number }) {
+function BeforeAfter({ id, v, version, width, height }: { id: string; v?: string; version: string; width: number; height: number }) {
   const tr = useTr();
   const [pos, setPos] = useState(50);
   const box = useRef<HTMLDivElement>(null);
@@ -870,7 +902,7 @@ function BeforeAfter({ id, version, width, height }: { id: string; version: stri
         onPointerUp={() => (dragging.current = false)}
         onPointerCancel={() => (dragging.current = false)}
       >
-        <img src={studioMediaUrl(id, "preview")} alt={tr("Sau khi chỉnh", "After")} draggable={false} className="absolute inset-0 h-full w-full object-contain" />
+        <img src={studioMediaUrl(id, "preview", v)} alt={tr("Sau khi chỉnh", "After")} draggable={false} className="absolute inset-0 h-full w-full object-contain" />
         <img
           src={studioBeforeUrl(id, version)}
           alt={tr("Trước khi chỉnh", "Before")}

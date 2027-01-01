@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { dropToken, pickFromDrive, preloadPicker, type PickerConfig } from "./drive-picker";
+import { pickFromDrive, preloadPicker, type PickerConfig } from "./drive-picker";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
 
-export type DriveSource = { id: string; name: string; size: number };
+export type DriveSource = { id: string; name: string; size: number; resourceKey?: string };
 type Listed = DriveSource & { mime: string; ok: boolean; done: boolean };
 
 const mb = (n: number, en: boolean) =>
@@ -22,16 +22,14 @@ const mb = (n: number, en: boolean) =>
  */
 export function DriveImport({
   albumId,
-  busy,
   link,
   picker,
   onImport,
 }: {
   albumId: string;
-  busy: boolean;
   link: boolean;
   picker: PickerConfig | null;
-  onImport: (files: DriveSource[], token?: string) => Promise<"ok" | "expired">;
+  onImport: (files: DriveSource[], token?: string) => void;
 }) {
   const tr = useTr();
   const lang = useSiteLang();
@@ -40,14 +38,16 @@ export function DriveImport({
   const [error, setError] = useState("");
   const [list, setList] = useState<{ folderName: string | null; truncated: boolean; files: Listed[] } | null>(null);
   const [ready, setReady] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     if (!picker) return;
     preloadPicker().then(
       () => setReady(true),
-      () => setReady(false),
+      () => setBlocked(true),
     );
-  }, [picker]);
+  }, [picker, tries]);
 
   async function load() {
     if (!url.trim()) return;
@@ -75,10 +75,7 @@ export function DriveImport({
       const ok = r.files.filter((f) => /^image\/(jpeg|png|webp|avif)$/.test(f.mime));
       const bad = r.files.length - ok.length;
       if (bad) setError(tr(`Bỏ qua ${bad} file không phải ảnh JPG/PNG/WebP/AVIF (HEIC, RAW, video…).`, `Skipped ${bad} files that are not JPG/PNG/WebP/AVIF photos (HEIC, RAW, video…).`));
-      if ((await onImport(ok, r.token)) === "expired") {
-        dropToken();
-        setError(tr("Phiên Google đã hết hạn giữa chừng. Bấm Chọn từ Google Drive để tiếp tục, ảnh đã nhập sẽ được bỏ qua.", "The Google session expired midway. Tap Pick from Google Drive to continue; photos already imported will be skipped."));
-      }
+      onImport(ok, r.token);
     } catch (e) {
       setError(e instanceof Error ? e.message : tr("Không mở được Google Drive", "Could not open Google Drive"));
     }
@@ -98,11 +95,16 @@ export function DriveImport({
         {picker && (
           <button
             type="button"
-            onClick={pick}
-            disabled={busy || !ready}
+            onClick={() => {
+              if (!blocked) return void pick();
+              // Lần nạp trước hỏng (mất mạng, trình chặn quảng cáo): thử nạp lại
+              setBlocked(false);
+              setTries((n) => n + 1);
+            }}
+            disabled={!ready && !blocked}
             className="whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-semibold text-stone-800 shadow-sm ring-1 ring-stone-200 transition hover:bg-stone-50 disabled:opacity-50"
           >
-            {ready ? tr("Chọn từ Google Drive", "Pick from Google Drive") : tr("Đang tải Google Drive…", "Loading Google Drive…")}
+            {blocked ? tr("Chưa nối được Google, thử lại", "Could not reach Google, retry") : ready ? tr("Chọn từ Google Drive", "Pick from Google Drive") : tr("Đang tải Google Drive…", "Loading Google Drive…")}
           </button>
         )}
       </div>
@@ -119,14 +121,13 @@ export function DriveImport({
                   load();
                 }
               }}
-              disabled={busy}
               inputMode="url"
               autoCapitalize="none"
               spellCheck={false}
               aria-label={tr("Dán link thư mục: drive.google.com/drive/folders/…", "Paste a folder link: drive.google.com/drive/folders/…")} placeholder={tr("Dán link thư mục: drive.google.com/drive/folders/…", "Paste a folder link: drive.google.com/drive/folders/…")}
               className="field-input min-w-0 flex-1 bg-white text-sm"
             />
-            <button type="button" onClick={load} disabled={busy || loading || !url.trim()} className="btn-secondary whitespace-nowrap">
+            <button type="button" onClick={load} disabled={loading || !url.trim()} className="btn-secondary whitespace-nowrap">
               {loading ? tr("Đang đọc…", "Reading…") : tr("Xem ảnh", "List photos")}
             </button>
           </div>
@@ -160,9 +161,9 @@ export function DriveImport({
           </ul>
           <button
             type="button"
-            disabled={busy || !todo.length}
-            onClick={async () => {
-              await onImport(todo);
+            disabled={!todo.length}
+            onClick={() => {
+              onImport(todo);
               setList(null);
             }}
             className="btn-primary mt-3 w-full"

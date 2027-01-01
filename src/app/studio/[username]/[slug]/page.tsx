@@ -26,7 +26,8 @@ import { AlbumAppButton } from "@/components/studio/AlbumAppButton";
 import { albumAppIconUrl, albumAppManifestUrl } from "@/lib/album-app";
 import { ViewBeacon } from "@/components/studio/ViewBeacon";
 import { siteUrl } from "@/lib/site";
-import { ROLE_LABEL, ROLE_LABEL_EN, beforeVersion, studioMediaUrl } from "@/lib/studio-tags";
+import { ROLE_LABEL, ROLE_LABEL_EN, beforeVersion, mediaVersion, studioMediaUrl } from "@/lib/studio-tags";
+import { readSections } from "@/lib/album-order";
 import { Icon } from "@/components/MenuIcon";
 import { T } from "@/components/T";
 
@@ -55,7 +56,8 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
   }
   const title = `${album.title} · ${album.profile.displayName}`;
   const description = album.description ?? `Album của ${album.profile.displayName} (${ROLE_LABEL[album.profile.role]}).`;
-  const cover = (await getCachedPublicAlbumItems(album.id))[0];
+  const photos = await getCachedPublicAlbumItems(album.id);
+  const cover = photos.find((m) => m.isCover) ?? photos[0];
   return {
     ...app,
     title,
@@ -92,6 +94,8 @@ async function Gallery({ album }: { album: Album }) {
     hasOriginal: !!m.originalKey,
     before: beforeVersion(m.beforeKey),
     viewCount: m.viewCount,
+    v: mediaVersion(m.previewKey),
+    section: m.sectionId,
   }));
   return (
     <>
@@ -141,6 +145,7 @@ async function Gallery({ album }: { album: Album }) {
       <LikedGallery
         albumId={album.id}
         items={items}
+        sections={readSections(album.sections)}
         canDelete={user?.id === album.profile.userId || hasPermission(user, "studio:edit_any")}
         allowDownload={download}
         canLike={album.visibility !== "PRIVATE"}
