@@ -6,6 +6,8 @@ import { useInvText } from "./InvLang";
 
 /** Sự kiện phát ra khi khách bấm "Mở thiệp": lúc đó trình duyệt cho phép tự phát nhạc */
 export const OPEN_EVENT = "invitation:open";
+/** Khách bấm "Đóng thiệp": màn mở phát ngược về phong bì đóng, nhạc dừng, tự cuộn dừng */
+export const CLOSE_EVENT = "invitation:close";
 
 type Music = {
   tracks: PlayerTrack[];
@@ -142,6 +144,13 @@ export function MusicProvider({
     window.addEventListener(OPEN_EVENT, start);
     return () => window.removeEventListener(OPEN_EVENT, start);
   }, [autoplay, shuffle, tracks.length]);
+
+  // Đóng thiệp lại: nhạc dừng, mở lại thì phát tiếp
+  useEffect(() => {
+    const stop = () => audio.current?.pause();
+    window.addEventListener(CLOSE_EVENT, stop);
+    return () => window.removeEventListener(CLOSE_EVENT, stop);
+  }, []);
 
   // Màn hình khóa / tai nghe bluetooth: tên bài + nút chuyển bài
   const current = tracks[index];

@@ -73,6 +73,14 @@ export type PhotoOpeningSpec = {
 
 };
 
+/**
+ * Phim đóng phong bì (nút "Đóng thiệp"): close.mp4 cạnh open.mp4, là chính phim mở chạy ngược
+ * (ffmpeg -vf reverse), nên khung đầu trùng khung cuối của phim mở và khung cuối trùng still.webp.
+ * Bộ nào có open.mp4 thì phải có close.mp4 (tests/photo-close.test.ts).
+ */
+export const closeVideoOf = (spec: Pick<PhotoOpeningSpec, "video">) =>
+  spec.video?.endsWith("/open.mp4") ? spec.video.replace(/open\.mp4$/, "close.mp4") : undefined;
+
 /** Đường đi của tấm thiệp và phần giấy đang lộ ra, theo từng khung hình của video (mọi số là % khung hình) */
 export type CardTrack = {
   /** Số hàng dữ liệu mỗi giây */

@@ -134,7 +134,14 @@ export function useOpening(leaveAt: number, doneAt: number, respectReducedMotion
     start();
   };
 
-  return { stage, open, begin, leave };
+  /** Đóng thiệp lại (PhotoOpening): về màn phong bì đóng, khóa cuộn lại, bỏ cờ đã mở */
+  const reset = () => {
+    window.clearTimeout(timer.current);
+    delete document.documentElement.dataset.invOpen;
+    setStage("closed");
+  };
+
+  return { stage, open, begin, leave, reset };
 }
 
 /** Trang xem trước trong form: không có màn mở đầu, coi như thiệp đã mở để animation phần đầu chạy luôn */
