@@ -1,0 +1,270 @@
+/* Trang Thiệp thư tay (/cards, /cards/[theme]): mảng đỏ rượu dựng ba lá thư, lưới các dịp, ba màn mở thật. */
+.lc-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: clip;
+  background: #5b0d1e;
+  color: #fff;
+  padding-inline: max(1.25rem, calc((100% - 76rem) / 2 + 1.25rem));
+}
+.lc-stage-text {
+  padding-block: 2rem 1.75rem;
+}
+.br-theme .lc-stage h1 {
+  font-size: clamp(3.5rem, 9vw, 7.75rem);
+  line-height: 1.1;
+  color: #fff;
+}
+.lc-stage-text p {
+  margin-top: 0.75rem;
+  max-width: 27rem;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: #ffffffd9;
+}
+.lc-go {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1.5rem;
+  height: 3rem;
+  padding-inline: 1.5rem;
+  border-radius: 10px;
+  background: #fff;
+  color: #5b0d1e;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+.lc-go:hover {
+  background: #f8e4e4;
+}
+.lc-stage :is(a, button):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+/* Ba lá thư chồng mép như vừa rút khỏi phong bì, chân chạm đáy mảng đỏ */
+.lc-fan {
+  display: flex;
+  justify-content: center;
+  height: 15.5rem;
+  padding-top: 0.75rem;
+}
+.lc-fan li {
+  flex: none;
+  width: min(44vw, 12rem);
+  transform-origin: 50% 100%;
+}
+.lc-fan li:nth-child(1) {
+  rotate: -5deg;
+  margin-top: 1.75rem;
+}
+.lc-fan li:nth-child(2) {
+  z-index: 1;
+  margin-inline: -1.5rem;
+}
+.lc-fan li:nth-child(3) {
+  rotate: 5deg;
+  margin-top: 1.75rem;
+}
+.lc-fan a {
+  display: block;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 22px 44px -14px rgb(25 2 8 / 0.75);
+}
+@media (min-width: 900px) {
+  .lc-stage {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 2.5rem;
+  }
+  .lc-fan {
+    height: 31rem;
+    padding-top: 2.75rem;
+  }
+  .lc-fan li {
+    width: clamp(13rem, 19vw, 17.5rem);
+  }
+  .lc-fan li:nth-child(odd) {
+    margin-top: 3rem;
+  }
+}
+
+/* ---------- Lưới các dịp ---------- */
+.lc-days {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 0.875rem;
+}
+.lc-day {
+  display: block;
+}
+.lc-day-card {
+  display: block;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgb(60 20 20 / 0.14);
+  transition:
+    translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s;
+}
+.lc-day > h3 {
+  margin-top: 0.875rem;
+  font-size: clamp(1.6rem, 2.5vw, 2.15rem);
+  line-height: 1.15;
+  color: #2b1216;
+  text-wrap: balance;
+}
+.lc-day > p {
+  margin-top: 0.2rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: #6f5d5e;
+}
+@media (min-width: 768px) {
+  .lc-days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3rem 1.5rem;
+  }
+}
+@media (hover: hover) {
+  .lc-day:hover .lc-day-card {
+    translate: 0 -6px;
+    box-shadow: 0 18px 30px -16px rgb(60 12 20 / 0.5);
+  }
+  .lc-day:hover > h3 {
+    color: #a5122d;
+  }
+}
+
+/* ---------- Ba màn mở ---------- */
+.lc-opens {
+  background: #f8efee;
+}
+.lc-opens ul {
+  display: flex;
+  gap: 0.875rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.lc-opens li {
+  flex: none;
+  width: min(62vw, 15rem);
+  scroll-snap-align: center;
+}
+.lc-opens img {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.lc-opens li p {
+  margin-top: 0.625rem;
+  font-size: 0.9375rem;
+  color: #4b3a3b;
+}
+@media (min-width: 900px) {
+  .lc-opens-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4rem;
+  }
+}
+
+/* ---------- Đọc thử một lá ---------- */
+.lc-read {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .lc-read {
+    grid-template-columns: minmax(0, 29rem) minmax(0, 1fr);
+    gap: 5rem;
+  }
+}
+
+/* ---------- Ô chọn chủ đề ---------- */
+.lc-arts {
+  display: flex;
+  gap: 0.375rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lc-arts button {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 6.75rem;
+  padding: 0.75rem 0.375rem 0.625rem;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  color: #4b3a3b;
+  transition: background-color 0.2s;
+}
+.lc-arts img {
+  height: 4.75rem;
+  width: 100%;
+  object-fit: contain;
+  transition: scale 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lc-arts [aria-pressed="true"] {
+  background: #5b0d1e;
+  color: #fff;
+}
+.lc-arts [aria-pressed="true"] img {
+  padding: 0.25rem;
+  border-radius: 6px;
+  background: #fff;
+}
+@media (min-width: 640px) {
+  .lc-arts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+    overflow: visible;
+  }
+  .lc-arts button {
+    width: auto;
+  }
+}
+@media (hover: hover) {
+  .lc-arts button:hover:not([aria-pressed="true"]) {
+    background: #f8efee;
+  }
+  .lc-arts button:hover img {
+    scale: 1.06;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lc-fan li {
+    animation: lc-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .lc-fan li:nth-child(2) {
+    animation-delay: 0.1s;
+  }
+  .lc-fan li:nth-child(3) {
+    animation-delay: 0.2s;
+  }
+}
+@keyframes lc-rise {
+  from {
+    opacity: 0;
+    translate: 0 5rem;
+    rotate: 0deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-day-card,
+  .lc-arts img {
+    transition: none;
+  }
+}

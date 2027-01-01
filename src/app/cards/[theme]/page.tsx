@@ -5,9 +5,11 @@ import { Suspense } from "react";
 import { THEME_GROUPS, THEME_KEYS, artsOf, isThemeKey, templatesOf, themeOf } from "@/cards/catalog";
 import { LETTERS, letterText } from "@/cards/letters";
 import { letterGraph } from "@/cards/meta";
-import { PageIntro, SiteFooter, SiteHeader } from "@/components/site/Brand";
+import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import { SkeletonCards } from "@/components/site/RouteSkeleton";
 import { T } from "@/components/T";
+import { Stage } from "../Stage";
+import { coversOf } from "../covers";
 import { ThemeGallery } from "./ThemeGallery";
 
 export const generateStaticParams = () => THEME_KEYS.map((theme) => ({ theme }));
@@ -38,25 +40,21 @@ async function Gallery({ params }: Pick<PageProps<"/cards/[theme]">, "params">) 
   const t = themeOf(theme);
   return (
     <>
-      <section className="app-hero mx-auto w-full max-w-6xl px-5 pb-6 pt-10">
-        <PageIntro eyebrow={<Link href="/cards"><T vi="Thiệp thư tay" en="Handwritten letters" /></Link>} title={<T vi={t.vi} en={t.en} />}>
-          <T vi={t.noteVi} en={t.noteEn} />
-        </PageIntro>
-        <nav className="-mx-5 mt-7 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:flex-wrap lg:overflow-visible">
-          {THEME_GROUPS.flatMap((g) => g.keys).map(themeOf).map((x) => (
-            <Link
-              key={x.key}
-              href={`/cards/${x.key}`}
-              aria-current={x.key === theme ? "page" : undefined}
-              className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold ring-1 transition ${x.key === theme ? "order-first bg-stone-900 text-white ring-stone-900 lg:order-none" : "bg-white text-stone-700 ring-stone-200 hover:ring-rose-300"}`}
-            >
-              <T vi={x.vi} en={x.en} />
-            </Link>
-          ))}
-        </nav>
-      </section>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-3 pb-20 sm:px-5">
+      <Stage back={<Link href="/cards">← <T vi="Mọi dịp" en="All occasions" /></Link>} title={<T vi={t.vi} en={t.en} />} cards={[1, 0, 2].map((i) => coversOf(theme)[i])}>
+        <p><T vi={t.noteVi} en={t.noteEn} /></p>
+      </Stage>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3 pb-20 pt-8 sm:px-5">
         <ThemeGallery theme={theme} letters={LETTERS[theme].map(letterText)} />
+        <nav className="mt-20 border-t border-stone-200 px-1 pt-10" aria-labelledby="dip-khac">
+          <h2 id="dip-khac" className={`${display.className} text-3xl text-stone-900 sm:text-4xl`}><T vi="Dịp khác" en="Other occasions" /></h2>
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {THEME_GROUPS.flatMap((g) => g.keys).filter((k) => k !== theme).map(themeOf).map((x) => (
+              <li key={x.key}>
+                <Link href={`/cards/${x.key}`} className="br-chip block whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-semibold text-stone-700 ring-1 ring-stone-200 transition hover:text-rose-700 hover:ring-rose-300"><T vi={x.vi} en={x.en} /></Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </main>
     </>
   );
