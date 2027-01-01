@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "mobile/**",
     // Bản đóng gói của app Studio (mobile/scripts/build-web-app.mjs)
     "public/studio-app/**",
+    // Skill của Claude Code (mã bên ngoài, giữ nguyên bản gốc)
+    ".claude/skills/**",
   ]),
 ]);
 

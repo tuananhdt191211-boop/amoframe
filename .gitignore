@@ -54,3 +54,6 @@ raw_assets/
 *.bak
 set1.png
 /backups
+
+# Ảnh và bản nháp do Taste Skill tạo ra
+.taste-skill/
