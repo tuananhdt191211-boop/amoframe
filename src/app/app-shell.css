@@ -30,9 +30,29 @@ html[data-app] .lx-header {
 html[data-app] .lx-header {
   height: calc(68px + env(safe-area-inset-top)) !important;
 }
+/* Header neo cố định thay cho sticky: trên iPhone, sticky nằm trong khung trang (.lx-page / .br-theme có isolation, overflow: clip)
+   được tính lại theo luồng chính mỗi khi trang vẽ (phim, hiệu ứng), nên lệch 1px rồi nhảy về, trông như bị rung, nhất là khi
+   bật Nguồn điện thấp. fixed thì đứng yên như thanh tab. Khung cha chừa đúng chiều cao header. Áp dụng cho app và Safari iPhone. */
+html[data-app] :is(.ui-header, .lx-header) {
+  position: fixed;
+  inset: 0 0 auto;
+}
+html[data-app]:not([data-album-app]) :has(> :is(.ui-header, .lx-header)) {
+  padding-top: calc(68px + env(safe-area-inset-top));
+}
+@supports (-webkit-touch-callout: none) {
+  :is(.ui-header, .lx-header) {
+    position: fixed;
+    inset: 0 0 auto;
+  }
+  html:not([data-album-app]) :has(> :is(.ui-header, .lx-header)) {
+    padding-top: calc(68px + env(safe-area-inset-top));
+  }
+}
 /* Thanh dính dưới header (tab Cộng đồng, bộ lọc Mẫu thiệp): trên app không còn hàng menu cuộn ngang */
 html[data-app] .under-header {
-  top: calc(68px + env(safe-area-inset-top)) !important;
+  /* ít hơn header 1px: mép trên nấp dưới header, lệch nửa điểm ảnh khi cuộn cũng không hở khe */
+  top: calc(67px + env(safe-area-inset-top)) !important;
 }
 /* Nút nổi / thanh lưu dính đáy: đẩy lên trên thanh tab */
 html[data-app] body:has(.app-tabbar) .above-tabbar {
