@@ -14,13 +14,15 @@ export const metadata: Metadata = { title: "Tài khoản" };
 
 export default async function AccountPage() {
   const [user, t] = await Promise.all([requireUser(), getTr()]);
-  const [studio, push, keys] = await Promise.all([
+  const [studio, push, keys, books] = await Promise.all([
     db.creatorProfile.findUnique({ where: { userId: user.id }, select: { username: true, isPublic: true } }),
     db.user.findUnique({
       where: { id: user.id },
       select: { pushOff: true, pushSubs: { orderBy: { createdAt: "desc" }, select: { id: true, device: true, createdAt: true } } },
     }),
     vapidKeys(),
+    // Photobook đã ngừng và không còn trong menu: người từng làm sách vào xem, xóa từ đây
+    db.photobook.count({ where: { userId: user.id } }),
   ]);
   const name = user.name ?? user.email;
   return (
@@ -62,6 +64,13 @@ export default async function AccountPage() {
         <h2 className="mb-4 font-bold text-stone-900">{t("Thông tin", "Details")}</h2>
         <AccountForm name={user.name ?? ""} email={user.email} />
       </section>
+
+      {books > 0 && (
+        <p className="px-1 text-sm text-stone-600">
+          {t("Bạn có photobook đã lưu:", "You have saved photobooks:")}{" "}
+          <Link href="/dashboard/photobook" className="font-semibold text-rose-700 hover:underline">{t("xem hoặc xóa", "view or delete")}</Link>
+        </p>
+      )}
     </div>
   );
 }

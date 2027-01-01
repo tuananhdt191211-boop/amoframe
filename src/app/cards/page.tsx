@@ -117,10 +117,6 @@ export default async function CardsPage() {
                 </p>
               )}
               <Link href={`/cards/write/${READ.id}`} className="btn-primary mt-7"><T vi="Viết từ lá này" en="Start from this letter" /></Link>
-              <p className="mt-10 text-stone-600">
-                <T vi="Muốn gửi cả ảnh của hai bạn?" en="Want to send your photos too?" />{" "}
-                <Link href="/photobook" className="whitespace-nowrap font-semibold text-rose-700"><T vi="Làm photobook lật trang" en="Make a flip-through photobook" /></Link>
-              </p>
             </div>
           </div>
         </section>

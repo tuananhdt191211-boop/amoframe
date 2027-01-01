@@ -21,22 +21,17 @@ export default async function MyBooksPage() {
   });
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl text-stone-900">{t("Photobook của tôi", "My photobooks")}</h1>
-          <p className="mt-1 text-stone-600">{t("Sửa lúc nào cũng được, link đã gửi vẫn giữ nguyên.", "Edit any time, the link you sent stays the same.")}</p>
-        </div>
-        <Link href="/photobook" className="btn-primary whitespace-nowrap">{t("Làm cuốn mới", "New photobook")}</Link>
-      </div>
+      <h1 className="text-3xl text-stone-900">{t("Photobook của tôi", "My photobooks")}</h1>
+      <p className="mt-1 text-stone-600">{t("Web không còn làm photobook mới. Sách đã lưu vẫn mở được bằng link bạn đã gửi, và bạn xóa được bất cứ lúc nào.", "We no longer make new photobooks. Saved ones still open from the link you sent, and you can delete them any time.")}</p>
       {books.length === 0 ? (
         <div className="mt-10 rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-stone-200/70">
-          <p className="text-stone-700">{t("Bạn chưa có cuốn nào. Chọn chừng 10 đến 20 tấm ảnh của hai bạn là đủ một cuốn.", "No photobooks yet. Ten to twenty photos of you two make a good first book.")}</p>
+          <p className="text-stone-700">{t("Bạn không có photobook nào.", "You have no photobooks.")}</p>
         </div>
       ) : (
         <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
           {books.map(({ id, slug, book, photos }) => (
             <li key={id} className="min-w-0">
-              <Link href={`/dashboard/photobook/${id}`} className="br-lift block overflow-hidden rounded-l-sm rounded-r-lg shadow-md" aria-label={t(`Sửa photobook: ${book.title}`, `Edit photobook: ${book.title}`)}>
+              <Link href={`/book/${slug}`} prefetch={false} className="br-lift block overflow-hidden rounded-l-sm rounded-r-lg shadow-md" aria-label={t(`Mở photobook: ${book.title}`, `Open photobook: ${book.title}`)}>
                 <BookCover book={book} photos={photos} />
               </Link>
               <p className="mt-2 truncate px-1 text-sm text-stone-700">{book.nameA} &amp; {book.nameB}</p>
