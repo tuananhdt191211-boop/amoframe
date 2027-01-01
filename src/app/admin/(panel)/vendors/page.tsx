@@ -59,7 +59,7 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-2xl font-bold">Studio cưới</h1>
         <Link href="/dashboard/vendors/new" className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-semibold text-white">
-          ＋ Thêm nhà cung cấp
+          <Icon name="plus" /> Thêm nhà cung cấp
         </Link>
       </div>
       <p className="max-w-2xl text-sm text-stone-600">
@@ -123,7 +123,7 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
                   {!v.isClaimed && <Pill tone="stone">Nhập sẵn</Pill>}
                   {v.sourceUrl && (
                     <a href={v.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-brand underline">
-                      Nguồn ↗
+                      Nguồn <Icon name="external" />
                     </a>
                   )}
                   {v.googlePlaceId && <Pill tone="green">Google Maps</Pill>}
@@ -168,7 +168,7 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
                   {v.status === "APPROVED" && !v.hiddenAt && <ReasonButton id={v.id} mode="hide" />}
                   {v.status === "APPROVED" && !v.hiddenAt && (
                     <Link href={`/vendors/${v.slug}`} className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-semibold text-stone-700">
-                      Xem trang ↗
+                      Xem trang <Icon name="external" />
                     </Link>
                   )}
                   <Link href={`/dashboard/vendors/${v.id}`} className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-semibold text-stone-700">

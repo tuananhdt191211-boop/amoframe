@@ -105,7 +105,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
                     <span className="min-w-0">
                       <span className="line-clamp-2 font-semibold text-stone-900 group-hover:text-rose-600">{p.title}</span>
                       <span className="mt-0.5 block text-xs text-stone-500">
-                        ♥ +{p.weekLikes} <T vi="tuần này" en="this week" /> · {p.author.name}
+                        <Icon name="heart" className="fill-current" /> +{p.weekLikes} <T vi="tuần này" en="this week" /> · {p.author.name}
                       </span>
                     </span>
                   </Link>
@@ -141,12 +141,12 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
           <div className="mt-12 flex justify-center gap-3">
             {page > 1 && (
               <Link href={href(category, page - 1)} className="btn-secondary">
-                ← <T vi="Trang trước" en="Previous" />
+                <Icon name="arrowLeft" /> <T vi="Trang trước" en="Previous" />
               </Link>
             )}
             {hasMore && (
               <Link href={href(category, page + 1)} className="btn-secondary">
-                <T vi="Xem thêm" en="More" /> →
+                <T vi="Xem thêm" en="More" /> <Icon name="arrowRight" />
               </Link>
             )}
           </div>

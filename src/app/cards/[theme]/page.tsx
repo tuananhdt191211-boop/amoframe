@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,7 +41,7 @@ async function Gallery({ params }: Pick<PageProps<"/cards/[theme]">, "params">) 
   const t = themeOf(theme);
   return (
     <>
-      <Stage back={<Link href="/cards">← <T vi="Mọi dịp" en="All occasions" /></Link>} title={<T vi={t.vi} en={t.en} />} cards={[1, 0, 2].map((i) => coversOf(theme)[i])}>
+      <Stage back={<Link href="/cards"><Icon name="arrowLeft" /> <T vi="Mọi dịp" en="All occasions" /></Link>} title={<T vi={t.vi} en={t.en} />} cards={[1, 0, 2].map((i) => coversOf(theme)[i])}>
         <p><T vi={t.noteVi} en={t.noteEn} /></p>
       </Stage>
       <main className="mx-auto w-full max-w-7xl flex-1 px-3 pb-20 pt-8 sm:px-5">

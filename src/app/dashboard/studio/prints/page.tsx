@@ -46,7 +46,7 @@ export default async function PrintsPage({ searchParams }: PageProps<"/dashboard
     <div className="space-y-6">
       <div>
         <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-          ← Creator Studio
+          <Icon name="arrowLeft" /> Creator Studio
         </Link>
         <h1 className="mt-2 text-3xl font-normal">{t("Đơn in ảnh", "Print orders")}</h1>
         <p className="mt-1 text-sm text-stone-500">
@@ -129,7 +129,7 @@ async function Orders({ profileId, loc, albumId, href, hasProducts, printAlbums,
         <p className="text-sm text-stone-600">
           {t("Album", "Album")}: <b>{album.title}</b>{" "}
           <Link href={href({ album: null })} className="ml-1 text-stone-400 hover:text-stone-700" aria-label={t("Bỏ lọc album", "Clear album filter")}>
-            ✕
+            <Icon name="close" />
           </Link>
         </p>
       )}

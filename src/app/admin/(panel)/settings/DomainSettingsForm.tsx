@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { useActionState } from "react";
 import { updateDomainSettings } from "@/app/actions/admin";
 
@@ -11,7 +12,7 @@ export function DomainSettingsForm({ initial }: { initial: { CUSTOM_DOMAIN_TARGE
     <form key={`${v.CUSTOM_DOMAIN_TARGET}|${v.CUSTOM_DOMAIN_IP}`} action={action} className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
       <div className="space-y-2 text-sm text-stone-500">
         <p>
-          Tạo một bản ghi DNS riêng trỏ về máy chủ, vd <b>khach.tenweb.vn</b> → IP máy chủ, để ở chế độ <b>DNS only</b> (đám mây xám trên
+          Tạo một bản ghi DNS riêng trỏ về máy chủ, vd <b>khach.tenweb.vn</b> <Icon name="arrowRight" /> IP máy chủ, để ở chế độ <b>DNS only</b> (đám mây xám trên
           Cloudflare), rồi nhập tên đó vào đây. Studio sẽ trỏ CNAME tên miền của họ về tên này; Caddy tự xin chứng chỉ HTTPS cho từng tên
           miền đã xác minh (xem DEPLOY.md, mục &quot;Tên miền riêng cho Studio&quot;).
         </p>

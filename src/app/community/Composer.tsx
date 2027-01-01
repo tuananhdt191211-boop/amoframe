@@ -424,17 +424,17 @@ function ComposerForm({
                     <span className="flex gap-1">
                       {i > 0 && (
                         <button type="button" aria-label={tr("Đưa lên trước", "Move earlier")} onClick={() => move(it.local, -1)} className="cd-mini">
-                          ‹
+                          <Icon name="back" />
                         </button>
                       )}
                       {i < items.length - 1 && (
                         <button type="button" aria-label={tr("Đưa ra sau", "Move later")} onClick={() => move(it.local, 1)} className="cd-mini">
-                          ›
+                          <Icon name="next" />
                         </button>
                       )}
                     </span>
                     <button type="button" aria-label={tr("Bỏ ảnh", "Remove photo")} onClick={() => remove(it.local)} className="cd-mini">
-                      ✕
+                      <Icon name="close" />
                     </button>
                   </div>
                 </div>
@@ -445,7 +445,7 @@ function ComposerForm({
                   onClick={() => fileRef.current?.click()}
                   className="grid aspect-square place-content-center rounded-xl border border-dashed border-stone-200 text-center text-xs font-semibold text-stone-500 transition hover:border-rose-300 hover:text-rose-600"
                 >
-                  <span className="text-2xl leading-none">＋</span>
+                  <span className="text-2xl leading-none"><Icon name="plus" /></span>
                   {tr("Thêm ảnh", "Add photos")}
                 </button>
               )}
@@ -473,7 +473,7 @@ function ComposerForm({
               <div className="flex items-center gap-3 rounded-xl bg-stone-50 p-2 ring-1 ring-stone-200">
                 <span className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-stone-900">
                   {video.poster && <img src={video.poster} alt="" className="h-full w-full object-cover" />}
-                  <span className="absolute inset-0 grid place-content-center text-sm text-white/90">▶</span>
+                  <span className="absolute inset-0 grid place-content-center text-sm text-white/90"><Icon name="play" /></span>
                   {video.durationSec ? <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1 text-[10px] font-semibold tabular-nums text-white">{formatDuration(video.durationSec)}</span> : null}
                 </span>
                 <span className="min-w-0 flex-1 text-xs">
@@ -481,7 +481,7 @@ function ComposerForm({
                   {video.error ? (
                     <span className="block font-semibold text-red-600">{video.error}</span>
                   ) : video.id ? (
-                    <span className="block text-emerald-700">✓ {tr("Video đã sẵn sàng", "Video ready")}</span>
+                    <span className="block text-emerald-700"><Icon name="check" /> {tr("Video đã sẵn sàng", "Video ready")}</span>
                   ) : (
                     <>
                       <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-stone-200" role="progressbar" aria-valuenow={video.size ? Math.round((video.sent / video.size) * 100) : 0} aria-valuemin={0} aria-valuemax={100}>
@@ -495,7 +495,7 @@ function ComposerForm({
                   {video.warn && <span className="mt-1 block font-semibold text-amber-700">{video.warn}</span>}
                 </span>
                 <button type="button" onClick={removeVideo} aria-label={videoUploading ? tr("Hủy tải video", "Cancel upload") : tr("Bỏ video", "Remove video")} className="cd-mini !static shrink-0">
-                  ✕
+                  <Icon name="close" />
                 </button>
               </div>
             ) : viewer.hasStudio ? (

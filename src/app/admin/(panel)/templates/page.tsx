@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { requirePermission } from "@/lib/dal";
@@ -152,7 +153,7 @@ export default async function AdminTemplatesPage({ searchParams }: PageProps<"/a
             />
             {nhom && (
               <Link href={href({ nhom: "" })} className="text-sm text-brand hover:underline">
-                Bỏ lọc phong cách ✕
+                Bỏ lọc phong cách <Icon name="close" />
               </Link>
             )}
           </div>
@@ -184,7 +185,7 @@ export default async function AdminTemplatesPage({ searchParams }: PageProps<"/a
                 <div className="w-20 shrink-0 text-right sm:w-28">
                   {byLikes ? (
                     <>
-                      <p className="text-lg font-bold tabular-nums text-rose-600">♥ {hearts.toLocaleString("vi-VN")}</p>
+                      <p className="text-lg font-bold tabular-nums text-rose-600"><Icon name="heart" className="fill-current" /> {hearts.toLocaleString("vi-VN")}</p>
                       <p className="text-xs text-stone-500">{pct(hearts, metricTotal)}</p>
                       <Link href={`/admin/invitations?mau=${t.id}`} className="text-xs text-stone-500 hover:underline" title="Xem các thiệp dùng mẫu này">
                         {n.toLocaleString("vi-VN")} thiệp
@@ -197,7 +198,7 @@ export default async function AdminTemplatesPage({ searchParams }: PageProps<"/a
                       </Link>
                       <p className="text-xs text-stone-500">{pct(n, total)}</p>
                       <p className="text-xs text-stone-500">{p.toLocaleString("vi-VN")} nâng cấp</p>
-                      {hearts > 0 && <p className="text-xs text-rose-600">♥ {hearts.toLocaleString("vi-VN")}</p>}
+                      {hearts > 0 && <p className="text-xs text-rose-600"><Icon name="heart" className="fill-current" /> {hearts.toLocaleString("vi-VN")}</p>}
                       {since && <p className="text-xs text-stone-400">tổng {e.toLocaleString("vi-VN")}</p>}
                     </>
                   )}

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -26,7 +27,7 @@ export default async function EditVendorPage({ params }: PageProps<"/dashboard/v
   return (
     <div className="mx-auto max-w-3xl">
       <Link href="/dashboard/vendors" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← {t("Dịch vụ của tôi", "My listings")}
+        <Icon name="arrowLeft" /> {t("Dịch vụ của tôi", "My listings")}
       </Link>
       <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>{t("Sửa trang dịch vụ", "Edit listing")}</h1>
       {v.status === "APPROVED" && user.role !== "ADMIN" && (

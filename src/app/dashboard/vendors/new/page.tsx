@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { display } from "@/components/site/Brand";
@@ -15,7 +16,7 @@ export default async function NewVendorPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <Link href="/dashboard/vendors" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← {t("Dịch vụ của tôi", "My listings")}
+        <Icon name="arrowLeft" /> {t("Dịch vụ của tôi", "My listings")}
       </Link>
       <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>{t("Đăng ký nhà cung cấp", "Add a listing")}</h1>
       <p className="mt-2 text-sm text-stone-500">

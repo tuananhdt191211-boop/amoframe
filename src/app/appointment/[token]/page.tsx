@@ -118,7 +118,7 @@ async function Appointment({ token }: { token: string }) {
               <dd>
                 <p className="text-stone-900">{b.location}</p>
                 <a href={mapsUrl(b.location)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-rose-600 hover:underline">
-                  {t("Mở bản đồ", "Open in Maps")} →
+                  {t("Mở bản đồ", "Open in Maps")} <Icon name="arrowRight" />
                 </a>
               </dd>
             </div>
@@ -178,7 +178,7 @@ async function Appointment({ token }: { token: string }) {
             {checklist.map((line, i) => (
               <li key={i} className="flex gap-2">
                 <span className="mt-0.5 text-rose-500" aria-hidden>
-                  ✓
+                  <Icon name="check" />
                 </span>
                 {line}
               </li>
@@ -201,7 +201,7 @@ async function Appointment({ token }: { token: string }) {
           )}
           {p.isPublic && (
             <a href={`/studio/${p.username}`} className="px-3 py-2 text-sm font-semibold text-stone-500 hover:text-stone-800">
-              {t("Trang Studio", "Studio page")} →
+              {t("Trang Studio", "Studio page")} <Icon name="arrowRight" />
             </a>
           )}
         </section>

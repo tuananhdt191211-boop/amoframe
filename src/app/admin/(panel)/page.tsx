@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { QUEUES, type QueueKey, queueCounts, totalQueued } from "@/lib/admin-queues";
 import { requirePanelUser } from "@/lib/dal";
@@ -136,7 +137,7 @@ export default async function AdminDashboard() {
             title={`Tiền về · ${DAYS} ngày`}
             action={
               <Link href="/admin/revenue" className="text-xs font-semibold text-brand hover:underline">
-                Báo cáo →
+                Báo cáo <Icon name="arrowRight" />
               </Link>
             }
           >
@@ -151,7 +152,7 @@ export default async function AdminDashboard() {
             title="Thiệp mới nhất"
             action={
               <Link href="/admin/invitations" className="text-xs font-semibold text-brand hover:underline">
-                Tất cả →
+                Tất cả <Icon name="arrowRight" />
               </Link>
             }
           >
@@ -178,7 +179,7 @@ export default async function AdminDashboard() {
             title="Thanh toán gần đây"
             action={
               <Link href="/admin/orders?loc=da-tra" className="text-xs font-semibold text-brand hover:underline">
-                Tất cả đơn →
+                Tất cả đơn <Icon name="arrowRight" />
               </Link>
             }
           >

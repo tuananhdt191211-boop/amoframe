@@ -93,10 +93,10 @@ export default async function MyBlogPage({ searchParams }: PageProps<"/dashboard
                     {p.status === "PUBLISHED" && (
                       <>
                         <Link href={`/blog/${p.slug}`} className="text-sm font-semibold text-brand hover:underline">
-                          {t("Xem bài", "View post")} ↗
+                          {t("Xem bài", "View post")} <Icon name="external" />
                         </Link>
                         <span className="text-xs text-stone-500">
-                          ♥ {p.likeCount} · <Icon name="comment" /> {p.commentCount}
+                          <Icon name="heart" className="fill-current" /> {p.likeCount} · <Icon name="comment" /> {p.commentCount}
                         </span>
                       </>
                     )}

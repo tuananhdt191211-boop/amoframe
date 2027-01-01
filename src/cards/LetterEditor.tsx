@@ -120,7 +120,7 @@ export function LetterEditor({ templateId, initial, letters, price, cardId, url 
       <div className="min-w-0 lg:sticky lg:top-24">
         <p className="mb-3 text-sm text-stone-500">
           <Link href={`/cards/${template.theme}`} className="font-semibold text-rose-700">
-            ← <T vi={theme.vi} en={theme.en} />
+            <Icon name="arrowLeft" /> <T vi={theme.vi} en={theme.en} />
           </Link>{" "}
           · <T vi={cardName(template)} en={cardName(template, "en")} />
         </p>
@@ -185,7 +185,7 @@ export function LetterEditor({ templateId, initial, letters, price, cardId, url 
             <p className="font-semibold text-stone-900"><T vi="Thư đã sẵn sàng để gửi" en="Your letter is ready to send" /></p>
             <p className="text-sm text-stone-600"><T vi="Ai có link này đều đọc được thư, nên chỉ gửi cho người nhận." en="Anyone with this link can read the letter, so only send it to the recipient." /></p>
             <ShareLetter url={saved.url} />
-            <Link href="/dashboard/cards" className="block text-sm font-semibold text-rose-700"><T vi="Thư tay của tôi" en="My letters" /> →</Link>
+            <Link href="/dashboard/cards" className="block text-sm font-semibold text-rose-700"><T vi="Thư tay của tôi" en="My letters" /> <Icon name="arrowRight" /></Link>
           </section>
         ) : null}
 
@@ -239,7 +239,7 @@ function IntroPreview({ children, onClose }: { children: ReactNode; onClose: () 
     <dialog ref={box} onClose={onClose} className="fixed inset-0 z-[80] m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto border-0 bg-white p-0">
       {children}
       <button type="button" onClick={onClose} className="fixed right-3 top-[max(0.5rem,env(safe-area-inset-top))] z-[90] grid h-10 w-10 place-items-center rounded-full bg-white/90 text-stone-900 shadow-md ring-1 ring-black/10">
-        ✕<span className="sr-only"><T vi="Đóng" en="Close" /></span>
+        <Icon name="close" /><span className="sr-only"><T vi="Đóng" en="Close" /></span>
       </button>
     </dialog>,
     document.body,

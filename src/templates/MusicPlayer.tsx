@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { PlayerTrack } from "@/lib/tracks";
 import { useInvText } from "./InvLang";
@@ -139,7 +140,7 @@ export function MusicProvider({
       }
       if (autoplay) a.play().catch(() => {}); // bị chặn thì khách tự bấm nút nhạc
     };
-    window.addEventListener(OPEN_EVENT, start);
+    window.addEventListener(OPEN_EVENT, start, { once: true });
     return () => window.removeEventListener(OPEN_EVENT, start);
   }, [autoplay, shuffle, tracks.length]);
 
@@ -186,10 +187,15 @@ export function MusicButton() {
       {m.playing && (
         <a
           href="#inv-music"
+          onClick={(event) => {
+            if (window.top === window.self) return;
+            event.preventDefault();
+            document.getElementById("inv-music")?.scrollIntoView();
+          }}
           className="max-w-[40vw] truncate rounded-full bg-[var(--surface)]/90 px-3 py-1.5 text-xs text-[var(--text)] shadow-lg ring-1 ring-[var(--accent)]/30 backdrop-blur"
           title={tx.openStation}
         >
-          ♫ {current.title}
+          <Icon name="music" /> {current.title}
         </a>
       )}
       <button
@@ -198,7 +204,7 @@ export function MusicButton() {
         aria-label={m.playing ? tx.musicOff : tx.musicOn}
         className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xl text-[var(--surface)] shadow-lg transition hover:scale-105"
       >
-        <span className={m.playing ? "spin-slow" : ""}>{m.playing ? "♫" : "🔇"}</span>
+        <span className={m.playing ? "spin-slow" : ""}><Icon name={m.playing ? "music" : "mute"} /></span>
       </button>
     </div>
   );
@@ -250,7 +256,7 @@ export function StationPlayer({ headingFont }: { headingFont: string }) {
 
       <div className="mt-2 flex items-center justify-center gap-6">
         <button type="button" onClick={m.prev} disabled={!many} aria-label={tx.prevSong} className={`${btn} h-10 w-10 text-lg`}>
-          ⏮
+          <Icon name="previousTrack" />
         </button>
         <button
           type="button"
@@ -258,10 +264,10 @@ export function StationPlayer({ headingFont }: { headingFont: string }) {
           aria-label={m.playing ? tx.pause : tx.play}
           className={`${btn} h-14 w-14 bg-[var(--accent)] text-2xl text-[var(--surface)] shadow-lg`}
         >
-          {m.playing ? "⏸" : "▶"}
+          <Icon name={m.playing ? "pause" : "play"} />
         </button>
         <button type="button" onClick={m.next} disabled={!many} aria-label={tx.nextSong} className={`${btn} h-10 w-10 text-lg`}>
-          ⏭
+          <Icon name="nextTrack" />
         </button>
       </div>
 

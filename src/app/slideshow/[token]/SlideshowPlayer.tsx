@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- mã QR dạng data URL */
 
+import { Icon } from "@/components/MenuIcon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatWeddingDate } from "@/lib/dates";
 import type { Slideshow } from "@/lib/slideshow";
@@ -256,7 +257,7 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
       {started && wish && (
         <div key={wish.id} className="ss-wish">
           <p className="ss-wish-label">
-            ♥ {t.wishes}
+            <Icon name="heart" className="fill-current" /> {t.wishes}
             {fresh.has(wish.id) && <span className="ss-fresh">{t.fresh}</span>}
           </p>
           <p className="ss-wish-text">“{wish.message}”</p>
@@ -277,13 +278,13 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
       {started && (
         <div className={`ss-controls ${controls ? "" : "ss-hidden"}`}>
           <button type="button" onClick={() => go(-1)} aria-label={t.prev}>
-            ‹
+            <Icon name="back" />
           </button>
           <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? t.play : t.pause}>
-            {paused ? "▶" : "❚❚"}
+            <Icon name={paused ? "play" : "pause"} />
           </button>
           <button type="button" onClick={() => go(1)} aria-label={t.next}>
-            ›
+            <Icon name="next" />
           </button>
           <span className="ss-count">
             {index === 0 ? "♥" : index}/{slides - 1}
@@ -294,7 +295,7 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
             </button>
           )}
           <button type="button" onClick={fullscreen} aria-label={t.full}>
-            ⛶
+            <Icon name="expand" />
           </button>
         </div>
       )}
@@ -307,7 +308,7 @@ export function SlideshowPlayer({ token, show, qr, inviteHost }: { token: string
             {show.groomName} <span>&amp;</span> {show.brideName}
           </p>
           <button type="button" onClick={start} className="ss-start-btn">
-            ▶ {t.start}
+            <Icon name="play" /> {t.start}
           </button>
           <p className="ss-hint">{t.hint}</p>
         </div>

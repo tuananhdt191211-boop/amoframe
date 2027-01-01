@@ -300,7 +300,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs ${listening === t.id ? "bg-brand text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}
       aria-label={listening === t.id ? tr("Dừng nghe thử", "Stop preview") : tr(`Nghe thử ${t.title}`, `Preview ${t.title}`)}
     >
-      {listening === t.id ? "■" : "▶"}
+      <Icon name={listening === t.id ? "stop" : "play"} />
     </button>
   );
   const name = (t: PickerTrack) => (
@@ -412,7 +412,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
                   {playBtn(t)}
                   {name(t)}
                   <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="px-1 text-stone-500 disabled:opacity-30" aria-label={tr("Lên trên", "Move up")}>
-                    ↑
+                    <Icon name="arrowUp" />
                   </button>
                   <button
                     type="button"
@@ -421,10 +421,10 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
                     className="px-1 text-stone-500 disabled:opacity-30"
                     aria-label={tr("Xuống dưới", "Move down")}
                   >
-                    ↓
+                    <Icon name="arrowDown" />
                   </button>
                   <button type="button" onClick={() => remove(t.id)} className="px-1 text-red-500" aria-label={tr(`Bỏ ${t.title} khỏi danh sách`, `Remove ${t.title} from the playlist`)}>
-                    ✕
+                    <Icon name="close" />
                   </button>
                 </li>
               );

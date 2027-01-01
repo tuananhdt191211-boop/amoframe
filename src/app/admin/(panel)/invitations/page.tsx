@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { setWeddingHidden, setWeddingPlan } from "@/app/actions/admin";
@@ -102,7 +103,7 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
             className="rounded-full bg-stone-900 px-3 py-1 text-sm text-white"
             title="Bỏ lọc theo mẫu"
           >
-            Mẫu: {getTemplate(mau).name} ✕
+            Mẫu: {getTemplate(mau).name} <Icon name="close" />
           </Link>
         )}
       </div>

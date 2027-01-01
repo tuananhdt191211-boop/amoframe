@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- ảnh thiệp đã đổi cỡ sẵn */
 
+import { Icon } from "@/components/MenuIcon";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type React from "react";
@@ -239,7 +240,7 @@ export function DesignStudio({
           + {tr("Hoa & trang trí", "Flowers & decor")}
         </button>
         <button type="button" onClick={() => setPlay((n) => (n === null ? 0 : n + 1))} className={btn}>
-          ▶ {tr("Xem hiệu ứng", "Play")}
+          <Icon name="play" /> {tr("Xem hiệu ứng", "Play")}
         </button>
         <span className="ml-auto flex gap-2">
           <button type="button" onClick={close} className="rounded-lg px-4 py-1.5 text-sm font-semibold text-stone-600 ring-1 ring-stone-300 hover:bg-stone-50">
@@ -319,7 +320,7 @@ export function DesignStudio({
               <div className="flex items-center justify-between">
                 <p className="text-sm font-semibold">{cur.t === "text" ? tr("Chữ", "Text") : cur.t === "deco" ? tr("Trang trí", "Decoration") : tr("Ảnh", "Photo")}</p>
                 <button type="button" onClick={() => setSel(null)} className="text-xs text-stone-500 hover:text-rose-600">
-                  {tr("Chỉnh nền slide", "Slide background")} →
+                  {tr("Chỉnh nền slide", "Slide background")} <Icon name="arrowRight" />
                 </button>
               </div>
 

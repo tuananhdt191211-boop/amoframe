@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { useEffect, useRef, useState } from "react";
 import { formatDuration, type JamendoResult } from "@/lib/tracks";
 import { togglePreview, usePreview } from "./preview";
@@ -136,7 +137,7 @@ export function JamendoSearch({ chips, addLabel, isAdded, onAdd, disabledReason,
                   <img src={r.coverUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
                 )}
                 <span className={`absolute inset-0 flex items-center justify-center text-xs text-white ${playing ? "bg-brand/80" : "bg-stone-900/35"}`}>
-                  {playing ? "■" : "▶"}
+                  <Icon name={playing ? "stop" : "play"} />
                 </span>
               </button>
               <span className="min-w-0 flex-1">

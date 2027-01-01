@@ -227,7 +227,7 @@ export function PhotoEditor({
             </p>
           </div>
           <button type="button" onClick={close} className="rounded-lg px-2 py-1 text-stone-500 hover:bg-stone-100" aria-label={tr("Đóng", "Close")}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
 

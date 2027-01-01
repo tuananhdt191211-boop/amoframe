@@ -315,7 +315,7 @@ export function SaveAlbum({ items, title, slug }: { items: SaveItem[]; title: st
               {phase.kind === "finished" && (
                 <>
                   <p className="mt-2 text-sm text-emerald-700">
-                    ✓{" "}
+                    <Icon name="check" />{" "}
                     {platform === "desktop"
                       ? tr(`Đã tải file .zip gồm ${phase.saved} ảnh.`, `Downloaded a .zip with ${phase.saved} photos.`)
                       : platform === "android"

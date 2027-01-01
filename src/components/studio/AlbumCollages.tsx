@@ -148,13 +148,13 @@ function Viewer({ n, count, design, originals, name, canDownload, onGo, onClose 
       <div className="flex items-center justify-center gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {count > 1 && (
           <button type="button" className={btn} onClick={() => onGo((n - 1 + count) % count)} aria-label={tr("Tấm trước", "Previous")}>
-            ←
+            <Icon name="arrowLeft" />
           </button>
         )}
         {canDownload && <CollageSave design={design} originals={originals} name={name} className={`${btn} gap-2`} />}
         {count > 1 && (
           <button type="button" className={btn} onClick={() => onGo((n + 1) % count)} aria-label={tr("Tấm sau", "Next")}>
-            →
+            <Icon name="arrowRight" />
           </button>
         )}
         <button type="button" className={btn} onClick={onClose}>

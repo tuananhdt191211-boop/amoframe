@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
@@ -64,7 +65,7 @@ export default async function MePage() {
                     {it.note && <span className="block truncate text-xs text-stone-500"><TL t={it.note} /></span>}
                   </span>
                   <span className="text-stone-300" aria-hidden>
-                    ›
+                    <Icon name="next" />
                   </span>
                 </Link>
               </li>
@@ -93,7 +94,7 @@ export default async function MePage() {
                 </span>
                 <span className="flex-1 font-semibold text-stone-900"><TL t={label} /></span>
                 <span className="text-stone-300" aria-hidden>
-                  ›
+                  <Icon name="next" />
                 </span>
               </Link>
             </li>

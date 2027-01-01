@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- ảnh thiệp đã đổi cỡ sẵn */
 
+import { Icon } from "@/components/MenuIcon";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { saveSlideshowSlides } from "@/app/actions/slideshow";
@@ -312,7 +313,7 @@ export function SlideshowEditor({
                   }}
                   className="rounded-full border border-stone-300 px-2.5 py-1 font-semibold text-stone-700 hover:border-rose-400 hover:text-rose-600"
                 >
-                  {demo ? tr("Dừng chạy thử", "Stop") : tr("▶ Chạy thử từ đầu", "▶ Play from the start")}
+                  {demo ? tr("Dừng chạy thử", "Stop") : <><Icon name="play" /> {tr("Chạy thử từ đầu", "Play from the start")}</>}
                 </button>
               </span>
             </div>
@@ -453,7 +454,7 @@ export function SlideshowEditor({
             onClick={() => show(-1)}
             className={`mt-4 flex cursor-pointer items-center gap-3 rounded-xl border p-2.5 text-sm ${view.at === -1 ? "border-rose-400 bg-rose-50/60" : "border-stone-200 bg-stone-50"}`}
           >
-            <span className="grid h-12 w-20 shrink-0 place-items-center rounded-md bg-stone-900 text-[10px] font-semibold text-amber-100">♥</span>
+            <span className="grid h-12 w-20 shrink-0 place-items-center rounded-md bg-stone-900 text-[10px] font-semibold text-amber-100"><Icon name="heart" className="fill-current" /></span>
             <span className="min-w-0">
               <span className="block font-medium">{tr("Màn tên mở đầu", "Opening names")}</span>
               <span className="block truncate text-xs text-stone-500">
@@ -761,10 +762,10 @@ export function SlideshowEditor({
 
                       <div className="ml-auto flex shrink-0 gap-1 pt-5 sm:ml-0 sm:flex-col sm:pt-0">
                         <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={tr("Lên", "Up")} className="size-8 sm:size-7 rounded-md border border-stone-200 text-xs hover:bg-stone-50 disabled:opacity-30">
-                          ↑
+                          <Icon name="arrowUp" />
                         </button>
                         <button type="button" onClick={() => move(i, i + 1)} disabled={i === rows.length - 1} aria-label={tr("Xuống", "Down")} className="size-8 sm:size-7 rounded-md border border-stone-200 text-xs hover:bg-stone-50 disabled:opacity-30">
-                          ↓
+                          <Icon name="arrowDown" />
                         </button>
                         <button
                           type="button"
@@ -788,7 +789,7 @@ export function SlideshowEditor({
                           aria-label={tr("Bỏ khỏi trình chiếu", "Remove")}
                           className="size-8 sm:size-7 rounded-md text-xs text-stone-400 hover:bg-red-50 hover:text-red-600"
                         >
-                          ✕
+                          <Icon name="close" />
                         </button>
                       </div>
                     </div>
@@ -808,7 +809,7 @@ export function SlideshowEditor({
           ) : dirty ? (
             tr(`${rows.length} slide · chưa lưu`, `${rows.length} slides · not saved`)
           ) : saved ? (
-            <span className="text-emerald-700">✓ {tr("Đã lưu. Tải lại trang slideshow đang chiếu để áp dụng.", "Saved. Reload the playing slideshow to apply.")}</span>
+            <span className="text-emerald-700"><Icon name="check" /> {tr("Đã lưu. Tải lại trang slideshow đang chiếu để áp dụng.", "Saved. Reload the playing slideshow to apply.")}</span>
           ) : (
             tr(`${rows.length} slide`, `${rows.length} slides`)
           )}
@@ -1342,7 +1343,7 @@ function CellAnimPanel({
               aria-label={tr(`Xem riêng ảnh ô ${n + 1}`, `Preview box ${n + 1} alone`)}
               className="h-7 shrink-0 rounded-md border border-stone-200 bg-white px-2 text-[11px] font-semibold text-rose-700 hover:border-rose-400"
             >
-              ▶ {n + 1}
+              <Icon name="play" /> {n + 1}
             </button>
           </li>
         ))}
@@ -1366,7 +1367,7 @@ function CellAnimPanel({
           ))}
         </select>
         <button type="button" onClick={onPlayAll} className="rounded-md bg-stone-900 px-2.5 py-1 font-semibold text-white hover:bg-stone-800">
-          ▶ {tr("Xem cả slide", "Play the slide")}
+          <Icon name="play" /> {tr("Xem cả slide", "Play the slide")}
         </button>
       </div>
     </div>

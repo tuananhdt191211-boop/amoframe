@@ -95,7 +95,7 @@ export function OpeningVideoField({ weddingId, videoUrl, posterUrl, allowed, upg
             <Link href={upgrade.href} className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-stone-900/10 px-4 py-3.5 text-sm text-stone-800 transition-colors hover:border-stone-900/30">
               <span>{upgrade.text}</span>
               <span className="br-arrow" aria-hidden>
-                →
+                <Icon name="arrowRight" />
               </span>
             </Link>
           )

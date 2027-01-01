@@ -302,7 +302,7 @@ function PhotoActions({
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label={tr("Đóng", "Close")} className="grid size-9 place-items-center rounded-full text-stone-500 hover:bg-stone-100">
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         <ul className="p-2">
@@ -320,7 +320,7 @@ function PhotoActions({
                   <span className="block font-semibold">{it.label}</span>
                   {it.hint && <span className="block text-xs text-stone-500">{it.hint}</span>}
                 </span>
-                {it.on && <span className="text-brand">✓</span>}
+                {it.on && <span className="text-brand"><Icon name="check" /></span>}
               </button>
             </li>
           ))}

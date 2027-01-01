@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { SIDE_PARAM, type Side } from "@/lib/events";
-import { CopyButton } from "@/templates/CopyButton";
+import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 
 /**
@@ -13,6 +13,8 @@ import { useTr } from "@/components/useSiteLang";
 export function GuestLink({ baseUrl, sides = [] }: { baseUrl: string; sides?: Exclude<Side, "both">[] }) {
   const [name, setName] = useState("");
   const tr = useTr();
+  const [copied, setCopied] = useState("");
+  const [failed, setFailed] = useState(false);
   const [side, setSide] = useState<Exclude<Side, "both"> | "">("");
   const params = new URLSearchParams();
   if (side) params.set("ben", SIDE_PARAM[side]);
@@ -22,9 +24,9 @@ export function GuestLink({ baseUrl, sides = [] }: { baseUrl: string; sides?: Ex
 
   return (
     <div>
-      <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
         <label className="block">
-          <span className="field-label">{tr("Tên khách mời", "Guest name")}</span>
+          <span className="field-label">{tr("Tên khách mời", "Guest name")} <span className="font-normal text-stone-500">({tr("tùy chọn", "optional")})</span></span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -51,8 +53,29 @@ export function GuestLink({ baseUrl, sides = [] }: { baseUrl: string; sides?: Ex
             : tr("Khách mở link này chỉ thấy lễ của nhà gái và các lễ chung của hai họ.", "Guests with this link only see the bride's family ceremonies and the shared ones.")}
         </p>
       )}
-      <code className="mt-3 block break-all rounded-lg bg-stone-100 px-3 py-2 text-sm">{url}</code>
-      <CopyButton text={url} label={tr("Sao chép link", "Copy link")} copiedLabel={tr("Đã chép", "Copied")} className="!rounded-lg text-brand" />
+      <p className="mt-2 text-xs leading-5 text-stone-500">
+        {name.trim() ? tr("Tên khách sẽ hiện trên thiệp.", "This name will appear on the invitation.") : tr("Để trống để gửi link chung.", "Leave blank for a general link.")}
+      </p>
+      <div className="mt-3 flex min-w-0 items-center gap-2 rounded-xl border border-stone-200 p-1.5 pl-3">
+        <Icon name="link" className="text-stone-500" />
+        <input readOnly value={url} onFocus={(event) => event.target.select()} aria-label={tr("Link thiệp", "Invitation link")}
+          className="min-w-0 flex-1 truncate bg-transparent text-sm text-stone-600" />
+        <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-[#95142e] px-3 text-sm font-semibold text-white"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(url);
+              setCopied(url);
+              setFailed(false);
+              window.setTimeout(() => setCopied(""), 2000);
+            } catch {
+              setFailed(true);
+            }
+          }}>
+          <Icon name={copied === url ? "check" : "clipboard"} />
+          <span aria-live="polite">{copied === url ? tr("Đã chép", "Copied") : tr("Sao chép", "Copy")}</span>
+        </button>
+      </div>
+      {failed && <p role="alert" className="mt-2 text-sm text-brand">{tr("Chạm vào link và chọn Sao chép.", "Tap the link and choose Copy.")}</p>}
     </div>
   );
 }

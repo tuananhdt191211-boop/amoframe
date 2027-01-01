@@ -37,7 +37,7 @@ function PostVideoPlayer({ v, title }: { v: PostVideo; title: string }) {
         <button type="button" onClick={() => setPlay(true)} className="group relative block h-full w-full" aria-label={`${tr("Phát video", "Play video")}: ${title}`}>
           {v.poster && <img src={v.poster} alt="" loading="lazy" className="h-full w-full object-contain" />}
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 pl-1 text-2xl text-rose-600 shadow-lg transition group-hover:scale-110">▶</span>
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 pl-1 text-2xl text-rose-600 shadow-lg transition group-hover:scale-110"><Icon name="play" /></span>
           </span>
           {v.durationSec ? <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white">{formatDuration(v.durationSec)}</span> : null}
         </button>
@@ -188,7 +188,7 @@ function Lightbox({ images, index, setIndex, onClose, alt, side }: { images: Pos
           <img key={img.id} src={feedImageUrl(img.key)} alt={index === 0 ? alt : ""} draggable={false} className="cd-zoom-in max-h-full max-w-full object-contain p-2 sm:p-6" />
 
           <button type="button" onClick={onClose} aria-label={tr("Đóng", "Close")} className="cd-lb-btn left-3 top-3 text-xl">
-            ✕
+            <Icon name="close" />
           </button>
           {n > 1 && (
             <>
@@ -196,10 +196,10 @@ function Lightbox({ images, index, setIndex, onClose, alt, side }: { images: Pos
                 {index + 1} / {n}
               </span>
               <button type="button" onClick={() => go(-1)} aria-label={tr("Ảnh trước", "Previous photo")} className="cd-lb-btn left-3 top-1/2 -translate-y-1/2 text-2xl">
-                ‹
+                <Icon name="back" />
               </button>
               <button type="button" onClick={() => go(1)} aria-label="Ảnh sau" className="cd-lb-btn right-3 top-1/2 -translate-y-1/2 text-2xl">
-                ›
+                <Icon name="next" />
               </button>
               <div className="absolute inset-x-0 bottom-3 flex justify-center-safe gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
                 {images.map((im, i) => (

@@ -29,14 +29,14 @@ export default async function SavedWorksPage() {
   return (
     <>
       <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← Creator Studio
+        <Icon name="arrowLeft" /> Creator Studio
       </Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-normal">
           <Icon name="bookmark" /> {t("Tác phẩm đã lưu", "Saved work")}
         </h1>
         <Link href="/explore" className="btn-secondary">
-          {t("Khám phá thêm", "Explore more")} →
+          {t("Khám phá thêm", "Explore more")} <Icon name="arrowRight" />
         </Link>
       </div>
       <p className="mt-1 text-sm text-stone-500">{t("Bấm “", "Tap “")}

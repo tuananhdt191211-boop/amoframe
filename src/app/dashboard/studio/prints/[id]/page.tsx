@@ -46,7 +46,7 @@ export default async function PrintOrderPage({ params }: PageProps<"/dashboard/s
     <div className="space-y-6">
       <div>
         <Link href="/dashboard/studio/prints" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-          ← {t("Đơn in ảnh", "Print orders")}
+          <Icon name="arrowLeft" /> {t("Đơn in ảnh", "Print orders")}
         </Link>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -146,7 +146,7 @@ export default async function PrintOrderPage({ params }: PageProps<"/dashboard/s
               <dt>{t("Tổng", "Total")}</dt>
               <dd className="tabular-nums text-rose-600">{formatVnd(o.totalVnd)}</dd>
             </div>
-            {o.paidAt && <p className="text-right text-xs text-emerald-700">✓ {t("Đã nhận tiền", "Paid")} {formatDateTimeVN(o.paidAt)}</p>}
+            {o.paidAt && <p className="text-right text-xs text-emerald-700"><Icon name="check" /> {t("Đã nhận tiền", "Paid")} {formatDateTimeVN(o.paidAt)}</p>}
           </dl>
         </section>
 
@@ -174,7 +174,7 @@ export default async function PrintOrderPage({ params }: PageProps<"/dashboard/s
             </div>
             {o.client && (
               <Link href={`/dashboard/studio/clients/${o.client.id}`} className="mt-3 block text-sm font-semibold text-rose-600 hover:underline">
-                {t("Hồ sơ khách", "Client record")} →
+                {t("Hồ sơ khách", "Client record")} <Icon name="arrowRight" />
               </Link>
             )}
           </section>

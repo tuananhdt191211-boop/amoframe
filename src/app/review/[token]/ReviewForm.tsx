@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { useActionState, useState } from "react";
 import { submitReview } from "@/app/actions/reviews";
 import { useTr } from "@/components/useSiteLang";
@@ -46,7 +47,7 @@ export function ReviewForm({
                 className={`block text-4xl leading-none transition peer-focus-visible:outline-2 peer-focus-visible:outline-rose-400 ${n <= shown ? "text-amber-400" : "text-stone-300"}`}
                 aria-hidden
               >
-                ★
+                <Icon name="star" className="fill-current" />
               </span>
               <span className="sr-only">
                 {n} {tr("sao", n > 1 ? "stars" : "star")}

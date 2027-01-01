@@ -343,7 +343,7 @@ export function TemplatePicker({
                   <span className="absolute left-1.5 top-1.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white">Premium</span>
                 )}
                 {t.id === selected && (
-                  <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-rose-500 text-xs font-bold text-white shadow">✓</span>
+                  <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-rose-500 text-xs font-bold text-white shadow"><Icon name="check" /></span>
                 )}
                 <button
                   type="button"
@@ -453,10 +453,10 @@ function TemplateQuickView({
             </p>
           </div>
           <a href={fullHref} target="_blank" rel="noopener" className="rounded-lg px-2 py-1 text-xs text-white/70 hover:bg-white/10" title={tr("Mở trang xem thử", "Open preview page")}>
-            ↗
+            <Icon name="external" />
           </a>
           <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-white/70 hover:bg-white/10" aria-label={tr("Đóng", "Close")}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         <iframe key={t.id} src={src} title={t.name} className="h-[min(760px,calc(96dvh-8rem))] w-full rounded-2xl border-0" style={{ background: t.colors.bg }} allow="autoplay; fullscreen" />

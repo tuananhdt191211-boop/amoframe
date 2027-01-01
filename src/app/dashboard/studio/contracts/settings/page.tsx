@@ -16,7 +16,7 @@ export default async function ContractSettingsPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <Link href="/dashboard/studio/contracts" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-          ← {t("Hợp đồng & thanh toán", "Contracts & payments")}
+          <Icon name="arrowLeft" /> {t("Hợp đồng & thanh toán", "Contracts & payments")}
         </Link>
         <h1 className="mt-2 text-3xl font-normal">
           <Icon name="settings" /> {t("Gói & cài đặt", "Packages & settings")}

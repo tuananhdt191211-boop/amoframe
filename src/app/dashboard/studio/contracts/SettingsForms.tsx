@@ -185,7 +185,7 @@ export function PackageList({ packages }: { packages: PackageOption[] }) {
       ) : (
         packages.length < CONTRACT_LIMITS.packages && (
           <button type="button" onClick={() => setEditing("new")} className="w-full rounded-2xl border border-dashed border-stone-300 py-3 text-sm font-semibold text-stone-600 hover:border-rose-300 hover:text-rose-600">
-            ＋ {tr("Thêm gói", "Add package")}
+            <Icon name="plus" /> {tr("Thêm gói", "Add package")}
           </button>
         )
       )}

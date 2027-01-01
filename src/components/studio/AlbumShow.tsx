@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { SlideView } from "@/app/slideshow/SlideView";
@@ -170,7 +171,7 @@ export default function AlbumShow({ items, groups, onClose }: { items: ShowPhoto
       )}
       <div className={`absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] transition-opacity duration-300 ${controls || paused ? "" : "pointer-events-none opacity-0"}`} style={{ zIndex: 50 }}>
         <button type="button" className={btn} onClick={() => go(-1)} aria-label={tr("Trang trước", "Previous")}>
-          ←
+          <Icon name="arrowLeft" />
         </button>
         <button type="button" className={btn} onClick={() => setPaused((p) => !p)}>
           {paused ? tr("Chạy tiếp", "Play") : tr("Dừng", "Pause")}
@@ -182,10 +183,10 @@ export default function AlbumShow({ items, groups, onClose }: { items: ShowPhoto
           {index + 1}/{n}
         </span>
         <button type="button" className={btn} onClick={() => go(1)} aria-label={tr("Trang sau", "Next")}>
-          →
+          <Icon name="arrowRight" />
         </button>
         <button type="button" className={btn} onClick={onClose} aria-label={tr("Đóng", "Close")}>
-          ✕
+          <Icon name="close" />
         </button>
       </div>
     </div>,

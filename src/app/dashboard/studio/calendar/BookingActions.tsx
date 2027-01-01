@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { useState, useTransition } from "react";
 import { deleteBooking, setBookingStatus, setDepositPaid } from "@/app/actions/booking";
 import type { BookingStatusKey } from "@/lib/booking";
@@ -59,7 +60,7 @@ export function BookingActions({
         {!isBlock && status === "REQUEST" && (
           <>
             <button disabled={pending} onClick={() => run("CONFIRMED")} className={`${btn} border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-700`}>
-              ✓ {tr("Xác nhận", "Confirm")}
+              <Icon name="check" /> {tr("Xác nhận", "Confirm")}
             </button>
             <button disabled={pending} onClick={() => cancel(tr("Từ chối", "Decline"))} className={`${btn} border-rose-300 text-rose-700 hover:bg-rose-50`}>
               {tr("Từ chối", "Decline")}

@@ -30,7 +30,7 @@ export default async function ContractDetailPage({ params, searchParams }: PageP
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <Link href="/dashboard/studio/contracts" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-          ← {t("Hợp đồng & thanh toán", "Contracts & payments")}
+          <Icon name="arrowLeft" /> {t("Hợp đồng & thanh toán", "Contracts & payments")}
         </Link>
         <h1 className="mt-2 flex flex-wrap items-center gap-3 text-2xl font-normal sm:text-3xl">
           {c.clientName}
@@ -120,7 +120,7 @@ export default async function ContractDetailPage({ params, searchParams }: PageP
           <p className="mt-3 text-xs text-amber-800">
             {t("Chưa có tài khoản nhận tiền nên khách chưa thấy mã QR.", "No receiving account yet, so the client sees no QR code.")}{" "}
             <Link href="/dashboard/studio/contracts/settings" className="font-semibold text-rose-600 hover:underline">
-              {t("Nhập tài khoản", "Add account")} →
+              {t("Nhập tài khoản", "Add account")} <Icon name="arrowRight" />
             </Link>
           </p>
         )}

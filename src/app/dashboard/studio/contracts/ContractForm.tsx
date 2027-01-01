@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { startTransition, useActionState, useState, type ReactNode } from "react";
 import { saveContract } from "@/app/actions/contracts";
 import { formatVnd, parseMoney } from "@/lib/booking";
@@ -141,7 +142,7 @@ export function ContractForm({ initial, packages }: { initial: ContractInitial; 
           <div className="flex flex-wrap gap-1.5">
             {packages.map((p) => (
               <button key={p.id} type="button" onClick={() => addPackage(p)} className="rounded-md bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100">
-                ＋ {p.name} · {formatVnd(p.priceVnd)}
+                <Icon name="plus" /> {p.name} · {formatVnd(p.priceVnd)}
               </button>
             ))}
           </div>
@@ -184,7 +185,7 @@ export function ContractForm({ initial, packages }: { initial: ContractInitial; 
           onClick={() => setItems((rows) => [...rows, { key: k(), name: "", details: "", qty: "1", price: "" }].slice(0, CONTRACT_LIMITS.items))}
           className="w-full rounded-2xl border border-dashed border-stone-300 py-3 text-sm font-semibold text-stone-600 hover:border-rose-300 hover:text-rose-600"
         >
-          ＋ {tr("Thêm hạng mục", "Add item")}
+          <Icon name="plus" /> {tr("Thêm hạng mục", "Add item")}
         </button>
         {e.items && <p className="text-xs text-red-600">{e.items[0]}</p>}
         <div className="grid grid-cols-[minmax(0,1fr)_10rem] items-center gap-3 rounded-2xl bg-white p-3 text-sm ring-1 ring-stone-200">
@@ -240,7 +241,7 @@ export function ContractForm({ initial, packages }: { initial: ContractInitial; 
             onClick={() => setPays((rows) => [...rows, { key: k(), label: "", amount: String(Math.max(0, total - paySum) || ""), dueDate: "" }])}
             className="w-full rounded-2xl border border-dashed border-stone-300 py-3 text-sm font-semibold text-stone-600 hover:border-rose-300 hover:text-rose-600"
           >
-            ＋ {tr("Thêm đợt", "Add installment")}
+            <Icon name="plus" /> {tr("Thêm đợt", "Add installment")}
           </button>
         )}
         {pays.length > 0 && paySum !== total && (

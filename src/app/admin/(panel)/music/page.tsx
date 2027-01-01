@@ -1,3 +1,5 @@
+import { homeSettings } from "@/lib/home-music";
+import { STARTER_TRACKS } from "@/lib/home-playlist";
 import Link from "next/link";
 import { deleteLibraryTrack } from "@/app/actions/admin";
 import { requirePermission } from "@/lib/dal";
@@ -5,16 +7,16 @@ import { db } from "@/lib/db";
 import { TRACK_SRC_SELECT, trackSrc } from "@/lib/music";
 import { jamendoClientId } from "@/lib/settings";
 import { ActionButton } from "../ActionButton";
-import { JamendoLibraryAdd, LibraryUpload, TrackEditor } from "./LibraryForms";
+import { HomePlaylistForm, JamendoLibraryAdd, LibraryUpload, TrackEditor } from "./LibraryForms";
 import { Icon } from "@/components/MenuIcon";
 
 export const metadata = { title: "Kho nhạc" };
 
 export default async function MusicLibraryPage() {
   await requirePermission("music:manage");
-  const [tracks, jamendo] = await Promise.all([
+  const [tracks, jamendo, settings] = await Promise.all([
     db.track.findMany({
-      where: { weddingId: null },
+      where: { weddingId: null, ownerId: null },
       orderBy: [{ category: "asc" }, { title: "asc" }],
       select: {
         id: true,
@@ -29,6 +31,7 @@ export default async function MusicLibraryPage() {
       },
     }),
     jamendoClientId(),
+    homeSettings(),
   ]);
   const categories = [...new Set(tracks.map((t) => t.category).filter((c): c is string => !!c))];
 
@@ -40,6 +43,8 @@ export default async function MusicLibraryPage() {
         những bài có giấy phép sử dụng (nhạc miễn phí bản quyền, nhạc đã mua quyền…): thiệp là trang công khai.
       </p>
 
+      <HomePlaylistForm settings={settings} tracks={[...STARTER_TRACKS, ...tracks.map((t) => ({ id: t.id, title: t.title, artist: t.artist, src: trackSrc(t) }))]} />
+      <h2 className="text-lg font-semibold">Kho nhạc chung</h2>
       <LibraryUpload categories={categories} />
 
       {jamendo ? (

@@ -596,7 +596,7 @@ function TaskRow({
         aria-pressed={t.done}
         className={`group mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ring-2 transition ${t.done ? "bg-emerald-600 text-white ring-emerald-600" : "bg-white text-transparent ring-stone-300 hover:text-stone-300 hover:ring-emerald-500"}`}
       >
-        <span className="text-sm font-bold">✓</span>
+        <span className="text-sm font-bold"><Icon name="check" /></span>
       </button>
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
         <span className={`block text-sm font-semibold ${t.done ? "text-stone-400 line-through decoration-stone-300" : ""}`}>{t.title}</span>
@@ -627,7 +627,7 @@ function TaskRow({
       )}
       {sug?.link && !t.done && !cat && (
         <Link href={resolveLink(sug.link.href, weddingId)} className="mt-0.5 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50 max-sm:hidden">
-          {tr(sug.link.vi, sug.link.en)} <span aria-hidden>→</span>
+          {tr(sug.link.vi, sug.link.en)} <span aria-hidden><Icon name="arrowRight" /></span>
         </Link>
       )}
     </li>
@@ -716,7 +716,7 @@ function TaskSheet({
           <p className="mt-1">{tr(sug.tip.vi, sug.tip.en)}</p>
           {sug.link && (
             <Link href={resolveLink(sug.link.href, weddingId)} className="mt-2 inline-block font-semibold text-rose-700 hover:underline">
-              {tr(sug.link.vi, sug.link.en)} →
+              {tr(sug.link.vi, sug.link.en)} <Icon name="arrowRight" />
             </Link>
           )}
         </div>
@@ -737,7 +737,7 @@ function TaskSheet({
             </span>
           </span>
           <Link href={budgetHref(cat, m, d.title)} className="shrink-0 rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50">
-            {m?.count ? tr("Xem sổ", "Open") : tr("Ghi chi phí", "Add cost")} →
+            {m?.count ? tr("Xem sổ", "Open") : tr("Ghi chi phí", "Add cost")} <Icon name="arrowRight" />
           </Link>
         </div>
       )}
@@ -795,7 +795,7 @@ function TaskSheet({
           <input type="date" value={d.dueOn ?? ""} onChange={(e) => setD({ ...d, dueOn: e.target.value || null })} className="field-input min-w-0 flex-1" />
           {d.dueOn && (
             <button type="button" onClick={() => setD({ ...d, dueOn: null })} className="btn-secondary !px-3" aria-label={tr("Bỏ hạn", "Clear date")}>
-              ✕
+              <Icon name="close" />
             </button>
           )}
         </span>

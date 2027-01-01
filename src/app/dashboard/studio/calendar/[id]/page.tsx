@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,7 +23,7 @@ export default async function EditBookingPage({ params }: PageProps<"/dashboard/
   return (
     <div className="mx-auto max-w-2xl">
       <Link href={back} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← {t("Lịch làm việc", "Calendar")}
+        <Icon name="arrowLeft" /> {t("Lịch làm việc", "Calendar")}
       </Link>
       <h1 className="mt-2 flex flex-wrap items-center gap-3 text-3xl font-normal">
         {b.isBlock ? t("Sửa khoảng bận", "Edit busy time") : t("Sửa lịch", "Edit booking")}

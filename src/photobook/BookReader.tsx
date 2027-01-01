@@ -264,10 +264,10 @@ export function BookReader({ book, photos, track }: { book: Book; photos: PhotoM
             <button type="button" className="!w-auto !px-5 !text-sm font-semibold" onClick={() => to(spread ? 1 : 2)}><T vi="Xem lại" en="Read again" /></button>
           ) : (
             <>
-              <button type="button" onClick={prev} disabled={face === 0} aria-label={tr("Trang trước", "Previous page")}>‹</button>
+              <button type="button" onClick={prev} disabled={face === 0} aria-label={tr("Trang trước", "Previous page")}><Icon name="back" /></button>
               <span className="bk-count" aria-live="polite">{face < 2 ? <T vi="Bìa" en="Cover" /> : `${Math.min(face - 1, inner)} / ${inner}`}</span>
-              <button type="button" onClick={next} aria-label={tr("Trang sau", "Next page")}>›</button>
-              <button type="button" onClick={() => setAuto((v) => !v)} aria-pressed={auto} aria-label={tr("Tự lật trang", "Turn pages automatically")}><span className="text-sm">{auto ? "❚❚" : "▶"}</span></button>
+              <button type="button" onClick={next} aria-label={tr("Trang sau", "Next page")}><Icon name="next" /></button>
+              <button type="button" onClick={() => setAuto((v) => !v)} aria-pressed={auto} aria-label={tr("Tự lật trang", "Turn pages automatically")}><span className="text-sm"><Icon name={auto ? "pause" : "play"} /></span></button>
             </>
           )}
           {track && (

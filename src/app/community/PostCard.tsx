@@ -114,7 +114,7 @@ export function PostCard({
                 <Icon name="trend" /> #{trend.rank} <T vi="nổi bật tuần" en="this week" />
               </span>
             )}
-            {!!trend.weekLikes && <span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-600">♥ +{trend.weekLikes} <T vi="tuần này" en="this week" /></span>}
+            {!!trend.weekLikes && <span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-600"><Icon name="heart" className="fill-current" /> +{trend.weekLikes} <T vi="tuần này" en="this week" /></span>}
           </p>
         )}
         {post.title || post.body ? (

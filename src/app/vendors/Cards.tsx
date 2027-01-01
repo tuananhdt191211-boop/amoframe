@@ -60,7 +60,7 @@ export function VendorCardView({ v, rating, km }: { v: VendorCard; rating: Googl
       <div className="flex flex-1 flex-col p-4">
         <h3 className="font-semibold leading-snug text-stone-900 transition group-hover:text-rose-600">{v.name}</h3>
         {v.isClaimed && <p className="mt-1 text-[11px] font-semibold text-emerald-700">
-            ✓ <T vi="Đã xác thực" en="Verified" />
+            <Icon name="check" /> <T vi="Đã xác thực" en="Verified" />
           </p>}
         {v.tagline && <p className="mt-1 line-clamp-2 text-sm text-stone-500">{v.tagline}</p>}
         <div className="mt-auto space-y-1.5 pt-3">

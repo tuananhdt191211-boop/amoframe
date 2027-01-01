@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { HyThu } from "./HyThu";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CraftColors } from "./craft-paint";
@@ -417,7 +418,7 @@ function Film({ nameFont, headingFont, groomName, brideName, dateText, guestName
             aria-label={tx.premiere}
             className="op-accent mx-auto mt-10 flex h-20 w-20 items-center justify-center rounded-full border-2 border-current text-3xl transition hover:scale-110 hover:bg-[var(--accent)] hover:text-black"
           >
-            ▶
+            <Icon name="play" />
           </button>
           <Hint>{tx.tapPremiere}</Hint>
         </div>
