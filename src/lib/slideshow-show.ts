@@ -1,5 +1,7 @@
 import { decorUrl } from "./slideshow-decor";
-import type { DesignDecoEl, DesignPhotoEl, DesignTextEl, ElAnim, GroupLayout, PhotoAdjust, SlideBg, SlideFx, SlideItem, SlideLook, SlideMotion, SlideParticles } from "./slideshow-slides";
+import type { Box } from "./collage";
+import { smartGroup } from "./slideshow-slides";
+import type { DesignDecoEl, DesignPhotoEl, DesignTextEl, ElAnim, PhotoAdjust, SlideBg, SlideFx, SlideItem, SlideLayout, SlideLook, SlideMotion, SlideParticles, SmartCard } from "./slideshow-slides";
 
 export type ShowPhoto = { src: string; width: number; height: number };
 /** Nền, hạt bay, chuyển động ảnh của một slide; `bgSrc`: ảnh nền (nền "ảnh làm mờ" / "ảnh rõ") */
@@ -9,7 +11,7 @@ export type ShowEl = DesignTextEl | DesignDecoEl | (DesignPhotoEl & { src?: stri
 /** Một slide sau màn tên mở đầu, đã đổi sang URL ảnh cho màn chiếu. `secs`: thời gian riêng (bỏ trống = mặc định) */
 export type ShowSlide =
   | ({ kind: "photo"; fx?: SlideFx; look: SlideLook; caption?: string; secs?: number; adj?: PhotoAdjust } & ShowPhoto & ShowDeco)
-  | ({ kind: "group"; layout: GroupLayout; photos: (ShowPhoto & { adj?: PhotoAdjust; anim?: ElAnim })[]; fx?: SlideFx; caption?: string; secs?: number; stagger?: number } & ShowDeco)
+  | ({ kind: "group"; layout: SlideLayout; /** Bố cục "smart": ô n là ảnh thứ n */ boxes?: Box[]; card?: SmartCard; photos: (ShowPhoto & { adj?: PhotoAdjust; anim?: ElAnim })[]; fx?: SlideFx; caption?: string; secs?: number; stagger?: number } & ShowDeco)
   | ({ kind: "text"; title: string; subtitle?: string; fx?: SlideFx; secs?: number } & ShowDeco)
   | ({ kind: "design"; els: ShowEl[]; fx?: SlideFx; secs?: number } & ShowDeco);
 
@@ -35,7 +37,9 @@ export function toShowSlide(it: SlideItem, photo: (id: string) => ShowPhoto | nu
         return p ? { ...p, ...(adj && { adj }), ...(anim && { anim }) } : null;
       })
       .filter((p) => p !== null);
-    return photos.length ? { kind: "group", layout: it.layout, photos, fx: it.fx, caption: it.caption, secs: it.secs, ...(it.stagger !== undefined && { stagger: it.stagger }), ...deco } : null;
+    // Vị trí đã lưu chỉ dùng khi còn đủ ảnh; thiếu một tấm thì xếp lại cho số ảnh còn lại
+    const smart = it.layout === "smart" && photos.length ? smartGroup(photos.map((p) => ({ id: p.src, ratio: p.width / p.height })), photos.length === it.photoIds.length ? it.boxes : undefined, it.card) : null;
+    return photos.length ? { kind: "group", layout: it.layout, ...smart, photos, fx: it.fx, caption: it.caption, secs: it.secs, ...(it.stagger !== undefined && { stagger: it.stagger }), ...deco } : null;
   }
   if (it.kind === "design") {
     const els = it.els.map((e): ShowEl => (e.t === "photo" && e.photoId ? { ...e, src: photo(e.photoId)?.src } : e));

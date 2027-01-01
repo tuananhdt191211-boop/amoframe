@@ -104,9 +104,16 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
           )}
           {album.expiresAt && album.visibility === "PASSCODE" && <ExpiryChip expiresAt={album.expiresAt} t={t} />}
         </div>
-        <Link href={path} className="btn-secondary">
-          {t("Xem album", "View album")} →
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {album.items.length > 1 && (
+            <Link href={`/dashboard/studio/${album.id}/collage`} className="btn-primary">
+              <Icon name="collage" className="mr-1.5" /> {t("Ghép ảnh", "Make collages")}
+            </Link>
+          )}
+          <Link href={path} className="btn-secondary">
+            {t("Xem album", "View album")} →
+          </Link>
+        </div>
       </div>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_1.1fr]">

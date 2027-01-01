@@ -4,10 +4,11 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { saveSlideshowSlides } from "@/app/actions/slideshow";
-import { DesignElView, SlideBackdrop, SlideView, resolveBg, type AnySlide, type IntroSlide } from "@/app/slideshow/SlideView";
+import { DesignElView, SlideBackdrop, SlideView, boxStyle, resolveBg, type AnySlide, type IntroSlide } from "@/app/slideshow/SlideView";
 import { useSiteLang, useTr } from "@/components/useSiteLang";
 import { photoUrl } from "@/lib/media";
 import { msgIn } from "@/lib/site-messages";
+import { COLLAGE_MAX, COLLAGE_MIN, pageLayouts, type Box } from "@/lib/collage";
 import { toShowSlide, type ShowPhoto } from "@/lib/slideshow-show";
 import { SLIDE_TEMPLATES, type TemplateCtx } from "@/lib/slideshow-templates";
 import { BgPicker, DesignStudio, type DesignSlide } from "./DesignStudio";
@@ -28,8 +29,11 @@ import {
   SLIDE_MOTIONS,
   SLIDE_PARTICLES,
   SLIDE_SECS,
+  SMART_LABEL,
+  SCREEN_RATIO,
   TEXT_SUB_MAX,
   TEXT_TITLE_MAX,
+  autoCompose,
   bgOf,
   fxAt,
   isFx,
@@ -37,21 +41,25 @@ import {
   isElAnim,
   isMotion,
   isParticles,
+  smartGroup,
+  smartSlide,
   toDesign,
   type ElAnim,
   type FxChoice,
   type GroupLayout,
   type SlideItem,
+  type SlideLayout,
   type SlideLook,
 } from "@/lib/slideshow-slides";
 
 type Photo = { id: string; storageKey: string; width: number; height: number };
 type Row = SlideItem & { key: number };
 /** Bố cục của một slide ảnh: một ảnh (toàn màn hình / polaroid / khung viền) hoặc nhiều ảnh */
-type Layout = SlideLook | GroupLayout;
+type Layout = SlideLook | SlideLayout;
 type Picker =
   | { mode: "add" }
   | { mode: "group"; layout: GroupLayout }
+  | { mode: "smart" }
   | { mode: "cell"; key: number; cell: number }
   | { mode: "bg"; key: number };
 
@@ -158,13 +166,29 @@ export function SlideshowEditor({
     }
     return out;
   };
+  const ratioOf = (id: string) => {
+    const p = byId.get(id);
+    return p && p.width / p.height;
+  };
+  /** Các bố cục ghép thông minh cho bộ ảnh này, hợp nhất đứng đầu */
+  const smartOptions = (ids: string[]) => pageLayouts(ids.map((id) => ({ id, ratio: ratioOf(id) ?? 1.5 })), SCREEN_RATIO);
+  const composeAll = () => {
+    if (custom && !confirm(tr("Xếp lại mọi slide ảnh thành các trang ghép? Trang chữ và slide tự thiết kế giữ nguyên. Chú thích và chỉnh ảnh riêng từng slide ảnh sẽ mất.", "Rearrange every photo slide into collage pages? Text pages and designed slides stay. Captions and edits on photo slides are lost."))) return;
+    change(withKeys(autoCompose(rows.map(({ key: _k, ...it }) => (void _k, it)), ratioOf)));
+    setView((v) => ({ from: null, at: 0, n: v.n + 1 }));
+  };
   const setLayout = (r: Row, l: Layout) => {
     const ids = photoIdsOf(r);
     const keep = { fx: r.fx, secs: r.secs, bg: r.bg, bgPhotoId: r.bgPhotoId, particles: r.particles, motion: r.motion, caption: r.kind === "photo" || r.kind === "group" ? r.caption : undefined };
     // Phần chỉnh ảnh đi theo ảnh: ô 1 của bố cục mới giữ chỉnh của ảnh đầu
     const adjs = r.kind === "group" ? r.adjs : r.kind === "photo" && r.adj ? [r.adj] : undefined;
     const cellFx = r.kind === "group" ? { cellAnims: r.cellAnims, stagger: r.stagger } : {};
-    if (isGroupLayout(l)) replace(r.key, { kind: "group", layout: l, photoIds: fillIds(ids, GROUP_LAYOUTS[l].cells), ...keep, ...(adjs && { adjs }), ...cellFx });
+    if (l === "smart") {
+      const a = smartOptions(fillIds([...new Set(ids)], Math.max(COLLAGE_MIN, new Set(ids).size)))[0];
+      // Ô đổi thứ tự so với trước: phần chỉnh đi theo ảnh
+      const moved = adjs && a.ids.map((id) => adjs[ids.indexOf(id)] ?? null);
+      replace(r.key, { ...smartSlide(a), ...keep, ...(moved?.some(Boolean) && { adjs: moved }), ...cellFx });
+    } else if (isGroupLayout(l)) replace(r.key, { kind: "group", layout: l, photoIds: fillIds(ids, GROUP_LAYOUTS[l].cells), ...keep, ...(adjs && { adjs }), ...cellFx });
     else replace(r.key, { kind: "photo", photoId: ids[0] ?? fillIds([], 1)[0], look: l === "full" ? undefined : l, ...keep, ...(adjs?.[0] && { adj: adjs[0] }) });
   };
 
@@ -190,7 +214,7 @@ export function SlideshowEditor({
   const openStudio = (r: Row) => {
     if (r.kind !== "design") {
       setBeforeStudio(r);
-      replace(r.key, toDesign(r));
+      replace(r.key, toDesign(r, ratioOf));
     } else setBeforeStudio(null);
     setStudio(r.key);
   };
@@ -226,7 +250,7 @@ export function SlideshowEditor({
   const cur = view.at >= 0 ? rows[view.at] : null;
   const curFx = view.at >= 0 ? fxOfRow(view.at) : "fade";
   const editable = !demo && cur && (cur.kind === "photo" || cur.kind === "group");
-  const layoutLabel = (l: Layout) => (isGroupLayout(l) ? tr(GROUP_LAYOUTS[l].vi, GROUP_LAYOUTS[l].en) : tr(SLIDE_LOOKS[l].vi, SLIDE_LOOKS[l].en));
+  const layoutLabel = (l: Layout) => (l === "smart" ? tr(SMART_LABEL) : isGroupLayout(l) ? tr(GROUP_LAYOUTS[l].vi, GROUP_LAYOUTS[l].en) : tr(SLIDE_LOOKS[l].vi, SLIDE_LOOKS[l].en));
   const sm = (id: string | undefined) => {
     const p = id ? byId.get(id) : undefined;
     return p ? photoUrl(p.storageKey, "sm") : null;
@@ -239,8 +263,8 @@ export function SlideshowEditor({
           <h2 className="text-lg font-semibold">{tr("Sắp xếp trình chiếu", "Arrange the slideshow")}</h2>
           <p className="mt-1 max-w-2xl text-sm text-stone-600">
             {tr(
-              "Mỗi hàng là một slide. Một slide có thể chứa 1, 2, 3 hoặc 4 ảnh: các ô được đánh số 1, 2, 3… giống hệt trong khung xem thử, bấm vào ô (ở hàng hoặc ngay trong khung xem thử) để đổi ảnh ô đó. Kéo thả để đổi thứ tự.",
-              "Each row is a slide. A slide can hold 1, 2, 3 or 4 photos: the boxes are numbered 1, 2, 3… exactly as in the preview, so tap a box (in the row or right in the preview) to change that photo. Drag to reorder.",
+              "Mỗi hàng là một slide. Một slide có thể chứa 1 đến 9 ảnh, bấm “Tự ghép cả buổi chiếu” để máy xếp giúp: các ô được đánh số 1, 2, 3… giống hệt trong khung xem thử, bấm vào ô (ở hàng hoặc ngay trong khung xem thử) để đổi ảnh ô đó. Kéo thả để đổi thứ tự.",
+              "Each row is a slide. A slide can hold 1 to 9 photos, or let “Arrange the whole show for me” do it: the boxes are numbered 1, 2, 3… exactly as in the preview, so tap a box (in the row or right in the preview) to change that photo. Drag to reorder.",
             )}
           </p>
         </div>
@@ -341,11 +365,19 @@ export function SlideshowEditor({
             </button>
             <button
               type="button"
+              onClick={() => setPicker({ mode: "smart" })}
+              disabled={photos.length < COLLAGE_MIN}
+              className="rounded-lg px-4 py-2 text-sm font-semibold text-rose-700 ring-1 ring-rose-300 hover:bg-rose-50 disabled:opacity-50"
+            >
+              + {tr("Ghép ảnh thông minh", "Smart collage")}
+            </button>
+            <button
+              type="button"
               onClick={() => setChooser(true)}
               disabled={photos.length < 2}
               className="rounded-lg px-4 py-2 text-sm font-semibold text-rose-700 ring-1 ring-rose-300 hover:bg-rose-50 disabled:opacity-50"
             >
-              + {tr("Nhiều ảnh trên 1 slide", "Several photos on one slide")}
+              + {tr("Bố cục có sẵn", "Fixed layouts")}
             </button>
             <button
               type="button"
@@ -382,6 +414,9 @@ export function SlideshowEditor({
             </button>
           </div>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            <button type="button" disabled={rows.length < 2} onClick={composeAll} className="font-semibold text-rose-700 hover:underline disabled:opacity-40">
+              {tr("Tự ghép cả buổi chiếu", "Arrange the whole show for me")}
+            </button>
             <button
               type="button"
               disabled={rows.length < 2}
@@ -429,7 +464,7 @@ export function SlideshowEditor({
 
           {rows.length === 0 ? (
             <p className="mt-3 rounded-xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-500">
-              {tr("Chưa có slide nào. Bấm + Thêm ảnh, + Nhiều ảnh trên 1 slide hoặc + Trang chữ.", "No slides yet. Add photos, a multi-photo slide or a text page.")}
+              {tr("Chưa có slide nào. Bấm + Thêm ảnh, + Ghép ảnh thông minh hoặc + Trang chữ.", "No slides yet. Add photos, a multi-photo slide or a text page.")}
             </p>
           ) : (
             <ol className="mt-2 space-y-2">
@@ -486,6 +521,7 @@ export function SlideshowEditor({
                           <LayoutDiagram
                             layout={layout!}
                             srcs={photoIdsOf(r).map(sm)}
+                            smart={r.kind === "group" ? smartOf(r, byId) : undefined}
                             onCell={(cell) => {
                               if (!active) show(i);
                               setPicker({ mode: "cell", key: r.key, cell });
@@ -540,6 +576,20 @@ export function SlideshowEditor({
                             {r.kind === "group" && (
                               <p className="text-[11px] text-stone-500">{tr("Bấm vào ô số bên trái (hoặc ảnh trong khung xem thử) để đổi ảnh ô đó.", "Tap a numbered box on the left (or the photo in the preview) to change it.")}</p>
                             )}
+                            {r.kind === "group" && r.layout === "smart" && active && (
+                              <SmartStrip
+                                options={smartOptions([...new Set(r.photoIds)])}
+                                current={r.boxes}
+                                sm={sm}
+                                onPick={(a) => {
+                                  const at = a.ids.map((id) => r.photoIds.indexOf(id));
+                                  const { kind: _kind, ...next } = smartSlide(a);
+                                  void _kind;
+                                  patch(r.key, { ...next, card: a.kind === "grid" ? undefined : a.kind, adjs: r.adjs && at.map((n) => r.adjs![n] ?? null), cellAnims: r.cellAnims && at.map((n) => r.cellAnims![n] ?? null) } as Partial<SlideItem>);
+                                  replay(i);
+                                }}
+                              />
+                            )}
                             {r.kind === "group" && (
                               <CellAnimPanel
                                 row={r}
@@ -574,6 +624,9 @@ export function SlideshowEditor({
                                 ))}
                               </optgroup>
                               <optgroup label={tr("Nhiều ảnh", "Several photos")}>
+                                <option value="smart" disabled={photos.length < COLLAGE_MIN}>
+                                  {tr(SMART_LABEL)}
+                                </option>
                                 {GROUP_LAYOUT_KEYS.map((k) => (
                                   <option key={k} value={k} disabled={photos.length < GROUP_LAYOUTS[k].cells}>
                                     {tr(GROUP_LAYOUTS[k].vi, GROUP_LAYOUTS[k].en)}
@@ -850,6 +903,7 @@ export function SlideshowEditor({
               patch(picker.key, { bgPhotoId: ids[0], ...(!keepBg && { bg: "blur" as const }) });
             }
             else if (picker.mode === "add") insertAfterSelected(ids.map((id) => ({ kind: "photo", photoId: id })));
+            else if (picker.mode === "smart") insertAfterSelected([smartSlide(smartOptions(ids)[0])]);
             else if (picker.mode === "group") insertAfterSelected([{ kind: "group", layout: picker.layout, photoIds: ids }]);
             else {
               const r = rows.find((x) => x.key === picker.key);
@@ -876,15 +930,15 @@ export function SlideshowEditor({
  * Sơ đồ bố cục với ảnh thu nhỏ và số ô, vẽ bằng đúng lớp CSS của màn chiếu (.ss-grid-*) nên giống hệt khung xem thử.
  * `highlight`: ô đang được đổi ảnh. `onCell`: bấm vào ô.
  */
-function LayoutDiagram({ layout, srcs, highlight, onCell }: { layout: Layout; srcs: (string | null)[]; highlight?: number; onCell?: (cell: number) => void }) {
+function LayoutDiagram({ layout, srcs, smart, plain, highlight, onCell }: { /** Không hiện số ô */ plain?: boolean; layout: Layout; srcs: (string | null)[]; /** Ô của bố cục ghép thông minh */ smart?: ReturnType<typeof smartGroup>; highlight?: number; onCell?: (cell: number) => void }) {
   const tr = useTr();
-  const group = isGroupLayout(layout);
-  const cells = group ? GROUP_LAYOUTS[layout].cells : 1;
+  const group = layout === "smart" || isGroupLayout(layout);
+  const cells = smart ? smart.boxes.length : isGroupLayout(layout) ? GROUP_LAYOUTS[layout].cells : 1;
   // 1 ảnh: polaroid / khung viền là một thẻ giữa khung, toàn màn hình là cả khung
   const single = { full: "ss-diag-full", polaroid: "ss-diag-card ss-diag-polaroid", frame: "ss-diag-card ss-diag-frame" } as const;
   return (
     <div className="ss-mini ss-diagram rounded-md">
-      <div className={group ? `ss-grid ss-grid-${layout}` : "ss-grid"}>
+      <div className={group ? `ss-grid ss-grid-${layout} ${smart?.card ? `ss-smart-${smart.card}` : ""}` : "ss-grid"}>
         {Array.from({ length: cells }, (_, n) => {
           const src = srcs[n] ?? null;
           return (
@@ -896,14 +950,41 @@ function LayoutDiagram({ layout, srcs, highlight, onCell }: { layout: Layout; sr
               title={onCell ? tr(`Đổi ảnh ô ${n + 1}`, `Change box ${n + 1}`) : undefined}
               onClick={onCell ? () => onCell(n) : undefined}
               onKeyDown={onCell ? (e) => e.key === "Enter" && onCell(n) : undefined}
+              style={boxStyle(smart?.boxes[n])}
               className={`ss-cell ss-cell-${n + 1} ${group ? "" : single[layout as SlideLook]} ${onCell ? "ss-cell-edit" : ""} ${highlight === n ? "ss-diag-hl" : ""}`}
             >
               <div className="ss-cell-photo">{src ? <img src={src} alt="" className="h-full w-full object-cover" /> : null}</div>
-              <span className="ss-cell-num">{n + 1}</span>
+              {!plain && <span className="ss-cell-num">{n + 1}</span>}
             </figure>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** Ô của slide ghép thông minh theo ảnh thật; slide bố cục có sẵn thì bỏ trống */
+function smartOf(r: Extract<SlideItem, { kind: "group" }>, photos: Map<string, Photo>) {
+  if (r.layout !== "smart") return undefined;
+  return smartGroup(r.photoIds.map((id) => ({ id, ratio: (photos.get(id)?.width ?? 3) / (photos.get(id)?.height ?? 2) })), r.boxes, r.card);
+}
+
+/** Dải bố cục gợi ý cho slide ghép thông minh, mỗi ô là đúng ảnh của slide */
+function SmartStrip({ options, current, sm, onPick }: { options: ReturnType<typeof pageLayouts>; current?: Box[]; sm: (id: string | undefined) => string | null; onPick: (a: ReturnType<typeof pageLayouts>[number]) => void }) {
+  const tr = useTr();
+  const key = JSON.stringify(current);
+  return (
+    <div>
+      <p className="text-[11px] font-semibold text-stone-700">{tr("Bố cục khác cho các ảnh này", "Other layouts for these photos")}</p>
+      <ul className="mt-1 flex gap-1.5 overflow-x-auto pb-1.5">
+        {options.map((a, n) => (
+          <li key={a.sig} className="w-24 shrink-0">
+            <button type="button" aria-pressed={JSON.stringify(a.boxes) === key} aria-label={tr(`Bố cục ${n + 1}`, `Layout ${n + 1}`)} onClick={() => onPick(a)} className={`block w-full overflow-hidden rounded-md border-2 ${JSON.stringify(a.boxes) === key ? "border-rose-600" : "border-transparent hover:border-stone-300"}`}>
+              <LayoutDiagram layout="smart" srcs={a.ids.map(sm)} smart={{ boxes: a.boxes, card: a.kind === "grid" ? undefined : a.kind }} plain />
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -972,7 +1053,8 @@ function PhotoPicker({
   const tr = useTr();
   const [chosen, setChosen] = useState<string[]>([]);
   const need = picker.mode === "group" ? GROUP_LAYOUTS[picker.layout].cells : null;
-  const multiple = picker.mode === "add" || picker.mode === "group";
+  const smart = picker.mode === "smart";
+  const multiple = picker.mode === "add" || picker.mode === "group" || smart;
   const sm = (id: string) => {
     const p = photos.find((x) => x.id === id);
     return p ? photoUrl(p.storageKey, "sm") : null;
@@ -987,7 +1069,9 @@ function PhotoPicker({
   }, [onClose]);
 
   const title =
-    picker.mode === "add"
+    smart
+      ? tr(`Chọn ${COLLAGE_MIN} đến ${COLLAGE_MAX} ảnh để ghép`, `Pick ${COLLAGE_MIN} to ${COLLAGE_MAX} photos to combine`)
+      : picker.mode === "add"
       ? tr("Thêm ảnh vào trình chiếu", "Add photos to the slideshow")
       : picker.mode === "group"
         ? tr(`Chọn ${need} ảnh cho bố cục "${GROUP_LAYOUTS[picker.layout].vi}"`, `Pick ${need} photos for "${GROUP_LAYOUTS[picker.layout].en}"`)
@@ -998,7 +1082,7 @@ function PhotoPicker({
     picker.mode === "group" ? (
       <LayoutDiagram layout={picker.layout} srcs={chosen.map(sm)} highlight={chosen.length < (need ?? 0) ? chosen.length : undefined} />
     ) : picker.mode === "cell" && row && (row.kind === "photo" || row.kind === "group") ? (
-      <LayoutDiagram layout={layoutOf(row)!} srcs={(row.kind === "group" ? row.photoIds : [row.photoId]).map(sm)} highlight={picker.cell} />
+      <LayoutDiagram layout={layoutOf(row)!} srcs={(row.kind === "group" ? row.photoIds : [row.photoId]).map(sm)} smart={row.kind === "group" ? smartOf(row, new Map(photos.map((p) => [p.id, p]))) : undefined} highlight={picker.cell} />
     ) : null;
 
   // Gắn vào body: khung trang có transform (chuyển trang) làm `fixed` bám theo trang thay vì màn hình
@@ -1012,7 +1096,9 @@ function PhotoPicker({
             <div className="min-w-0">
               <h3 className="font-semibold">{title}</h3>
               <p className="text-xs text-stone-500">
-                {picker.mode === "group"
+                {smart
+                  ? tr("Máy tự tính bố cục vừa với ảnh ngang, ảnh dọc bạn chọn; thêm xong vẫn đổi được kiểu khác.", "The layout is worked out from the shapes of your photos; you can switch to another one afterwards.")
+                  : picker.mode === "group"
                   ? tr(`Ảnh chọn thứ 1 vào ô 1, thứ 2 vào ô 2… (đã chọn ${chosen.length}/${need}). Bấm lại để bỏ.`, `1st pick goes in box 1, 2nd in box 2… (${chosen.length}/${need}). Tap again to undo.`)
                   : picker.mode === "add"
                     ? tr("Bấm để chọn nhiều ảnh; mỗi ảnh thành một slide, chèn sau slide đang chọn.", "Tap to pick several; each becomes a slide after the selected one.")
@@ -1040,7 +1126,7 @@ function PhotoPicker({
         <ul className="grid flex-1 grid-cols-3 gap-2 overflow-y-auto p-4 sm:grid-cols-5">
           {photos.map((p) => {
             const n = chosen.indexOf(p.id);
-            const full = need !== null && n < 0 && chosen.length >= need;
+            const full = n < 0 && chosen.length >= (need ?? (smart ? COLLAGE_MAX : Infinity));
             return (
               <li key={p.id}>
                 <button
@@ -1069,11 +1155,11 @@ function PhotoPicker({
           <div className="flex justify-end border-t border-stone-100 px-5 py-3">
             <button
               type="button"
-              disabled={need !== null ? chosen.length !== need : chosen.length === 0}
+              disabled={need !== null ? chosen.length !== need : chosen.length < (smart ? COLLAGE_MIN : 1)}
               onClick={() => onPick(chosen)}
               className="btn-primary !px-5 !py-2 text-sm disabled:opacity-50"
             >
-              {need !== null ? tr(`Tạo slide ${need} ảnh`, `Create the ${need}-photo slide`) : tr(`Thêm ${chosen.length} ảnh`, `Add ${chosen.length} photos`)}
+              {smart ? tr(`Ghép ${chosen.length} ảnh`, `Combine ${chosen.length} photos`) : need !== null ? tr(`Tạo slide ${need} ảnh`, `Create the ${need}-photo slide`) : tr(`Thêm ${chosen.length} ảnh`, `Add ${chosen.length} photos`)}
             </button>
           </div>
         )}
@@ -1169,13 +1255,15 @@ function adjustCells(r: Extract<SlideItem, { kind: "photo" | "group" }>, photos:
     const aspect = r.look === "polaroid" || r.look === "frame" ? (ratio >= 1.2 ? 3 / 2 : 4 / 5) : ratio >= 1.2 ? 16 / 9 : ratio;
     return [{ src: src(p), aspect, adj: r.adj }];
   }
-  const L = GROUP_LAYOUTS[r.layout];
+  const smart = smartOf(r, photos);
+  const boxes: readonly (readonly number[])[] = smart ? smart.boxes : GROUP_LAYOUTS[r.layout as GroupLayout].boxes;
+  const polaroid = smart ? smart.card === "polaroid" : GROUP_LAYOUTS[r.layout as GroupLayout].polaroid;
   return r.photoIds.flatMap((id, n) => {
     const p = photos.get(id);
     if (!p) return [];
-    const [, , w, h] = L.boxes[n];
+    const [, , w, h] = boxes[n];
     // Polaroid: ảnh chiếm 92% rộng, 81% cao của thẻ (.ss-cell-photo inset 4% 4% 15% 4%)
-    const aspect = ((w * 16) / (h * 9)) * (L.polaroid ? 0.92 / 0.81 : 1);
+    const aspect = ((w * 16) / (h * 9)) * (polaroid ? 0.92 / 0.81 : 1);
     return [{ src: src(p), aspect, adj: r.adjs?.[n] ?? undefined }];
   });
 }

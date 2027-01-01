@@ -609,6 +609,7 @@ model StudioAlbum {
   views            StudioView[]
   downloads        StudioDownload[]
   items            StudioMedia[]
+  collages         StudioCollage[]
   orders           StudioOrder[]
   reviews          StudioReview[]
   /// Khách đặt in ảnh trong album theo bảng giá in của thợ (StudioPrintProduct)
@@ -625,6 +626,21 @@ model StudioAlbum {
   @@unique([profileId, slug])
   @@index([profileId, visibility])
   @@index([expiresAt])
+}
+
+/// Ảnh ghép thợ làm từ các ảnh trong album: chỉ lưu bố cục (CollageDesign trong src/lib/studio-collage.ts), không tạo file ảnh mới
+model StudioCollage {
+  id        String      @id @default(cuid())
+  albumId   String
+  album     StudioAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  design    Json
+  /// Chỉ chủ album thấy (bản nháp); null = khách xem được
+  hiddenAt  DateTime?
+  sortOrder Int         @default(0)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([albumId, sortOrder])
 }
 
 model StudioMedia {

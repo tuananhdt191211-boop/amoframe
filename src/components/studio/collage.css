@@ -1,0 +1,20 @@
+/* Ảnh ghép album Studio (CollageView): ô đặt theo % của khối ảnh, mọi cỡ khác theo cqw nên khung nhỏ hay to trông như nhau.
+   Các số ở đây khớp bản vẽ ra JPEG trong collage-export.ts: sửa một bên thì sửa cả bên kia. */
+.cl { position: relative; width: 100%; overflow: hidden; container-type: inline-size; }
+.cl-blur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(5cqw) brightness(0.55); transform: scale(1.2); }
+.cl-photos { position: absolute; inset: 0 0 auto; }
+.cl-cell { position: absolute; margin: 0; }
+.cl-photo { position: absolute; inset: 0; overflow: hidden; }
+.cl-photo img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.cl-polaroid .cl-cell { background: #fff; box-shadow: 0 0.5cqw 1.8cqw rgb(29 18 22 / 0.28); }
+.cl-polaroid .cl-photo { inset: 4% 4% 15%; }
+.cl-stack .cl-over { background: #fff; box-shadow: 0 0.5cqw 2cqw rgb(29 18 22 / 0.3); }
+.cl-stack .cl-over .cl-photo { inset: 0.8cqw; }
+.cl-title { position: absolute; inset: auto 4cqw 0; display: grid; place-items: center; text-align: center; font-size: 4.6cqw; line-height: 1.2; }
+
+/* Trình sửa: ô bấm và kéo được */
+.cl-edit .cl-cell { cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cl-edit .cl-cell img { pointer-events: none; }
+.cl-edit .cl-on { cursor: grabbing; touch-action: none; z-index: 20; outline: 3px solid #a5122d; outline-offset: -3px; }
+.cl-edit .cl-on::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px #a5122d, inset 0 0 0 5px #fff; pointer-events: none; }
+.cl-edit .cl-cell:focus-visible { outline: 3px solid #a5122d; outline-offset: 2px; }

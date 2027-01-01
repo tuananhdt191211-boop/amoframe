@@ -60,10 +60,12 @@ function formatShutter(exposureTime?: number): string | undefined {
 async function readExif(buf: Buffer) {
   const out: Record<string, string> = {};
   try {
-    const p = await exifr.parse(buf, ["Make", "Model", "LensModel", "FocalLength", "FNumber", "ExposureTime", "ISO"]);
+    const p = await exifr.parse(buf, ["Make", "Model", "LensModel", "FocalLength", "FNumber", "ExposureTime", "ISO", "DateTimeOriginal"]);
     if (p) {
       const camera = [p.Make, p.Model].filter(Boolean).join(" ").trim();
       if (camera) out.camera = camera;
+      // Giờ chụp: chỉ để gom ảnh cùng cảnh khi ghép ảnh (collage.ts), không hiện cho khách (toMeta bỏ ra)
+      if (p.DateTimeOriginal instanceof Date && !Number.isNaN(+p.DateTimeOriginal)) out.takenAt = p.DateTimeOriginal.toISOString();
       if (p.LensModel) out.lens = String(p.LensModel);
       if (p.FocalLength) out.focalLength = `${Math.round(p.FocalLength)}mm`;
       if (p.FNumber) out.fNumber = `f/${p.FNumber}`;

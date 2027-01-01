@@ -2,6 +2,7 @@ import "server-only";
 import { cacheTag } from "next/cache";
 import { visibleReviewWhere } from "@/lib/studio-reviews";
 import { db } from "@/lib/db";
+import { readCollage } from "@/lib/studio-collage";
 import type { CreatorRole } from "@/generated/prisma/enums";
 import {
   STUDIO_FEED_TAG,
@@ -284,4 +285,18 @@ export async function getCachedAlbumVideos(albumId: string) {
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     select: { id: true, provider: true, ref: true, startSec: true, title: true, posterKey: true, durationSec: true, width: true, height: true },
   }).then((rows) => rows.map(({ posterKey, ...v }) => ({ ...v, poster: !!posterKey })));
+}
+
+/** Ảnh ghép của album cho khách xem: bỏ ảnh đang ẩn (bố cục tự xếp lại), bỏ tấm còn dưới 2 ảnh */
+export async function getCachedAlbumCollages(albumId: string) {
+  "use cache";
+  cacheTag(studioAlbumTag(albumId));
+  const rows = await db.studioCollage.findMany({ where: { albumId, hiddenAt: null }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, design: true } });
+  if (!rows.length) return [];
+  const media = await db.studioMedia.findMany({ where: { albumId, hiddenAt: null }, select: { id: true, width: true, height: true } });
+  const ratios = new Map(media.map((m) => [m.id, m.width / m.height]));
+  return rows.flatMap((r) => {
+    const design = readCollage(r.design, ratios);
+    return design ? [{ id: r.id, design }] : [];
+  });
 }

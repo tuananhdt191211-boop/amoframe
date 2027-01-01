@@ -1,3 +1,4 @@
+import { COLLAGE_MAX, autoPages, pageLayouts, readBoxes, type Box, type CollageKind, type CollagePhoto } from "./collage";
 import { isDecor, type DecorId } from "./slideshow-decor";
 
 /**
@@ -59,6 +60,56 @@ export const GROUP_LAYOUTS = {
 export type GroupLayout = keyof typeof GROUP_LAYOUTS;
 export const GROUP_LAYOUT_KEYS = Object.keys(GROUP_LAYOUTS) as GroupLayout[];
 export const isGroupLayout = (v: unknown): v is GroupLayout => has(GROUP_LAYOUTS, v);
+
+/**
+ * Bố cục "smart" (ghép thông minh, collage.ts): 2–9 ảnh, vị trí ô tính từ tỉ lệ thật của ảnh và lưu trong `boxes` của slide.
+ * Thiếu `boxes` (một ảnh đã bị xóa) thì tính lại lúc vẽ (smartGroup).
+ */
+export type SlideLayout = GroupLayout | "smart";
+export const SMART_LABEL = { vi: "Ghép thông minh", en: "Smart collage" };
+/** Màn chiếu 16:9 */
+export const SCREEN_RATIO = 16 / 9;
+/** Kiểu thẻ của slide ghép thông minh; bỏ trống = lưới */
+export type SmartCard = Exclude<CollageKind, "grid">;
+
+/** Ô và kiểu thẻ của một slide ghép thông minh, xếp theo thứ tự `photoIds` */
+export function smartGroup(photos: CollagePhoto[], boxes?: Box[], card?: SmartCard): { boxes: Box[]; card?: SmartCard } {
+  if (boxes?.length === photos.length) return { boxes, card };
+  // Cùng một ảnh đặt hai lần vẫn đúng ô: tính theo số thứ tự, không theo id
+  const a = pageLayouts(photos.map((p, i) => ({ ...p, id: String(i) })), SCREEN_RATIO, 1)[0];
+  return { boxes: photos.map((_, i) => a.boxes[a.ids.indexOf(String(i))]) };
+}
+
+/** Slide từ một gợi ý bố cục */
+export const smartSlide = (a: { ids: string[]; boxes: Box[]; kind: CollageKind }) =>
+  ({ kind: "group", layout: "smart", photoIds: a.ids, boxes: a.boxes, ...(a.kind !== "grid" && { card: a.kind }) }) as const;
+
+/**
+ * Tự ghép cả buổi chiếu: mỗi đoạn slide ảnh liền nhau được chia lại thành trang 1–5 ảnh; trang chữ và slide thiết kế giữ nguyên
+ * chỗ. Ảnh đứng một mình vẫn là slide ảnh thường (phủ kín màn hoặc đặt giữa nền mờ).
+ */
+export function autoCompose(items: SlideItem[], ratioOf: (id: string) => number | undefined): SlideItem[] {
+  const out: SlideItem[] = [];
+  let run: string[] = [];
+  const flush = () => {
+    const shots = [...new Set(run)].flatMap((id) => {
+      const ratio = ratioOf(id);
+      return ratio ? [{ id, ratio }] : [];
+    });
+    run = [];
+    for (const p of autoPages(shots, SCREEN_RATIO)) out.push(p.ids.length === 1 ? { kind: "photo", photoId: p.ids[0] } : smartSlide(p));
+  };
+  for (const it of items) {
+    if (it.kind === "photo") run.push(it.photoId);
+    else if (it.kind === "group") run.push(...it.photoIds);
+    else {
+      flush();
+      out.push(it);
+    }
+  }
+  flush();
+  return out;
+}
 
 /** Khung viền mảnh vẽ bằng 4 dải gradient (không ảnh): `inset` % chiều ngang, chiều dọc tự quy đổi cho màn 16:9 để lề đều */
 function frameLines(color: string, inset: number, px = 1.5): string {
@@ -433,8 +484,11 @@ export type SlideItem =
   | ({ kind: "photo"; photoId: string; fx?: SlideFx; look?: SlideLook; caption?: string; secs?: number; adj?: PhotoAdjust } & SlideLookExtras)
   | ({
       kind: "group";
-      layout: GroupLayout;
+      layout: SlideLayout;
       photoIds: string[];
+      /** Chỉ bố cục "smart": vị trí từng ô và kiểu thẻ */
+      boxes?: Box[];
+      card?: SmartCard;
       fx?: SlideFx;
       caption?: string;
       secs?: number;
@@ -539,13 +593,14 @@ export function readSlides(raw: unknown, photoIds: Set<string>, maxPhotos: numbe
       out.push({ kind: "photo", photoId: r.photoId, ...common, ...(isLook(r.look) && r.look !== "full" && { look: r.look }), ...(caption && { caption }), ...(adj && { adj }) });
     } else if (r.kind === "group") {
       const layout: unknown = r.layout;
-      if (!isGroupLayout(layout) || !Array.isArray(r.photoIds)) continue;
+      if ((!isGroupLayout(layout) && layout !== "smart") || !Array.isArray(r.photoIds)) continue;
+      const room = layout === "smart" ? COLLAGE_MAX : GROUP_LAYOUTS[layout].cells;
       // Giữ đúng số ô của bố cục; ảnh đã xóa thì bỏ (ô đó để trống), cả nhóm hỏng hết thì bỏ slide
       // Chỉnh ảnh từng ô đi theo ảnh của ô đó (lọc ảnh đã xóa cùng lúc để không lệch ô)
       const rawAdjs: unknown[] = Array.isArray(r.adjs) ? r.adjs : [];
       const rawAnims: unknown[] = Array.isArray(r.cellAnims) ? r.cellAnims : [];
       const cells = (r.photoIds as unknown[])
-        .slice(0, GROUP_LAYOUTS[layout].cells)
+        .slice(0, room)
         .flatMap((id, n) => (typeof id === "string" && photoIds.has(id) ? [{ id, adj: readAdjust(rawAdjs[n]), anim: CELL_ANIM_KEYS.find((k) => k === rawAnims[n]) }] : []));
       const ids = cells.map((c) => c.id);
       if (ids.length === 0 || photos + ids.length > maxPhotos) continue;
@@ -554,7 +609,10 @@ export function readSlides(raw: unknown, photoIds: Set<string>, maxPhotos: numbe
       const adjs = cells.some((c) => c.adj) ? cells.map((c) => c.adj ?? null) : undefined;
       const cellAnims = cells.some((c) => c.anim) ? cells.map((c) => c.anim ?? null) : undefined;
       const stagger = CELL_STAGGERS.find((x) => x.secs === r.stagger && x.secs !== DEFAULT_STAGGER)?.secs;
-      out.push({ kind: "group", layout, photoIds: ids, ...common, ...(caption && { caption }), ...(adjs && { adjs }), ...(cellAnims && { cellAnims }), ...(stagger !== undefined && { stagger }) });
+      // Mất ảnh thì bỏ vị trí đã lưu: lúc vẽ tự xếp lại cho số ảnh còn lại, không để ô trống
+      const boxes = layout === "smart" && ids.length === r.photoIds.length ? readBoxes(r.boxes, ids.length) : null;
+      const card = r.card === "polaroid" || r.card === "stack" ? r.card : undefined;
+      out.push({ kind: "group", layout, photoIds: ids, ...(boxes && { boxes, ...(card && { card }) }), ...common, ...(caption && { caption }), ...(adjs && { adjs }), ...(cellAnims && { cellAnims }), ...(stagger !== undefined && { stagger }) });
     } else if (r.kind === "text") {
       const title = str(r.title, TEXT_TITLE_MAX);
       if (!title || pages >= MAX_TEXT_SLIDES) continue;
@@ -588,7 +646,7 @@ export function bgOf(item: { kind: SlideItem["kind"]; bg?: SlideBg }): SlideBg {
 /**
  * Chuyển slide ảnh / nhiều ảnh / trang chữ thành slide thiết kế tự do với cùng bố cục, để kéo thả chỉnh tiếp.
  */
-export function toDesign(item: SlideItem): Extract<SlideItem, { kind: "design" }> {
+export function toDesign(item: SlideItem, ratioOf: (id: string) => number | undefined = () => undefined): Extract<SlideItem, { kind: "design" }> {
   const { fx, secs, bg, bgPhotoId, particles, motion } = item;
   const base = { kind: "design" as const, fx, secs, bg: bg ?? bgOf(item), bgPhotoId, particles };
   const caption = (text: string | undefined, y: number): DesignEl[] =>
@@ -604,15 +662,17 @@ export function toDesign(item: SlideItem): Extract<SlideItem, { kind: "design" }
     };
   }
   if (item.kind === "group") {
-    const L = GROUP_LAYOUTS[item.layout];
+    const smart = item.layout === "smart" ? smartGroup(item.photoIds.map((id) => ({ id, ratio: ratioOf(id) ?? 1.5 })), item.boxes, item.card) : null;
+    const boxes: readonly (readonly number[])[] = smart ? smart.boxes : GROUP_LAYOUTS[item.layout as GroupLayout].boxes;
+    const polaroid = smart ? smart.card === "polaroid" : GROUP_LAYOUTS[item.layout as GroupLayout].polaroid;
     return {
       ...base,
       els: [
         ...item.photoIds.map((photoId, n) => {
-          const [x, y, w, h, rot] = L.boxes[n];
+          const [x, y, w, h, rot] = boxes[n];
           const adj = item.adjs?.[n];
           const delay = Math.round((0.25 + n * (item.stagger ?? DEFAULT_STAGGER)) * 100) / 100;
-          return { t: "photo", photoId, x, y, w, h, ...(rot && { rot }), frame: L.polaroid ? "polaroid" : "rounded", ...(motion && { motion }), anim: item.cellAnims?.[n] ?? "zoom", delay, ...(adj && { adj }) } as DesignEl;
+          return { t: "photo", photoId, x, y, w, h, ...(rot && { rot }), frame: polaroid ? "polaroid" : smart?.card === "stack" && n > 0 ? "border" : "rounded", ...(motion && { motion }), anim: item.cellAnims?.[n] ?? "zoom", delay, ...(adj && { adj }) } as DesignEl;
         }),
         ...caption(item.caption, 86),
       ],

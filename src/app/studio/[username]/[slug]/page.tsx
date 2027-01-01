@@ -17,7 +17,8 @@ import { paymentAccount } from "@/lib/payments";
 import { formatVnd } from "@/lib/plans";
 import { canDownloadOriginal } from "@/lib/studio-payments";
 import { hasAlbumPasscodeAccess } from "@/lib/studio-access";
-import { getAlbumMetaBySlug, getCachedAlbumVideos, getCachedPublicAlbumItems } from "@/lib/studio-public";
+import { getAlbumMetaBySlug, getCachedAlbumCollages, getCachedAlbumVideos, getCachedPublicAlbumItems } from "@/lib/studio-public";
+import { AlbumCollages } from "@/components/studio/AlbumCollages";
 import { AlbumVideos } from "@/components/studio/AlbumVideos";
 import { getAlbumStats } from "@/lib/trending";
 import { SaveAlbum } from "@/components/studio/SaveAlbum";
@@ -70,9 +71,10 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
 async function Gallery({ album }: { album: Album }) {
   const forSale = !!album.unlockPriceVnd && !album.allowDownload && album.visibility !== "PRIVATE";
   const printsOn = album.allowPrints && album.visibility !== "PRIVATE";
-  const [rows, videos, download, account, printProducts, user] = await Promise.all([
+  const [rows, videos, collages, download, account, printProducts, user] = await Promise.all([
     getCachedPublicAlbumItems(album.id),
     getCachedAlbumVideos(album.id),
+    getCachedAlbumCollages(album.id),
     canDownloadOriginal(album),
     forSale ? paymentAccount() : null,
     printsOn ? db.studioPrintProduct.findMany({ where: { profileId: album.profile.id, active: true }, orderBy: { priceVnd: "asc" }, take: 1, select: { priceVnd: true } }) : [],
@@ -135,6 +137,7 @@ async function Gallery({ album }: { album: Album }) {
       <AlbumVideos videos={videos} />
       {download && <SaveAlbum items={items.map((i) => ({ id: i.id, hasOriginal: i.hasOriginal }))} title={album.title} slug={album.slug} />}
       <ViewBeacon albumId={album.id} />
+      <AlbumCollages collages={collages} items={items.map((i) => ({ id: i.id, width: i.width, height: i.height, original: !!i.hasOriginal }))} slug={album.slug} canDownload={download} />
       <LikedGallery
         albumId={album.id}
         items={items}
