@@ -11,14 +11,16 @@ import "../luxe.css";
 import "./blog.css";
 import { Icon } from "@/components/MenuIcon";
 import { T } from "@/components/T";
+import { pageMeta } from "@/lib/seo";
 
 // Đọc ?chu-de= & ?trang= theo từng request; dữ liệu đã cache trong blog-public.ts
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Blog cưới",
-  description: `Kinh nghiệm cưới, phong tục, chuẩn bị và những câu chuyện tình yêu do chính các cặp đôi trên ${SITE_NAME} chia sẻ.`,
-};
+export const metadata: Metadata = pageMeta({
+  title: "Blog cưới: kinh nghiệm chuẩn bị đám cưới",
+  description: `Kinh nghiệm chuẩn bị đám cưới, phong tục cưới hỏi, chụp ảnh và chi phí, và câu chuyện do các cặp đôi trên ${SITE_NAME} chia sẻ.`,
+  path: "/blog",
+});
 
 function href(cat: string | null, page = 1) {
   const q = new URLSearchParams({ ...(cat && { "chu-de": cat }), ...(page > 1 && { trang: String(page) }) }).toString();

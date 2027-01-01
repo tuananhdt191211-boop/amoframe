@@ -207,6 +207,51 @@
   transform-origin: left;
 }
 
+/* Menu ba gạch của điện thoại, máy tính bảng (SiteMenu): mọi header dùng chung */
+.site-menu-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  line-height: 1;
+  color: #211a17;
+}
+.site-menu {
+  margin: 0 0 0 auto;
+  width: min(88vw, 23rem);
+  height: 100dvh;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fffdf9;
+  color: #211a17;
+  font-size: 1rem;
+}
+.site-menu::backdrop {
+  background: rgb(38 17 15 / 0.42);
+}
+body:has(.site-menu[open]) {
+  overflow: hidden;
+}
+.site-menu nav a {
+  display: flex;
+  align-items: center;
+  min-height: 3.1rem;
+  border-bottom: 1px solid var(--ui-line);
+  font-weight: 500;
+}
+.site-menu nav a[aria-current="page"] {
+  color: var(--ui-rose);
+}
+
+/* ================= Chạm bằng ngón tay =================
+ * Nút và chip của các trang site cao ít nhất 36px trên màn cảm ứng. Nút đã đặt chiều cao riêng (h-8, min-h-12…) giữ nguyên. */
+@media (pointer: coarse) {
+  :where(.br-theme, .lx-page) :where(button:not([class*="h-"]), summary, a.br-chip, a.btn-primary, a.btn-secondary) {
+    min-height: 36px;
+  }
+}
+
 /* ================= Thẻ ================= */
 
 /* Thanh phân đoạn (dùng với các link aria-current) */

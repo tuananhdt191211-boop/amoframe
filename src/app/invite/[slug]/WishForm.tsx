@@ -27,7 +27,7 @@ export function WishForm({ slug, guestName }: { slug: string; guestName?: string
         name="name"
         required
         maxLength={60}
-        placeholder={tx.yourNamePlain}
+        aria-label={tx.yourNamePlain} placeholder={tx.yourNamePlain}
         defaultValue={state.ok ? guestName : (v.name ?? guestName)}
         className={input}
       />

@@ -333,7 +333,7 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
             <Icon name="bookmark" /> {t("Đã lưu", "Saved")}
           </Link>
           <Link href={`/studio/${profile.username}`} className="btn-secondary justify-center whitespace-nowrap max-[379px]:!px-3">
-            {t("Xem trang của bạn", "View your page")} →
+            {t("Trang của bạn", "Your page")} →
           </Link>
         </div>
       </div>

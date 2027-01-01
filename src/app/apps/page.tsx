@@ -8,6 +8,7 @@ import { APP_NAME, STUDIO_APP_NAME, siteUrl } from "@/lib/site";
 import { InstallMain } from "./InstallMain";
 import "../luxe.css";
 import "../home.css";
+import { pageMeta } from "@/lib/seo";
 
 /*
  * /apps: nơi tải hai app, cài thẳng từ web, không qua cửa hàng ứng dụng.
@@ -16,11 +17,11 @@ import "../home.css";
  *   đang mở, nên nút của Studio mở /studio-app và lời mời cài nằm ngay trong đó.
  */
 
-export const metadata: Metadata = {
-  title: "Tải app · Get the apps",
+export const metadata: Metadata = pageMeta({
+  title: "Tải app thiệp cưới và app Studio",
   description: `Hai app cài thẳng từ web, miễn phí: ${APP_NAME} để làm thiệp cưới và ${STUDIO_APP_NAME} để studio, nhiếp ảnh gia, họa sĩ quản lý công việc.`,
-  alternates: { canonical: "/apps" },
-};
+  path: "/apps",
+});
 
 const MAIN_POINTS: L[] = [
   { vi: "Tạo và sửa thiệp, xem khách xác nhận, đọc lời chúc", en: "Create and edit invitations, see RSVPs, read wishes" },

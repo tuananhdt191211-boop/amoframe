@@ -23,6 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/community/[id]">)
   return {
     title,
     description,
+    alternates: { canonical: `/community/${id}` },
     openGraph: { title, description, type: "article", ...(post.images[0] ? { images: [feedImageUrl(post.images[0].key)] } : post.video?.posterKey ? { images: [`/media/${post.video.posterKey}`] } : {}) },
   };
 }

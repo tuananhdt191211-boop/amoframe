@@ -131,7 +131,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/dashboar
 
       <div className="space-y-3">
         <form className="flex gap-2">
-          <input name="q" defaultValue={q} placeholder={t("Tìm tên hoặc số điện thoại", "Search name or phone")} className="field-input min-w-0 flex-1" />
+          <input name="q" defaultValue={q} aria-label={t("Tìm tên hoặc số điện thoại", "Search name or phone")} placeholder={t("Tìm tên hoặc số điện thoại", "Search name or phone")} className="field-input min-w-0 flex-1" />
           {source && <input type="hidden" name="nguon" value={source} />}
           {filter && <input type="hidden" name="loc" value={filter} />}
           <button className="btn-secondary shrink-0 !px-4 !py-2 text-sm">

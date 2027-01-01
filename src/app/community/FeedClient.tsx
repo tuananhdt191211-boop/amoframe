@@ -368,7 +368,7 @@ function CommentInput({
           autoFocus={autoFocus}
           rows={1}
           maxLength={COMMUNITY_LIMITS.comment}
-          placeholder={placeholder}
+          aria-label={placeholder} placeholder={placeholder}
           className="max-h-40 min-h-[2.4rem] flex-1 resize-none bg-transparent px-3.5 py-2 text-sm text-stone-800 outline-none [field-sizing:content] placeholder:text-stone-400"
         />
         <button type="submit" disabled={pending || !text.trim()} aria-label={tr("Gửi bình luận", "Send comment")} className="mb-1 grid h-8 w-8 shrink-0 place-content-center rounded-full text-rose-500 transition hover:bg-rose-50 disabled:text-stone-300">

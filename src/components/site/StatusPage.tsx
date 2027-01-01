@@ -1,13 +1,12 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { display } from "@/app/landing-fonts";
 import { Film } from "@/components/motion/Film";
 import { T } from "@/components/T";
-import { SITE_NAME } from "@/lib/site";
+import { Logo } from "./Logo";
 
 /*
  * Trang trạng thái (404, lỗi) theo giao diện sáng của site. Dùng được ở cả server (not-found.tsx) lẫn client (error.tsx):
- * không import gì chỉ chạy trên server, nên không dùng Logo của Brand.tsx (kéo theo HeaderAccount).
+ * không import gì chỉ chạy trên server, nên lấy Logo từ ./Logo, không qua Brand.tsx (kéo theo HeaderAccount).
  */
 export function StatusPage({
   code,
@@ -23,9 +22,9 @@ export function StatusPage({
   return (
     <main className="br-theme relative flex min-h-[100svh] flex-1 flex-col items-center justify-center px-6 py-16 text-center text-stone-900">
       <div className="relative w-full max-w-md">
-        <Link href="/" prefetch={false} className={`${display.className} text-lg text-stone-700 transition hover:text-rose-700`}>
-          {SITE_NAME}
-        </Link>
+        <div className="flex justify-center">
+          <Logo />
+        </div>
         <p className="sr-only">{code}</p>
         <Film id="giay-song-hy" className="mo-hero-film mt-8" eager>
           <span className={`${display.className} text-[13cqw] lining-nums leading-none`}>{code}</span>

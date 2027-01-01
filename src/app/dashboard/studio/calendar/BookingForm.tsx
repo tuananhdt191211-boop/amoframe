@@ -195,7 +195,7 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
                 );
               })}
             </div>
-            <input name="service" value={service} onChange={(ev) => setService(ev.target.value)} maxLength={80} className="field-input mt-2" placeholder={tr("Hoặc gõ: Chụp phóng sự cưới…", "Or type: Wedding reportage…")} />
+            <input name="service" value={service} onChange={(ev) => setService(ev.target.value)} maxLength={80} className="field-input mt-2" aria-label={tr("Hoặc gõ: Chụp phóng sự cưới…", "Or type: Wedding reportage…")} placeholder={tr("Hoặc gõ: Chụp phóng sự cưới…", "Or type: Wedding reportage…")} />
           </div>
 
           {/* Tiền: gõ tắt 8tr / 800k */}

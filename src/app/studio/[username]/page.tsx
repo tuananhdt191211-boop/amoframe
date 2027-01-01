@@ -38,6 +38,7 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
   return {
     title,
     description,
+    alternates: { canonical: `/studio/${profile.username}` },
     openGraph: { title, description },
     robots: profile.role === "ARTIST" ? "index, follow, noai, noimageai" : undefined,
   };

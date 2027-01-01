@@ -1015,7 +1015,7 @@ function ItemEditor({
                   {tr("Ghi", "Add")}
                 </button>
               </div>
-              <input value={pay.n} onChange={(e) => setPay((x) => ({ ...x, n: e.target.value }))} maxLength={80} placeholder={tr("Ghi chú lần trả (không bắt buộc)", "Note (optional)")} className="field-input w-full !py-2 text-sm" />
+              <input value={pay.n} onChange={(e) => setPay((x) => ({ ...x, n: e.target.value }))} maxLength={80} aria-label={tr("Ghi chú lần trả (không bắt buộc)", "Note (optional)")} placeholder={tr("Ghi chú lần trả (không bắt buộc)", "Note (optional)")} className="field-input w-full !py-2 text-sm" />
             </div>
           )}
 

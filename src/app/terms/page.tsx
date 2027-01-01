@@ -7,11 +7,13 @@ import { SITE_NAME } from "@/lib/site";
 import { STUDIO_PLANS } from "@/lib/studio-plans";
 import { DEFAULT_STORAGE_GB } from "@/lib/studio-tags";
 import "../luxe.css";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Điều khoản sử dụng · Terms of use",
+export const metadata: Metadata = pageMeta({
+  title: "Điều khoản sử dụng",
   description: `Điều khoản khi dùng ${SITE_NAME}: tài khoản, thiệp cưới, gói trả phí, Creator Studio, nội dung bạn đăng và trách nhiệm hai bên.`,
-};
+  path: "/terms",
+});
 
 const UPDATED = "22/12/2026";
 

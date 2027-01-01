@@ -33,6 +33,7 @@ function valueOf(lang: Lang, g: Pick<GiftData, "amount" | "method" | "goldChi" |
 function ChiInput({ value, onChange, onEnter }: { value: number | null; onChange: (v: number | null) => void; onEnter?: () => void }) {
   const [text, setText] = useState(value ? String(value).replace(".", ",") : "");
   const [last, setLast] = useState(value);
+  const tr = useTr();
   if (value !== last) {
     setLast(value);
     setText(value ? String(value).replace(".", ",") : "");
@@ -41,6 +42,7 @@ function ChiInput({ value, onChange, onEnter }: { value: number | null; onChange
     <div className="relative mt-1">
       <input
         type="text"
+        aria-label={tr("Số chỉ vàng", "Gold in chỉ")}
         inputMode="decimal"
         autoComplete="off"
         value={text}
@@ -453,7 +455,7 @@ export function GiftBook({
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={tr("Tìm tên, quan hệ…", "Search name, relationship…")}
+              aria-label={tr("Tìm tên, quan hệ…", "Search name, relationship…")} placeholder={tr("Tìm tên, quan hệ…", "Search name, relationship…")}
               className="field-input w-full sm:max-w-xs"
             />
             <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
@@ -596,7 +598,7 @@ function GroupPicker({ value, options, onChange }: { value: string | null; optio
         </button>
       ))}
       {custom ? (
-        <input autoFocus value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} maxLength={40} placeholder={tr("Nhóm khác", "Other group")} className="field-input !w-40 !py-1 text-sm" />
+        <input autoFocus value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} maxLength={40} aria-label={tr("Nhóm khác", "Other group")} placeholder={tr("Nhóm khác", "Other group")} className="field-input !w-40 !py-1 text-sm" />
       ) : (
         <button type="button" onClick={() => setCustom(true)} className="whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50">
           + {tr("Nhóm khác", "Other")}

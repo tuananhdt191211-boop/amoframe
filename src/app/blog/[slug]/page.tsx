@@ -14,6 +14,8 @@ import { getBlogViewer } from "@/lib/blog-viewer";
 import { PostCard } from "../PostCard";
 import { BlogComments, LikeBar } from "./BlogInteractions";
 import { T } from "@/components/T";
+import { JsonLd } from "@/components/site/JsonLd";
+import { articleLd, breadcrumbLd } from "@/lib/seo";
 import "../../luxe.css";
 import "../blog.css";
 
@@ -27,6 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   return {
     title: post.title,
     description: post.excerpt,
+    alternates: { canonical: `/blog/${slug}` },
     openGraph: {
       title: post.title,
       description: post.excerpt,
@@ -72,6 +75,21 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
 
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-col" style={{ "--bl-display": display.style.fontFamily } as CSSProperties}>
+      <JsonLd
+        graph={[
+          articleLd({
+            title: post.title,
+            description: post.excerpt,
+            path: `/blog/${post.slug}`,
+            image: post.coverKey ? blogImageUrl(post.coverKey) : undefined,
+            author: post.author.name,
+            authorPath: author ? `/studio/${author}` : undefined,
+            published: post.publishedAt,
+            updated: post.updatedAt,
+          }),
+          breadcrumbLd([["Trang chủ", "/"], ["Blog cưới", "/blog"], [post.title, `/blog/${post.slug}`]]),
+        ]}
+      />
       <SiteHeader active="blog" />
 
       <article className="flex-1 pb-10">

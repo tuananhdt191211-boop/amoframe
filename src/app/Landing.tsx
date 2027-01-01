@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/mau */
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { HeaderAccount } from "@/components/HeaderAccount";
+import { HeaderAccount, MenuAccount } from "@/components/HeaderAccount";
 import { Logo } from "@/components/site/Brand";
 import { getPlanPrices } from "@/lib/plan-prices";
 import { FREE_FOR_ALL, planFeatures, planLabel } from "@/lib/plan-features";
@@ -14,7 +14,9 @@ import { solarToLunar, canChiYear } from "@/lib/lunar";
 import { OPENING_LABEL, TEMPLATES, getTemplate, isTemplateId, openingLabel } from "@/templates";
 import { TemplateCover } from "@/templates/TemplateCover";
 import { Film } from "@/components/motion/Film";
-import { CollectionMenu } from "@/components/site/CollectionMenu";
+import { JsonLd } from "@/components/site/JsonLd";
+import { SiteMenu } from "@/components/site/SiteMenu";
+import { faqLd, organizationLd, serviceLd, websiteLd } from "@/lib/seo";
 import type { FilmId } from "@/components/motion/films";
 import { HeroStack } from "./HeroStack";
 import { display } from "./landing-fonts";
@@ -70,12 +72,29 @@ export async function Landing({ lang }: { lang: SiteLang }) {
     ["#bang-gia", c.nav.pricing],
     ["#hoi-dap", c.nav.faq],
   ];
+  // Menu điện thoại: các mục của trang này, rồi những trang khác có ở mọi header
+  const MENU: [string, string][] = [
+    ...NAV.filter(([href]) => href !== "#dich-vu"),
+    ["/cards", ui.letters],
+    ["/vendors", ui.vendors],
+    ["/moments", ui.moments],
+    ["/community", ui.community],
+    ["/blog", ui.blog],
+  ];
   const openings = Object.values(OPENING_LABEL).length;
 
   return (
     <div className="lx-page hm hm-paper flex flex-1 flex-col">
+      <JsonLd
+        graph={[
+          organizationLd(),
+          websiteLd(),
+          serviceLd(c.metaTitle, c.metaDescription, (["FREE", "PREMIUM", "VIP"] as const).map((p) => ({ name: planLabel(p, lang), price: prices[p] }))),
+          faqLd(c.faq.items),
+        ]}
+      />
       {/* ================= Header ================= */}
-      <header className="lx-header sticky top-0 z-40 h-[64px]">
+      <header className="lx-header sticky top-0 z-40 h-[68px]">
         <div className="mx-auto flex h-full w-full max-w-7xl items-center justify-between gap-2 px-5 xl:gap-6">
           <Logo href={hrefIn(lang, "/")} />
           <nav className="lx-nav hidden items-center gap-7 whitespace-nowrap text-[13.5px] font-medium xl:flex">
@@ -89,7 +108,9 @@ export async function Landing({ lang }: { lang: SiteLang }) {
             <SiteLangSwitch lang={lang} className="max-xl:hidden" />
             <HeaderAccount lang={lang} />
           </div>
-          <CollectionMenu links={NAV} lang={lang} className="xl:hidden" />
+          <SiteMenu links={MENU.map(([href, label]) => ({ href, label: { vi: label, en: label } }))} lang={lang} className="xl:hidden">
+            <MenuAccount lang={lang} />
+          </SiteMenu>
         </div>
       </header>
 

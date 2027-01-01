@@ -242,6 +242,7 @@ export function BlogEditor({ initial, isAdmin, ai = false }: { initial: Initial;
           <textarea
             ref={area}
             name="body"
+            aria-label={tr("Nội dung bài viết", "Post body")}
             value={body}
             onChange={(ev) => setBody(ev.target.value)}
             rows={18}

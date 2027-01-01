@@ -5,7 +5,7 @@ import { SocialLogin } from "@/components/SocialLogin";
 import { langAlternates } from "@/lib/site-lang";
 import { LoginForm } from "./LoginForm";
 
-export const metadata: Metadata = { title: "Đăng nhập", alternates: langAlternates("/login", "vi") };
+export const metadata: Metadata = { title: "Đăng nhập", description: "Đăng nhập Amoframe để sửa thiệp cưới, xem khách xác nhận tham dự và đọc lời chúc.", alternates: langAlternates("/login", "vi") };
 
 export default function Page({ searchParams }: PageProps<"/login">) {
   return (

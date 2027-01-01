@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { shareGraph } from "@/lib/share-image";
 import { langAlternates } from "@/lib/site-lang";
-import { TEMPLATES, getTemplate } from "@/templates";
+import { TEMPLATES, categoryLabel, categoryOf, getTemplate } from "@/templates";
 import { PreviewFallback, TemplatePreview } from "../TemplatePreview";
 
 // Trang xem trước mẫu là tĩnh hoàn toàn: build sẵn cho mọi mẫu
@@ -13,7 +13,9 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/templates/[id]">): Promise<Metadata> {
   const { id } = await params;
   const t = getTemplate(id);
-  return { title: `Mẫu thiệp ${t.name}`, description: t.description, openGraph: shareGraph("templates", "vi"), alternates: langAlternates(`/templates/${t.id}`, "vi") };
+  const title = `${t.name}: mẫu thiệp cưới ${categoryLabel(categoryOf(t)).toLowerCase()}`;
+  const description = `${t.description}. Mẫu thiệp cưới online có nhạc, album ảnh, bản đồ, xác nhận tham dự. Xem thử trên điện thoại, không cần đăng ký.`;
+  return { title, description, openGraph: shareGraph("templates", "vi", { title, description }), alternates: langAlternates(`/templates/${t.id}`, "vi") };
 }
 
 /**

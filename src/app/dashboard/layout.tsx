@@ -5,7 +5,7 @@ import { AccountMenu } from "@/components/AccountMenu";
 import { Logo } from "@/components/site/Brand";
 import { userAvatarUrl } from "@/lib/avatar";
 import { getMenuUser, requireUser } from "@/lib/dal";
-import { DashNav } from "./DashNav";
+import { DashMenu, DashNav } from "./DashNav";
 import { InstallBanner } from "@/components/pwa/InstallBanner";
 import { needsAvatarSync } from "@/lib/avatar-sync";
 import { AvatarSync } from "./AvatarSync";
@@ -42,7 +42,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-1 flex-col">
       <header className="ui-header sticky top-0 z-40">
-        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-6 px-5 lg:px-8">
+        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-3 px-3.5 sm:px-5 lg:gap-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-1">
             <AppBack />
             <Logo href="/" />
@@ -58,9 +58,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
             <Suspense fallback={<span className="block h-9 w-9 rounded-full bg-stone-200/70" aria-hidden />}>
               <Account />
             </Suspense>
+            <DashMenu />
           </div>
         </div>
-        <DashNav mobile />
       </header>
       <main className="ui-page mx-auto w-full max-w-6xl flex-1 px-5 py-10">
         <InstallBanner />

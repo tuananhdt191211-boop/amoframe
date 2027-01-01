@@ -103,7 +103,7 @@ export function ReplyForm({ id, reply }: { id: string; reply: string | null }) {
         rows={3}
         defaultValue={reply ?? ""}
         maxLength={REVIEW_LIMITS.replyMax}
-        placeholder={tr("Cảm ơn bạn đã tin tưởng Studio…", "Thank you for trusting us…")}
+        aria-label={tr("Cảm ơn bạn đã tin tưởng Studio…", "Thank you for trusting us…")} placeholder={tr("Cảm ơn bạn đã tin tưởng Studio…", "Thank you for trusting us…")}
         className="field-input text-sm"
         autoFocus
       />

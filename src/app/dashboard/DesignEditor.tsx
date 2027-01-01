@@ -288,7 +288,7 @@ export function DesignEditor({ defaultValue, templateId, allowed, upgradeHref, o
         <div className="block text-sm">
           <span className={lbl}>{tr("Hiệu ứng rơi", "Particle effect")}</span>
           <div className="flex gap-2">
-            <select value={d.effect ?? ""} onChange={(e) => set({ effect: (e.target.value || undefined) as Effect | undefined })} className={sel}>
+            <select aria-label={tr("Hiệu ứng rơi", "Particle effect")} value={d.effect ?? ""} onChange={(e) => set({ effect: (e.target.value || undefined) as Effect | undefined })} className={sel}>
               <option value="">{fallback(L(EFFECT_LABEL[base.effect]))}</option>
               {(Object.keys(EFFECT_LABEL) as Effect[]).map((x) => (
                 <option key={x} value={x}>

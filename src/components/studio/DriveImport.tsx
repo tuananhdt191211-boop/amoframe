@@ -123,7 +123,7 @@ export function DriveImport({
               inputMode="url"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder={tr("Dán link thư mục: drive.google.com/drive/folders/…", "Paste a folder link: drive.google.com/drive/folders/…")}
+              aria-label={tr("Dán link thư mục: drive.google.com/drive/folders/…", "Paste a folder link: drive.google.com/drive/folders/…")} placeholder={tr("Dán link thư mục: drive.google.com/drive/folders/…", "Paste a folder link: drive.google.com/drive/folders/…")}
               className="field-input min-w-0 flex-1 bg-white text-sm"
             />
             <button type="button" onClick={load} disabled={busy || loading || !url.trim()} className="btn-secondary whitespace-nowrap">

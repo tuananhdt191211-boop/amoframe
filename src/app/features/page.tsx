@@ -15,6 +15,7 @@ import { DEFAULT_STORAGE_GB } from "@/lib/studio-tags";
 import { TEMPLATES } from "@/templates";
 import "../luxe.css";
 import "../home.css";
+import { pageMeta } from "@/lib/seo";
 
 /*
  * /features: giới thiệu từng chức năng của web cho khách (không có trò chơi /restaurant /farm /pond).
@@ -22,11 +23,11 @@ import "../home.css";
  * Số liệu gói (số ảnh, số bài, thời hạn) đọc từ PLANS, giá từ getPlanPrices để luôn khớp. Thêm chức năng mới thì thêm một dòng vào GROUPS.
  */
 
-export const metadata: Metadata = {
-  title: "Tính năng · Features",
-  description: `Mọi thứ ${SITE_NAME} làm được: thiệp cưới online, danh sách khách và xác nhận tham dự, hộp quà mừng, nhạc, album, slide tiệc cưới, sổ thu chi, sổ tiền mừng, tìm studio cưới và Creator Studio cho nhiếp ảnh gia.`,
-  alternates: { canonical: "/features" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Tính năng thiệp cưới online",
+  description: `Mọi thứ ${SITE_NAME} làm được: thiệp cưới online, danh sách khách và xác nhận tham dự, QR mừng cưới, nhạc, album, slide tiệc cưới, sổ thu chi, sổ tiền mừng và Creator Studio cho nhiếp ảnh gia.`,
+  path: "/features",
+});
 
 /** Nhãn nhỏ cạnh tên chức năng: cần gói trả phí, hay miễn phí cho mọi tài khoản */
 type Tag = "paid" | "free";

@@ -12,7 +12,7 @@ export function DomainForm({ current }: { current: string }) {
       <input
         name="host"
         defaultValue={current}
-        placeholder="album.tenstudio.vn"
+        aria-label="album.tenstudio.vn" placeholder="album.tenstudio.vn"
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}

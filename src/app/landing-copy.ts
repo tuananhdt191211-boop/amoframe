@@ -1,5 +1,5 @@
 import type { PlanPrices } from "@/lib/plans";
-import { SITE_NAME } from "@/lib/site";
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "@/lib/site";
 import { moneyIn, type SiteLang } from "@/lib/site-lang";
 import { TEMPLATES } from "@/templates";
 
@@ -10,7 +10,7 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
   const vip = moneyIn(lang, prices.VIP);
   if (lang === "en") {
     return {
-      metaTitle: `${SITE_NAME} – Online wedding invitations`,
+      metaTitle: `Online wedding invitations with RSVP, free trial | ${SITE_NAME}`,
       metaDescription: `Create a beautiful online wedding invitation from ${n} designed templates, send it by link, collect RSVPs and wishes, and share your wedding album.`,
       nav: { templates: "Templates", features: "Features", services: "Wedding services", creators: "For photographers", pricing: "Pricing", faq: "FAQ" },
       hero: {
@@ -109,8 +109,8 @@ export function landingCopy(lang: SiteLang, prices: PlanPrices) {
     };
   }
   return {
-    metaTitle: `${SITE_NAME} – Tạo thiệp cưới online`,
-    metaDescription: "Tạo thiệp cưới online đẹp từ mẫu có sẵn, lưu album ảnh cưới và chiếu slide tại tiệc cưới.",
+    metaTitle: HOME_TITLE,
+    metaDescription: HOME_DESCRIPTION,
     nav: { templates: "Mẫu thiệp", features: "Tính năng", services: "Dịch vụ cưới", creators: "Cho nhiếp ảnh gia", pricing: "Bảng giá", faq: "Hỏi đáp" },
     hero: {
       title: "Thiệp cưới online",

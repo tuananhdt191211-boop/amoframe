@@ -1,8 +1,7 @@
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { AppBack } from "@/components/app/AppBack";
-import { display, Logo } from "@/components/site/Brand";
+import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import { T, type L } from "@/components/T";
 import { sellerInfo } from "@/lib/settings";
 
@@ -28,17 +27,7 @@ export function LegalShell({
 }) {
   return (
     <div className="lx-page">
-      <header className="lx-header sticky top-0 z-40 h-[64px]">
-        <div className="mx-auto flex h-full max-w-4xl items-center justify-between px-5">
-          <div className="flex min-w-0 items-center gap-1">
-            <AppBack />
-            <Logo />
-          </div>
-          <Link href="/" prefetch={false} className="text-[13px] text-stone-500 transition hover:text-[var(--lx-ink)]">
-            ← <T vi="Trang chủ" en="Home" />
-          </Link>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="mx-auto max-w-3xl px-5 pb-24 pt-14">
         <h1 className={`${display.className} mt-5 text-4xl leading-tight sm:text-5xl`}>
@@ -81,9 +70,7 @@ export function LegalShell({
         </p>
       </main>
 
-      <footer className="site-footer flex justify-center border-t border-[var(--lx-line)] py-10">
-        <Logo />
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
