@@ -8,6 +8,8 @@ import { S, T, TL } from "@/components/T";
 import { CREATE_HREF } from "@/lib/auth-redirect";
 import { breadcrumbLd, itemListLd, pageMeta } from "@/lib/seo";
 import { CATEGORY_LABEL, TEMPLATES, categoryLabel, categoryOf, type Category } from "@/templates";
+import { CardPlayer } from "../../CardPlayer";
+import { showOrder } from "../../order";
 import { TemplateCard } from "../../TemplateCard";
 import { STYLE_PAGES, styleHref } from "../../styles";
 import "../../../luxe.css";
@@ -44,7 +46,7 @@ async function Style({ params }: Pick<PageProps<"/templates/style/[style]">, "pa
   const { style } = await params;
   if (!isStyle(style)) notFound();
   const { title, intro } = STYLE_PAGES[style];
-  const list = inStyle(style);
+  const list = showOrder(inStyle(style));
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-5 pb-24 pt-8 sm:pt-12">
       <JsonLd
@@ -76,9 +78,10 @@ async function Style({ params }: Pick<PageProps<"/templates/style/[style]">, "pa
         </p>
       </div>
 
-      <ul data-mo="off" className="lx-grid mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4 lg:gap-x-10 lg:gap-y-16">
+      <CardPlayer />
+      <ul data-mo="off" className="lx-grid mt-10">
         {list.map((t) => (
-          <li key={t.id} className="relative [contain-intrinsic-size:auto_30rem] [content-visibility:auto]">
+          <li key={t.id} className="[contain-intrinsic-size:auto_38rem] [content-visibility:auto]">
             <TemplateCard t={t} />
           </li>
         ))}

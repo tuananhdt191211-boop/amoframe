@@ -609,8 +609,8 @@
 /* Bước 1: ba tấm thiệp xòe ra */
 .hm-fan {
   position: relative;
-  width: 10.5rem;
-  aspect-ratio: 3 / 4;
+  width: 8.5rem;
+  aspect-ratio: 9 / 16;
 }
 .hm-fan > div {
   position: absolute;

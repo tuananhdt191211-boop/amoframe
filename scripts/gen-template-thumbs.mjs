@@ -7,8 +7,9 @@
  *   node scripts/gen-template-thumbs.mjs              # chỉ mẫu chưa có ảnh
  *   node scripts/gen-template-thumbs.mjs --all        # chụp lại tất cả
  *   node scripts/gen-template-thumbs.mjs thu-nga ...  # chỉ các mẫu này
+ *   node scripts/gen-template-thumbs.mjs --inside     # mặt trong của các mẫu có màn mở vẽ bằng shader ({id}-trong.webp, thẻ mẫu mở ra khi rê chuột)
  *
- * Ghi public/thiep-mau/{id}.webp (450×600) và src/templates/covers.ts (id → mã phiên bản, để trình duyệt lấy ảnh mới).
+ * Ghi public/thiep-mau/{id}.webp (450×800) và src/templates/covers.ts (id → mã phiên bản, để trình duyệt lấy ảnh mới).
  * Biến môi trường: BASE (mặc định http://localhost:3000), CHROME (đường dẫn Chrome), JOBS (số tab song song, mặc định 4).
  */
 import { spawn } from "node:child_process";
@@ -26,14 +27,15 @@ const JOBS = Number(process.env.JOBS ?? 4);
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const PORT = Number(process.env.PORT ?? 9533); // cổng riêng, tránh Chrome khác đang chạy
 const W = 390;
-const H = 520; // 3:4 như thẻ trong bộ sưu tập
-const WAIT = Number(process.env.WAIT ?? 4500); // chờ phông chữ, ảnh và hiệu ứng mở đầu chạy xong
+const H = 693; // 9:16: trọn màn đầu của thiệp trên điện thoại, tên hai bạn không bị cắt
+const WAIT = Number(process.env.WAIT ?? 2500); // chờ phông chữ, ảnh và hiệu ứng mở đầu chạy xong
 
 // Khoá của 25 màn mở trong shot-kinds.ts; id mẫu = {màn}-{bảng màu}
 const INTROS = new Set([...fs.readFileSync(path.join(ROOT, "src/templates/shot-kinds.ts"), "utf8").matchAll(/^ {2}(\w+): \{ vi: /gm)].map((m) => m[1]));
 
 const args = process.argv.slice(2);
 const all = args.includes("--all");
+const inside = args.includes("--inside");
 const only = args.filter((a) => !a.startsWith("--"));
 
 /** Lấy danh sách id từ dev server (trang sitemap liệt kê mọi mẫu) */
@@ -50,6 +52,7 @@ function readManifest() {
 }
 
 function writeManifest(map) {
+  if (inside) return;
   const sorted = Object.fromEntries(Object.entries(map).sort(([a], [b]) => a.localeCompare(b)));
   fs.writeFileSync(
     MANIFEST,
@@ -82,8 +85,10 @@ async function cdp(wsUrl) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const fileOf = (id) => `${id}${inside ? "-trong" : ""}.webp`;
+
 async function shoot(page, id) {
-  const intro = INTROS.has(id.split("-")[0]);
+  const intro = !inside && INTROS.has(id.split("-")[0]);
   // Màn mở: giảm chuyển động để shader chỉ vẽ một khung hình đứng yên
   await page.send("Emulation.setEmulatedMedia", { features: intro ? [{ name: "prefers-reduced-motion", value: "reduce" }] : [] });
   const loaded = page.once("Page.loadEventFired");
@@ -99,19 +104,29 @@ async function shoot(page, id) {
     if (!state) throw new Error("màn mở không vẽ được (WebGL2?)");
     await page.send("Runtime.evaluate", { expression: "document.head.insertAdjacentHTML('beforeend', '<style>.sh * { transition: none !important }</style>')" });
     await sleep(400);
-  } else await sleep(WAIT);
+  } else {
+    await sleep(WAIT);
+    // Ảnh cưới của mẫu tải xong mới chụp, rồi chờ ảnh hiện hẳn
+    const late = await page.send("Runtime.evaluate", { awaitPromise: true, returnByValue: true, expression: "(async()=>{const wait=[...document.images].filter(i=>!i.complete&&i.getBoundingClientRect().top<innerHeight);await Promise.race([Promise.all(wait.map(i=>i.decode().catch(()=>{}))),new Promise(r=>setTimeout(r,8000))]);if(/Không tìm thấy trang|Application error/.test(document.body.innerText)||document.body.innerText.length<20)throw new Error('trang lỗi');return wait.length})()" });
+    if (late.result?.exceptionDetails) throw new Error("trang thiệp lỗi");
+    // Nhiều tab thì máy chậm, chữ và ảnh còn đang hiện dần: cho mọi chuyển động có điểm dừng chạy tới cuối rồi mới chụp
+    for (let i = 0; i < 3; i++) {
+      await page.send("Runtime.evaluate", { expression: "document.getAnimations().forEach(a=>{try{const e=a.effect?.getComputedTiming().endTime;if(Number.isFinite(e)&&a.timeline===document.timeline)a.finish()}catch{}})" });
+      await sleep(350);
+    }
+  }
   // Ẩn nút báo lỗi của Next dev, lời mời chạm và các nút nổi
   await page.send("Runtime.evaluate", { expression: "document.querySelectorAll('nextjs-portal, .sh-foot').forEach(e=>e.remove())" });
   const r = await page.send("Page.captureScreenshot", { format: "png" });
-  const buf = await sharp(Buffer.from(r.result.data, "base64")).resize(450, 600).webp({ quality: 70 }).toBuffer();
-  fs.writeFileSync(path.join(OUT, `${id}.webp`), buf);
+  const buf = await sharp(Buffer.from(r.result.data, "base64")).resize(450, 800).webp({ quality: inside ? 62 : 70 }).toBuffer();
+  fs.writeFileSync(path.join(OUT, fileOf(id)), buf);
   return createHash("sha1").update(buf).digest("hex").slice(0, 8);
 }
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const manifest = readManifest();
-  const ids = only.length ? only : (await templateIds()).filter((id) => all || !manifest[id] || !fs.existsSync(path.join(OUT, `${id}.webp`)));
+  const ids = only.length ? only : (await templateIds()).filter((id) => (!inside || INTROS.has(id.split("-")[0])) && (all || (!inside && !manifest[id]) || !fs.existsSync(path.join(OUT, fileOf(id)))));
   if (!ids.length) return console.log("Mọi mẫu đã có ảnh đại diện.");
   console.log(`Chụp ${ids.length} mẫu…`);
 
@@ -137,7 +152,8 @@ async function main() {
       await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 2, mobile: true });
       for (let id = queue.shift(); id; id = queue.shift()) {
         try {
-          manifest[id] = await shoot(page, id);
+          const version = await shoot(page, id);
+          if (!inside) manifest[id] = version;
         } catch (e) {
           console.error(`  ${id}: ${e.message}`);
         }

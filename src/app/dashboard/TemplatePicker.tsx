@@ -333,7 +333,7 @@ export function TemplatePicker({
             <label key={t.id} className={`${visible ? "block" : "hidden"} group ${isLocked ? "cursor-not-allowed" : "cursor-pointer"}`}>
               <input type="radio" name="templateId" value={t.id} defaultChecked={value === t.id} disabled={isLocked} className="peer sr-only" />
               <div className="relative overflow-hidden rounded-2xl shadow-sm ring-1 ring-stone-200 transition group-hover:shadow-md peer-checked:ring-[3px] peer-checked:ring-rose-500 peer-focus-visible:ring-2 peer-focus-visible:ring-rose-400">
-                {visible ? <TemplateCover template={t} photo={thumbPhoto} /> : <div className="aspect-[3/4]" />}
+                {visible ? <TemplateCover template={t} photo={thumbPhoto} /> : <div className="aspect-[9/16]" />}
                 {isLocked && (
                   <span className="absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/55 via-black/10 to-transparent pb-3 text-[11px] font-semibold text-white">
                     <Icon name="lock" /> {tr("Cần gói Premium", "Needs Premium")}
