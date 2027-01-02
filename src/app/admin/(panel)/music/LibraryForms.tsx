@@ -156,7 +156,7 @@ export function HomePlaylistForm({ tracks, settings }: { tracks: PlayerTrack[]; 
           <input type="checkbox" name="enabled" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> Bật nhạc trang chủ
         </label>
       </div>
-      <p className="text-sm text-stone-600">Mỗi lần vào trang chủ, khách chạm lần đầu để nghe một bài ngẫu nhiên. Chọn nhạc có sẵn hoặc tải bài vào kho chung bên dưới. Danh sách này độc lập với nhạc trên thiệp cưới.</p>
+      <p className="text-sm text-stone-600">Trang chủ tự phát một bài ngẫu nhiên khi tải. Nếu trình duyệt chặn, nhạc bắt đầu khi khách chạm vào trang. Chọn nhạc có sẵn hoặc tải bài vào kho chung bên dưới. Danh sách này độc lập với nhạc trên thiệp cưới.</p>
       <input type="search" aria-label="Tìm nhạc trang chủ" placeholder="Tìm tên bài, nghệ sĩ…" value={query} onChange={(e) => setQuery(e.target.value)} className="field-input" />
       {selected.map((track) => <input key={track.id} type="hidden" name="track" value={track.id} />)}
       <div className="max-h-72 divide-y divide-stone-100 overflow-auto">

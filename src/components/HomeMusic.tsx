@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { randomTrack } from "@/lib/home-playlist";
 import type { PlayerTrack } from "@/lib/tracks";
 import { Icon } from "./MenuIcon";
@@ -14,40 +14,55 @@ function remember(key: string, value: string) {
 
 export function HomeMusic({ tracks, lang }: { tracks: PlayerTrack[]; lang: "vi" | "en" }) {
   const audio = useRef<HTMLAudioElement>(null);
-  const interacted = useRef(false);
+  const autoStartDone = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [title, setTitle] = useState("");
   const en = lang === "en";
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const player = audio.current;
     if (!player) return;
-    interacted.current = false;
     let previous = null;
-    try { previous = localStorage.getItem(LAST); } catch { /* optional */ }
+    let muted = false;
+    try {
+      previous = localStorage.getItem(LAST);
+      muted = localStorage.getItem(MUTED) === "1";
+    } catch { /* Storage is optional in private browsing. */ }
     const track = randomTrack(tracks, previous);
+    autoStartDone.current = muted;
+    player.preload = muted ? "none" : "auto";
     player.src = track.src;
-    const first = (event: Event) => {
-      if (!event.isTrusted || interacted.current || (event instanceof PointerEvent && event.button !== 0)) return;
-      interacted.current = true;
-      if (event.target instanceof Element && event.target.closest("[data-home-audio], dialog, [aria-haspopup=dialog]")) return;
-      try { if (localStorage.getItem(MUTED) === "1") return; } catch { /* optional */ }
-      void player.play().catch(() => {});
+
+    // Attempt playback during hydration. Keep retrying on eligible gestures until
+    // playback actually starts (Safari may reject pointerup but allow click).
+    const start = () => {
+      if (!autoStartDone.current && player.paused) void player.play().catch(() => {});
     };
-    const pause = () => player.pause();
+    const retry = (event: Event) => {
+      if (autoStartDone.current || !event.isTrusted) return;
+      if (event instanceof MouseEvent && event.button !== 0) return;
+      if (event instanceof KeyboardEvent && (event.repeat || event.metaKey || event.altKey || event.ctrlKey || event.key === "Escape")) return;
+      if (event.target instanceof Element && event.target.closest("[data-home-audio], dialog, [aria-haspopup=dialog]")) return;
+      start();
+    };
+    const pause = () => {
+      autoStartDone.current = true;
+      player.pause();
+    };
     const onPlay = () => {
+      autoStartDone.current = true;
       remember(LAST, track.id);
       setTitle(track.title);
     };
     player.addEventListener("playing", onPlay);
-    document.addEventListener("pointerup", first, true);
-    document.addEventListener("click", first, true);
+    const gestures = ["pointerup", "touchend", "click", "keydown"];
+    for (const type of gestures) document.addEventListener(type, retry, { capture: true, passive: true });
+    start();
     window.addEventListener("pagehide", pause);
     window.addEventListener("amoframe:viewer", pause);
     return () => {
       player.removeEventListener("playing", onPlay);
-      document.removeEventListener("pointerup", first, true);
-      document.removeEventListener("click", first, true);
+      for (const type of gestures) document.removeEventListener(type, retry, true);
       window.removeEventListener("pagehide", pause);
       window.removeEventListener("amoframe:viewer", pause);
       pause();
@@ -66,7 +81,7 @@ export function HomeMusic({ tracks, lang }: { tracks: PlayerTrack[]; lang: "vi" 
         onClick={() => {
           const player = audio.current;
           if (!player) return;
-          interacted.current = true;
+          autoStartDone.current = true;
           remember(MUTED, player.paused ? "0" : "1");
           if (player.paused) void player.play().catch(() => {});
           else player.pause();
