@@ -63,7 +63,7 @@ export async function WeddingHub({ className = "", hideEmpty = false }: { classN
           </span>
         ) : (
           <span className="br-arrow shrink-0 text-white/80" aria-hidden>
-            →
+            <Icon name="arrowRight" />
           </span>
         )}
       </Link>
@@ -89,7 +89,7 @@ export async function WeddingHub({ className = "", hideEmpty = false }: { classN
             </>
           ) : (
             <span className="mt-1 block text-sm font-semibold text-rose-600">
-              {t("Tạo kế hoạch gợi ý", "Get a ready-made plan")} <span className="br-arrow" aria-hidden>→</span>
+              {t("Tạo kế hoạch gợi ý", "Get a ready-made plan")} <span className="br-arrow" aria-hidden><Icon name="arrowRight" /></span>
             </span>
           )}
         </Link>
@@ -110,7 +110,7 @@ export async function WeddingHub({ className = "", hideEmpty = false }: { classN
             </>
           ) : (
             <span className="mt-1 block text-sm font-semibold text-rose-600">
-              {t("Lập sổ thu chi", "Start the budget")} <span className="br-arrow" aria-hidden>→</span>
+              {t("Lập sổ thu chi", "Start the budget")} <span className="br-arrow" aria-hidden><Icon name="arrowRight" /></span>
             </span>
           )}
         </Link>

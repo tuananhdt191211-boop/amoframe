@@ -74,7 +74,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/dashboar
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-            ← Creator Studio
+            <Icon name="arrowLeft" /> Creator Studio
           </Link>
           <h1 className="mt-2 text-3xl font-normal">
             <Icon name="users" /> {t("Khách hàng", "Clients")}
@@ -122,7 +122,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/dashboar
 
       <details className="card group">
         <summary className="cursor-pointer list-none font-semibold text-rose-600">
-          ＋ {t("Thêm khách", "Add a client")}
+          <Icon name="plus" /> {t("Thêm khách", "Add a client")}
         </summary>
         <div className="mt-4">
           <ClientForm initial={{ name: "", phone: "", email: "", address: "", source: "", note: "" }} submitLabel={t("Thêm khách", "Add client")} />
@@ -193,7 +193,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/dashboar
                         <Icon name="image" /> {c._count.albums} album
                       </span>
                     )}
-                    {c._count.reviews > 0 && <span>★ {c._count.reviews}</span>}
+                    {c._count.reviews > 0 && <span><Icon name="star" className="fill-current" /> {c._count.reviews}</span>}
                     {!!m?.paid && (
                       <span className="text-emerald-700">
                         {t("Đã thu", "Paid")} {formatVnd(m.paid)}

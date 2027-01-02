@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppBack } from "@/components/app/AppBack";
@@ -53,7 +54,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
             <SiteLangSwitch className="max-lg:hidden" />
             {/* Nút tròn cho gọn chỗ: menu tiếng Anh dài hơn, chữ "Tạo thiệp" đè lên logo */}
             <Link href="/dashboard/new" title="Tạo thiệp mới / New invitation" aria-label="Tạo thiệp mới / New invitation" className="btn-primary flex h-9 w-9 items-center justify-center !p-0 text-lg">
-              ＋
+              <Icon name="plus" />
             </Link>
             <Suspense fallback={<span className="block h-9 w-9 rounded-full bg-stone-200/70" aria-hidden />}>
               <Account />

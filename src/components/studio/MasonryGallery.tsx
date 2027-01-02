@@ -334,12 +334,12 @@ export function MasonryGallery({ items: allItems, sections, viewer, allowDownloa
         <div className="mb-5 rounded-2xl bg-white p-4 text-sm shadow-sm ring-1 ring-stone-200/70">
           {locked ? (
             <>
-              <p className="font-semibold text-emerald-700">✓ {tr(`Bạn đã gửi ${pickCount} ảnh cho studio`, `You sent ${pickCount} photos to the studio`)}</p>
+              <p className="font-semibold text-emerald-700"><Icon name="check" /> {tr(`Bạn đã gửi ${pickCount} ảnh cho studio`, `You sent ${pickCount} photos to the studio`)}</p>
               <p className="mt-0.5 text-stone-600">{tr("Lựa chọn đã được khóa. Cần đổi ảnh, bạn nhắn studio mở lại giúp nhé.", "Your picks are locked. To change them, ask the studio to reopen them.")}</p>
             </>
           ) : (
             <>
-              <p className="font-semibold text-stone-800">✓ {tr("Chọn ảnh bạn thích", "Pick the photos you like")}{pickLimit ? ` · ${tr(`tối đa ${pickLimit} ảnh`, `up to ${pickLimit} photos`)}` : ""}</p>
+              <p className="font-semibold text-stone-800"><Icon name="check" /> {tr("Chọn ảnh bạn thích", "Pick the photos you like")}{pickLimit ? ` · ${tr(`tối đa ${pickLimit} ảnh`, `up to ${pickLimit} photos`)}` : ""}</p>
               <p className="mt-0.5 text-stone-600">
                 {tr("Bấm dấu ✓ trên ảnh để chọn, mở ảnh để thêm yêu cầu chỉnh (làm mịn da, xóa người thừa…). Chọn xong bấm", "Tap ✓ on a photo to pick it, open it to add retouch requests (smooth skin, remove people…). When done, tap")}{" "}
                 <b>{tr("Gửi lựa chọn", "Send picks")}</b>.
@@ -413,7 +413,7 @@ export function MasonryGallery({ items: allItems, sections, viewer, allowDownloa
                     isPicked ? "bg-emerald-500 text-white" : "bg-white/85 text-stone-500 backdrop-blur hover:text-emerald-600"
                   }`}
                 >
-                  ✓
+                  <Icon name="check" />
                 </button>
               )}
               {!proofing && item.badge && (
@@ -431,7 +431,7 @@ export function MasonryGallery({ items: allItems, sections, viewer, allowDownloa
               ) : null}
               {pop?.id === item.id && (
                 <span key={pop.n} className="pointer-events-none absolute inset-0 flex items-center justify-center text-6xl text-white" aria-hidden>
-                  <span className="animate-[moment-heart_0.8s_ease-out_forwards]">♥</span>
+                  <span className="animate-[moment-heart_0.8s_ease-out_forwards]"><Icon name="heart" className="fill-current" /></span>
                 </span>
               )}
               <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/65 to-transparent px-3 pb-2.5 pt-10 text-white">
@@ -453,7 +453,7 @@ export function MasonryGallery({ items: allItems, sections, viewer, allowDownloa
                     aria-label={isLiked ? tr("Bỏ thích", "Unlike") : tr("Thả tim", "Like")}
                     className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-full bg-black/30 px-2.5 py-1 text-sm backdrop-blur transition active:scale-90"
                   >
-                    <span className={isLiked ? "text-rose-400" : ""}>{isLiked ? "♥" : "♡"}</span>
+                    <span className={isLiked ? "text-rose-400" : ""}><Icon name="heart" className={isLiked ? "fill-current" : ""} /></span>
                     <span className="tabular-nums">{countOf(item)}</span>
                   </button>
                 )}
@@ -670,7 +670,7 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
       {item.caption && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-white/90">{item.caption}</p>}
       {item.album && (
         <Link href={item.album.href} className="mt-2 inline-block text-xs text-white/70 hover:underline">
-          Album: {item.album.title} →
+          Album: {item.album.title} <Icon name="arrowRight" />
         </Link>
       )}
 
@@ -682,7 +682,7 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
             aria-pressed={liked}
             className="flex items-center gap-1.5 rounded-lg bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25 active:scale-95"
           >
-            <span className={liked ? "text-rose-400" : ""}>{liked ? "♥" : "♡"}</span>
+            <span className={liked ? "text-rose-400" : ""}><Icon name="heart" className={liked ? "fill-current" : ""} /></span>
             <span className="tabular-nums">{countOf(item)}</span>
           </button>
         )}
@@ -811,10 +811,10 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
         </div>
 
         <button type="button" aria-label={tr("Ảnh trước", "Previous photo")} disabled={index === 0} onClick={() => stage.current?.go(index - 1)} className={`${ARROW} left-3`}>
-          ‹
+          <Icon name="back" />
         </button>
         <button type="button" aria-label={tr("Ảnh sau", "Next photo")} disabled={index === items.length - 1} onClick={() => stage.current?.go(index + 1)} className={`${ARROW} right-3`}>
-          ›
+          <Icon name="next" />
         </button>
 
         {!wide && (
@@ -826,7 +826,7 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
             <div className={`flex items-center gap-2 ${hide ? "" : "pointer-events-auto"}`}>
               {canLike && (
                 <button type="button" onClick={() => onLike(item)} aria-pressed={liked} aria-label={liked ? tr("Bỏ thích", "Unlike") : tr("Thả tim", "Like")} className={BAR_BUTTON}>
-                  <span className={liked ? "text-rose-400" : ""}>{liked ? "♥" : "♡"}</span>
+                  <span className={liked ? "text-rose-400" : ""}><Icon name="heart" className={liked ? "fill-current" : ""} /></span>
                   <span className="tabular-nums">{countOf(item)}</span>
                 </button>
               )}
@@ -837,7 +837,7 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
                   aria-pressed={picked}
                   className={`${BAR_BUTTON} min-w-0 flex-1 whitespace-nowrap ${picked ? "!bg-emerald-500" : ""}`}
                 >
-                  ✓ {picked ? tr("Đã chọn", "Picked") : tr("Chọn ảnh", "Pick")} <span className="font-normal opacity-80">{proofing.counter}</span>
+                  <Icon name="check" /> {picked ? tr("Đã chọn", "Picked") : tr("Chọn ảnh", "Pick")} <span className="font-normal opacity-80">{proofing.counter}</span>
                 </button>
               )}
               <button type="button" onClick={() => setSheet(true)} aria-expanded={sheet} className={`${BAR_BUTTON} ml-auto whitespace-nowrap`}>
@@ -916,7 +916,7 @@ function BeforeAfter({ id, v, version, width, height }: { id: string; v?: string
           style={{ left: `${pos}%` }}
           aria-hidden
         >
-          ‹›
+          <Icon name="back" /><Icon name="next" />
         </span>
         <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">{tr("Trước", "Before")}</span>
         <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">{tr("Sau", "After")}</span>
@@ -1053,7 +1053,7 @@ function SubmitBar({
   if (locked) {
     return (
       <div className="above-tabbar sticky bottom-4 z-30 mx-auto mt-6 flex max-w-xl items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xl">
-        <span className="truncate">✓ {tr(`Đã gửi ${count} ảnh · đã khóa`, `Sent ${count} photos · locked`)}</span>
+        <span className="truncate"><Icon name="check" /> {tr(`Đã gửi ${count} ảnh · đã khóa`, `Sent ${count} photos · locked`)}</span>
       </div>
     );
   }
@@ -1107,7 +1107,7 @@ function SubmitBar({
         ) : null}
       </span>
       <button type="button" onClick={() => setAsking(true)} className="shrink-0 whitespace-nowrap rounded-lg bg-white px-4 py-2 font-semibold text-stone-900">
-        {tr("Gửi lựa chọn", "Send picks")} ›
+        {tr("Gửi lựa chọn", "Send picks")} <Icon name="next" />
       </button>
     </div>
   );

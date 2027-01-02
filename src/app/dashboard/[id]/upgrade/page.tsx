@@ -45,7 +45,7 @@ export default async function UpgradePage({ params, searchParams }: PageProps<"/
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <Link href={back} className="text-sm text-stone-500 hover:text-stone-800">
-          ← {wedding.groomName} &amp; {wedding.brideName}
+          <Icon name="arrowLeft" /> {wedding.groomName} &amp; {wedding.brideName}
         </Link>
         <h1 className="mt-2 text-2xl font-normal">{t("Nâng cấp gói", "Upgrade your plan")}</h1>
         <p className="mt-1 text-sm text-stone-500">
@@ -59,7 +59,7 @@ export default async function UpgradePage({ params, searchParams }: PageProps<"/
         <h2 className="font-semibold">{t("Đơn gần đây","Recent orders")}</h2>
         {history.map(item => <Link key={item.code} className="mt-3 flex flex-wrap justify-between gap-2 border-t border-stone-200 pt-3 text-sm hover:text-brand" href={back+"/upgrade?don="+item.code}>
           <span>{planLabel(item.plan,t.lang)} · <span className="font-mono">{item.code}</span></span>
-          <span>{item.status==="PAID"? t("Đã thanh toán","Paid"):isOrderExpired(item.createdAt)?t("Đã hết hạn","Expired"):t("Còn lại","Remaining")} · {moneyIn(t.lang,item.status==="PAID"?item.amount:item.amount-(item.paidAmount??0))} →</span>
+          <span>{item.status==="PAID"? t("Đã thanh toán","Paid"):isOrderExpired(item.createdAt)?t("Đã hết hạn","Expired"):t("Còn lại","Remaining")} · {moneyIn(t.lang,item.status==="PAID"?item.amount:item.amount-(item.paidAmount??0))} <Icon name="arrowRight" /></span>
         </Link>)}
       </section>}
       {order ? <OrderView current={wedding.plan} order={order} weddingId={wedding.id} back={back} t={t} /> : <PlanPicker weddingId={wedding.id} plan={wedding.plan} free={free} t={t} />}
@@ -76,7 +76,7 @@ async function PlanPicker({ weddingId, plan, free, t }: { weddingId: string; pla
   if (!options.length)
     return (
       <div className="card text-center">
-        <p className="text-lg font-semibold">{t("Bạn đang dùng gói cao nhất", "You are on the top plan")} ★</p>
+        <p className="text-lg font-semibold">{t("Bạn đang dùng gói cao nhất", "You are on the top plan")} <Icon name="star" className="fill-current" /></p>
         {zalo && (
           <p className="mt-2 text-sm text-stone-600">
             {t("Cần chỉnh thiệp theo ý? Nhắn Zalo hỗ trợ:", "Want changes to your invitation? Message support on Zalo:")}{" "}
@@ -118,7 +118,7 @@ async function PlanPicker({ weddingId, plan, free, t }: { weddingId: string; pla
               <ul className="mt-4 flex-1 space-y-2 text-sm text-stone-700">
                 {planFeatures(target, L).map((f) => (
                   <li key={f} className="flex gap-2">
-                    <span className="text-emerald-600">✓</span>
+                    <span className="text-emerald-600"><Icon name="check" /></span>
                     {f}
                   </li>
                 ))}

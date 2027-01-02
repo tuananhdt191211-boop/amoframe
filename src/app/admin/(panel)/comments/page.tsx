@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { moderateAdminComment } from "@/app/actions/admin-comments";
 import { bulkModerateComments } from "@/app/actions/admin-bulk";
@@ -154,7 +155,7 @@ export default async function CommentsPage({ searchParams }: PageProps<"/admin/c
                   </div>
                   <p className={`mt-1 whitespace-pre-line break-words text-sm ${c.hidden ? "text-stone-400 line-through" : ""}`}>{c.body}</p>
                   <a href={c.href} target="_blank" rel="noopener" className="mt-0.5 block truncate text-xs text-brand hover:underline">
-                    {c.where} ↗
+                    {c.where} <Icon name="external" />
                   </a>
                 </div>
                 <div className="flex shrink-0 flex-col gap-1.5">

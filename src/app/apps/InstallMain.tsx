@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { InstallApp } from "@/components/pwa/InstallApp";
 import { useInstallState } from "@/components/pwa/install";
 import { T } from "@/components/T";
@@ -8,7 +9,7 @@ import { T } from "@/components/T";
 export function InstallMain() {
   const state = useInstallState();
   if (state === "installed") {
-    return <p className="py-3 text-center font-semibold text-emerald-700">✓ <T vi="Đã cài trên máy này" en="Installed on this device" /></p>;
+    return <p className="py-3 text-center font-semibold text-emerald-700"><Icon name="check" /> <T vi="Đã cài trên máy này" en="Installed on this device" /></p>;
   }
   // Lúc dựng trang chưa biết trình duyệt: giữ chỗ để nút hiện ra không đẩy trang
   return (

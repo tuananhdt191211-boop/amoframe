@@ -99,7 +99,7 @@ export default async function CommunityModerationPage({ searchParams }: PageProp
                 {p.author.blockedAt && <Pill tone="red">Tác giả bị khóa</Pill>}
                 <span>· {p.createdAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</span>
                 <span>
-                  · ♥ {p.likeCount} · <Icon name="comment" /> {p.commentCount}
+                  · <Icon name="heart" className="fill-current" /> {p.likeCount} · <Icon name="comment" /> {p.commentCount}
                 </span>
               </div>
               {p.title && <p className="mt-2 font-semibold">{p.title}</p>}
@@ -123,7 +123,7 @@ export default async function CommunityModerationPage({ searchParams }: PageProp
               <div className="mt-3 flex flex-wrap gap-2">
                 {!p.hiddenAt && (
                   <Link href={`/community/${p.id}`} target="_blank" className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-semibold text-stone-700 hover:border-stone-500">
-                    Xem bài ↗
+                    Xem bài <Icon name="external" />
                   </Link>
                 )}
                 {p.hiddenAt ? (

@@ -269,7 +269,7 @@ function Photo({ p, albumId, selecting, on, onToggle }: { p: GridPhoto; albumId:
       )}
       <figcaption className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-8 text-[11px] font-semibold text-white">
         <span className="flex min-w-0 flex-wrap gap-x-1.5">
-          <span>♥ {p.likeCount}</span>
+          <span><Icon name="heart" className="fill-current" /> {p.likeCount}</span>
           {p.picked && <span>· {tr("Khách chọn", "Picked")}</span>}
           {p.original && <span title={tr("Có bản gốc", "Has original")}>· {tr("Gốc", "Original")}</span>}
           {!p.onFeed && <span title={tr("Không hiện trên Khám phá", "Not shown on Explore")}>· {tr("Ẩn feed", "Off feed")}</span>}

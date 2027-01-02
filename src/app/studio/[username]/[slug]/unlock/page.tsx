@@ -130,7 +130,7 @@ export default async function StudioUnlockPage({ params, searchParams }: PagePro
       <SiteHeader active="kham-pha" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-16 pt-10">
         <Link href={back} className="text-sm font-semibold text-rose-600 hover:underline">
-          ← <T vi="Về album" en="Back to album" />
+          <Icon name="arrowLeft" /> <T vi="Về album" en="Back to album" />
         </Link>
         <div className="mt-4">
           <Suspense fallback={<GallerySkeleton />}>

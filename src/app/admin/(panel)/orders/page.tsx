@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import { Receipts } from "./Receipts";
 import Link from "next/link";
 import QRCode from "qrcode";
@@ -309,7 +310,7 @@ async function StudioOrders({ sp, actor }: { sp: Sp; actor: AuthUserLike }) {
                     question={`Xác nhận đã nhận ${formatVnd(o.amount - partial)} cho đơn ${o.code}? Khách tải được ảnh gốc ngay.\nGhi chú (VD: mã giao dịch trên sao kê):`}
                     action={confirmStudioOrder.bind(null, o.id)}
                   >
-                    ✓ Đã nhận tiền
+                    <Icon name="check" /> Đã nhận tiền
                   </PromptButton>
                   <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelStudioOrder.bind(null, o.id)}>
                     Hủy
@@ -423,7 +424,7 @@ async function StudioPlanOrders({ sp, actor }: { sp: Sp; actor: AuthUserLike }) 
                     question={`Xác nhận đã nhận ${formatVnd(o.amount - partial)} cho đơn ${o.code}? Gói được mở ngay.\nGhi chú (VD: mã giao dịch trên sao kê):`}
                     action={confirmStudioPlanOrder.bind(null, o.id)}
                   >
-                    ✓ Đã nhận tiền
+                    <Icon name="check" /> Đã nhận tiền
                   </PromptButton>
                   <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelStudioPlanOrder.bind(null, o.id)}>
                     Hủy
@@ -529,7 +530,7 @@ async function LetterOrders({ sp, actor }: { sp: Sp; actor: AuthUserLike }) {
                     question={`Xác nhận đã nhận ${formatVnd(o.amount - partial)} cho đơn ${o.code}? Link thư mở được ngay.\nGhi chú (VD: mã giao dịch trên sao kê):`}
                     action={confirmLetterOrder.bind(null, o.id)}
                   >
-                    ✓ Đã nhận tiền
+                    <Icon name="check" /> Đã nhận tiền
                   </PromptButton>
                   <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelLetterOrder.bind(null, o.id)}>
                     Hủy
@@ -670,7 +671,7 @@ async function Payouts() {
                   question={`Đã chuyển ${formatVnd(g.total)} cho ${p.displayName}?\nGhi chú (VD: mã giao dịch):`}
                   action={markStudioPayout.bind(null, p.id, g.orders.map((o) => o.id))}
                 >
-                  ✓ Đã chuyển {formatVnd(g.total)}
+                  <Icon name="check" /> Đã chuyển {formatVnd(g.total)}
                 </PromptButton>
               </div>
             </Card>
@@ -758,7 +759,7 @@ async function GemOrders({ sp, actor }: { sp: Sp; actor: AuthUserLike }) {
             {o.status === "PENDING" && canConfirm && (
               <div className="flex flex-wrap gap-2">
                 <ActionButton tone="primary" confirm={`Xác nhận đã nhận ${formatVnd(o.amount)} cho đơn ${o.code}?`} action={confirmGemOrder.bind(null, o.code)}>
-                  ✓ Đã nhận tiền
+                  <Icon name="check" /> Đã nhận tiền
                 </ActionButton>
                 <ActionButton tone="danger" confirm={`Hủy đơn ${o.code}?`} action={cancelGemOrder.bind(null, o.code)}>
                   Hủy

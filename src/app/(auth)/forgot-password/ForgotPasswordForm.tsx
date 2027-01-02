@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { useActionState, type CSSProperties } from "react";
 import { display } from "@/app/landing-fonts";
@@ -24,7 +25,7 @@ export function ForgotPasswordForm({ lang = "vi" }: { lang?: SiteLang }) {
       <SubmitButton className="w-full">{t.sendLink}</SubmitButton>
       <p className="text-center text-sm">
         <Link href={hrefIn(lang, "/login")} className="font-semibold text-brand">
-          ← {t.backToLogin}
+          <Icon name="arrowLeft" /> {t.backToLogin}
         </Link>
       </p>
     </form>

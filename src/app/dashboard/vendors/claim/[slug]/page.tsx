@@ -37,12 +37,12 @@ export default async function ClaimVendorPage({ params }: PageProps<"/dashboard/
   return (
     <div className="mx-auto max-w-2xl">
       <Link href={`/vendors/${vendor.slug}`} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← {t("Về trang", "Back to")} {vendor.name}
+        <Icon name="arrowLeft" /> {t("Về trang", "Back to")} {vendor.name}
       </Link>
       <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>{t("Nhận quản lý trang", "Claim this page")}</h1>
       <p className="mt-2 text-sm leading-relaxed text-stone-500">
         {t("Sau khi đối chiếu, trang sẽ chuyển sang tài khoản của bạn với huy hiệu", "Once verified, the page moves to your account with the")}{" "}
-        <b className="text-emerald-700">✓ {t("Đã xác thực", "Verified")}</b>
+        <b className="text-emerald-700"><Icon name="check" /> {t("Đã xác thực", "Verified")}</b>
         {t(
           ": bạn tự cập nhật ảnh, bảng giá, liên hệ và nhận khách đặt lịch.",
           " badge: you update the photos, prices and contact details yourself and take bookings.",

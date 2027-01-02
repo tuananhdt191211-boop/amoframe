@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ảnh đã được nén sẵn khi tải lên */
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { moderatePhoto, resolveReports } from "@/app/actions/admin";
 import { requirePermission } from "@/lib/dal";
@@ -118,7 +119,7 @@ async function Pending() {
         {photos.map((p) => (
           <Card key={p.id} p={p} check>
             <ActionButton tone="primary" action={moderatePhoto.bind(null, p.id, true)}>
-              ✓ Duyệt
+              <Icon name="check" /> Duyệt
             </ActionButton>
             <ActionButton tone="danger" action={moderatePhoto.bind(null, p.id, false)}>
               Từ chối
@@ -192,7 +193,7 @@ async function Approved() {
   return (
     <Grid empty="Chưa có ảnh nào được công khai">
       {photos.map((p) => (
-        <Card key={p.id} p={p} extra={<p className="text-xs text-stone-500">♥ {p.likeCount}</p>}>
+        <Card key={p.id} p={p} extra={<p className="text-xs text-stone-500"><Icon name="heart" className="fill-current" /> {p.likeCount}</p>}>
           <ActionButton tone="danger" confirm="Gỡ ảnh này khỏi trang Khoảnh khắc?" action={moderatePhoto.bind(null, p.id, false)}>
             Gỡ xuống
           </ActionButton>

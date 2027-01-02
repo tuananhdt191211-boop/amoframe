@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ảnh bìa video qua route có kiểm tra quyền */
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { adminRemoveStudioVideo } from "@/app/actions/admin-studio";
@@ -50,7 +51,7 @@ export function VideoTable({ videos, canManage, showStudio = false }: { videos: 
                   <a href={open} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3">
                     <span className="relative h-11 w-20 shrink-0 overflow-hidden rounded-lg bg-stone-900">
                       {thumb && <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover" />}
-                      <span className="absolute inset-0 flex items-center justify-center text-xs text-white/90">▶</span>
+                      <span className="absolute inset-0 flex items-center justify-center text-xs text-white/90"><Icon name="play" /></span>
                     </span>
                     <span className="min-w-0">
                       <span className="block max-w-[16rem] truncate font-semibold hover:underline">{v.title ?? "Video không tên"}</span>

@@ -613,4 +613,5 @@ def main(assets, only=()):
     confetti("giay-vun-vang", [(214, 170, 92), (240, 212, 140), (176, 126, 58), (250, 236, 208)])
 
 
-main(sys.argv[1] if len(sys.argv) > 1 else None, sys.argv[2:])
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else None, sys.argv[2:])

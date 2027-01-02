@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { adminRemoveStudioDomain, endStudioPlan, setStudioHidden, setStudioNote } from "@/app/actions/admin-studio";
@@ -88,7 +89,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
   return (
     <div className="space-y-6">
       <Link href="/admin/studio" className="text-sm font-semibold text-brand">
-        ← Creator Studio
+        <Icon name="arrowLeft" /> Creator Studio
       </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl bg-white p-5 shadow-sm">
@@ -101,7 +102,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
           </div>
           <p className="text-sm text-stone-600">
             <a href={`/studio/${p.username}`} target="_blank" rel="noopener" className="hover:underline">
-              /studio/{p.username} ↗
+              /studio/{p.username} <Icon name="external" />
             </a>{" "}
             · chủ{" "}
             <Link href={`/admin/users/${p.user.id}`} className="text-brand hover:underline">
@@ -225,7 +226,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
                   {canEditAlbums && (
                     <td className="py-2 pl-3 text-right">
                       <Link href={`/dashboard/studio/${a.id}`} className="whitespace-nowrap text-xs font-semibold text-brand hover:underline">
-                        Quản lý →
+                        Quản lý <Icon name="arrowRight" />
                       </Link>
                     </td>
                   )}
@@ -255,7 +256,7 @@ export default async function AdminStudioDetail({ params }: PageProps<"/admin/st
           title="Lịch sử quản trị"
           action={
             <Link href={`/admin/audit-log?dt=${p.id}`} className="text-xs font-semibold text-brand hover:underline">
-              Tất cả →
+              Tất cả <Icon name="arrowRight" />
             </Link>
           }
         >

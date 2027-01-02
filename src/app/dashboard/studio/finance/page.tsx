@@ -57,7 +57,7 @@ export default async function FinancePage({ searchParams }: PageProps<"/dashboar
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-            ← Creator Studio
+            <Icon name="arrowLeft" /> Creator Studio
           </Link>
           <h1 className="mt-2 text-3xl font-normal">
             <Icon name="wallet" /> {t("Thu chi & công nợ", "Income & debts")}
@@ -81,16 +81,16 @@ export default async function FinancePage({ searchParams }: PageProps<"/dashboar
 
       <nav className="flex items-center justify-between gap-2 rounded-2xl bg-white px-2 py-1.5 shadow-sm ring-1 ring-stone-200/70" aria-label={t("Chọn tháng", "Pick a month")}>
         <Link href={`?thang=${shiftMonth(month, -1)}`} className="rounded-md px-3 py-1.5 text-lg text-stone-600 hover:bg-stone-100" aria-label={t("Tháng trước", "Previous month")}>
-          ‹
+          <Icon name="back" />
         </Link>
         <span className="font-semibold">{monthLabel(month, t.lang)}</span>
         {month < now ? (
           <Link href={`?thang=${shiftMonth(month, 1)}`} className="rounded-md px-3 py-1.5 text-lg text-stone-600 hover:bg-stone-100" aria-label={t("Tháng sau", "Next month")}>
-            ›
+            <Icon name="next" />
           </Link>
         ) : (
           <span className="px-3 py-1.5 text-lg text-stone-200" aria-hidden>
-            ›
+            <Icon name="next" />
           </span>
         )}
       </nav>

@@ -24,7 +24,7 @@ export function HeartIcon({ className }: { className?: string }) {
   );
 }
 
-type Section = "thu-tay" | "photobook" | "tinh-nang" | "mau-thiep" | "dich-vu-cuoi" | "khoanh-khac" | "kham-pha" | "cong-dong" | "blog";
+type Section = "thu-tay" | "tinh-nang" | "mau-thiep" | "dich-vu-cuoi" | "khoanh-khac" | "kham-pha" | "cong-dong" | "blog";
 
 /**
  * Header các trang công khai: nền giấy phẳng, kẻ mảnh phía dưới. Dưới mốc `xl` các link nằm trong menu ba gạch (SiteMenu).
@@ -34,7 +34,6 @@ export function SiteHeader({ active, lang }: { active?: Section; lang?: SiteLang
   const links: [string, keyof (typeof SITE_TEXT)["vi"], Section | null][] = [
     ["/templates", "templates", "mau-thiep"],
     ["/cards", "letters", "thu-tay"],
-    ["/photobook", "photobook", "photobook"],
     ["/features", "features", "tinh-nang"],
     ["/vendors", "vendors", "dich-vu-cuoi"],
     ["/moments", "moments", "khoanh-khac"],
@@ -52,9 +51,8 @@ export function SiteHeader({ active, lang }: { active?: Section; lang?: SiteLang
           <Logo href={to("/")} />
         </div>
         <nav className="ui-nav hidden flex-1 items-center justify-center gap-[15px] whitespace-nowrap text-[13px] xl:flex 2xl:gap-7 2xl:text-[13.5px]">
-          {/* Header máy tính không đủ chỗ cho mười mục: Photobook nhường, vẫn có ở /cards, menu tài khoản và chân trang */}
           {links.map(([href, label, key]) => (
-            <Link key={href} href={to(href)} aria-current={key && key === active ? "page" : undefined} prefetch={false} className={key === "photobook" ? "hidden" : undefined}>
+            <Link key={href} href={to(href)} aria-current={key && key === active ? "page" : undefined} prefetch={false}>
               <S k={label} lang={lang} />
             </Link>
           ))}
@@ -106,7 +104,6 @@ const FOOTER_GROUPS: { title: L; links: [string, keyof (typeof SITE_TEXT)["vi"]]
     links: [
       ["/templates", "templates"],
       ["/cards", "letters"],
-      ["/photobook", "photobook"],
       ["/features", "features"],
       ["/about#bang-gia", "pricing"],
       [CREATE_HREF, "createFree"],

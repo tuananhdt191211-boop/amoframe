@@ -55,7 +55,11 @@ export type PaletteKey = keyof typeof PALETTES;
 export type Asset = `f:${Flower}` | `s:${string}` | `r:${string}`;
 export const CORNER = new Set<Asset>(["r:canh-dao", "r:canh-mai", "r:canh-thong", "r:thong-qua-chau", "r:canh-phuong"]);
 export const GARLAND = new Set<Asset>(["r:day-thong", "r:giay-vun", "r:giay-vun-vang"]);
-export const assetUrl = (a: Asset) => (a[0] === "f" ? `/hoa/${a.slice(2)}.webp` : `/thiep-tay/${a.slice(2)}.webp`);
+/** Hình ánh kim, giấy vụn: dùng nguyên bản dựng. Mọi hình khác có bản vẽ màu nước trong thiep-tay/ve (scripts/paint-letter-art.py) */
+const FOIL = new Set<Asset>(["r:sao-vang", "r:tim-vang", "r:tuyet-bac", "r:tuyet-vang", "r:phao-hoa", "r:nguyet-que", "r:giay-vun", "r:giay-vun-vang"]);
+export const assetUrl = (a: Asset) => `/thiep-tay/${FOIL.has(a) ? "" : "ve/"}${a[0] === "f" ? "hoa-" : ""}${a.slice(2)}.webp`;
+/** Trong intro 3D hoa vẫn là ảnh thật (bó hoa, quả cầu cần vật thật) */
+export const sceneUrl = (a: Asset) => (a[0] === "f" ? `/hoa/${a.slice(2)}.webp` : assetUrl(a));
 
 type P3 = [PaletteKey, PaletteKey, PaletteKey];
 /** main: hình lớn; second: hình phụ; small: ba hình nhỏ rải quanh mép */

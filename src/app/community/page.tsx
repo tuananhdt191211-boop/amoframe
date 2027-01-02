@@ -172,12 +172,12 @@ async function Feed({ f }: { f: Filters }) {
         <div className="mt-8 flex justify-center gap-3">
           {f.sau && (
             <Link href={href(f, {})} className="btn-secondary">
-              ↑ <T vi="Về đầu" en="Back to top" />
+              <Icon name="arrowUp" /> <T vi="Về đầu" en="Back to top" />
             </Link>
           )}
           {nextCursor && (
             <Link href={href(f, { sau: nextCursor })} className="btn-secondary">
-              <T vi="Xem thêm" en="See more" /> →
+              <T vi="Xem thêm" en="See more" /> <Icon name="arrowRight" />
             </Link>
           )}
         </div>
@@ -255,7 +255,7 @@ function AuthorRanking({ authors, compact = false }: { authors: Weekly["authors"
               <span className="block truncate text-sm font-semibold text-stone-900">{a.name}</span>
               <span className="text-xs text-stone-500">{a.profile ? <T vi={ROLE_LABEL[a.profile.role]} en={ROLE_LABEL_EN[a.profile.role]} /> : <T vi="Thành viên" en="Member" />}</span>
             </span>
-            <span className="shrink-0 text-xs font-semibold text-rose-600">♥ {a.likes}</span>
+            <span className="shrink-0 text-xs font-semibold text-rose-600"><Icon name="heart" className="fill-current" /> {a.likes}</span>
           </>
         );
         const cls = `flex items-center gap-2 rounded-xl p-1.5 transition ${compact ? "w-56 shrink-0 bg-white ring-1 ring-stone-200/70" : "hover:bg-stone-100"}`;
@@ -369,7 +369,7 @@ async function WeeklyHighlight({ tab }: { tab: Filters["tab"] }) {
                   </span>
                 </span>
                 <span className="shrink-0 text-right text-xs font-semibold leading-5">
-                  {week.likes > 0 && <span className="block text-rose-600">♥ +{week.likes}</span>}
+                  {week.likes > 0 && <span className="block text-rose-600"><Icon name="heart" className="fill-current" /> +{week.likes}</span>}
                   {week.comments > 0 && <span className="block text-stone-500"><Icon name="comment" /> +{week.comments}</span>}
                 </span>
               </Link>
@@ -457,7 +457,7 @@ export default async function CommunityPage({ searchParams }: PageProps<"/commun
                   </Chip>
                 ))}
                 <Chip to={href(f, { nghe: undefined, theoDoi: true, tuan: false })} active={!!f.theoDoi}>
-                  ★ <T vi="Đang theo dõi" en="Following" />
+                  <Icon name="star" className="fill-current" /> <T vi="Đang theo dõi" en="Following" />
                 </Chip>
               </>
             ) : (
@@ -502,13 +502,13 @@ export default async function CommunityPage({ searchParams }: PageProps<"/commun
               </p>
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
                 <Link href="/dashboard/studio" className="text-rose-600 hover:underline">
-                  <T vi="Tạo Studio" en="Create a Studio" /> →
+                  <T vi="Tạo Studio" en="Create a Studio" /> <Icon name="arrowRight" />
                 </Link>
                 <Link href="/explore" className="text-rose-600 hover:underline">
-                  <T vi="Portfolio Studio" en="Studio portfolios" /> →
+                  <T vi="Portfolio Studio" en="Studio portfolios" /> <Icon name="arrowRight" />
                 </Link>
                 <Link href="/blog" className="text-rose-600 hover:underline">
-                  <T vi="Blog cưới" en="Wedding blog" /> →
+                  <T vi="Blog cưới" en="Wedding blog" /> <Icon name="arrowRight" />
                 </Link>
               </div>
             </div>

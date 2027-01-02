@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toggleStudioFollow } from "@/app/actions/studio";
@@ -66,7 +67,7 @@ export function FollowButton({ profileId, username, initialFollowing, initialCou
     >
       {following ? (
         <>
-          <span className="group-hover:hidden">✓ {tr("Đang theo dõi", "Following")}</span>
+          <span className="group-hover:hidden"><Icon name="check" /> {tr("Đang theo dõi", "Following")}</span>
           <span className="hidden group-hover:inline">{tr("Bỏ theo dõi", "Unfollow")}</span>
         </>
       ) : (

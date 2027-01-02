@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/MenuIcon";
 import { useEffect, useRef, useState } from "react";
 import { OPEN_EVENT } from "./MusicPlayer";
 import { useInvText } from "./InvLang";
@@ -112,7 +113,7 @@ export function Interactions({ glyph, autoScroll = true }: { glyph: string; /** 
       onClick={() => window.dispatchEvent(new Event(TOGGLE_EVENT))}
       className="fixed bottom-5 left-5 z-40 flex h-10 items-center gap-1.5 rounded-full bg-[var(--surface)]/90 px-4 text-xs text-[var(--text)] shadow-lg ring-1 ring-[var(--accent)]/30 backdrop-blur"
     >
-      {auto ? tx.stopScroll : tx.autoScroll}
+      <Icon name={auto ? "pause" : "play"} /> {auto ? tx.stopScroll : tx.autoScroll}
     </button>
   );
 }

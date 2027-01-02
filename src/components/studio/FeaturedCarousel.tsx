@@ -153,12 +153,12 @@ export function FeaturedCarousel({ items, linkLabel = VIEW_ALBUM }: { items: Fea
           <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/80">
             {item.weekLikes > 0 && (
               <span>
-                <span className="text-rose-300">♥</span> {item.weekLikes} {tr("lượt thích tuần này", item.weekLikes === 1 ? "like this week" : "likes this week")}
+                <span className="text-rose-300"><Icon name="heart" className="fill-current" /></span> {item.weekLikes} {tr("lượt thích tuần này", item.weekLikes === 1 ? "like this week" : "likes this week")}
               </span>
             )}
             {item.weekLikes === 0 && item.likes > 0 && (
               <span>
-                <span className="text-rose-300">♥</span> {item.likes} {tr("lượt thích", item.likes === 1 ? "like" : "likes")}
+                <span className="text-rose-300"><Icon name="heart" className="fill-current" /></span> {item.likes} {tr("lượt thích", item.likes === 1 ? "like" : "likes")}
               </span>
             )}
             {!!item.comments && <span><Icon name="comment" /> {item.comments} {tr("bình luận", item.comments === 1 ? "comment" : "comments")}</span>}
@@ -177,7 +177,7 @@ export function FeaturedCarousel({ items, linkLabel = VIEW_ALBUM }: { items: Fea
               onClick={() => go(i - 1)}
               className="absolute left-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-xl backdrop-blur transition hover:bg-black/60 sm:flex lg:left-[19.75rem]"
             >
-              ‹
+              <Icon name="back" />
             </button>
             <button
               type="button"
@@ -185,7 +185,7 @@ export function FeaturedCarousel({ items, linkLabel = VIEW_ALBUM }: { items: Fea
               onClick={() => go(i + 1)}
               className="absolute right-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-xl backdrop-blur transition hover:bg-black/60 sm:flex"
             >
-              ›
+              <Icon name="next" />
             </button>
           </>
         )}

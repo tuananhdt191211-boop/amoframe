@@ -134,7 +134,7 @@ async function Gallery({ album }: { album: Album }) {
             </span>
           </span>
           <span className="btn-primary shrink-0 px-5 py-2 text-sm">
-            <T vi="Đặt in" en="Order" /> →
+            <T vi="Đặt in" en="Order" /> <Icon name="arrowRight" />
           </span>
         </Link>
       )}
@@ -232,7 +232,7 @@ async function AlbumStats({ albumId }: { albumId: string }) {
       {st.views > 0 && <span className="rounded-md bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200"><Icon name="eye" /> {st.views.toLocaleString("vi-VN")} <T vi="lượt xem" en="views" /></span>}
       {st.likes > 0 && (
         <span className="rounded-md bg-rose-50 px-3 py-1 text-rose-700 ring-1 ring-rose-100">
-          ♥ {st.likes.toLocaleString("vi-VN")} <T vi="lượt thích" en="likes" />
+          <Icon name="heart" className="fill-current" /> {st.likes.toLocaleString("vi-VN")} <T vi="lượt thích" en="likes" />
           {st.weekLikes > 0 && <T vi={` · +${st.weekLikes} tuần này`} en={` · +${st.weekLikes} this week`} />}
         </span>
       )}
@@ -251,7 +251,7 @@ function AlbumHeader({ album }: { album: Album }) {
   return (
     <header className="mb-8 text-center">
       <Link href={`/studio/${album.profile.username}`} className="album-app-hide text-sm font-semibold text-rose-600 hover:underline">
-        ← {album.profile.displayName} · <T vi={ROLE_LABEL[album.profile.role]} en={ROLE_LABEL_EN[album.profile.role]} />
+        <Icon name="arrowLeft" /> {album.profile.displayName} · <T vi={ROLE_LABEL[album.profile.role]} en={ROLE_LABEL_EN[album.profile.role]} />
       </Link>
       <p className="album-app-only text-sm font-semibold text-rose-600">
         {album.profile.displayName} · <T vi={ROLE_LABEL[album.profile.role]} en={ROLE_LABEL_EN[album.profile.role]} />

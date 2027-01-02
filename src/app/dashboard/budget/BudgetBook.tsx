@@ -374,7 +374,7 @@ export function BudgetBook({
                       {money(lang, remainingOf(it))}
                     </span>
                     <button type="button" disabled={pending} onClick={() => toggleDone(it)} className="shrink-0 rounded-md bg-stone-900 px-3 py-1 text-xs font-semibold text-white hover:bg-stone-700 disabled:opacity-50">
-                      ✓ {tr("Đã trả nốt", "Mark paid")}
+                      <Icon name="check" /> {tr("Đã trả nốt", "Mark paid")}
                     </button>
                   </div>
                 </li>
@@ -577,7 +577,7 @@ export function BudgetBook({
             <span className="shrink-0 text-right">
               {gifts.count > 0 && <b className="block text-sm tabular-nums text-emerald-700">+{short(lang, gifts.total)}</b>}
               <span className="text-xs font-semibold text-rose-600">
-                {gifts.count ? tr("Mở sổ", "Open") : tr("Bắt đầu ghi", "Start")} <span className="br-arrow" aria-hidden>→</span>
+                {gifts.count ? tr("Mở sổ", "Open") : tr("Bắt đầu ghi", "Start")} <span className="br-arrow" aria-hidden><Icon name="arrowRight" /></span>
               </span>
             </span>
           </button>
@@ -733,7 +733,7 @@ function StatusCheck({ status, pct, onClick, busy, label }: { status: PayStatus;
         <circle cx="14" cy="14" r={r} fill={status === "paid" ? "#059669" : "white"} stroke={status === "paid" ? "#059669" : "#d6d3d1"} strokeWidth="2" />
         {status === "deposit" && <circle cx="14" cy="14" r={r} fill="none" stroke="#f59e0b" strokeWidth="3" strokeDasharray={`${(pct / 100) * c} ${c}`} strokeLinecap="round" />}
       </svg>
-      <span className={`absolute text-sm font-bold ${status === "paid" ? "text-white" : "text-transparent group-hover:text-stone-300"}`}>✓</span>
+      <span className={`absolute text-sm font-bold ${status === "paid" ? "text-white" : "text-transparent group-hover:text-stone-300"}`}><Icon name="check" /></span>
     </button>
   );
 }
@@ -986,7 +986,7 @@ function ItemEditor({
                   <span className="min-w-0 flex-1 truncate text-xs text-stone-500">{p.n}</span>
                   <span className="font-semibold tabular-nums">{money(lang, p.a)}</span>
                   <button type="button" onClick={() => set({ payments: f.payments.filter((_, k) => k !== i) })} aria-label={tr("Xóa lần trả này", "Remove this payment")} className="grid h-7 w-7 place-items-center rounded-full text-stone-400 hover:bg-red-50 hover:text-red-600">
-                    ✕
+                    <Icon name="close" />
                   </button>
                 </li>
               ))}
@@ -1004,7 +1004,7 @@ function ItemEditor({
                       </button>
                     ))}
                   <button type="button" onClick={() => addPayment({ a: rest, d: today, n: tr("Trả nốt", "Final payment") })} className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">
-                    ✓ {tr(`Trả nốt ${money(lang, rest)}`, `Pay the remaining ${money(lang, rest)}`)}
+                    <Icon name="check" /> {tr(`Trả nốt ${money(lang, rest)}`, `Pay the remaining ${money(lang, rest)}`)}
                   </button>
                 </div>
               )}

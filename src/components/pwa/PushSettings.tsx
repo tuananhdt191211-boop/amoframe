@@ -124,7 +124,7 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
           </p>
         ) : here === "on" ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="mr-auto text-sm font-semibold text-emerald-700">✓ {tr("Thiết bị này đang nhận thông báo", "This device gets notifications")}</p>
+            <p className="mr-auto text-sm font-semibold text-emerald-700"><Icon name="check" /> {tr("Thiết bị này đang nhận thông báo", "This device gets notifications")}</p>
             <button type="button" onClick={test} disabled={busy} className="btn-secondary px-4 py-1.5 text-sm">
               {tr("Gửi thử", "Send a test")}
             </button>

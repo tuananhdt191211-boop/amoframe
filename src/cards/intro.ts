@@ -1,5 +1,5 @@
 import type { SceneKind } from "@/templates/three/kinds";
-import { GARLAND, LAYOUT_KEYS, artOf, assetUrl, type CardTemplate } from "./catalog";
+import { GARLAND, LAYOUT_KEYS, artOf, sceneUrl, type CardTemplate } from "./catalog";
 
 /**
  * Intro (màn mở thư) theo từng mẫu, không theo chủ đề (chủ web yêu cầu, 12/2026).
@@ -98,5 +98,5 @@ export function introOf(t: CardTemplate): IntroKind {
 /** Hình đưa vào cảnh: hình chính trước, không lặp; dải trải ngang mép giấy (dây thông, giấy vụn) không dựng thành vật được */
 export function introArt(t: CardTemplate) {
   const a = artOf(t);
-  return [...new Set([a.main, a.second, ...a.small])].filter((x) => !GARLAND.has(x)).map(assetUrl);
+  return [...new Set([a.main, a.second, ...a.small])].filter((x) => !GARLAND.has(x)).map(sceneUrl);
 }

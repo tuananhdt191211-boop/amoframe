@@ -599,7 +599,7 @@ function WeddingFormInner({
                     i === step ? "bg-brand text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"
                   }`}
                 >
-                  <span aria-hidden>{done[i] && i !== step ? "✓" : <Icon name={s.icon} />}</span>
+                  <span aria-hidden>{done[i] && i !== step ? <Icon name="check" /> : <Icon name={s.icon} />}</span>
                   {tr(s.title)}
                   {!s.required && i !== 0 && i !== step && !done[i] && <span className="text-[10px] opacity-60">({tr("tùy chọn", "optional")})</span>}
                   {hasError && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-500" aria-label={tr("Có lỗi", "Has errors")} />}
@@ -1162,7 +1162,7 @@ function WeddingFormInner({
           <div className="flex items-center gap-2 sm:gap-3">
             {step > 0 ? (
               <button type="button" onClick={() => go(step - 1)} className="btn-secondary shrink-0 px-3.5 sm:px-5" aria-label={tr("Quay lại bước trước", "Previous step")}>
-                ←<span className="hidden sm:inline"> {tr("Quay lại", "Back")}</span>
+                <Icon name="arrowLeft" /><span className="hidden sm:inline"> {tr("Quay lại", "Back")}</span>
               </button>
             ) : (
               <Link href="/dashboard" className="shrink-0 px-1 text-sm font-semibold text-stone-600">
@@ -1174,18 +1174,18 @@ function WeddingFormInner({
                 <span className="truncate">
                   {/* Điện thoại hẹp: bỏ chữ "Tiếp:" để tên bước kế tiếp không bị cắt */}
                   <span className="max-[419px]:hidden">{tr("Tiếp:", "Next:")} </span>
-                  {tr(STEPS[step + 1].title)} →
+                  {tr(STEPS[step + 1].title)} <Icon name="arrowRight" />
                 </span>
               </button>
             )}
             {draftSavedAt && !state.ok && (
               <span className="ml-auto hidden text-xs text-stone-500 sm:inline" title={tr("Lưu trên trình duyệt này; bấm nút bên cạnh để lưu vào thiệp", "Saved in this browser; press the button beside it to save to the invitation")}>
-                ✓ {tr("Đã lưu nháp", "Draft saved")} {draftTime(draftSavedAt)}
+                <Icon name="check" /> {tr("Đã lưu nháp", "Draft saved")} {draftTime(draftSavedAt)}
               </span>
             )}
             <SubmitButton className={`shrink-0 px-4 sm:px-6 ${step < last ? "" : "ml-auto"} ${draftSavedAt && !state.ok ? "" : "sm:ml-auto"}`}>{submitLabel}</SubmitButton>
           </div>
-          {draftSavedAt && !state.ok && <p className="mt-1.5 text-center text-[11px] text-stone-500 sm:hidden">✓ {tr("Đã lưu nháp", "Draft saved")} {draftTime(draftSavedAt)}</p>}
+          {draftSavedAt && !state.ok && <p className="mt-1.5 text-center text-[11px] text-stone-500 sm:hidden"><Icon name="check" /> {tr("Đã lưu nháp", "Draft saved")} {draftTime(draftSavedAt)}</p>}
           {state.message && (
             <div className="mt-2 w-full">
               <FormMessage message={state.message} ok={state.ok} />

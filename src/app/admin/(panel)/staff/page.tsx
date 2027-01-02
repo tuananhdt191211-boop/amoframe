@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import Link from "next/link";
 import { requirePermission } from "@/lib/dal";
 import { db } from "@/lib/db";
@@ -63,7 +64,7 @@ export default async function StaffPage() {
                   )}
                   {(actor.role === "ADMIN" || p.role === "STAFF") && p.id !== actor.id && (
                     <Link href={`/admin/users/${p.id}#phan-quyen`} className="mt-1 block font-semibold text-brand">
-                      Sửa quyền →
+                      Sửa quyền <Icon name="arrowRight" />
                     </Link>
                   )}
                 </div>

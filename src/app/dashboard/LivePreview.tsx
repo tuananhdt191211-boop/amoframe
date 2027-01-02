@@ -143,11 +143,11 @@ export function LivePreview({
             )}
             {src && (
               <a href={src} target="_blank" rel="noopener" className="hover:underline">
-                {tr("Mở tab mới", "Open in new tab")} ↗
+                {tr("Mở tab mới", "Open in new tab")} <Icon name="external" />
               </a>
             )}
-            <button type="button" onClick={() => setOpen(false)} className="text-xl leading-none lg:hidden" aria-label={tr("Đóng", "Close")}>
-              ×
+            <button type="button" onClick={() => setOpen(false)} className="grid size-11 shrink-0 place-items-center text-xl leading-none lg:hidden" aria-label={tr("Đóng", "Close")}>
+              <Icon name="close" />
             </button>
           </span>
         </div>

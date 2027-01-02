@@ -51,7 +51,7 @@ export function BookingCard({ b, showDate = false, studio, area, lang = "vi" }: 
         )}
         {b.fromGuest && <span className="rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-700">{t("Khách đặt qua web", "Booked online")}</span>}
         {b.status === "REQUEST" && past && <span className="rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700">{t("Đã quá ngày", "Date passed")}</span>}
-        {b.clientConfirmedAt && b.status === "CONFIRMED" && <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">✓ {t("Khách hẹn có mặt", "Client will attend")}</span>}
+        {b.clientConfirmedAt && b.status === "CONFIRMED" && <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700"><Icon name="check" /> {t("Khách hẹn có mặt", "Client will attend")}</span>}
         <span className="font-semibold text-stone-700">
           {showDate && `${formatDay(dayKey(b.startAt), lang)} · `}
           {rangeLabel(b, lang)}

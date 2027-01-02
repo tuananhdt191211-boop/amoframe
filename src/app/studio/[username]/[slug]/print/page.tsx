@@ -40,7 +40,7 @@ export default async function PrintPage({ params, searchParams }: PageProps<"/st
       <SiteHeader active="kham-pha" />
       <main className="mx-auto w-full max-w-4xl flex-1 px-3 pb-16 pt-8 sm:px-5">
         <Link href={back} className="text-sm font-semibold text-rose-600 hover:underline">
-          ← {album.title}
+          <Icon name="arrowLeft" /> {album.title}
         </Link>
         <Suspense fallback={<GallerySkeleton />}>
           <Body album={album} searchParams={searchParams} />
@@ -211,7 +211,7 @@ async function OrderView({ album, order: o, mine, thumbs, t }: { album: Album; o
             <dt>{t("Tổng", "Total")}</dt>
             <dd className="tabular-nums text-rose-600">{formatVnd(o.totalVnd)}</dd>
           </div>
-          {o.paidAt && <p className="text-right text-xs font-semibold text-emerald-700">✓ {t("Studio đã nhận tiền", "Paid")}</p>}
+          {o.paidAt && <p className="text-right text-xs font-semibold text-emerald-700"><Icon name="check" /> {t("Studio đã nhận tiền", "Paid")}</p>}
         </dl>
         <p className="mt-3 text-sm text-stone-600">
           {o.delivery === "ship" ? t("Giao tới", "Deliver to") : t("Nhận tại studio", "Pick up at the studio")}
@@ -278,7 +278,7 @@ async function OrderView({ album, order: o, mine, thumbs, t }: { album: Album; o
 
       <div className="flex flex-wrap gap-2">
         <Link href="?" className="btn-secondary !px-4 !py-2 text-sm">
-          ＋ {t("Đặt thêm ảnh", "Order more")}
+          <Icon name="plus" /> {t("Đặt thêm ảnh", "Order more")}
         </Link>
         <Link href={`/studio/${album.profile.username}/${album.slug}`} className="btn-secondary !px-4 !py-2 text-sm">
           {t("Về album", "Back to album")}

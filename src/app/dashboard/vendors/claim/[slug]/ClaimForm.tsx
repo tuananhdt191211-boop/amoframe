@@ -118,7 +118,7 @@ export function ClaimForm({ slug, defaultName }: { slug: string; defaultName: st
                 className="absolute right-1 top-1 grid h-6 w-6 place-content-center rounded-full bg-black/60 text-xs text-white"
                 aria-label={tr("Bỏ ảnh", "Remove photo")}
               >
-                ✕
+                <Icon name="close" />
               </button>
             </div>
           ))}

@@ -1,3 +1,4 @@
+import { FrameExit } from "./FrameExit";
 import { notFound } from "next/navigation";
 import type { InvitationPhoto } from "@/lib/media";
 import type { SiteLang } from "@/lib/site-lang";
@@ -140,16 +141,19 @@ export async function TemplateFrame({ params, lang, preview }: { params: Promise
   if (!isTemplateId(id)) notFound();
   const template = getTemplate(id);
   return (
-    <Invitation
-      template={template}
-      data={{ ...(lang === "en" ? SAMPLE_EN : SAMPLE), photos: samplePhotos(template) }}
-      lang={lang}
-      guestName={lang === "en" ? undefined : "Bạn"}
-      showBranding={false}
-      preview={preview}
-      showGiftBox
-      songRequestForm={<SongRequestForm />}
-    />
+    <>
+      {!preview && <FrameExit id={id} lang={lang} />}
+      <Invitation
+        template={template}
+        data={{ ...(lang === "en" ? SAMPLE_EN : SAMPLE), photos: samplePhotos(template) }}
+        lang={lang}
+        guestName={lang === "en" ? undefined : "Bạn"}
+        showBranding={false}
+        preview={preview}
+        showGiftBox
+        songRequestForm={<SongRequestForm />}
+      />
+    </>
   );
 }
 

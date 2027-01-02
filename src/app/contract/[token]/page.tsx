@@ -92,13 +92,13 @@ async function Contract({ token }: { token: string }) {
         <p className="mb-4 rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-800 ring-1 ring-sky-200">
           {t("Bạn đang xem như khách. Khách mở link này để đọc, ký và quét mã thanh toán.", "You are viewing this as the client. Clients open this link to read, sign and scan the payment codes.")}{" "}
           <a href={`/dashboard/studio/contracts/${c.id}`} className="font-semibold underline">
-            ‹ {t("Về trang quản lý", "Back to dashboard")}
+            <Icon name="back" /> {t("Về trang quản lý", "Back to dashboard")}
           </a>
         </p>
       )}
       {status === "SIGNED" && (
         <p className="mb-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
-          ✓{" "}
+          <Icon name="check" />{" "}
           {t(
             `${c.signedName} đã ký hợp đồng lúc ${formatDateTimeVN(c.signedAt!)}. Bạn có thể tải bản PDF để lưu.`,
             `${c.signedName} signed the contract at ${formatDateTimeVN(c.signedAt!)}. You can download the PDF to keep.`,

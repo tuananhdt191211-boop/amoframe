@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- hình trang trí tĩnh đã nén sẵn trong public/hoa, public/thiep-tay */
+import { Icon } from "@/components/MenuIcon";
 import type { CSSProperties, ReactNode } from "react";
 import { CORNER, GARLAND, PALETTES, artOf, assetUrl, type Asset, type CardTemplate, type LetterText } from "./catalog";
 import { HANDS } from "./fonts";
@@ -38,9 +39,16 @@ function place(s: Slot): CSSProperties {
   };
 }
 
+/** Cùng tâm, to hơn k lần */
+const grow = (s: Slot, k: number): Slot => {
+  const d = (s.w * (k - 1)) / 2;
+  const out = (v?: number) => (v === undefined ? undefined : v - d);
+  return { ...s, t: out(s.t), b: out(s.b), l: out(s.l), r: out(s.r), w: s.w * k };
+};
+
 /** order: thứ tự nhảy vào khi mở thư; data-m: cách cử động (chỉ chạy trong .is-open) */
 function Img({ a, slot, kind, order }: { a: Asset; slot: Slot; kind?: "corner" | "garland"; order: number }) {
-  return <img data-m={motionOf(a)} src={assetUrl(a)} alt="" loading="lazy" decoding="async" draggable={false} className={`tl-img ${kind ? `tl-${kind}` : ""} ${a[0] === "s" ? "tl-sticker" : ""}`} style={{ ...place(slot), "--o": order } as CSSProperties} />;
+  return <img data-m={motionOf(a)} src={assetUrl(a)} alt="" loading="lazy" decoding="async" draggable={false} className={`tl-img ${kind ? `tl-${kind}` : ""}`} style={{ ...place(slot), "--o": order } as CSSProperties} />;
 }
 
 function Decor({ t }: { t: CardTemplate }) {
@@ -59,8 +67,11 @@ function Decor({ t }: { t: CardTemplate }) {
     if (t.layout === "gap") return Math.abs(center - 45) > 14;
     return t.layout !== "may-bay" || center < 56;
   };
+  // Vệt màu loang sau hình lớn, như người vẽ lót màu trước
+  const wash = !big && free(pose.main) ? grow(fit(pose.main), 1.55) : null;
   return (
     <div className="tl-decor" aria-hidden>
+      {wash && <span className="tl-wash" style={place(wash)} />}
       {CORNER.has(art.main) ? (
         <Img order={0} a={art.main} kind="corner" slot={{ t: 0, ...(right ? { r: 0 } : { l: 0 }), w: hero ? 70 : 54, flip: right }} />
       ) : GARLAND.has(art.main) ? (
@@ -131,7 +142,7 @@ export function LetterCard({ template: t, text, thumb = false, write = false, cl
               </div>
             </div>
           </div>
-          {t.layout === "gap" && <span className="tl-seal" aria-hidden><b>♥</b></span>}
+          {t.layout === "gap" && <span className="tl-seal" aria-hidden><b><Icon name="heart" className="fill-current" /></b></span>}
         </div>
       </div>
     </div>

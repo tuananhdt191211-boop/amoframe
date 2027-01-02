@@ -31,7 +31,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <AdminNav groups={groups} counts={counts} />
         <div className="flex gap-5 overflow-x-auto whitespace-nowrap border-t border-stone-800 px-5 py-3 text-sm md:block md:space-y-2 md:py-4">
           <Link href="/" className="block hover:text-white">
-            ↗ Xem trang chủ
+            <Icon name="external" /> Xem trang chủ
           </Link>
           <Link href="/dashboard" className="block hover:text-white">
             <Icon name="invite" /> Thiệp của tôi

@@ -55,7 +55,7 @@ export function PostCard({ post }: { post: BlogCard }) {
         <div className="mt-auto flex items-end justify-between gap-3 pt-5">
           <PostMeta post={post} />
           <span className="flex shrink-0 items-center gap-3 text-xs text-stone-500">
-            <span>♥ {post.likeCount}</span>
+            <span><Icon name="heart" className="fill-current" /> {post.likeCount}</span>
             <span><Icon name="comment" /> {post.commentCount}</span>
           </span>
         </div>
@@ -84,7 +84,7 @@ export function FeaturedPost({ post }: { post: BlogCard }) {
           <PostMeta post={post} />
         </div>
         <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-rose-600">
-          <T vi="Đọc bài" en="Read" /> <span className="transition group-hover:translate-x-1">→</span>
+          <T vi="Đọc bài" en="Read" /> <span className="transition group-hover:translate-x-1"><Icon name="arrowRight" /></span>
         </span>
       </div>
     </Link>

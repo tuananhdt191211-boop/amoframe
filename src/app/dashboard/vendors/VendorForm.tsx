@@ -239,14 +239,14 @@ export function VendorForm({ initial, isAdmin, hasStudio, mapsEnabled }: { initi
               <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-gradient-to-t from-black/60 to-transparent p-1.5">
                 <span className="flex gap-1">
                   <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded bg-white/90 px-1.5 text-xs disabled:opacity-30" aria-label={tr("Lên trước", "Move earlier")}>
-                    ←
+                    <Icon name="arrowLeft" />
                   </button>
                   <button type="button" onClick={() => move(i, 1)} disabled={i === images.length - 1} className="rounded bg-white/90 px-1.5 text-xs disabled:opacity-30" aria-label="Ra sau">
-                    →
+                    <Icon name="arrowRight" />
                   </button>
                 </span>
                 <button type="button" onClick={() => setImages((p) => p.filter((x) => x.id !== img.id))} className="rounded bg-white/90 px-1.5 text-xs text-red-600" aria-label={tr("Bỏ ảnh", "Remove photo")}>
-                  ✕
+                  <Icon name="close" />
                 </button>
               </div>
             </div>
@@ -280,7 +280,7 @@ export function VendorForm({ initial, isAdmin, hasStudio, mapsEnabled }: { initi
           </p>
           {place.id ? (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-emerald-200">
-              <span className="text-emerald-800">✓ {place.label || tr("Đã gắn địa điểm Google", "Linked to Google")}</span>
+              <span className="text-emerald-800"><Icon name="check" /> {place.label || tr("Đã gắn địa điểm Google", "Linked to Google")}</span>
               <button type="button" onClick={() => setPlace({ id: "", label: "" })} className="text-xs font-semibold text-stone-500 hover:text-red-600">
                 {tr("Bỏ gắn", "Unlink")}
               </button>

@@ -224,7 +224,7 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
 
           <details open={showMore} className="group rounded-2xl ring-1 ring-stone-200">
             <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-stone-600 group-open:border-b group-open:border-stone-100">
-              ＋ {tr("Thêm chi tiết", "More details")} <span className="font-normal text-stone-400">{tr("(địa điểm, email khách, tên lịch, ghi chú)", "(place, client email, title, notes)")}</span>
+              <Icon name="plus" /> {tr("Thêm chi tiết", "More details")} <span className="font-normal text-stone-400">{tr("(địa điểm, email khách, tên lịch, ghi chú)", "(place, client email, title, notes)")}</span>
             </summary>
             <div className="space-y-3 p-4">
               <Field label={tr("Địa điểm", "Location")} error={e.location}>

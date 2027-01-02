@@ -82,7 +82,7 @@ async function TodoPanel({ profileId, t }: { profileId: string; t: Tr }) {
               </span>
               <span className={`min-w-0 flex-1 ${d.urgent ? "font-semibold text-stone-900" : "text-stone-700"}`}>{t(d.vi, d.en)}</span>
               <span aria-hidden className="text-stone-400">
-                →
+                <Icon name="arrowRight" />
               </span>
             </Link>
           </li>
@@ -218,7 +218,7 @@ function AlbumTab({ profile, t }: { profile: Profile; t: Tr }) {
           </p>
           {usedPct > 80 && <p className="mt-1 text-xs font-semibold text-rose-600">{t("Sắp đầy, tải thêm có thể bị chặn.", "Almost full, new uploads may be blocked.")}</p>}
           <Link href="/dashboard/studio/plan" className="mt-1 inline-block py-1 text-xs font-semibold text-brand hover:underline">
-            {profile.studioPlan ? t("Gói dung lượng", "Storage plan") : t("Thêm dung lượng", "Get more storage")} →
+            {profile.studioPlan ? t("Gói dung lượng", "Storage plan") : t("Thêm dung lượng", "Get more storage")} <Icon name="arrowRight" />
           </Link>
         </div>
       </div>
@@ -361,7 +361,7 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
             <Icon name="bookmark" /> {t("Đã lưu", "Saved")}
           </Link>
           <Link href={`/studio/${profile.username}`} className="btn-secondary justify-center whitespace-nowrap max-[379px]:!px-3">
-            {t("Trang của bạn", "Your page")} →
+            {t("Trang của bạn", "Your page")} <Icon name="arrowRight" />
           </Link>
         </div>
       </div>
@@ -381,7 +381,7 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
             <span className="block font-semibold">{t("Cài app Amoframe Studio", "Get the Amoframe Studio app")}</span>
             <span className="block text-sm text-stone-500">{t("Lịch, album, khách và công nợ, gọn trên điện thoại", "Calendar, albums, clients and money on your phone")}</span>
           </span>
-          <span aria-hidden className="text-stone-400">→</span>
+          <span aria-hidden className="text-stone-400"><Icon name="arrowRight" /></span>
         </Link>
       )}
 

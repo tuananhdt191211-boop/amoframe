@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/thiep-mau */
 
+import { Icon } from "@/components/MenuIcon";
 import { useLikes } from "./TemplateHeart";
 import { useEffect, useState } from "react";
 import { PAGE_SIZE, setPaging, usePaging } from "./paging";
@@ -117,7 +118,7 @@ export function TemplateFilters({ categories, openings, total, text, lang }: { l
           <input type="search" maxLength={100} value={q} onChange={e => { setQ(e.target.value); back(); }} placeholder={text.searchLabel} aria-label={text.searchLabel} className="lx-field" />
         </div>
         <button type="button" className="lx-chip" aria-pressed={liked} onClick={() => { setLiked(!liked); back(); }}>
-          <span aria-hidden>♥</span> {text.liked}{likes.loaded && likes.mine.size > 0 ? " " + likes.mine.size : ""}
+          <span aria-hidden><Icon name="heart" className="fill-current" /></span> {text.liked}{likes.loaded && likes.mine.size > 0 ? " " + likes.mine.size : ""}
         </button>
         <div className="lx-selects">
           <select value={cat} onChange={e => { setCat(e.target.value); back(); }} className="lx-field" aria-label={categoryLabel}>

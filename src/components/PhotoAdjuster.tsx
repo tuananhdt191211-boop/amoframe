@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- ảnh đã được nén/đổi cỡ sẵn khi tải lên */
 
+import { Icon } from "@/components/MenuIcon";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { ZOOM_MAX, ZOOM_MIN, fitOf, type PhotoFit } from "@/lib/section-photos";
 import { useTr } from "@/components/useSiteLang";
@@ -128,7 +129,7 @@ export function PhotoAdjuster({
             <p className="truncate text-xs text-stone-500">{label}</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-stone-500 hover:bg-stone-100" aria-label={tr("Đóng", "Close")}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
 

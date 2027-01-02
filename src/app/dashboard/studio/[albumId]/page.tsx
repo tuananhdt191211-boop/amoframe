@@ -94,7 +94,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
   return (
     <>
       <Link href={mine ? "/dashboard/studio" : `/admin/studio/${album.profileId}`} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← {mine ? "Creator Studio" : album.profile.displayName}
+        <Icon name="arrowLeft" /> {mine ? "Creator Studio" : album.profile.displayName}
       </Link>
       {!mine && (
         <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -116,7 +116,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
               {qc.errors > 0 && <span>{qc.errors} {t("ảnh lỗi", "flagged photos")}</span>}
               {qc.errors > 0 && qc.groups > 0 && <span>·</span>}
               {qc.groups > 0 && <span>{qc.groups} {t("nhóm ảnh giống nhau", "look-alike groups")}</span>}
-              <span aria-hidden>→</span>
+              <span aria-hidden><Icon name="arrowRight" /></span>
             </a>
           )}
           {album.expiresAt && album.visibility === "PASSCODE" && <ExpiryChip expiresAt={album.expiresAt} t={t} />}
@@ -128,7 +128,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
             </Link>
           )}
           <Link href={path} className="btn-secondary">
-            {t("Xem album", "View album")} →
+            {t("Xem album", "View album")} <Icon name="arrowRight" />
           </Link>
         </div>
       </div>
@@ -227,7 +227,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
               <Icon name="star" /> {t("Mời khách đánh giá", "Ask for a review")}
             </h2>
             <Link href="/dashboard/studio/reviews" className="text-sm font-semibold text-rose-600 hover:underline">
-              {reviewCount > 0 ? t(`${reviewCount} đánh giá từ album này`, `${reviewCount} reviews from this album`) : t("Tất cả đánh giá", "All reviews")} →
+              {reviewCount > 0 ? t(`${reviewCount} đánh giá từ album này`, `${reviewCount} reviews from this album`) : t("Tất cả đánh giá", "All reviews")} <Icon name="arrowRight" />
             </Link>
           </div>
           <p className="text-sm text-stone-500">
@@ -269,7 +269,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
                         <p className="mt-0.5 text-xs">
                           {g.submittedAt ? (
                             <span className="font-semibold text-emerald-700">
-                              ✓ {t("Đã chốt lúc", "Sent at")} {g.submittedAt.toLocaleString(t("vi-VN", "en-US"), { timeZone: "Asia/Ho_Chi_Minh" })} ·{" "}
+                              <Icon name="check" /> {t("Đã chốt lúc", "Sent at")} {g.submittedAt.toLocaleString(t("vi-VN", "en-US"), { timeZone: "Asia/Ho_Chi_Minh" })} ·{" "}
                               {t("khách không sửa được nữa", "locked for the client")}
                             </span>
                           ) : (
@@ -291,7 +291,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
                       <summary className="cursor-pointer">{t("Lọc ảnh khách chọn trong Lightroom thế nào?", "How do I filter the picks in Lightroom?")}</summary>
                       <p className="mt-1">
                         {t("Bấm “Chép cho Lightroom”, mở Library, nhấn", "Tap “Copy for Lightroom”, open Library, press")} <b>\</b>{" "}
-                        {t("để hiện Library Filter › Text ›", "to show Library Filter › Text ›")} <b>Filename</b> › <b>Contains</b>,{" "}
+                        {t("để hiện Library Filter › Text ›", "to show Library Filter › Text ›")} <b>Filename</b> <Icon name="next" /> <b>Contains</b>,{" "}
                         {t(
                           "dán vào ô tìm. Tên đã bỏ đuôi nên khớp cả file RAW (CR3, NEF, ARW) lẫn JPG. Capture One: Filter › File Name, dán tương tự.",
                           "and paste into the search box. Extensions are dropped so both RAW (CR3, NEF, ARW) and JPG match. Capture One: Filter › File Name, paste the same way.",

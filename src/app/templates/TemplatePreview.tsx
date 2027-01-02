@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -138,19 +139,19 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
   return (
     <>
       <nav className="tp-toolbar sticky top-0 z-40 flex h-[52px] items-center text-sm">
-        <Link href={base} className="rounded-full px-2 py-1 hover:bg-white/15" title={t.all} aria-label={t.all}>
-          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>
+        <Link replace href={base} className="rounded-full px-2 py-1 hover:bg-white/15" title={t.all} aria-label={lang === "vi" ? "Thoát về tất cả mẫu" : "Exit to all templates"}>
+          <Icon name="close" /> <span>{lang === "vi" ? "Thoát" : "Exit"}</span>
         </Link>
-        <Link href={`${base}/${prev.id}`} className="rounded-full px-2 py-1 hover:bg-white/15" aria-label={`${t.prev}: ${prev.name}`}>
-          ‹
+        <Link replace href={`${base}/${prev.id}`} className="rounded-full px-2 py-1 hover:bg-white/15" aria-label={`${t.prev}: ${prev.name}`}>
+          <Icon name="back" />
         </Link>
         <SiteLangSwitch lang={lang} className="max-sm:hidden" />
         <span className="min-w-0 flex-1 truncate text-center">
           <b>{template.name}</b>
-          {template.premium && <span className="ml-1 text-brand max-sm:hidden">★ Premium</span>}
+          {template.premium && <span className="ml-1 text-brand max-sm:hidden"><Icon name="star" className="fill-current" /> Premium</span>}
         </span>
-        <Link href={`${base}/${next.id}`} className="rounded-full px-2 py-1 hover:bg-white/15" aria-label={`${t.next}: ${next.name}`}>
-          ›
+        <Link replace href={`${base}/${next.id}`} className="rounded-full px-2 py-1 hover:bg-white/15" aria-label={`${t.next}: ${next.name}`}>
+          <Icon name="next" />
         </Link>
         <Link href={useHref} className="tp-create">
           {template.premium ? ui.create : t.use}
@@ -175,8 +176,8 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
             <p className="mt-4 hidden items-center justify-center gap-3 text-xs text-[var(--lx-dim)] lg:flex">
               <span>{t.hint}</span>
               <span aria-hidden>·</span>
-              <a href={frameSrc} target="_blank" rel="noopener" className="font-semibold text-[var(--lx-gold)] hover:underline">
-                {t.full} ↗
+              <a href={frameSrc} className="font-semibold text-[var(--lx-gold)] hover:underline">
+                {t.full} <Icon name="expand" />
               </a>
             </p>
           </div>
@@ -226,10 +227,10 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={useHref} className="lx-btn lx-btn-gold">
-                {template.premium ? ui.create : t.use} <span aria-hidden>→</span>
+                {template.premium ? ui.create : t.use} <span aria-hidden><Icon name="arrowRight" /></span>
               </Link>
-              <Link href={`${base}/${next.id}`} className="lx-btn lx-btn-ghost">
-                {t.next} <span aria-hidden>›</span>
+              <Link replace href={`${base}/${next.id}`} className="lx-btn lx-btn-ghost">
+                {t.next} <span aria-hidden><Icon name="next" /></span>
               </Link>
               <TemplateHeart id={template.id} lang={lang} variant="pill" />
             </div>
@@ -239,8 +240,8 @@ export async function TemplatePreview({ params, lang }: { params: Promise<{ id: 
         <section className="mx-auto max-w-6xl border-t border-[var(--lx-line)] px-5 pb-20 pt-12 lg:px-8">
           <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3">
             <h2 className={`${display.className} text-2xl sm:text-3xl`}>{t.similar}</h2>
-            <Link href={base} className="text-sm font-semibold text-[var(--lx-gold)] hover:underline">
-              {t.seeAll} →
+            <Link replace href={base} className="text-sm font-semibold text-[var(--lx-gold)] hover:underline">
+              {t.seeAll} <Icon name="arrowRight" />
             </Link>
           </div>
           <CardPlayer />

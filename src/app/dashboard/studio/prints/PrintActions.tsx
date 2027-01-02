@@ -42,7 +42,7 @@ export function PrintStatusActions({ id, status }: { id: string; status: PrintSt
     <div className="flex flex-wrap items-center gap-2">
       {next && (
         <button type="button" disabled={pending} onClick={() => go(next)} className="btn-primary !px-4 !py-2 text-sm">
-          {pending ? "…" : tr(...NEXT_LABEL[next]!)} →
+          {pending ? "…" : tr(...NEXT_LABEL[next]!)} <Icon name="arrowRight" />
         </button>
       )}
       {status !== "DONE" && status !== "CANCELLED" && (
@@ -211,12 +211,12 @@ export function ProductRow({ product, first, last }: { product: ProductValues & 
           </button>
           {!first && (
             <button type="button" disabled={pending} onClick={() => start(() => movePrintProduct(product.id, -1))} className="text-stone-500 hover:underline" aria-label={tr("Đưa lên", "Move up")}>
-              ↑
+              <Icon name="arrowUp" />
             </button>
           )}
           {!last && (
             <button type="button" disabled={pending} onClick={() => start(() => movePrintProduct(product.id, 1))} className="text-stone-500 hover:underline" aria-label={tr("Đưa xuống", "Move down")}>
-              ↓
+              <Icon name="arrowDown" />
             </button>
           )}
           <button
@@ -272,7 +272,7 @@ export function PrintSettingsForm({ shipVnd, pickup, note }: { shipVnd: number |
         <textarea name="note" rows={2} maxLength={PRINT_LIMITS.note} defaultValue={note} placeholder={tr("vd In giấy lụa Fuji, giao sau 3-5 ngày làm việc", "e.g. Fuji silk paper, ready in 3-5 working days")} className="field-input" />
       </label>
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
-      {state.ok && <p className="text-sm text-emerald-700">✓ {tr("Đã lưu.", "Saved.")}</p>}
+      {state.ok && <p className="text-sm text-emerald-700"><Icon name="check" /> {tr("Đã lưu.", "Saved.")}</p>}
       <button disabled={pending} className="btn-primary !px-5 !py-2 text-sm">
         {pending ? "…" : tr("Lưu cách giao", "Save delivery")}
       </button>

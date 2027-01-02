@@ -17,7 +17,9 @@ export function applySiteLang(to: SiteLang) {
  * mọi trang khác đổi chữ ngay tại chỗ (không tải lại). `lang`: ngôn ngữ cố định của trang /en; bỏ trống = theo nút.
  */
 export function SiteLangSwitch({ lang: fixed, className = "" }: { lang?: SiteLang; className?: string }) {
-  const path = usePathname();
+  // A signed-in visit to / renders /home on the server. Both use the live language switch.
+  const pathname = usePathname();
+  const path = pathname === "/" && !fixed ? "/home" : pathname;
   const router = useRouter();
   const live = useSiteLang();
   const lang = fixed ?? live;

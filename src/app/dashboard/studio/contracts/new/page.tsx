@@ -1,3 +1,4 @@
+import { Icon } from "@/components/MenuIcon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -19,7 +20,7 @@ export default async function NewContractPage({ searchParams }: PageProps<"/dash
   return (
     <div className="mx-auto max-w-2xl">
       <Link href={initial.bookingId ? "/dashboard/studio/calendar" : "/dashboard/studio/contracts"} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← {initial.bookingId ? t("Lịch làm việc", "Calendar") : t("Hợp đồng & thanh toán", "Contracts & payments")}
+        <Icon name="arrowLeft" /> {initial.bookingId ? t("Lịch làm việc", "Calendar") : t("Hợp đồng & thanh toán", "Contracts & payments")}
       </Link>
       <h1 className="mb-6 mt-2 text-3xl font-normal">{t("Hợp đồng mới", "New contract")}</h1>
       <ContractForm packages={packages} initial={initial} />

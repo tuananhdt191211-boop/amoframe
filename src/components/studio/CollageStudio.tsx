@@ -94,7 +94,7 @@ export function CollageStudio({ slug, shots, owner }: { slug: string; shots: Stu
                   {tr("Ảnh ghép đã lưu", "Saved collages")} <span className="font-normal text-stone-500">· {saved.length}</span>
                 </h2>
                 <Link href={owner.albumPath} className="text-sm font-semibold text-rose-600 hover:underline">
-                  {tr("Xem trong album", "See it in the album")} →
+                  {tr("Xem trong album", "See it in the album")} <Icon name="arrowRight" />
                 </Link>
               </div>
               <ul className="mt-4 columns-1 gap-4 sm:columns-2 lg:columns-3">
@@ -112,7 +112,7 @@ export function CollageStudio({ slug, shots, owner }: { slug: string; shots: Stu
                       <CollageSave design={s.design} originals={originals} name={`${slug}-ghep-${n + 1}`} className="rounded-lg border border-stone-300 px-3 py-1.5 font-semibold text-stone-700 hover:border-stone-400" />
                       {n > 0 && (
                         <button type="button" disabled={pending} onClick={() => run((a) => collageToTop(a, s.id))} aria-label={tr("Đưa lên đầu", "Move to the top")} title={tr("Đưa lên đầu", "Move to the top")} className="ml-auto rounded-lg px-2 py-1.5 text-stone-500 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-50">
-                          ↑
+                          <Icon name="arrowUp" />
                         </button>
                       )}
                       <button type="button" disabled={pending} onClick={() => remove(s.id)} aria-label={tr("Xóa ảnh ghép", "Delete collage")} className={`${n > 0 ? "" : "ml-auto"} rounded-lg px-2 py-1.5 text-stone-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50`}>

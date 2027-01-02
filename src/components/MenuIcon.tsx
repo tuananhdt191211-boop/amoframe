@@ -6,6 +6,21 @@
  */
 
 const PATHS = {
+  back: ["m15 5-7 7 7 7"],
+  next: ["m9 5 7 7-7 7"],
+  close: ["M5 5l14 14M19 5 5 19"],
+  arrowRight: ["M3 12h18m-7-7 7 7-7 7"],
+  arrowLeft: ["M21 12H3m7-7-7 7 7 7"],
+  arrowUp: ["M12 21V3m-7 7 7-7 7 7"],
+  arrowDown: ["M12 3v18m-7-7 7 7 7-7"],
+  swap: ["M3 8h18l-4-4M21 16H3l4 4"],
+  previousTrack: ["M5 5v14M19 5 8 12l11 7z"],
+  nextTrack: ["M19 5v14M5 5l11 7-11 7z"],
+  pause: ["M8 5v14M16 5v14"],
+  stop: ["M5 5h14v14H5z"],
+  mute: ["M3 9h4l5-5v16l-5-5H3z", "M16 10l5 5m0-5-5 5"],
+  scissors: ["M9 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8.5 8.5 21 19M8.5 15.5 21 5"],
+  expand: ["M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"],
   invite: ["M3 7.5A1.5 1.5 0 0 1 4.5 6h15A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5z", "m3.5 7 8.5 6 8.5-6"],
   plus: ["M12 5v14", "M5 12h14"],
   "chevron-down": ["m6 9 6 6 6-6"],

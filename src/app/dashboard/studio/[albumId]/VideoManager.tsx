@@ -61,7 +61,7 @@ export function VideoManager({ albumId, videos }: { albumId: string; videos: Row
               </span>
               <span className="flex shrink-0 items-center gap-1 text-xs font-semibold">
                 <button type="button" disabled={busy || i === 0} onClick={() => start(() => moveAlbumVideo(v.id, -1))} className="rounded-full px-2 py-1 text-stone-600 hover:bg-stone-100 disabled:opacity-30" aria-label={tr("Lên trên", "Move up")}>
-                  ↑
+                  <Icon name="arrowUp" />
                 </button>
                 <button
                   type="button"
@@ -70,7 +70,7 @@ export function VideoManager({ albumId, videos }: { albumId: string; videos: Row
                   className="rounded-full px-2 py-1 text-stone-600 hover:bg-stone-100 disabled:opacity-30"
                   aria-label={tr("Xuống dưới", "Move down")}
                 >
-                  ↓
+                  <Icon name="arrowDown" />
                 </button>
                 <button type="button" disabled={busy} onClick={() => confirm(tr("Xóa video này khỏi album?", "Remove this video from the album?")) && start(() => deleteAlbumVideo(v.id))} className="rounded-full px-2 py-1 text-stone-500 hover:text-red-600">
                   {tr("Xóa", "Delete")}

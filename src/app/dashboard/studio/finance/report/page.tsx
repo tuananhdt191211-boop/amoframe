@@ -76,7 +76,7 @@ export default async function FinanceReportPage({ searchParams }: PageProps<"/da
     <div className="space-y-6">
       <div>
         <Link href="/dashboard/studio/finance" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-          ← {t("Thu chi & công nợ", "Income & debts")}
+          <Icon name="arrowLeft" /> {t("Thu chi & công nợ", "Income & debts")}
         </Link>
         <h1 className="mt-2 text-3xl font-normal">
           <Icon name="chart" /> {t(`Báo cáo năm ${year}`, `${year} report`)}

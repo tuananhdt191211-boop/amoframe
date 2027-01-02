@@ -25,7 +25,7 @@ export function AppointmentActions({ token, confirmed, canConfirm }: { token: st
         {canConfirm &&
           (confirmed ? (
             <p className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200">
-              ✓ {tr("Bạn đã xác nhận sẽ có mặt", "You confirmed you'll be there")}
+              <Icon name="check" /> {tr("Bạn đã xác nhận sẽ có mặt", "You confirmed you'll be there")}
             </p>
           ) : (
             <button

@@ -86,7 +86,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => ({ url: url(styleHref(c)), changeFrequency: "weekly" as const, priority: 0.8 })),
     { url: url("/cards"), changeFrequency: "weekly", priority: 0.8 },
     ...THEME_KEYS.map((k) => ({ url: url(`/cards/${k}`), changeFrequency: "weekly" as const, priority: 0.8 })),
-    { url: url("/photobook"), changeFrequency: "weekly", priority: 0.8 },
     { url: url("/vendors"), changeFrequency: "daily", priority: 0.8 },
     ...[...areas].map((href) => ({ url: url(href), changeFrequency: "weekly" as const, priority: 0.7 })),
     ...vendors.map((v) => ({ url: url(`/vendors/${v.slug}`), lastModified: v.updatedAt, changeFrequency: "weekly" as const, priority: 0.6 })),

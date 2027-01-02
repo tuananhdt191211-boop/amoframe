@@ -1,7 +1,6 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn */
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Icon } from "@/components/MenuIcon";
 import { T } from "@/components/T";
@@ -24,7 +23,7 @@ const rnd = (n: number) => Math.abs(Math.sin(n * 127.1) * 43758.5453) % 1;
  *  - Màn rộng (hai trang mở): pos = số tờ đã lật, 0..L.
  *  - Điện thoại (từng trang): pos = mặt giấy đang xem, 0..2L-1. Mặt chẵn → lẻ là lật tờ, lẻ → chẵn là lia sang trang bên phải.
  */
-export function BookReader({ book, photos, track, preview = false }: { book: Book; photos: PhotoMap; track?: { title: string; src: string } | null; preview?: boolean }) {
+export function BookReader({ book, photos, track }: { book: Book; photos: PhotoMap; track?: { title: string; src: string } | null }) {
   const tr = useTr();
   const { design, color } = designOf(book.designId);
   const faces = useMemo(() => facesOf(book.pages.length), [book.pages.length]);
@@ -262,20 +261,13 @@ export function BookReader({ book, photos, track, preview = false }: { book: Boo
       {open && (
         <div className="bk-bar">
           {last ? (
-            <>
-              <button type="button" className="!w-auto !px-5 !text-sm font-semibold" onClick={() => to(spread ? 1 : 2)}><T vi="Xem lại" en="Read again" /></button>
-              {!preview && (
-                <Link href="/photobook" className="whitespace-nowrap rounded-full bg-[#3b2a22] px-5 py-3 text-sm font-semibold text-white">
-                  <T vi="Làm sách của hai bạn" en="Make your own" />
-                </Link>
-              )}
-            </>
+            <button type="button" className="!w-auto !px-5 !text-sm font-semibold" onClick={() => to(spread ? 1 : 2)}><T vi="Xem lại" en="Read again" /></button>
           ) : (
             <>
-              <button type="button" onClick={prev} disabled={face === 0} aria-label={tr("Trang trước", "Previous page")}>‹</button>
+              <button type="button" onClick={prev} disabled={face === 0} aria-label={tr("Trang trước", "Previous page")}><Icon name="back" /></button>
               <span className="bk-count" aria-live="polite">{face < 2 ? <T vi="Bìa" en="Cover" /> : `${Math.min(face - 1, inner)} / ${inner}`}</span>
-              <button type="button" onClick={next} aria-label={tr("Trang sau", "Next page")}>›</button>
-              <button type="button" onClick={() => setAuto((v) => !v)} aria-pressed={auto} aria-label={tr("Tự lật trang", "Turn pages automatically")}><span className="text-sm">{auto ? "❚❚" : "▶"}</span></button>
+              <button type="button" onClick={next} aria-label={tr("Trang sau", "Next page")}><Icon name="next" /></button>
+              <button type="button" onClick={() => setAuto((v) => !v)} aria-pressed={auto} aria-label={tr("Tự lật trang", "Turn pages automatically")}><span className="text-sm"><Icon name={auto ? "pause" : "play"} /></span></button>
             </>
           )}
           {track && (

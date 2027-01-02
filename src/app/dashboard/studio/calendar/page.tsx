@@ -168,7 +168,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href="/dashboard/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-            ← Creator Studio
+            <Icon name="arrowLeft" /> Creator Studio
           </Link>
           <h1 className="mt-2 text-3xl font-normal">
             <Icon name="calendar" /> {t("Lịch làm việc", "Calendar")}
@@ -178,7 +178,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
           </p>
         </div>
         <AddButton className="btn-primary hidden px-5 py-2 text-sm lg:inline-flex">
-          ＋ {t("Thêm lịch", "Add booking")}
+          <Icon name="plus" /> {t("Thêm lịch", "Add booking")}
         </AddButton>
       </div>
 
@@ -213,7 +213,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
         <section className="card !p-4 sm:!p-5">
           <div className="flex items-center justify-between gap-2">
             <Link href={href(shiftMonth(month, -1))} scroll={false} className="rounded-md px-3 py-1.5 text-lg hover:bg-stone-100" aria-label={t("Tháng trước", "Previous month")}>
-              ‹
+              <Icon name="back" />
             </Link>
             <div className="text-center">
               <p className="text-lg font-bold">{monthLabel(month, t.lang)}</p>
@@ -224,7 +224,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
               )}
             </div>
             <Link href={href(shiftMonth(month, 1))} scroll={false} className="rounded-md px-3 py-1.5 text-lg hover:bg-stone-100" aria-label={t("Tháng sau", "Next month")}>
-              ›
+              <Icon name="next" />
             </Link>
           </div>
           <div className="mt-3 flex justify-center">
@@ -324,7 +324,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
             {sp["da-luu"] && (
               <div className="mt-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800 ring-1 ring-emerald-200">
                 <p>
-                  ✓ {t("Đã lưu lịch", "Booking saved")}
+                  <Icon name="check" /> {t("Đã lưu lịch", "Booking saved")}
                   {saved ? `: ${saved.title}` : "."}
                 </p>
                 {saved && !profile.calendarToken && (
@@ -360,8 +360,8 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
           {/* Mở sẵn khi ngày còn trống: chạm ngày là điền luôn */}
           <details id="them-lich" open={!dayList.length && selected >= today} className="card group scroll-mt-24 !p-4 sm:!p-5">
             <summary className="flex cursor-pointer list-none items-center justify-between font-bold">
-              ＋ {t("Thêm lịch ngày", "Add booking on")} {t(`${Number(selected.slice(8))}/${Number(selected.slice(5, 7))}`, `${Number(selected.slice(5, 7))}/${Number(selected.slice(8))}`)}
-              <span className="text-stone-400 transition group-open:rotate-45">＋</span>
+              <Icon name="plus" /> {t("Thêm lịch ngày", "Add booking on")} {t(`${Number(selected.slice(8))}/${Number(selected.slice(5, 7))}`, `${Number(selected.slice(5, 7))}/${Number(selected.slice(8))}`)}
+              <span className="text-stone-400 transition group-open:rotate-45"><Icon name="plus" /></span>
             </summary>
             <div className="mt-4">
               <BookingForm key={selected} initial={blank} services={services} />
@@ -385,7 +385,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
         label={t("Thêm lịch", "Add booking")}
         className="above-tabbar fixed bottom-5 right-5 z-30 grid h-14 w-14 place-content-center rounded-full bg-rose-600 text-3xl text-white lg:hidden"
       >
-        ＋
+        <Icon name="plus" />
       </AddButton>
 
       <section id="dong-bo" className="card max-w-2xl scroll-mt-24">
