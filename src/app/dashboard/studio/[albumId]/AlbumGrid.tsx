@@ -1,17 +1,23 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- ảnh Studio phát qua route có kiểm tra quyền, đã đổi cỡ sẵn */
 
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { editPhotos, setCameraShift, type BulkOp } from "@/app/actions/studio-arrange";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 import type { Section } from "@/lib/album-order";
+import type { SavedLook } from "@/lib/photo-edit";
 import { QC_LABEL, QC_LABEL_EN, type QcFlag } from "@/lib/photo-qc";
 import { studioMediaUrl } from "@/lib/studio-tags";
 import { BeforeButton } from "./BeforeButton";
 import { DeletePhotoButton } from "./DeletePhotoButton";
 import { HideButton } from "./QualityCheck";
 import { AlbumOrganizer, type OrganizerProps } from "./AlbumOrganizer";
+
+// Trình chỉnh ảnh nặng hơn lưới: chỉ tải khi mở
+const PhotoEditor = dynamic(() => import("@/components/studio/PhotoEditor").then((m) => m.PhotoEditor), { ssr: false });
 
 export type GridPhoto = {
   id: string;
@@ -33,15 +39,19 @@ export type GridPhoto = {
   /** Giờ trên máy ảnh, chưa chỉnh lệch */
   at: number | null;
   camera: string | null;
+  /** Công thức chỉnh đang áp dụng (photo-edit.ts), null = chưa chỉnh */
+  edit: unknown;
+  /** Phiên bản file chưa chỉnh */
+  baseV: string;
 };
 
-type Props = Omit<OrganizerProps, "photos"> & { photos: GridPhoto[] };
+type Props = Omit<OrganizerProps, "photos"> & { photos: GridPhoto[]; looks: SavedLook[]; hasLogo: boolean; /** ?chinh=: mở sẵn trình chỉnh ảnh này */ open?: string };
 
 /**
  * Lưới ảnh của chủ album: xem theo phần, và chế độ "Chọn nhiều ảnh" để ẩn, xóa, chuyển phần, đổi bìa… một lượt.
  * Giữ Shift khi bấm để chọn cả dãy.
  */
-export function AlbumGrid({ photos, ...organizer }: Props) {
+export function AlbumGrid({ photos, looks, hasLogo, open, ...organizer }: Props) {
   const { albumId, sections, shifts } = organizer;
   const tr = useTr();
   const [selecting, setSelecting] = useState(false);
@@ -49,6 +59,14 @@ export function AlbumGrid({ photos, ...organizer }: Props) {
   const last = useRef<string | null>(null);
   const [busy, start] = useTransition();
   const [error, setError] = useState("");
+  const router = useRouter();
+  const [editing, setEditing] = useState<{ start: string; chosen: string[] } | null>(() => (open && photos.some((p) => p.id === open) ? { start: open, chosen: [] } : null));
+  const closeEditor = (changed: boolean) => {
+    setEditing(null);
+    // Bỏ ?chinh= để tải lại trang không mở lại trình chỉnh
+    if (open) router.replace(`/dashboard/studio/${albumId}#anh`, { scroll: false });
+    if (changed) router.refresh();
+  };
 
   // Ảnh vừa bị xóa (ở đây hoặc tab khác) tự rời khỏi phần đang chọn
   const ids = useMemo(() => photos.filter((p) => chosen.has(p.id)).map((p) => p.id), [photos, chosen]);
@@ -146,7 +164,7 @@ export function AlbumGrid({ photos, ...organizer }: Props) {
           )}
           <div className="columns-2 gap-3 sm:columns-3 lg:columns-4">
             {g.photos.map((p) => (
-              <Photo key={p.id} p={p} albumId={albumId} selecting={selecting} on={chosen.has(p.id)} onToggle={toggle} />
+              <Photo key={p.id} p={p} onEdit={() => setEditing({ start: p.id, chosen: [] })} albumId={albumId} selecting={selecting} on={chosen.has(p.id)} onToggle={toggle} />
             ))}
           </div>
         </div>
@@ -158,6 +176,7 @@ export function AlbumGrid({ photos, ...organizer }: Props) {
             <b className="mr-1 tabular-nums" role="status">
               {busy ? tr("Đang lưu…", "Saving…") : tr(`${ids.length} ảnh`, `${ids.length} selected`)}
             </b>
+            <BarButton disabled={busy || !ids.length} onClick={() => setEditing({ start: ids[0], chosen: ids })}>{tr("Chỉnh ảnh", "Edit")}</BarButton>
             <BarButton disabled={busy || !ids.length} onClick={() => act({ op: "hide" })}>{tr("Ẩn", "Hide")}</BarButton>
             <BarButton disabled={busy || !ids.length} onClick={() => act({ op: "show" })}>{tr("Hiện", "Show")}</BarButton>
             <select
@@ -221,6 +240,7 @@ export function AlbumGrid({ photos, ...organizer }: Props) {
           {error && <p className="mt-2 text-xs font-semibold text-red-600">{error}</p>}
         </div>
       )}
+      {editing && <PhotoEditor albumId={albumId} photos={photos} sections={sections} start={editing.start} chosen={editing.chosen} looks={looks} hasLogo={hasLogo} onClose={closeEditor} />}
     </section>
   );
 }
@@ -241,7 +261,7 @@ function BarButton({ disabled, onClick, children }: { disabled: boolean; onClick
   );
 }
 
-function Photo({ p, albumId, selecting, on, onToggle }: { p: GridPhoto; albumId: string; selecting: boolean; on: boolean; onToggle: (id: string, range: boolean) => void }) {
+function Photo({ p, albumId, selecting, on, onToggle, onEdit }: { p: GridPhoto; onEdit: () => void; albumId: string; selecting: boolean; on: boolean; onToggle: (id: string, range: boolean) => void }) {
   const tr = useTr();
   const label = p.caption ?? p.fileName ?? tr("Ảnh", "Photo");
   return (
@@ -256,10 +276,11 @@ function Photo({ p, albumId, selecting, on, onToggle }: { p: GridPhoto; albumId:
         style={{ aspectRatio: `${p.width} / ${p.height}` }}
       />
       {!selecting && <BeforeButton id={p.id} has={p.before} />}
-      {(p.hidden || p.cover || p.flags.length > 0) && (
+      {(p.hidden || p.cover || !!p.edit || p.flags.length > 0) && (
         <span className={`absolute top-2 flex flex-wrap gap-1 text-[10px] font-semibold ${selecting ? "left-11" : "left-2"}`}>
           {p.cover && <span className="rounded-full bg-white px-2 py-0.5 text-stone-900">{tr("Ảnh bìa", "Cover")}</span>}
           {p.hidden && <span className="rounded-full bg-stone-900/80 px-2 py-0.5 text-white">{tr("Đã ẩn", "Hidden")}</span>}
+          {!!p.edit && <span className="rounded-full bg-stone-900/80 px-2 py-0.5 text-white">{tr("Đã chỉnh", "Edited")}</span>}
           {p.flags.map((f) => (
             <span key={f} className="rounded-full bg-red-600/90 px-2 py-0.5 text-white">
               {tr(QC_LABEL[f as QcFlag] ?? f, QC_LABEL_EN[f as QcFlag] ?? f)}
@@ -267,7 +288,7 @@ function Photo({ p, albumId, selecting, on, onToggle }: { p: GridPhoto; albumId:
           ))}
         </span>
       )}
-      <figcaption className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-8 text-[11px] font-semibold text-white">
+      <figcaption className="absolute inset-x-0 bottom-0 flex flex-col items-start justify-between gap-1 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-8 text-[11px] sm:flex-row sm:items-center sm:gap-2 font-semibold text-white">
         <span className="flex min-w-0 flex-wrap gap-x-1.5">
           <span><Icon name="heart" className="fill-current" /> {p.likeCount}</span>
           {p.picked && <span>· {tr("Khách chọn", "Picked")}</span>}
@@ -276,6 +297,7 @@ function Photo({ p, albumId, selecting, on, onToggle }: { p: GridPhoto; albumId:
         </span>
         {!selecting && (
           <span className="flex gap-1">
+            <button type="button" onClick={onEdit} className="rounded-full bg-white px-2.5 py-1 text-stone-900 transition hover:bg-rose-100">{tr("Chỉnh", "Edit")}</button>
             <HideButton albumId={albumId} id={p.id} hidden={p.hidden} />
             <DeletePhotoButton id={p.id} />
           </span>

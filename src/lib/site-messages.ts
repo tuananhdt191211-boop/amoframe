@@ -15,6 +15,10 @@ const EN: Record<string, string> = {
   // Thay ảnh trong album (src/lib/studio-ingest.ts)
   "Ảnh cần thay không còn trong album": "The photo to replace is no longer in the album",
   "Ảnh vừa được đổi ở nơi khác, thử lại": "The photo was just changed elsewhere, try again",
+  // Chỉnh ảnh trong album (src/lib/studio-edit.ts)
+  "Không tìm thấy file ảnh để chỉnh": "The photo file to edit was not found",
+  "Nhập tên công thức": "Enter a name for the look",
+  "Mỗi Studio lưu tối đa 30 công thức, xóa bớt trước nhé": "A Studio can save up to 30 looks, delete one first",
   // Đặt in ảnh (src/app/actions/prints.ts)
   "Chọn loại sản phẩm in": "Choose a print product type",
   "Nhập tên sản phẩm (vd Ảnh in 13x18)": "Enter a product name (e.g. 13x18 print)",

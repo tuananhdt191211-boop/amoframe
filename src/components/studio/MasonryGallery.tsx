@@ -70,6 +70,8 @@ type Props = {
   allowDownload?: boolean;
   /** Người xem là chủ album (hoặc admin sửa được): khung xem ảnh có nút xóa */
   canDelete?: boolean;
+  /** Trang quản lý album: khung xem ảnh có thêm nút Chỉnh mở trình chỉnh ảnh ở đó */
+  editHref?: string;
   /** Tắt nút tim (album riêng tư) */
   canLike?: boolean;
   /** Hiện tên tác giả trên từng ảnh (feed Khám phá) */
@@ -144,7 +146,7 @@ function retryThumb(e: SyntheticEvent<HTMLImageElement>) {
  * Bấm ảnh mở Lightbox: bản preview, EXIF hoặc thông số tranh, tim, lưu, bình luận, chọn ảnh + ghi chú (proofing),
  * tải bản gốc khi được phép.
  */
-export function MasonryGallery({ items: allItems, sections, viewer, allowDownload = false, canDelete = false, canLike = true, showAuthor = false, proofingAlbumId, pickLimit = null, printHref, emptyText }: Props) {
+export function MasonryGallery({ items: allItems, sections, viewer, allowDownload = false, canDelete = false, editHref, canLike = true, showAuthor = false, proofingAlbumId, pickLimit = null, printHref, emptyText }: Props) {
   const tr = useTr();
   const [liked, setLiked] = useState(() => new Set<string>());
   const [saved, setSaved] = useState(() => new Set<string>());
@@ -497,6 +499,7 @@ export function MasonryGallery({ items: allItems, sections, viewer, allowDownloa
           onSave={loggedIn ? save : undefined}
           allowDownload={allowDownload}
           onDelete={canDelete ? removePhoto : undefined}
+          editHref={canDelete ? editHref : undefined}
           printHref={printHref}
           proofing={
             proofing
@@ -537,6 +540,7 @@ type LightboxProps = {
   allowDownload: boolean;
   /** Chỉ có khi người xem được xóa ảnh */
   onDelete?: (item: GalleryItem) => Promise<void>;
+  editHref?: string;
   printHref?: string;
   proofing?: {
     picks: Record<string, string>;
@@ -564,7 +568,7 @@ const ARROW = "absolute top-1/2 z-10 hidden size-12 -translate-y-1/2 place-conte
  * nên chuyển ảnh không vẽ lại cả lưới phía sau.
  * Máy tính: thông tin ở cột phải. Điện thoại: ảnh phủ kín màn hình, thanh nút phía dưới, thông tin mở thành tấm trượt.
  */
-function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, canLike, savedIds, onSave, allowDownload, onDelete, printHref, proofing }: LightboxProps) {
+function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, canLike, savedIds, onSave, allowDownload, onDelete, editHref, printHref, proofing }: LightboxProps) {
   const [at, setIndex] = useState(start);
   // Vừa xóa ảnh cuối thì danh sách ngắn đi trước khi khung xem ảnh báo vị trí mới
   const index = Math.min(at, items.length - 1);
@@ -785,6 +789,11 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
               {compare ? tr("Xem ảnh đã chỉnh", "Show edited") : tr("So sánh trước / sau", "Compare before / after")}
             </button>
           )}
+          {editHref && (
+            <Link href={`${editHref}?chinh=${item.id}`} className={`ml-auto flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/35 px-3.5 text-sm font-semibold backdrop-blur transition hover:bg-white/20 ${hide ? "" : "pointer-events-auto"}`}>
+              <Icon name="sliders" /> {tr("Chỉnh", "Edit")}
+            </Link>
+          )}
           {onDelete && (
             <button
               type="button"
@@ -795,7 +804,7 @@ function Lightbox({ items, start, onClose, onLeave, likedIds, countOf, onLike, c
                 await onDelete(item);
                 setDeleting(false);
               }}
-              className={`ml-auto flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/35 px-3.5 text-sm font-semibold backdrop-blur transition hover:bg-red-600 disabled:opacity-50 ${hide ? "" : "pointer-events-auto"}`}
+              className={`${editHref ? "" : "ml-auto"} flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/35 px-3.5 text-sm font-semibold backdrop-blur transition hover:bg-red-600 disabled:opacity-50 ${hide ? "" : "pointer-events-auto"}`}
             >
               <Icon name="trash" /> {deleting ? tr("Đang xóa…", "Deleting…") : tr("Xóa", "Delete")}
             </button>

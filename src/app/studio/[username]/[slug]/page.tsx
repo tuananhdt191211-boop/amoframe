@@ -146,6 +146,7 @@ async function Gallery({ album }: { album: Album }) {
         albumId={album.id}
         items={items}
         sections={readSections(album.sections)}
+        editHref={`/dashboard/studio/${album.id}`}
         canDelete={user?.id === album.profile.userId || hasPermission(user, "studio:edit_any")}
         allowDownload={download}
         canLike={album.visibility !== "PRIVATE"}

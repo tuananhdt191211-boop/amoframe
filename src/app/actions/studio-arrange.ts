@@ -102,7 +102,7 @@ export async function editPhotos(albumId: string, ids: string[], o: BulkOp) {
       ]);
       return done(a, "đổi ảnh bìa");
     case "delete": {
-      const rows = await db.studioMedia.findMany({ where, select: { id: true, sizeBytes: true, thumbKey: true, previewKey: true, originalKey: true, beforeKey: true } });
+      const rows = await db.studioMedia.findMany({ where, select: { id: true, sizeBytes: true, thumbKey: true, previewKey: true, originalKey: true, beforeKey: true, editBaseKey: true } });
       const gone = await removeMediaRows(a.profileId, rows);
       return done(a, `xóa ${gone} ảnh`, "STUDIO_MEDIA_DELETE");
     }
