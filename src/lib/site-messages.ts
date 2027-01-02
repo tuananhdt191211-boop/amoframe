@@ -106,6 +106,7 @@ const EN: Record<string, string> = {
   "Yêu cầu không hợp lệ": "Invalid request",
   "Không có quyền": "Not allowed",
   "Slideshow dành cho gói Premium trở lên": "The slideshow comes with Premium and above",
+  "Gợi ý nhạc ngày cưới dành cho gói Premium trở lên": "Wedding day song ideas come with Premium and above",
   "Chỉ nhận video MP4, MOV hoặc WebM": "Only MP4, MOV or WebM videos",
   "File video không hợp lệ": "Invalid video file",
   "Video quá lớn (tối đa 1GB). Hãy xuất bản nhẹ hơn, VD 1080p H.264.": "The video is too large (1GB max). Export a lighter version, e.g. 1080p H.264.",

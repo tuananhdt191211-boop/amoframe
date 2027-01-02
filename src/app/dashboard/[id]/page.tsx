@@ -156,6 +156,21 @@ export default async function EditWeddingPage({ params }: PageProps<"/dashboard/
         <span className="shrink-0 text-rose-600"><Icon name="arrowRight" /></span>
       </Link>
 
+      <Link
+        href={`/dashboard/${wedding.id}/music`}
+        className="card flex items-center justify-between gap-4 transition hover:bg-stone-50"
+      >
+        <span>
+          <span className="block text-lg font-semibold"><Icon name="music" /> {t("Nhạc ngày cưới", "Wedding day music")}</span>
+          <span className="mt-1 block text-sm text-stone-500">
+            {plan.musicIdeas
+              ? t("Gợi ý bài hát cho từng phần, từ lễ gia tiên đến lúc tiễn khách, rồi gửi danh sách cho MC.", "Song ideas for every part, from the family ceremony to the farewell, ready to send to your MC.")
+              : t("Gợi ý bài hát cho từng phần của đám cưới (gói Premium trở lên).", "Song ideas for every part of the wedding (Premium and above).")}
+          </span>
+        </span>
+        <span className="shrink-0 text-rose-600"><Icon name="arrowRight" /></span>
+      </Link>
+
       {next && (
         <div className="card flex flex-wrap items-center justify-between gap-4 border-amber-200 bg-amber-50">
           <div>

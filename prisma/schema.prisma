@@ -169,6 +169,8 @@ model Wedding {
   songRequests Boolean  @default(true)
   /// Trạm phát nhạc: xáo thứ tự danh sách phát mỗi lần khách mở thiệp
   musicShuffle Boolean  @default(false)
+  /// Nhạc ngày cưới cặp đôi chọn cho từng phần của đám cưới (src/lib/wedding-songs.ts). null = chưa tạo. Riêng tư, không đưa ra thiệp
+  musicPlan    Json?
   /// Album ảnh: "auto" (theo mẫu) | "coverflow" (carousel 3D) | "flip" (lật ảnh); xem src/lib/album.ts
   albumStyle   String   @default("auto")
   /// Số giây tự chuyển ảnh trong carousel; 0 = không tự chuyển

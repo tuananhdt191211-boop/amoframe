@@ -197,6 +197,14 @@ const GROUPS: Group[] = [
         },
         tag: "paid",
       },
+      {
+        t: { vi: "Gợi ý nhạc ngày cưới", en: "Wedding day song ideas" },
+        d: {
+          vi: "Chọn gu nhạc, nhận ngay danh sách bài hát cho từng phần: lễ gia tiên, đón khách, vào lễ đường, trao nhẫn, cắt bánh, tiễn khách. Gửi cho MC trong một lần bấm.",
+          en: "Pick your taste and get songs for every part: family ceremony, welcome, entrance, rings, cake, farewell. Send the list to your MC in one tap.",
+        },
+        tag: "paid",
+      },
     ],
   },
   {
@@ -455,6 +463,7 @@ const compareRows = (prices: PlanPrices): [L, L | string, L | string, L | string
   [{ vi: "Màn mở bằng video", en: "Video opening" }, no, yes, yes],
   [{ vi: "Hộp quà mừng QR", en: "Gift box with QR" }, no, yes, yes],
   [{ vi: "Slide chiếu tại tiệc", en: "Reception slideshow" }, no, yes, yes],
+  [{ vi: "Gợi ý nhạc ngày cưới", en: "Wedding day song ideas" }, no, yes, yes],
   [{ vi: `Dòng "Tạo bởi ${SITE_NAME}"`, en: `"Made with ${SITE_NAME}" line` }, { vi: "Có", en: "Shown" }, { vi: "Không", en: "None" }, { vi: "Không", en: "None" }],
   [{ vi: "Người chỉnh thiệp 1-1", en: "1-on-1 design help" }, no, no, yes],
 ];
