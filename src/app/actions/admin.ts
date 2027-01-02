@@ -695,7 +695,7 @@ export async function saveHomePlaylist(_prev: FormState, form: FormData): Promis
   const actor = await requirePermission("music:manage");
   const ids = [...new Set(form.getAll("track").map(String))];
   const enabled = form.has("enabled");
-  if (enabled && !ids.length) return { message: "Chọn ít nhất một bài hoặc tắt nhạc trang chủ." };
+  if (enabled && !ids.length) return { message: "Chọn ít nhất một bài hoặc tắt nhạc nền website." };
   if (ids.length > 500 || ids.some((id) => id.length > 128)) return { message: "Danh sách không hợp lệ hoặc vượt quá 500 bài." };
   if ((await resolveHomeTracks(ids)).length !== ids.length) return { message: "Có bài không còn trong kho chung. Vui lòng tải lại trang." };
   const value = JSON.stringify({ enabled, ids });
@@ -707,5 +707,5 @@ export async function saveHomePlaylist(_prev: FormState, form: FormData): Promis
   updateTag(HOME_MUSIC_KEY);
   await logAdminAction({ actorId: actor.id, action: "SETTINGS_UPDATE", targetType: "SETTINGS", targetId: HOME_MUSIC_KEY, metadata: { enabled, count: ids.length } });
   refresh();
-  return { ok: true, message: enabled ? `Đã lưu ${ids.length} bài cho trang chủ.` : "Đã tắt nhạc trang chủ." };
+  return { ok: true, message: enabled ? `Đã lưu ${ids.length} bài cho website.` : "Đã tắt nhạc nền website." };
 }

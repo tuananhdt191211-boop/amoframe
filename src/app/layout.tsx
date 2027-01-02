@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { SiteMusic } from "@/components/HomeMusic";
+import { getHomeTracks } from "@/lib/home-music";
 import type { Metadata, Viewport } from "next";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
 import { AppTabBar } from "@/components/app/AppTabBar";
@@ -39,6 +42,14 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+async function BackgroundMusic() {
+  const tracks = await getHomeTracks().catch((error) => {
+    console.error("Unable to load background music", error);
+    return [];
+  });
+  return tracks.length ? <SiteMusic tracks={tracks} /> : null;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // data-app do script trong <head> đặt trước khi vẽ (chỉ khi chạy như app), nên React không so thuộc tính này
@@ -50,6 +61,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col font-sans">
         {children}
+        <Suspense fallback={null}>
+          <BackgroundMusic />
+        </Suspense>
         <AppTabBar />
         <PwaRegister />
         <ErrorReporter />

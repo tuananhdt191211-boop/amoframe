@@ -1,5 +1,3 @@
-import { HomeMusic } from "@/components/HomeMusic";
-import { getHomeTracks } from "@/lib/home-music";
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/mau */
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
@@ -54,7 +52,7 @@ const SERVICES: { href: string; img: string }[] = [
 
 /** Trang chủ giới thiệu; bản tiếng Anh ở /en (src/app/en/page.tsx) */
 export async function Landing({ lang }: { lang: SiteLang }) {
-  const [prices, tracks] = await Promise.all([getPlanPrices(), getHomeTracks()]);
+  const prices = await getPlanPrices();
   const c = landingCopy(lang, prices);
   const ui = SITE_TEXT[lang];
   const create = createHrefIn(lang);
@@ -80,7 +78,6 @@ export async function Landing({ lang }: { lang: SiteLang }) {
 
   return (
     <div className="lx-page hm hm-paper flex flex-1 flex-col">
-      <HomeMusic tracks={tracks} lang={lang} />
       <JsonLd
         graph={[
           organizationLd(),

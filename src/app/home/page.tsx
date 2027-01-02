@@ -1,5 +1,3 @@
-import { HomeMusic } from "@/components/HomeMusic";
-import { getHomeTracks } from "@/lib/home-music";
 import { InvitationViewer } from "@/components/InvitationViewer";
 /* eslint-disable @next/next/no-img-element -- ảnh Studio đi qua route có kiểm tra quyền */
 import { Film } from "@/components/motion/Film";
@@ -37,7 +35,7 @@ export const metadata: Metadata = { title: "Trang chủ · Home", robots: { inde
 export default async function PersonalHome() {
   const user = await getCurrentUser();
   if (!user) return <Landing lang="vi" />;
-  const [wedding, studio, t, push, tracks] = await Promise.all([getWeddingHome(user.id), getStudioHome(user.id), getTr(), vapidKeys().catch(() => null), getHomeTracks()]);
+  const [wedding, studio, t, push] = await Promise.all([getWeddingHome(user.id), getStudioHome(user.id), getTr(), vapidKeys().catch(() => null)]);
   // Tên người Việt gọi bằng chữ cuối ("Nguyễn Thu Trang" → Trang); tên ngắn (vd "Mây Studio") giữ nguyên
   const words = (user.name || user.email.split("@")[0]).trim().split(/\s+/);
   const name = words.length >= 3 ? words.at(-1) : words.join(" ");
@@ -73,7 +71,6 @@ export default async function PersonalHome() {
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader />
-      <HomeMusic tracks={tracks} lang={t.lang} />
       <main className="ui-stagger mx-auto w-full max-w-6xl flex-1 px-5 pb-24 pt-8 sm:pt-14 lg:px-8" style={{ "--d0": "0.05s" } as CSSProperties}>
         <header>
           <p className="text-xs font-medium text-stone-500">{formatDay(dayKey(new Date()), t.lang)}</p>

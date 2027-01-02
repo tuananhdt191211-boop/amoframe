@@ -151,13 +151,13 @@ export function HomePlaylistForm({ tracks, settings }: { tracks: PlayerTrack[]; 
   return (
     <form action={save} id="home-music" className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Nhạc trang chủ · {selected.length} bài</h2>
+        <h2 className="text-lg font-semibold">Nhạc nền website · {selected.length} bài</h2>
         <label className="flex items-center gap-2 text-sm font-medium">
-          <input type="checkbox" name="enabled" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> Bật nhạc trang chủ
+          <input type="checkbox" name="enabled" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> Bật nhạc nền website
         </label>
       </div>
-      <p className="text-sm text-stone-600">Trang chủ tự phát một bài ngẫu nhiên khi tải. Nếu trình duyệt chặn, nhạc bắt đầu khi khách chạm vào trang. Chọn nhạc có sẵn hoặc tải bài vào kho chung bên dưới. Danh sách này độc lập với nhạc trên thiệp cưới.</p>
-      <input type="search" aria-label="Tìm nhạc trang chủ" placeholder="Tìm tên bài, nghệ sĩ…" value={query} onChange={(e) => setQuery(e.target.value)} className="field-input" />
+      <p className="text-sm text-stone-600">Nhạc tự phát ngẫu nhiên khi vào website và tiếp tục khi chuyển trang. Nếu trình duyệt chặn, nhạc bắt đầu khi khách chạm vào trang. Chọn nhạc có sẵn hoặc tải bài vào kho chung bên dưới. Thiệp cưới, thư tay, sách ảnh và trình chiếu dùng nhạc riêng.</p>
+      <input type="search" aria-label="Tìm nhạc nền website" placeholder="Tìm tên bài, nghệ sĩ…" value={query} onChange={(e) => setQuery(e.target.value)} className="field-input" />
       {selected.map((track) => <input key={track.id} type="hidden" name="track" value={track.id} />)}
       <div className="max-h-72 divide-y divide-stone-100 overflow-auto">
         {tracks.filter((t) => `${t.title} ${t.artist ?? ""}`.toLowerCase().includes(query.trim().toLowerCase())).map((t) => (
@@ -178,7 +178,7 @@ export function HomePlaylistForm({ tracks, settings }: { tracks: PlayerTrack[]; 
         ))}
       </div>
       {preview && <audio key={preview} src={preview} className="w-full" controls autoPlay onEnded={() => setPreview("")} />}
-      <button type="submit" disabled={pending} className="btn-primary">{pending ? "Đang lưu…" : "Lưu nhạc trang chủ"}</button>
+      <button type="submit" disabled={pending} className="btn-primary">{pending ? "Đang lưu…" : "Lưu nhạc nền website"}</button>
       <p role="status" className={result.ok ? "text-sm text-emerald-700" : "text-sm text-red-700"}>{result.message}</p>
     </form>
   );
