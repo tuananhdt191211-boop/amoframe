@@ -44,6 +44,17 @@ const EN: Record<string, string> = {
   "Email hoặc mật khẩu không đúng": "Incorrect email or password",
   "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.": "Too many failed attempts. Please try again in 15 minutes.",
   "Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ.": "This account has been locked. Please contact support.",
+  // Duyệt phim (src/app/actions/films.ts)
+  "Không tìm thấy phim": "Film not found",
+  "Nhập tên phim": "Enter a film title",
+  "Có một bản đang tải dở. Xóa bản đó rồi tải lại.": "A cut is still unfinished. Delete it, then upload again.",
+  "Bản này không nhận góp ý nữa, tải lại trang để xem bản mới nhất": "This cut is closed for notes. Reload the page to see the latest one",
+  "Cho Studio biết tên bạn": "Tell the Studio your name",
+  "Viết góp ý hoặc chọn một nhãn": "Write a note or pick a label",
+  "Mốc thời gian không hợp lệ": "Invalid time",
+  "Góp ý này không sửa được nữa": "This note can no longer be changed",
+  "Góp ý này không còn nữa": "This note no longer exists",
+  "Chưa có góp ý nào để gửi": "There are no notes to send yet",
   // Tài khoản, ảnh đại diện, thông báo đẩy
   "Đăng nhập để đổi ảnh": "Log in to change your photo",
   "Bạn đổi ảnh nhiều quá, thử lại sau một giờ nhé": "Too many photo changes, try again in an hour",

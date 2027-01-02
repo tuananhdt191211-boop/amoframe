@@ -43,7 +43,7 @@ export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[
           note: u.studio
             ? { vi: "Album, hồ sơ, thống kê tuần", en: "Albums, profile, weekly stats" }
             : { vi: "Portfolio miễn phí cho thợ chụp, họa sĩ", en: "Free portfolio for photographers and artists" },
-          match: (p) => p === "/dashboard/studio" || /^\/dashboard\/studio\/(?!calendar|saved|contracts|domain|reviews|clients|finance|prints)/.test(p),
+          match: (p) => p === "/dashboard/studio" || /^\/dashboard\/studio\/(?!calendar|saved|contracts|domain|reviews|clients|finance|prints|films)/.test(p),
         },
         ...(creator
           ? ([
@@ -51,6 +51,7 @@ export function menuGroups(u: MenuUser): { title: MenuText; items: MenuItem[] }[
               { href: "/dashboard/studio/contracts", studioWork: true, icon: "contract", label: { vi: "Hợp đồng & thanh toán", en: "Contracts & payments" }, note: { vi: "Báo giá, khách ký online, PDF, thu tiền nhiều đợt", en: "Quotes, online signing, PDF, installments" } },
               { href: "/dashboard/studio/clients", studioWork: true, icon: "users", label: { vi: "Khách hàng", en: "Clients" }, note: { vi: "Hồ sơ khách: lịch, hợp đồng, album, tiền", en: "Client records: bookings, contracts, albums, money" } },
               { href: "/dashboard/studio/finance", studioWork: true, icon: "wallet", label: { vi: "Thu chi & công nợ", en: "Income & debts" }, note: { vi: "Lãi từng tháng, khách còn nợ", en: "Monthly profit, money owed" } },
+              { href: "/dashboard/studio/films", studioWork: true, icon: "video", label: { vi: "Duyệt phim", en: "Film review" }, note: { vi: "Khách xem bản dựng, ghi chú từng đoạn cần sửa", en: "Clients watch a cut and note what to change" } },
               { href: "/dashboard/studio/prints", studioWork: true, icon: "printer", label: { vi: "Đơn in ảnh", en: "Print orders" }, note: { vi: "Khách đặt in ảnh, khung, album trong album", en: "Clients order prints, frames, photo books" } },
               { href: "/dashboard/studio/reviews", studioWork: true, icon: "star", label: { vi: "Đánh giá từ khách", en: "Client reviews" }, note: { vi: "Gửi link mời, sao hiện trên trang Studio", en: "Invite links, stars on your Studio page" } },
               { href: "/dashboard/studio/domain", studioWork: true, icon: "domain", label: { vi: "Tên miền riêng", en: "Custom domain" }, note: { vi: "album.tenstudio.vn mở thẳng Studio của bạn", en: "album.yourstudio.com opens your Studio" } },

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { addAlbumVideo, deleteAlbumVideo, moveAlbumVideo } from "@/app/actions/studio";
 import { MAX_ALBUM_VIDEOS, PROVIDER_LABEL, formatDuration, parseVideoUrl, studioVideoPosterUrl, type VideoProvider } from "@/lib/studio-video";
@@ -31,6 +32,11 @@ export function VideoManager({ albumId, videos }: { albumId: string; videos: Row
             "Phim cưới, highlight, behind the scenes: tải file lên thẳng album hoặc dán link YouTube / Vimeo / Google Drive. Khách xem ngay trên album, theo đúng quyền xem của album; album công khai thì video còn hiện ở Khám phá.",
             "Wedding films, highlights, behind the scenes: upload the file into the album or paste a YouTube / Vimeo / Google Drive link. Clients watch them in the album, with the album's own access rules; public albums also show them on Explore.",
           )}
+        </p>
+        <p className="mt-2 text-sm">
+          <Link href="/dashboard/studio/films" className="font-semibold text-rose-600 hover:underline">
+            {tr("Phim chưa chốt? Gửi khách xem và ghi chú từng đoạn ở Duyệt phim", "Not final yet? Let your client watch and add notes in Film review")} <Icon name="arrowRight" />
+          </Link>
         </p>
       </div>
       {videos.length > 0 && (

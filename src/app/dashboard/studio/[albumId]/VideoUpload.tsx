@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { deleteAlbumVideo, finishStudioVideoUpload, startStudioVideoUpload } from "@/app/actions/studio";
 import { formatBytes, STUDIO_LIMITS } from "@/lib/studio-tags";
 import { UPLOAD_VIDEO_ACCEPT, formatDuration, uploadVideoExt } from "@/lib/studio-video";
-import { Aborted, probeVideo, runVideoUpload } from "@/lib/video-upload-client";
+import { Aborted, probeVideo, runVideoUpload, type VideoStart } from "@/lib/video-upload-client";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
 
@@ -13,8 +13,20 @@ const gb = (bytes: number | bigint) => `${Math.round(Number(bytes) / 1024 ** 3)}
 
 type Job = { name: string; size: number; sent: number; phase: "probe" | "upload" | "finish"; startedAt: number; at: number; warn: string | null };
 
-/** Tải file video (≤ 1GB) vào album: thẳng lên kho, ảnh bìa chụp từ khung hình */
-export function VideoUpload({ albumId, disabled }: { albumId: string; disabled: boolean }) {
+/** Nơi nhận video khác album (bản dựng ở Duyệt phim): chữ trên ô nhập, lời giới thiệu và các bước gọi máy chủ riêng */
+export type UploadTarget = {
+  intro: string;
+  label: string;
+  placeholder: string;
+  doneText: string;
+  start: (meta: { fileName: string; size: number; type: string; text: string | null; durationSec: number | null; width: number | null; height: number | null }) => Promise<VideoStart>;
+  posterUrl: (id: string) => string;
+  finish: (id: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  discard: (id: string) => Promise<unknown>;
+};
+
+/** Tải file video (≤ 1GB) vào album (hoặc `target`): thẳng lên kho, ảnh bìa chụp từ khung hình */
+export function VideoUpload({ albumId = "", disabled, target }: { albumId?: string; disabled: boolean; target?: UploadTarget }) {
   const tr = useTr();
   const [title, setTitle] = useState("");
   const [job, setJob] = useState<Job | null>(null);
@@ -57,26 +69,20 @@ export function VideoUpload({ albumId, disabled }: { albumId: string; disabled: 
       await runVideoUpload({
         file,
         poster: meta.poster,
-        start: () =>
-          startStudioVideoUpload({
-            albumId,
-            fileName: file.name,
-            size: file.size,
-            type: file.type,
-            title: title.trim() || null,
-            durationSec: meta.duration,
-            width: meta.width,
-            height: meta.height,
-          }),
-        posterUrl: (id) => `/api/studio/videos/${id}/poster`,
-        finish: finishStudioVideoUpload,
-        discard: deleteAlbumVideo,
+        start: () => {
+          const info = { fileName: file.name, size: file.size, type: file.type, durationSec: meta.duration, width: meta.width, height: meta.height };
+          const text = title.trim() || null;
+          return target ? target.start({ ...info, text }) : startStudioVideoUpload({ ...info, albumId, title: text });
+        },
+        posterUrl: target?.posterUrl ?? ((id) => `/api/studio/videos/${id}/poster`),
+        finish: target?.finish ?? finishStudioVideoUpload,
+        discard: target?.discard ?? deleteAlbumVideo,
         onUploading: () => setJob((j) => j && { ...j, phase: "upload", startedAt: Date.now(), at: Date.now(), warn }),
         onProgress: (sent) => setJob((j) => j && { ...j, sent, at: Date.now(), phase: sent >= file.size ? "finish" : j.phase }),
         signal: ctrl.signal,
         networkError: (d) => tr(`Không đẩy được video lên kho (${d}). Kiểm tra mạng rồi thử lại.`, `Could not upload the video (${d}). Check your connection and try again.`),
       });
-      setDone(warn ?? tr("Đã thêm video vào album.", "Video added to the album."));
+      setDone(warn ?? target?.doneText ?? tr("Đã thêm video vào album.", "Video added to the album."));
       setTitle("");
     } catch (e) {
       if (!(e instanceof Aborted)) setError(e instanceof Error && e.message ? e.message : tr("Chưa tải được video, thử lại sau", "Could not upload the video, try again later"));
@@ -95,7 +101,7 @@ export function VideoUpload({ albumId, disabled }: { albumId: string; disabled: 
   return (
     <div className="space-y-3 rounded-2xl border border-dashed border-stone-300 bg-stone-50/60 p-4">
       <p className="text-sm text-stone-600">
-        {tr(
+        {target?.intro ?? tr(
           `Tải file phim cưới, highlight lên thẳng album: MP4 / MOV / WebM, tối đa ${gb(STUDIO_LIMITS.MAX_VIDEO_BYTES)} mỗi video, tính vào dung lượng của Studio. Nên xuất 1080p H.264 để mọi máy đều xem được.`,
           `Upload wedding films and highlights straight into the album: MP4 / MOV / WebM, up to ${gb(STUDIO_LIMITS.MAX_VIDEO_BYTES)} each, counted in your Studio's storage. Export 1080p H.264 so every device can play it.`,
         )}
@@ -127,8 +133,8 @@ export function VideoUpload({ albumId, disabled }: { albumId: string; disabled: 
       ) : (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <label className="block flex-1">
-            <span className="field-label">{tr("Tên video (không bắt buộc)", "Video title (optional)")}</span>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder={tr("VD: Phim cưới highlight", "E.g. Wedding highlight film")} className="field-input" />
+            <span className="field-label">{target?.label ?? tr("Tên video (không bắt buộc)", "Video title (optional)")}</span>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={target ? 500 : 120} placeholder={target?.placeholder ?? tr("VD: Phim cưới highlight", "E.g. Wedding highlight film")} className="field-input" />
           </label>
           <label className={`btn-primary !px-5 !py-2.5 text-sm ${disabled ? "pointer-events-none opacity-50" : "cursor-pointer"}`}>
             <Icon name="upload" /> {tr("Chọn file video", "Choose a video file")}
