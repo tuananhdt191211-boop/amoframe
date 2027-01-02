@@ -529,6 +529,8 @@ model CreatorProfile {
   watermarkScale  Int             @default(22)
   /// Độ đậm logo, % (100 = giữ nguyên PNG)
   watermarkOpacity Int            @default(100)
+  /// Công thức màu riêng của Studio [{ id, name, look }] (photo-edit.ts readSavedLooks)
+  editPresets     Json?
   specialties     String[]         @default([])
   isPublic        Boolean          @default(true)
   /// Admin ẩn hồ sơ vi phạm: isPublic bị tắt và chủ hồ sơ không tự bật lại được cho tới khi admin bỏ ẩn
@@ -661,6 +663,10 @@ model StudioMedia {
   beforeKey   String?
   /// Dung lượng bản trước (đã cộng vào sizeBytes và storageBytes) để trừ đúng khi đổi / bỏ
   beforeBytes Int             @default(0)
+  /// Công thức chỉnh đang áp dụng (src/lib/photo-edit.ts PhotoEdit); null = chưa chỉnh trên web
+  edit        Json?
+  /// File chưa chỉnh để chỉnh tiếp / khôi phục: bản gốc "-orig" hoặc, khi ảnh không lưu bản gốc, bản xem "-lg" (đã tính vào sizeBytes)
+  editBaseKey String?
   /// Tên file gốc lúc tải lên: chủ studio copy danh sách ảnh khách chọn để lọc retouch
   fileName    String?
   /// Nguồn nhập (vd "gd:{id file Google Drive}") để không nhập trùng một ảnh vào album

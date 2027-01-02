@@ -184,7 +184,7 @@ export async function ingestStudioPhoto(album: IngestAlbum, raw: Buffer, mime: s
   return media;
 }
 
-function refreshAlbumTags(album: IngestAlbum) {
+export function refreshAlbumTags(album: Pick<IngestAlbum, "id" | "visibility" | "profile">) {
   revalidateTag(studioAlbumTag(album.id), { expire: 0 });
   revalidateTag(studioProfileTag(album.profile.username), { expire: 0 });
   if (album.visibility === "PUBLIC") revalidateTag(STUDIO_FEED_TAG, { expire: 0 });
@@ -219,13 +219,16 @@ async function replaceFiles(album: IngestAlbum, old: StudioMedia, f: NewFiles, o
         // Ảnh khác rồi: bộ lọc quét lại
         qcFlags: [],
         qcMetrics: Prisma.DbNull,
+        // File mới thay hẳn file cũ: công thức chỉnh trên web của file cũ không còn nghĩa
+        edit: Prisma.DbNull,
+        editBaseKey: null,
       },
     });
     if (!count) return null;
     await addStorage(tx, album.profileId, sizeBytes - old.sizeBytes);
     return tx.studioMedia.findUniqueOrThrow({ where: { id: old.id } });
   });
-  const drop = media ? [old.thumbKey, keepBefore ? null : old.previewKey, old.originalKey] : [f.thumbKey, f.previewKey, f.originalKey];
+  const drop = media ? [old.thumbKey, keepBefore ? null : old.previewKey, old.originalKey, old.editBaseKey] : [f.thumbKey, f.previewKey, f.originalKey];
   await Promise.allSettled(drop.filter((k): k is string => !!k).map((k) => deleteFile(k)));
   if (!media) throw new IngestError("Ảnh vừa được đổi ở nơi khác, thử lại", 409);
   refreshAlbumTags(album);

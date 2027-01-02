@@ -79,7 +79,7 @@ export async function addStorage(tx: Tx, profileId: string, delta: number) {
   await tx.$executeRaw`UPDATE "CreatorProfile" SET "storageBytes" = GREATEST(0, "storageBytes" + ${BigInt(Math.trunc(delta))}::bigint) WHERE "id" = ${profileId}`;
 }
 
-type MediaFiles = { id: string; sizeBytes: number; thumbKey: string; previewKey: string; originalKey: string | null; beforeKey: string | null };
+type MediaFiles = { id: string; sizeBytes: number; thumbKey: string; previewKey: string; originalKey: string | null; beforeKey: string | null; editBaseKey: string | null };
 
 /** Xóa một ảnh: trừ dung lượng rồi xóa các file */
 export async function removeStudioMedia(media: MediaFiles & { album: { profileId: string } }) {
@@ -94,7 +94,7 @@ export async function removeMediaRows(profileId: string, rows: MediaFiles[]) {
     await addStorage(tx, profileId, -deleted.reduce((n, d) => n + d.sizeBytes, 0));
     return new Set(deleted.map((d) => d.id));
   });
-  const keys = rows.filter((r) => gone.has(r.id)).flatMap((r) => [r.thumbKey, r.previewKey, r.originalKey, r.beforeKey]).filter((k): k is string => !!k);
+  const keys = rows.filter((r) => gone.has(r.id)).flatMap((r) => [r.thumbKey, r.previewKey, r.originalKey, r.beforeKey, r.editBaseKey]).filter((k): k is string => !!k);
   for (let i = 0; i < keys.length; i += 20) await Promise.allSettled(keys.slice(i, i + 20).map((k) => deleteFile(k)));
   return gone.size;
 }

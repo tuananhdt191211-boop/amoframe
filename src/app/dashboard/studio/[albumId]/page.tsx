@@ -19,6 +19,7 @@ import { PickGuestActions } from "./PickActions";
 import { VideoManager } from "./VideoManager";
 import { QualityCheck } from "./QualityCheck";
 import { judge, shotOrder, unpackQc } from "@/lib/photo-qc";
+import { readSavedLooks } from "@/lib/photo-edit";
 import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
 import { daysLeft, lastOpenDay } from "@/lib/studio-expiry";
@@ -45,8 +46,8 @@ function ExpiryChip({ expiresAt, t }: { expiresAt: Date; t: Awaited<ReturnType<t
   );
 }
 
-export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashboard/studio/[albumId]">) {
-  const [{ albumId }, t, user] = await Promise.all([params, getTr(), requireUser()]);
+export default async function StudioAlbumAdminPage({ params, searchParams }: PageProps<"/dashboard/studio/[albumId]">) {
+  const [{ albumId }, { chinh }, t, user] = await Promise.all([params, searchParams, getTr(), requireUser()]);
   const album = await getMyStudioAlbum(albumId);
   if (!album) notFound();
   // Admin (studio:edit_any) mở album của Studio khác: quay về trang quản trị, bỏ phần chỉ chủ Studio dùng được
@@ -321,8 +322,13 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
         order={readOrder(album.photoOrder)}
         sections={readSections(album.sections)}
         shifts={readShifts(album.cameraShifts)}
+        looks={readSavedLooks(album.profile.editPresets)}
+        hasLogo={album.watermarkPreview && !!album.profile.watermarkKey}
+        open={typeof chinh === "string" ? chinh : undefined}
         photos={album.items.map((m) => ({
           id: m.id,
+          edit: m.edit,
+          baseV: mediaVersion(m.editBaseKey ?? m.originalKey ?? m.previewKey),
           v: mediaVersion(m.previewKey),
           width: m.width,
           height: m.height,
