@@ -15,6 +15,7 @@ const API = "https://www.googleapis.com/drive/v3/files";
 const FOLDER = "application/vnd.google-apps.folder";
 /** Drive gửi về; sharp đọc được các loại này */
 export const DRIVE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+const SHORTCUT = "application/vnd.google-apps.shortcut";
 const MAX_FOLDERS = 60;
 export const MAX_DRIVE_FILES = 3000;
 
@@ -42,7 +43,10 @@ export const isDriveId = (s: string) => ID.test(s);
 
 /** Link Drive → thư mục hoặc file (kèm resourcekey của link chia sẻ cũ) */
 export function parseDriveLink(input: string): { kind: "folder" | "file"; id: string; resourceKey: string | null } | null {
-  const raw = input.trim();
+  // Link chép từ Zalo hay kèm chữ phía trước ("Ảnh cưới: https://…"), link gõ tay hay thiếu https://
+  const text = input.trim();
+  const found = text.match(/(?:https?:\/\/)?(?:[\w-]+\.)?(?:drive|docs)\.google\.com\/[^\s"'<>]+/i)?.[0];
+  const raw = found ? `https://${found.replace(/^https?:\/\//i, "")}` : text;
   if (isDriveId(raw)) return { kind: "folder", id: raw, resourceKey: null };
   let u: URL;
   try {
@@ -68,6 +72,7 @@ const RATE_LIMIT_RE = /rateLimitExceeded|userRateLimitExceeded|sharingRateLimitE
 /** Đợi trước mỗi lần thử lại (ms) */
 const RETRIES = [1500, 4000, 9000];
 
+/** resourceKey: các cặp "id/khóa", cách nhau bằng dấu phẩy */
 type Auth = { key: string; resourceKey?: string | null } | { token: string };
 
 async function call(url: string, auth: Auth, init: { signal?: AbortSignal } = {}) {
@@ -79,6 +84,8 @@ async function call(url: string, auth: Auth, init: { signal?: AbortSignal } = {}
     u.searchParams.set("key", auth.key);
     // Khóa API có thể bị giới hạn theo tên miền web: gửi Referer của web
     headers.Referer = `${siteUrl()}/`;
+    // Link chia sẻ kiểu cũ (có resourcekey): thiếu khóa này Google báo không tìm thấy
+    if (auth.resourceKey) headers["X-Goog-Drive-Resource-Keys"] = auth.resourceKey;
   }
   // Nhập cả thư mục là hàng trăm lượt gọi liên tiếp: Google hay chặn tạm (403 rateLimitExceeded / 429 / 5xx).
   // Đợi rồi thử lại vài lần thay vì báo lỗi ngay (trước đây mọi 403 bị báo nhầm là "chưa chia sẻ").
@@ -119,34 +126,46 @@ async function call(url: string, auth: Auth, init: { signal?: AbortSignal } = {}
   throw new DriveError(`Google Drive báo lỗi ${res.status}`, 502);
 }
 
-export type DriveImage = { id: string; name: string; size: number; mime: string; ok: boolean };
+export type DriveImage = { id: string; name: string; size: number; mime: string; ok: boolean; resourceKey?: string };
+type RawFile = { id: string; name: string; mimeType: string; size?: string; resourceKey?: string; shortcutDetails?: { targetId?: string; targetMimeType?: string; targetResourceKey?: string } };
+
+const RESOURCE_KEY = /^[\w-]{1,100}$/;
+/** Cặp "id/khóa" cho header của Google; khóa lạ thì bỏ */
+export const resourcePair = (id: string, key: unknown) => (typeof key === "string" && RESOURCE_KEY.test(key) ? `${id}/${key}` : null);
 
 /** Ảnh trong thư mục công khai, gồm cả thư mục con (tối đa MAX_FOLDERS thư mục, MAX_DRIVE_FILES ảnh) */
 export async function listPublicImages(link: { kind: "folder" | "file"; id: string; resourceKey: string | null }, key: string) {
-  const auth = { key };
+  const rootKey = resourcePair(link.id, link.resourceKey);
   if (link.kind === "file") {
-    const f = await fileMeta(link.id, { key, resourceKey: link.resourceKey });
+    const f = await fileMeta(link.id, { key, resourceKey: rootKey });
     return { files: [f], truncated: false, folderName: null as string | null };
   }
-  const root = (await (await call(`${API}/${link.id}?fields=id,name,mimeType`, { key, resourceKey: link.resourceKey })).json()) as { name: string; mimeType: string };
+  const root = (await (await call(`${API}/${link.id}?fields=id,name,mimeType`, { key, resourceKey: rootKey })).json()) as { name: string; mimeType: string };
   if (root.mimeType !== FOLDER) {
-    const f = await fileMeta(link.id, { key, resourceKey: link.resourceKey });
+    const f = await fileMeta(link.id, { key, resourceKey: rootKey });
     return { files: [f], truncated: false, folderName: null };
   }
   const files: DriveImage[] = [];
-  const queue = [link.id];
+  const queue = [{ id: link.id, key: rootKey }];
+  const seen = new Set([link.id]);
   let folders = 0;
   let truncated = false;
   while (queue.length && folders < MAX_FOLDERS) {
-    const folderId = queue.shift()!;
+    const { id: folderId, key: folderKey } = queue.shift()!;
     folders++;
     let pageToken = "";
     do {
       const q = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
-      const url = `${API}?q=${q}&pageSize=1000&orderBy=name_natural&includeItemsFromAllDrives=true&fields=nextPageToken,files(id,name,mimeType,size)${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`;
-      const data = (await (await call(url, auth)).json()) as { nextPageToken?: string; files: { id: string; name: string; mimeType: string; size?: string }[] };
-      for (const f of data.files) {
-        if (f.mimeType === FOLDER) queue.push(f.id);
+      const url = `${API}?q=${q}&pageSize=1000&orderBy=name_natural&includeItemsFromAllDrives=true&fields=nextPageToken,files(id,name,mimeType,size,resourceKey,shortcutDetails)${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`;
+      const data = (await (await call(url, { key, resourceKey: folderKey })).json()) as { nextPageToken?: string; files: RawFile[] };
+      for (const raw of data.files) {
+        // Lối tắt trong Drive: theo tới file / thư mục thật
+        const s = raw.mimeType === SHORTCUT ? raw.shortcutDetails : undefined;
+        const f: RawFile = s?.targetId && s.targetMimeType ? { id: s.targetId, name: raw.name, mimeType: s.targetMimeType, resourceKey: s.targetResourceKey } : raw;
+        // Một file / thư mục có thể nằm ở nhiều chỗ (lối tắt): chỉ lấy một lần
+        if (seen.has(f.id)) continue;
+        seen.add(f.id);
+        if (f.mimeType === FOLDER) queue.push({ id: f.id, key: resourcePair(f.id, f.resourceKey) });
         else if (f.mimeType.startsWith("image/")) files.push(toImage(f));
         if (files.length >= MAX_DRIVE_FILES) break;
       }
@@ -162,16 +181,17 @@ export async function listPublicImages(link: { kind: "folder" | "file"; id: stri
   return { files, truncated, folderName: root.name };
 }
 
-const toImage = (f: { id: string; name: string; mimeType: string; size?: string }): DriveImage => ({
+const toImage = (f: RawFile): DriveImage => ({
   id: f.id,
   name: f.name,
   size: Number(f.size ?? 0),
   mime: f.mimeType,
   ok: DRIVE_IMAGE_TYPES.has(f.mimeType),
+  ...(f.resourceKey && { resourceKey: f.resourceKey }),
 });
 
 async function fileMeta(id: string, auth: Auth) {
-  const f = (await (await call(`${API}/${id}?fields=id,name,mimeType,size,trashed`, auth)).json()) as { id: string; name: string; mimeType: string; size?: string; trashed?: boolean };
+  const f = (await (await call(`${API}/${id}?fields=id,name,mimeType,size,trashed,resourceKey`, auth)).json()) as RawFile & { trashed?: boolean };
   if (f.trashed) throw new DriveError("File đã nằm trong thùng rác của Drive", 404);
   return toImage(f);
 }

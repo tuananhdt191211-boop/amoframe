@@ -12,6 +12,9 @@ const EN: Record<string, string> = {
   // Ảnh ghép album Studio (src/app/actions/collages.ts)
   "Ảnh ghép cần ít nhất 2 ảnh của album này": "A collage needs at least 2 photos from this album",
   "Ảnh ghép này đã bị xóa": "This collage has been deleted",
+  // Thay ảnh trong album (src/lib/studio-ingest.ts)
+  "Ảnh cần thay không còn trong album": "The photo to replace is no longer in the album",
+  "Ảnh vừa được đổi ở nơi khác, thử lại": "The photo was just changed elsewhere, try again",
   // Đặt in ảnh (src/app/actions/prints.ts)
   "Chọn loại sản phẩm in": "Choose a print product type",
   "Nhập tên sản phẩm (vd Ảnh in 13x18)": "Enter a product name (e.g. 13x18 print)",

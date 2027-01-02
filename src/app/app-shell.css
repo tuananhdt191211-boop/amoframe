@@ -58,6 +58,14 @@ html[data-app] .under-header {
 html[data-app] body:has(.app-tabbar) .above-tabbar {
   bottom: calc(var(--tabbar) + 12px) !important;
 }
+/* Đang chọn nhiều ảnh: thanh chọn nằm đáy, ô tiến độ tải ảnh nhường chỗ lên dưới header */
+body:has([data-select-bar]) [data-upload-dock] {
+  bottom: auto !important;
+  top: 5rem;
+}
+body:has([data-select-bar]) [data-upload-dock="done"] {
+  display: none;
+}
 html[data-app] button,
 html[data-app] a {
   -webkit-user-select: none;

@@ -45,7 +45,7 @@ export async function readMe(user: { id: string; name: string | null; email: str
 /* ───────── Lịch ───────── */
 
 /** Ảnh bìa: ảnh đầu tiên không bị ẩn của album mới nhất */
-const FIRST_PHOTO = { where: { hiddenAt: null }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], take: 1, select: { id: true } } satisfies Prisma.StudioAlbum$itemsArgs;
+const FIRST_PHOTO = { where: { hiddenAt: null }, orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }], take: 1, select: { id: true } } satisfies Prisma.StudioAlbum$itemsArgs;
 const CLIENT_COVER = { select: { albums: { where: { items: { some: { hiddenAt: null } } }, orderBy: { createdAt: "desc" }, take: 1, select: { items: FIRST_PHOTO } } } } satisfies Prisma.StudioClientDefaultArgs;
 
 const BOOKING_SELECT = {

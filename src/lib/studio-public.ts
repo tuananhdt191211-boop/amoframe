@@ -130,7 +130,7 @@ export async function getPublicProfile(username: string) {
           items: {
             where: { hiddenAt: null },
             take: 1,
-            orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+            orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }],
             select: { id: true, width: true, height: true },
           },
         },
@@ -193,6 +193,7 @@ export async function getAlbumMetaBySlug(username: string, slug: string) {
       description: true,
       visibility: true,
       allowDownload: true,
+      sections: true,
       allowProofing: true,
       allowPrints: true,
       expiresAt: true,
@@ -235,6 +236,9 @@ export async function getCachedPublicAlbumItems(albumId: string) {
       metadata: true,
       originalKey: true,
       beforeKey: true,
+      previewKey: true,
+      sectionId: true,
+      isCover: true,
     },
   });
 }

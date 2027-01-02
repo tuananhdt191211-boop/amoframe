@@ -54,6 +54,8 @@ export async function preloadPicker() {
 }
 
 let client: TokenClient | null = null;
+/** Lỗi cửa sổ Google trả về lượt bấm hiện tại (client chỉ tạo một lần, không giữ reject của lượt đầu) */
+let failToken: (e: Error) => void = () => {};
 let token: { value: string; until: number } | null = null;
 
 export const pickerReady = () => !!(window as Win).google?.accounts && !!(window as Win).google?.picker;
@@ -63,11 +65,12 @@ function getToken(clientId: string) {
   if (token && token.until > Date.now() + 60_000) return Promise.resolve(token.value);
   const g = (window as Win).google!;
   return new Promise<string>((resolve, reject) => {
+    failToken = reject;
     client ??= g.accounts.oauth2.initTokenClient({
       client_id: clientId,
       scope: SCOPE,
       callback: () => {},
-      error_callback: (e) => reject(new Error(e.type === "popup_closed" ? ui("Bạn đã đóng cửa sổ Google", "You closed the Google window") : ui("Không đăng nhập được Google, cho phép cửa sổ bật lên rồi thử lại", "Could not sign in to Google. Allow pop-ups and try again"))),
+      error_callback: (e) => failToken(new Error(e.type === "popup_closed" ? ui("Bạn đã đóng cửa sổ Google", "You closed the Google window") : ui("Không đăng nhập được Google, cho phép cửa sổ bật lên rồi thử lại", "Could not sign in to Google. Allow pop-ups and try again"))),
     });
     client.callback = (r) => {
       if (!r.access_token) return reject(new Error(r.error === "access_denied" ? ui("Bạn chưa cho phép truy cập Google Drive", "You did not allow access to Google Drive") : ui("Không đăng nhập được Google", "Could not sign in to Google")));
@@ -94,7 +97,7 @@ export async function pickFromDrive(cfg: PickerConfig): Promise<{ token: string;
       .setOAuthToken(access)
       .setDeveloperKey(cfg.apiKey)
       .setAppId(cfg.appId)
-      .setLocale("vi")
+      .setLocale(ui("vi", "en"))
       .setTitle(ui("Chọn ảnh để nhập vào album", "Choose photos to import into the album"))
       .setCallback((data: { action: string; docs?: PickerDoc[] }) => {
         if (data.action === P.Action.PICKED) {

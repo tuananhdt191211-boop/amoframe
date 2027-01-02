@@ -13,7 +13,7 @@ export async function getMyStudioProfile() {
         orderBy: { createdAt: "desc" },
         include: {
           _count: { select: { items: true } },
-          items: { take: 1, orderBy: { sortOrder: "asc" }, select: { id: true } },
+          items: { take: 1, orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true } },
         },
       },
       _count: { select: { followers: true } },
@@ -31,6 +31,7 @@ export async function getMyStudioAlbum(albumId: string) {
     },
     include: {
       profile: true,
+      client: { select: { name: true } },
       items: {
         orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
       },
@@ -53,7 +54,7 @@ export async function getPrivateAlbumsForOwner(profileId: string, userId: string
       description: true,
       visibility: true,
       _count: { select: { items: true } },
-      items: { take: 1, orderBy: { sortOrder: "asc" }, select: { id: true } },
+      items: { take: 1, orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }], select: { id: true } },
     },
   });
 }

@@ -10,6 +10,8 @@ type Body = {
   keepOriginal?: unknown;
   showOnFeed?: unknown;
   caption?: unknown;
+  replaceId?: unknown;
+  keepBefore?: unknown;
   artwork?: { medium?: unknown; dimensions?: unknown; year?: unknown; status?: unknown };
 };
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -33,6 +35,8 @@ export async function POST(request: Request, context: { params: Promise<{ albumI
       caption: str(body.caption),
       keepOriginal: body.keepOriginal === true,
       showOnFeed: body.showOnFeed !== false,
+      replaceId: str(body.replaceId) || null,
+      keepBefore: body.keepBefore === true,
       artwork: { medium: str(body.artwork?.medium), dimensions: str(body.artwork?.dimensions), year: str(body.artwork?.year), status: str(body.artwork?.status) },
     });
     return NextResponse.json({ id: media.id, width: media.width, height: media.height });

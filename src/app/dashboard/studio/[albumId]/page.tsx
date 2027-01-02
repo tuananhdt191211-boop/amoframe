@@ -11,23 +11,24 @@ import { CopyButton } from "@/templates/CopyButton";
 import { activeDomainOf, customAlbumUrl } from "@/lib/custom-domain";
 import { driveConfig } from "@/lib/google-drive";
 import { siteUrl } from "@/lib/site";
-import { formatBytes, studioMediaUrl } from "@/lib/studio-tags";
+import { cameraOf, readOrder, readSections, readShifts, shotAt } from "@/lib/album-order";
+import { formatBytes, mediaVersion, storageLimitOf, studioMediaUrl } from "@/lib/studio-tags";
 import QRCode from "qrcode";
 import { fileLines, lightroomFilter, pickTagLabel, retouchList } from "@/lib/proofing";
 import { PickGuestActions } from "./PickActions";
 import { VideoManager } from "./VideoManager";
-import { HideButton, QualityCheck } from "./QualityCheck";
-import { QC_LABEL, QC_LABEL_EN, judge, shotOrder, unpackQc, type QcFlag } from "@/lib/photo-qc";
+import { QualityCheck } from "./QualityCheck";
+import { judge, shotOrder, unpackQc } from "@/lib/photo-qc";
 import { Icon } from "@/components/MenuIcon";
 import { getTr } from "@/lib/site-lang-server";
 import { daysLeft, lastOpenDay } from "@/lib/studio-expiry";
+import { deliveryMessage } from "@/lib/delivery-message";
 import { formatDay } from "@/lib/booking";
 import { requireUser } from "@/lib/dal";
 import { albumStats } from "@/lib/studio-stats";
 import { AlbumStatsSection } from "./AlbumStats";
 import { InviteForm } from "../reviews/ReviewForms";
-import { BeforeButton } from "./BeforeButton";
-import { DeletePhotoButton } from "./DeletePhotoButton";
+import { AlbumGrid } from "./AlbumGrid";
 
 export const metadata = { title: "Quản lý album Studio" };
 
@@ -69,6 +70,22 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
   // Có tên miền riêng đã xác minh thì gửi khách link trên tên miền đó
   const link = ownHost ? customAlbumUrl(ownHost, album.profile.username, album.slug) : `${siteUrl()}${path}`;
   const qrPng = await QRCode.toDataURL(link, { margin: 2, width: 720, errorCorrectionLevel: "M" });
+  const message = deliveryMessage(
+    {
+      title: album.title,
+      link,
+      client: album.client?.name ?? null,
+      count: album.items.filter((m) => !m.hiddenAt).length,
+      visibility: album.visibility,
+      lastDay: album.expiresAt && album.visibility === "PASSCODE" ? lastOpenDay(album.expiresAt) : null,
+      allowProofing: album.allowProofing,
+      pickLimit: album.pickLimit,
+      allowDownload: album.allowDownload,
+      prints: album.allowPrints && printProducts > 0,
+    },
+    album.profile.displayName,
+    t.lang,
+  );
   const usedBytes = album.items.reduce((n, m) => n + m.sizeBytes, 0);
   const pickedIds = new Set(guests.flatMap((g) => g.picks.map((p) => p.media.id)));
   // Tóm tắt bộ lọc ảnh cạnh tiêu đề (cùng cách tính với khung lọc, từ số đo đã lưu)
@@ -140,6 +157,16 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
               </div>
             </div>
           </div>
+          {album.visibility !== "PRIVATE" && album.items.length > 0 && (
+            <details className="rounded-2xl bg-stone-50 p-4 text-sm ring-1 ring-stone-200/70">
+              <summary className="cursor-pointer font-semibold">
+                <Icon name="comment" /> {t("Tin nhắn giao album, soạn sẵn", "Ready-made delivery message")}
+              </summary>
+              <p className="mt-3 whitespace-pre-line break-words rounded-xl bg-white p-3 text-stone-700 ring-1 ring-stone-200/70">{message}</p>
+              <CopyButton text={message} label={t("Chép tin nhắn", "Copy message")} copiedLabel={t("Đã chép", "Copied")} className="bg-white text-stone-700" />
+              {album.visibility === "PASSCODE" && <p className="mt-2 text-xs text-stone-500">{t("Mã PIN được lưu dạng mã hóa nên bạn tự điền vào chỗ trống.", "The PIN is stored encrypted, so fill it in yourself.")}</p>}
+            </details>
+          )}
           <AlbumSettingsForm
             album={{
               id: album.id,
@@ -177,7 +204,11 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
             </p>
           )}
         </section>
-        <StudioUploader albumId={album.id} albumTitle={album.title} role={album.profile.role} drive={{ link: drive.link, picker: drive.picker }} />
+        <StudioUploader
+          albumId={album.id} albumTitle={album.title} role={album.profile.role} drive={{ link: drive.link, picker: drive.picker }}
+          have={album.items.flatMap((m) => (m.fileName ? [{ id: m.id, name: m.fileName, at: shotAt(m.metadata) }] : []))}
+          room={Number(storageLimitOf(album.profile) - album.profile.storageBytes)}
+        />
       </div>
 
       {album.items.length > 0 && (
@@ -285,55 +316,31 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/dashb
         </section>
       )}
 
-      <section className="mt-10">
-        <h2 className="text-xl font-bold">
-          {t("Ảnh trong album", "Photos in this album")}
-          {album.items.some((m) => m.hiddenAt) && (
-            <span className="ml-2 text-sm font-normal text-stone-500">· {album.items.filter((m) => m.hiddenAt).length} {t("ảnh đang ẩn khỏi khách", "hidden from clients")}</span>
-          )}
-        </h2>
-        {album.items.length > 0 ? (
-          <div className="mt-4 columns-2 gap-3 sm:columns-3 lg:columns-4">
-            {album.items.map((m) => (
-              <figure key={m.id} className={`group relative mb-3 break-inside-avoid overflow-hidden rounded-2xl bg-stone-200 shadow-sm ${m.hiddenAt ? "opacity-50" : ""}`}>
-                <img
-                  src={studioMediaUrl(m.id)}
-                  alt={m.caption ?? ""}
-                  width={m.width}
-                  height={m.height}
-                  loading="lazy"
-                  className="block h-auto w-full"
-                  style={{ aspectRatio: `${m.width} / ${m.height}` }}
-                />
-                <BeforeButton id={m.id} has={!!m.beforeKey} />
-                {(m.hiddenAt || m.qcFlags.length > 0) && (
-                  <span className="absolute left-2 top-2 flex flex-wrap gap-1 text-[10px] font-semibold">
-                    {m.hiddenAt && <span className="rounded-full bg-stone-900/80 px-2 py-0.5 text-white">{t("Đã ẩn", "Hidden")}</span>}
-                    {m.qcFlags.map((f) => (
-                      <span key={f} className="rounded-full bg-red-600/90 px-2 py-0.5 text-white">
-                        {(t.lang === "en" ? QC_LABEL_EN : QC_LABEL)[f as QcFlag] ?? f}
-                      </span>
-                    ))}
-                  </span>
-                )}
-                <figcaption className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-8 text-[11px] font-semibold text-white">
-                  <span className="flex gap-1.5">
-                    <span><Icon name="heart" className="fill-current" /> {m.likeCount}</span>
-                    {m.originalKey && <span title={t("Có bản gốc", "Has original")}>· {t("Gốc", "Original")}</span>}
-                    {!m.showOnFeed && <span title={t("Không hiện trên Khám phá", "Not shown on Explore")}>· {t("Ẩn feed", "Off feed")}</span>}
-                  </span>
-                  <span className="flex gap-1">
-                  <HideButton albumId={album.id} id={m.id} hidden={!!m.hiddenAt} />
-                  <DeletePhotoButton id={m.id} />
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        ) : (
-          <p className="card mt-4 text-center text-sm text-stone-500">{t("Album chưa có ảnh. Tải ảnh lên ở khung phía trên.", "No photos yet. Upload them in the box above.")}</p>
-        )}
-      </section>
+      <AlbumGrid
+        albumId={album.id}
+        order={readOrder(album.photoOrder)}
+        sections={readSections(album.sections)}
+        shifts={readShifts(album.cameraShifts)}
+        photos={album.items.map((m) => ({
+          id: m.id,
+          v: mediaVersion(m.previewKey),
+          width: m.width,
+          height: m.height,
+          caption: m.caption,
+          fileName: m.fileName,
+          likeCount: m.likeCount,
+          hidden: !!m.hiddenAt,
+          flags: m.qcFlags,
+          original: !!m.originalKey,
+          onFeed: m.showOnFeed,
+          before: !!m.beforeKey,
+          picked: pickedIds.has(m.id),
+          cover: m.isCover,
+          sectionId: m.sectionId,
+          at: shotAt(m.metadata),
+          camera: cameraOf(m.metadata),
+        }))}
+      />
 
       <details className="mt-12 rounded-2xl border border-red-200 bg-red-50/40 p-4 text-sm">
         <summary className="cursor-pointer font-semibold text-red-700">{t("Xóa album này", "Delete this album")}</summary>

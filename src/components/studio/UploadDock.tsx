@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
-import { clearFinished, getOffline, getOfflineServer, getUploads, getUploadsServer, retryFailed, subscribeUploads } from "./upload-queue";
+import { cancelWaiting, clearFinished, getOffline, getOfflineServer, getUploads, getUploadsServer, retryFailed, subscribeUploads } from "./upload-queue";
 import { taskLabel, taskTone } from "./upload-labels";
 
 /**
@@ -19,17 +19,19 @@ export function UploadDock() {
   const [open, setOpen] = useState(false);
   if (!tasks.length) return null;
 
-  const current = tasks.find((t) => t.status === "up");
+  const sending = tasks.filter((t) => t.status === "up");
+  // Ba ảnh tải cùng lúc: hiện ảnh đang chậm trước, không thì ảnh gần xong nhất
+  const current = sending.find((t) => t.stalled) ?? [...sending].sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0))[0];
   const waiting = tasks.filter((t) => t.status === "wait").length;
   const done = tasks.filter((t) => t.status === "done" || t.status === "skip").length;
   const failed = tasks.filter((t) => t.status === "error").length;
   const active = !!current || waiting > 0;
-  const pct = Math.round(((done + failed + (current?.pct ?? 0) / 100) / tasks.length) * 100);
+  const pct = Math.round(((done + failed + sending.reduce((n, t) => n + (t.pct ?? 0), 0) / 100) / tasks.length) * 100);
   const albums = [...new Map(tasks.map((t) => [t.albumId, t.albumTitle])).entries()];
-  const position = done + failed + (current ? 1 : 0);
+  const position = done + failed + sending.length;
 
   return (
-    <div className="above-tabbar fixed bottom-4 right-4 z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-stone-200" role="status" aria-live="polite">
+    <div data-upload-dock={active || failed ? "busy" : "done"} className="above-tabbar fixed bottom-4 right-4 z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-stone-200" role="status" aria-live="polite">
       <div className="flex items-center gap-3 p-3">
         <span
           className={`grid h-9 w-9 shrink-0 place-content-center rounded-full ${
@@ -119,6 +121,11 @@ export function UploadDock() {
             ))}
           </ul>
           <div className="mt-2 flex flex-wrap gap-2">
+            {waiting > 0 && (
+              <button type="button" onClick={() => cancelWaiting()} className="rounded-md bg-white px-3 py-1 text-xs font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-50">
+                {tr(`Dừng, bỏ ${waiting} ảnh đang chờ`, `Stop, drop ${waiting} waiting`)}
+              </button>
+            )}
             {albums.map(([id, title]) => (
               <Link key={id} href={`/dashboard/studio/${id}`} className="rounded-md bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-200">
                 {tr("Mở album", "Open album")} {title} <Icon name="arrowRight" />

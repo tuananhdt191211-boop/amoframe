@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { SunLine } from "@/components/studio/SunLine";
 import { Icon } from "@/components/MenuIcon";
 import { T } from "@/components/T";
 import { zaloLink } from "@/components/studio/StudioServer";
@@ -117,6 +118,7 @@ async function Appointment({ token }: { token: string }) {
               </dt>
               <dd>
                 <p className="text-stone-900">{b.location}</p>
+                {open && <SunLine b={b} lang={t.lang} className="text-xs text-amber-800" />}
                 <a href={mapsUrl(b.location)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-rose-600 hover:underline">
                   {t("Mở bản đồ", "Open in Maps")} <Icon name="arrowRight" />
                 </a>
