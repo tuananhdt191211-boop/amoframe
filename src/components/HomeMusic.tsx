@@ -1,63 +1,111 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { randomTrack } from "@/lib/home-playlist";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { randomTrack, usesSiteMusic } from "@/lib/home-playlist";
 import type { PlayerTrack } from "@/lib/tracks";
 import { Icon } from "./MenuIcon";
+import { useSiteLang } from "./useSiteLang";
 
 const LAST = "amoframe-home-last";
 const MUTED = "amoframe-home-muted";
+const subscribe = () => () => {};
+const topLevel = () => window.self === window.top;
+const server = () => false;
 
 function remember(key: string, value: string) {
   try { localStorage.setItem(key, value); } catch { /* optional in private browsing */ }
 }
 
-export function HomeMusic({ tracks, lang }: { tracks: PlayerTrack[]; lang: "vi" | "en" }) {
+/** Keep a single player in the root layout, including across client-side navigations. */
+export function SiteMusic({ tracks }: { tracks: PlayerTrack[] }) {
+  const path = usePathname();
+  const standalone = useSyncExternalStore(subscribe, topLevel, server);
+  const lang = useSiteLang();
+  if (!standalone || !usesSiteMusic(path) || !tracks.length) return null;
+  // Refreshing server components can recreate the array without changing the playlist.
+  return <Player key={JSON.stringify(tracks)} tracks={tracks} en={lang === "en" || /^\/en(\/|$)/.test(path)} />;
+}
+
+function Player({ tracks, en }: { tracks: PlayerTrack[]; en: boolean }) {
+  const [playlist] = useState(tracks);
   const audio = useRef<HTMLAudioElement>(null);
-  const interacted = useRef(false);
+  const muted = useRef(false);
+  const others = useRef(new Set<HTMLMediaElement>());
   const [playing, setPlaying] = useState(false);
   const [title, setTitle] = useState("");
-  const en = lang === "en";
 
-  useEffect(() => {
-    const player = audio.current;
-    if (!player) return;
-    interacted.current = false;
+  useLayoutEffect(() => {
+    const player = audio.current!;
     let previous = null;
-    try { previous = localStorage.getItem(LAST); } catch { /* optional */ }
-    const track = randomTrack(tracks, previous);
+    try {
+      previous = localStorage.getItem(LAST);
+      muted.current = localStorage.getItem(MUTED) === "1";
+    } catch { /* optional */ }
+    const track = randomTrack(playlist, previous);
+    player.preload = muted.current ? "none" : "auto";
     player.src = track.src;
-    const first = (event: Event) => {
-      if (!event.isTrusted || interacted.current || (event instanceof PointerEvent && event.button !== 0)) return;
-      interacted.current = true;
-      if (event.target instanceof Element && event.target.closest("[data-home-audio], dialog, [aria-haspopup=dialog]")) return;
-      try { if (localStorage.getItem(MUTED) === "1") return; } catch { /* optional */ }
+
+    let viewer = false;
+    let hidden = false;
+    let retryAllowed = true;
+    const active = others.current;
+    const start = () => {
+      if (muted.current || viewer || hidden || active.size || !player.paused) return;
+      retryAllowed = true;
       void player.play().catch(() => {});
     };
-    const pause = () => player.pause();
+    const retry = (event: Event) => {
+      if (!retryAllowed || !event.isTrusted) return;
+      if (event instanceof MouseEvent && event.button !== 0) return;
+      if (event instanceof KeyboardEvent && (event.repeat || event.metaKey || event.altKey || event.ctrlKey || event.key === "Escape")) return;
+      if (event.target instanceof Element && event.target.closest("[data-home-audio], dialog, [aria-haspopup=dialog], audio, video")) return;
+      start();
+    };
     const onPlay = () => {
+      retryAllowed = false;
       remember(LAST, track.id);
       setTitle(track.title);
     };
-    player.addEventListener("playing", onPlay);
-    document.addEventListener("pointerup", first, true);
-    document.addEventListener("click", first, true);
-    window.addEventListener("pagehide", pause);
-    window.addEventListener("amoframe:viewer", pause);
+    const onMedia = (event: Event) => {
+      const media = event instanceof CustomEvent ? event.detail : event.target;
+      if (!(media instanceof HTMLMediaElement) || media === player) return;
+      if (!media.paused && !media.ended && !media.muted && media.volume > 0 && !media.error) {
+        if (!active.has(media)) {
+          // A removed preview can still emit pause after it leaves the document.
+          media.addEventListener("pause", onMedia, { once: true, signal: controller.signal });
+          active.add(media);
+        }
+        player.pause();
+      } else if (active.delete(media)) start();
+    };
+    const onViewer = () => { viewer = true; player.pause(); };
+    const onClose = () => { viewer = false; start(); };
+    const onHide = () => { hidden = true; player.pause(); };
+    const onShow = () => { hidden = false; start(); };
+    const gestures = ["pointerup", "touchend", "click", "keydown"];
+    const mediaEvents = ["playing", "pause", "ended", "volumechange", "error"];
+    const controller = new AbortController();
+    const { signal } = controller;
+    player.addEventListener("playing", onPlay, { signal });
+    for (const type of gestures) document.addEventListener(type, retry, { capture: true, passive: true, signal });
+    for (const type of mediaEvents) document.addEventListener(type, onMedia, { capture: true, signal });
+    window.addEventListener("amoframe:sample", onMedia, { signal });
+    window.addEventListener("amoframe:viewer", onViewer, { signal });
+    window.addEventListener("amoframe:viewer-closed", onClose, { signal });
+    window.addEventListener("pagehide", onHide, { signal });
+    window.addEventListener("pageshow", onShow, { signal });
+    start();
     return () => {
-      player.removeEventListener("playing", onPlay);
-      document.removeEventListener("pointerup", first, true);
-      document.removeEventListener("click", first, true);
-      window.removeEventListener("pagehide", pause);
-      window.removeEventListener("amoframe:viewer", pause);
-      pause();
+      controller.abort();
+      active.clear();
+      player.pause();
       player.removeAttribute("src");
       player.load();
     };
-  }, [tracks]);
+  }, [playlist]);
 
-  if (!tracks.length) return null;
-  const label = playing ? (en ? "Pause home music" : "Tắt nhạc trang chủ") : (en ? "Play home music" : "Bật nhạc trang chủ");
+  const label = playing ? (en ? "Pause background music" : "Tắt nhạc nền") : (en ? "Play background music" : "Bật nhạc nền");
   return (
     <div data-home-audio className="above-tabbar fixed bottom-5 left-4 z-30">
       <audio ref={audio} loop preload="none" onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)} />
@@ -66,13 +114,16 @@ export function HomeMusic({ tracks, lang }: { tracks: PlayerTrack[]; lang: "vi" 
         onClick={() => {
           const player = audio.current;
           if (!player) return;
-          interacted.current = true;
-          remember(MUTED, player.paused ? "0" : "1");
-          if (player.paused) void player.play().catch(() => {});
-          else player.pause();
+          muted.current = !player.paused;
+          remember(MUTED, muted.current ? "1" : "0");
+          if (muted.current) player.pause();
+          else {
+            for (const media of others.current) media.pause();
+            void player.play().catch(() => {});
+          }
         }}>
         <Icon name={playing ? "music" : "mute"} className="text-lg" />
-        {playing && <span className="hidden max-w-40 truncate sm:block">{title}</span>}
+        {playing && <span className="hidden max-w-40 truncate lg:block">{title}</span>}
       </button>
     </div>
   );

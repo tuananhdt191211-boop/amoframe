@@ -26,3 +26,9 @@ export function randomTrack(tracks: PlayerTrack[], previous: string | null) {
   const choices = tracks.length > 1 ? tracks.filter((track) => track.id !== previous) : tracks;
   return choices[Math.floor(Math.random() * choices.length)];
 }
+
+/** Personal content owns its soundtrack, even if the author chose silence. */
+export function usesSiteMusic(path: string) {
+  return !/^\/(?:en\/)?(?:invite|preview|letter|book|slideshow)(?:\/|$)/.test(path)
+    && !/^\/(?:en\/)?templates\/[^/]+\/(frame|cover)\/?$/.test(path);
+}

@@ -19,19 +19,20 @@ export function InvitationViewer({ src, title, back, className, children }: {
     const panel = dialog.current!;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    window.dispatchEvent(new Event("amoframe:viewer"));
     panel.showModal();
     const onBack = () => setOpen(false);
     window.addEventListener("popstate", onBack);
     return () => {
       window.removeEventListener("popstate", onBack);
       panel.close();
+      window.dispatchEvent(new Event("amoframe:viewer-closed"));
       document.body.style.overflow = previous;
     };
   }, [open]);
 
   function show() {
     if (open) return;
-    window.dispatchEvent(new Event("amoframe:viewer"));
     window.history.pushState({ invitationViewer: src }, "");
     setOpen(true);
   }

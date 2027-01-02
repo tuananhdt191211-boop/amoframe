@@ -346,3 +346,8 @@ html[data-album-app] .album-app-only {
 html[data-album-app] main {
   padding-top: calc(env(safe-area-inset-top) + 16px) !important;
 }
+
+/* Keep the music toggle clear of the sticky wedding editor actions. */
+body:has(.wedding-editor) [data-home-audio] {
+  bottom: calc(118px + env(safe-area-inset-bottom)) !important;
+}

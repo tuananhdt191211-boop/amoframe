@@ -17,7 +17,14 @@ function set(key: string | null) {
 
 /** Bấm lần nữa vào bài đang phát thì dừng */
 export function togglePreview(key: string, src: string) {
-  audio ??= new Audio();
+  if (!audio) {
+    audio = new Audio();
+    // This preview isn't attached to the DOM, so document media listeners can't see it.
+    const notify = () => window.dispatchEvent(new CustomEvent("amoframe:sample", { detail: audio }));
+    audio.addEventListener("playing", notify);
+    audio.addEventListener("pause", notify);
+    audio.addEventListener("ended", notify);
+  }
   const a = audio;
   if (current === key) {
     a.pause();
