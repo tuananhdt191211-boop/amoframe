@@ -2,6 +2,8 @@
 import { WatermarkSettings } from "@/components/studio/WatermarkSettings";
 import { wmSettings } from "@/lib/studio-watermark";
 import Link from "next/link";
+import { Suspense } from "react";
+import { studioTodos } from "@/lib/studio-todo";
 import { ProfileImages } from "@/components/studio/ProfileImages";
 import { CreateAlbumForm, StudioProfileForm } from "@/components/studio/StudioForms";
 import { requireUser } from "@/lib/dal";
@@ -60,6 +62,32 @@ async function WeekStats({ profileId, t }: { profileId: string; t: Tr }) {
           );
         })}
       </div>
+    </section>
+  );
+}
+
+/** Việc cần làm: việc gấp trước, mỗi dòng mở thẳng chỗ xử lý. Không có việc thì không chiếm chỗ */
+async function TodoPanel({ profileId, t }: { profileId: string; t: Tr }) {
+  const todos = await studioTodos(profileId);
+  if (!todos.length) return null;
+  return (
+    <section className="card mt-4 !p-0">
+      <h2 className="px-5 pt-4 font-bold">{t("Việc cần làm", "To do")}</h2>
+      <ul className="mt-2 divide-y divide-stone-100 border-t border-stone-100">
+        {todos.map((d) => (
+          <li key={d.key}>
+            <Link href={d.href} className="flex items-center gap-3 px-5 py-3 text-sm transition hover:bg-rose-50/50">
+              <span className={d.urgent ? "text-rose-600" : "text-stone-400"}>
+                <Icon name={d.icon} />
+              </span>
+              <span className={`min-w-0 flex-1 ${d.urgent ? "font-semibold text-stone-900" : "text-stone-700"}`}>{t(d.vi, d.en)}</span>
+              <span aria-hidden className="text-stone-400">
+                <Icon name="arrowRight" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -337,6 +365,12 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
           </Link>
         </div>
       </div>
+
+      {creator && (
+        <Suspense fallback={null}>
+          <TodoPanel profileId={profile.id} t={t} />
+        </Suspense>
+      )}
 
       <Checklist profile={profile} t={t} />
 

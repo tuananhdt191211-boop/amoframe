@@ -331,6 +331,13 @@ const GROUPS: Group[] = [
         },
       },
       {
+        t: { vi: "Tự xếp và chia phần", en: "Smart ordering" },
+        d: {
+          vi: "Ảnh xếp theo giờ chụp, kể cả khi hai máy lệch giờ. Album tự chia theo buổi để khách bấm là tới lễ hay tiệc.",
+          en: "Photos follow the time they were taken, even when two cameras disagree. Albums split into parts so clients jump to the ceremony or the party.",
+        },
+      },
+      {
         t: { vi: "Khách chọn ảnh", en: "Proofing" },
         d: {
           vi: "Khách đánh dấu ảnh muốn chỉnh, ghi yêu cầu sửa, giới hạn số ảnh được chọn. Bạn nhận danh sách gọn để làm hậu kỳ.",

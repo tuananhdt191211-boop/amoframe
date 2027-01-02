@@ -35,6 +35,8 @@ async function handlePost(request: Request, context: { params: Promise<{ albumId
     caption: str("caption"),
     keepOriginal: str("keepOriginal") === "true",
     showOnFeed: str("showOnFeed") !== "false",
+    replaceId: str("replaceId") || null,
+    keepBefore: str("keepBefore") === "true",
     artwork: { medium: str("medium"), dimensions: str("dimensions"), year: str("year"), status: str("status") },
   });
   return NextResponse.json({ id: media.id, width: media.width, height: media.height });

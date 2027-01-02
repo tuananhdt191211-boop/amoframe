@@ -1,26 +1,31 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent } from "react";
 import { DriveImport, type DriveSource } from "./DriveImport";
 import type { PickerConfig } from "./drive-picker";
 import { Icon } from "@/components/MenuIcon";
 import { useTr } from "@/components/useSiteLang";
-import { STUDIO_LIMITS } from "@/lib/studio-tags";
+import { STUDIO_LIMITS, formatBytes } from "@/lib/studio-tags";
 import { forgetPending, pendingFromLastTime } from "./upload-resume";
-import { enqueueUploads, getUploads, getUploadsServer, onAlbumUploaded, retryFailed, subscribeUploads, type UploadTask } from "./upload-queue";
+import { filesFromDrop, findSameFiles, isPhotoFile, typed, type AlbumFile } from "./upload-pick";
+import { cancelWaiting, enqueueUploads, getUploads, getUploadsServer, onAlbumUploaded, retryFailed, subscribeUploads, type UploadSource, type UploadTask } from "./upload-queue";
 import { taskLabel, taskTone } from "./upload-labels";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
+const THUMBS = 6;
 const noop = () => () => {};
 const MAX_MB = STUDIO_LIMITS.MAX_FILE_BYTES / 1024 / 1024;
 
-type Job = Pick<UploadTask, "name" | "status" | "error" | "pct" | "phase" | "stalled"> & { id?: number; attempt?: number };
+/** Ảnh đã chọn, chờ bấm tải lên; same = file nào trùng ảnh đang có trong album (chỉ số trong files → id ảnh) */
+type Picked = { files: File[]; rejected: string[]; same: Map<number, string> };
+type SameMode = "skip" | "replace" | "add";
 
 export type DriveOptions = { link: boolean; picker: PickerConfig | null };
 
 /**
- * Tải nhiều ảnh lên một album, lần lượt từng file (route handler, không qua server action vì giới hạn 1MB).
+ * Chọn hoặc kéo thả ảnh (cả thư mục), xem lại rồi mới tải. Ảnh trùng với ảnh đang có: bỏ qua, thay bản đã chỉnh, hoặc tải thêm.
+ * Mỗi file một request (route handler, không qua server action vì giới hạn 1MB).
  * Ảnh ≤ 4MB gửi một request như cũ; ảnh lớn hơn (tới 100MB) đẩy thẳng lên kho file rồi máy chủ xử lý
  * (start → PUT ký sẵn / từng khúc → finish, xem src/lib/studio-photo-upload.ts), có phần trăm tiến độ.
  * Họa sĩ (ARTIST) điền thêm thông số tranh; nhiếp ảnh gia để server tự đọc EXIF.
@@ -30,6 +35,8 @@ export function StudioUploader({
   albumTitle = "",
   role,
   drive,
+  have,
+  room,
 }: {
   albumId: string;
   /** Tên album, hiện trong ô tiến độ nổi và thông báo tải xong */
@@ -37,17 +44,22 @@ export function StudioUploader({
   role: "PHOTOGRAPHER" | "ARTIST" | "CLIENT";
   /** Nhập từ Google Drive (admin bật ở /admin/settings?tab=tich-hop#google-drive) */
   drive?: DriveOptions;
+  /** Ảnh đang có trong album, để nhận ra ảnh chọn trùng */
+  have: AlbumFile[];
+  /** Dung lượng Studio còn trống (byte) */
+  room: number;
 }) {
   const router = useRouter();
   const tr = useTr();
   const input = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
-  // Nhập Google Drive vẫn chạy ngay trên trang (máy chủ tải từ Google); ảnh từ máy đi qua hàng đợi chạy ngầm
-  const [driveJobs, setJobs] = useState<Job[]>([]);
-  const [busy, setBusy] = useState(false);
-  const queued = useSyncExternalStore(subscribeUploads, getUploads, getUploadsServer).filter((t) => t.albumId === albumId);
-  const uploading = queued.some((t) => t.status === "wait" || t.status === "up");
-  const jobs: Job[] = busy || driveJobs.length ? driveJobs : queued;
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [sameMode, setSameMode] = useState<SameMode>("skip");
+  const [keepBefore, setKeepBefore] = useState(false);
+  const [over, setOver] = useState(false);
+  const [reading, setReading] = useState(false);
+  const jobs = useSyncExternalStore(subscribeUploads, getUploads, getUploadsServer).filter((t) => t.albumId === albumId);
+  const uploading = jobs.some((t) => t.status === "wait" || t.status === "up");
   // Ảnh vừa lên xong: làm mới danh sách ảnh của trang album (gộp dồn, tối đa 1 lần mỗi 3 giây).
   // Chỉ làm mới khi có mạng: router.refresh() lúc mất mạng khiến Next tải lại cả trang (mất hàng chờ đang tải),
   // nên mất mạng thì đợi có mạng lại mới làm mới.
@@ -82,33 +94,65 @@ export function StudioUploader({
     () => JSON.stringify(pendingFromLastTime(albumId)),
     () => "null",
   );
-  const pending = busy || uploading ? null : (JSON.parse(pendingRaw) as ReturnType<typeof pendingFromLastTime>);
+  const pending = uploading ? null : (JSON.parse(pendingRaw) as ReturnType<typeof pendingFromLastTime>);
 
-  // Đang nhập Drive mà đóng / tải lại trang: trình duyệt hỏi lại cho chắc (hàng đợi ảnh từ máy tự lo phần này)
+  // Thả trượt ra ngoài khung thì trình duyệt mở ảnh đó thay cho trang (mất cả hàng đợi đang tải): chặn lại
   useEffect(() => {
-    if (!busy) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [busy]);
+    const stop = (e: globalThis.DragEvent) => {
+      if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+    };
+    window.addEventListener("dragover", stop);
+    window.addEventListener("drop", stop);
+    return () => {
+      window.removeEventListener("dragover", stop);
+      window.removeEventListener("drop", stop);
+    };
+  }, []);
 
-  const setJob = (i: number, patch: Partial<Job>) => setJobs((prev) => prev.map((j, k) => (k === i ? { ...j, ...patch } : j)));
+  /** Nhận ảnh vừa chọn / thả, cộng vào phần đã chọn trước đó, tìm ảnh trùng trong album */
+  async function choose(chosen: File[]) {
+    if (!chosen.length) return;
+    const list = chosen.map(typed);
+    setReading(true);
+    const good = list.filter(isPhotoFile);
+    const key = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
+    const old = picked?.files ?? [];
+    const known = new Set(old.map(key));
+    const files = [...old, ...good.filter((f) => !known.has(key(f)))];
+    const same = await findSameFiles(files, have);
+    setPicked({ files, rejected: [...(picked?.rejected ?? []), ...list.filter((f) => !isPhotoFile(f)).map((f) => f.name)], same });
+    setReading(false);
+    if (input.current) input.current.value = "";
+  }
+
+  async function onDrop(e: DragEvent) {
+    e.preventDefault();
+    setOver(false);
+    await choose(await filesFromDrop(e.dataTransfer));
+  }
+
+  const sources: UploadSource[] = (picked?.files ?? []).flatMap((file, i) => {
+    const id = picked!.same.get(i);
+    if (!id || sameMode === "add") return [{ file }];
+    return sameMode === "replace" ? [{ file, replaceId: id }] : [];
+  });
+  const bytes = sources.reduce((n, x) => n + ("file" in x ? x.file.size : 0), 0);
 
   /** Xếp ảnh vào hàng đợi chạy ngầm (upload-queue): thợ đi sang trang khác trong web, ảnh vẫn tiếp tục lên */
-  function start() {
-    const files = [...(input.current?.files ?? [])];
-    if (!files.length || !form.current) return;
+  function send(list: UploadSource[]) {
+    if (!list.length || !form.current) return;
     const fields = new FormData(form.current);
     const str = (k: string) => String(fields.get(k) ?? "").trim();
     enqueueUploads(
       albumId,
       albumTitle,
-      files,
+      list,
       {
         keepOriginal: fields.get("keepOriginal") === "on",
         showOnFeed: fields.get("showOnFeed") === "on",
         caption: str("caption"),
         artwork: { medium: str("medium"), dimensions: str("dimensions"), year: str("year"), status: str("status") },
+        keepBefore,
       },
       {
         failed: tr("Tải lên thất bại", "Upload failed"),
@@ -116,60 +160,25 @@ export function StudioUploader({
         network: tr("Mạng chập chờn, chưa đẩy được ảnh lên. Thử lại.", "Network problem, the photo didn't upload. Try again."),
         overMax: tr(`Vượt quá ${MAX_MB}MB`, `Over ${MAX_MB}MB`),
         stuck: tr("Mạng treo quá lâu, chưa tải được. Bấm Thử lại.", "The network hung for too long. Tap Retry."),
+        driveExpired: tr(
+          "Phiên Google đã hết hạn. Bấm Chọn từ Google Drive để tiếp tục, ảnh đã nhập sẽ được bỏ qua.",
+          "The Google session expired. Tap Pick from Google Drive to continue; photos already imported are skipped.",
+        ),
         doneTitle: tr("Đã tải ảnh lên xong", "Upload finished"),
         doneBody: (n, album) => tr(`${n} ảnh đã lên album “${album}”.`, `${n} photos added to “${album}”.`),
       },
     );
-    if (input.current) input.current.value = "";
   }
 
-  /** Nhập lần lượt từng ảnh Drive (máy chủ tải thẳng từ Google, không qua máy của thợ) */
-  async function importDrive(files: DriveSource[], token?: string): Promise<"ok" | "expired"> {
-    if (!form.current || !files.length) return "ok";
-    const fields = new FormData(form.current);
-    const str = (k: string) => String(fields.get(k) ?? "").trim();
-    setBusy(true);
-    setJobs(files.map((f) => ({ name: f.name, status: "wait" })));
-    let imported = 0;
-    let expired = false;
-    for (const [i, f] of files.entries()) {
-      if (expired) {
-        setJob(i, { status: "error", error: tr("Phiên Google hết hạn, chọn lại", "Google session expired, pick again") });
-        continue;
-      }
-      setJob(i, { status: "up" });
-      try {
-        const res = await fetch(`/api/studio/albums/${albumId}/drive`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            fileId: f.id,
-            size: f.size,
-            token,
-            keepOriginal: fields.get("keepOriginal") === "on",
-            showOnFeed: fields.get("showOnFeed") === "on",
-            caption: str("caption"),
-            artwork: { medium: str("medium"), dimensions: str("dimensions"), year: str("year"), status: str("status") },
-          }),
-        });
-        const data = await res.json().catch(() => null);
-        if (res.status === 401 && token) expired = true;
-        if (!res.ok) throw new Error(data?.error ?? tr("Nhập thất bại", "Import failed"));
-        if (data?.skipped) setJob(i, { status: "skip" });
-        else {
-          imported++;
-          setJob(i, { status: "done" });
-        }
-      } catch (e) {
-        setJob(i, { status: "error", error: e instanceof Error ? e.message : tr("Nhập thất bại", "Import failed") });
-      }
-    }
-    setBusy(false);
-    if (imported > 0) router.refresh();
-    return expired ? "expired" : "ok";
+  function start() {
+    if (!picked) return input.current?.click();
+    send(sources);
+    setPicked(null);
+    setSameMode("skip");
+    setKeepBefore(false);
   }
 
-  const done = jobs.filter((j) => j.status === "done" || j.status === "skip").length;
+  const importDrive = (files: DriveSource[], token?: string) => send(files.map(({ id, name, size, resourceKey }) => ({ drive: { id, name, size, resourceKey }, token })));
 
   return (
     <form ref={form} onSubmit={(e) => (e.preventDefault(), start())} className="card space-y-4">
@@ -206,15 +215,85 @@ export function StudioUploader({
         </div>
       )}
 
-      <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/60 p-6 text-center transition hover:border-rose-400 hover:bg-rose-50/40">
+      <label
+        onDragOver={(e) => {
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={onDrop}
+        className={`block cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center transition focus-within:border-rose-500 hover:border-rose-400 hover:bg-rose-50/40 ${over ? "border-rose-500 bg-rose-50" : "border-stone-300 bg-stone-50/60"}`}
+      >
         <span className="block text-3xl" aria-hidden>
           <Icon name="image" />
         </span>
-        <span className="mt-2 block text-sm font-semibold text-stone-700">{tr("Chọn nhiều ảnh cùng lúc", "Choose several photos at once")}</span>
-        <input ref={input} type="file" accept={ACCEPT} multiple className="sr-only" disabled={busy} onChange={() => setJobs([])} />
+        <span className="mt-2 block text-sm font-semibold text-stone-700">
+          {over ? tr("Thả ảnh vào đây", "Drop the photos here") : reading ? tr("Đang đọc ảnh…", "Reading photos…") : picked ? tr("Chọn thêm ảnh", "Add more photos") : tr("Chọn nhiều ảnh cùng lúc", "Choose several photos at once")}
+        </span>
+        <span className="mt-0.5 hidden text-xs text-stone-500 sm:block">{tr("hoặc kéo ảnh, kéo cả thư mục thả vào đây", "or drag photos or a whole folder here")}</span>
+        <input ref={input} type="file" accept={ACCEPT} multiple className="sr-only" onChange={(e) => void choose([...(e.target.files ?? [])])} />
       </label>
 
-      {drive && (drive.link || drive.picker) && <DriveImport albumId={albumId} busy={busy} link={drive.link} picker={drive.picker} onImport={importDrive} />}
+      {picked && (
+        <div className="space-y-3 rounded-2xl bg-white p-4 text-sm ring-1 ring-stone-200" role="status">
+          <div className="flex items-start justify-between gap-3">
+            <p>
+              <b>{tr(`Đã chọn ${picked.files.length} ảnh`, `${picked.files.length} photos chosen`)}</b>
+              {bytes > 0 && <span className="text-stone-500"> · {formatBytes(bytes)}</span>}
+            </p>
+            <button type="button" onClick={() => setPicked(null)} className="shrink-0 text-xs font-semibold text-stone-500 hover:text-red-600">
+              {tr("Bỏ chọn hết", "Clear")}
+            </button>
+          </div>
+          {picked.files.length > 0 && <Thumbs files={picked.files} />}
+          {picked.rejected.length > 0 && (
+            <p className="text-xs text-amber-800">
+              {tr(
+                `Bỏ qua ${picked.rejected.length} file không hỗ trợ (HEIC, RAW, video…): `,
+                `Skipped ${picked.rejected.length} unsupported files (HEIC, RAW, video…): `,
+              )}
+              {picked.rejected.slice(0, 3).join(", ")}
+              {picked.rejected.length > 3 ? "…" : ""}
+            </p>
+          )}
+          {picked.same.size > 0 && (
+            <fieldset className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
+              <legend className="sr-only">{tr("Ảnh trùng", "Matching photos")}</legend>
+              <p className="font-semibold text-amber-900">
+                {tr(`${picked.same.size} ảnh đã có trong album (cùng tên, cùng giờ chụp)`, `${picked.same.size} photos are already in the album (same name and capture time)`)}
+              </p>
+              {(
+                [
+                  ["skip", tr("Bỏ qua, chỉ tải ảnh mới", "Skip them, upload only new photos")],
+                  ["replace", tr("Thay bằng bản vừa chọn (ảnh đã chỉnh): giữ nguyên lượt thích, ảnh khách chọn và bình luận", "Replace with these files (retouched): likes, client picks and comments stay")],
+                  ["add", tr("Vẫn tải thêm thành ảnh mới", "Upload them as extra photos")],
+                ] as const
+              ).map(([v, label]) => (
+                <label key={v} className="mt-1.5 flex items-start gap-2 text-amber-950">
+                  <input type="radio" name="sameMode" checked={sameMode === v} onChange={() => setSameMode(v)} className="mt-1 accent-rose-500" />
+                  <span>{label}</span>
+                </label>
+              ))}
+              {sameMode === "replace" && (
+                <label className="mt-2 flex items-start gap-2 border-t border-amber-200 pt-2 text-amber-950">
+                  <input type="checkbox" checked={keepBefore} onChange={(e) => setKeepBefore(e.target.checked)} className="mt-1 accent-rose-500" />
+                  <span>{tr("Giữ bản cũ để khách kéo so sánh Trước / Sau", "Keep the old version so clients can compare Before / After")}</span>
+                </label>
+              )}
+            </fieldset>
+          )}
+          {bytes > room && (
+            <p className="text-xs font-semibold text-red-600">
+              {tr(
+                `Studio còn trống ${formatBytes(Math.max(0, room))}, ít hơn số ảnh vừa chọn. Một số ảnh có thể không lên được.`,
+                `Your Studio has ${formatBytes(Math.max(0, room))} left, less than these photos. Some may not upload.`,
+              )}
+            </p>
+          )}
+        </div>
+      )}
+
+      {drive && (drive.link || drive.picker) && <DriveImport albumId={albumId} link={drive.link} picker={drive.picker} onImport={importDrive} />}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex items-start gap-2 text-sm">
@@ -266,12 +345,14 @@ export function StudioUploader({
         </fieldset>
       )}
 
-      <button type="submit" disabled={busy} className="btn-primary w-full">
-        {busy
-          ? tr(`Đang nhập ${done}/${jobs.length}…`, `Importing ${done}/${jobs.length}…`)
-          : uploading
-            ? tr(`Đang tải ${done}/${jobs.length} · thêm ảnh vào hàng đợi`, `Uploading ${done}/${jobs.length} · add more to the queue`)
-            : tr("Tải ảnh từ máy lên", "Upload from this device")}
+      <button type="submit" disabled={reading || (!!picked && !sources.length)} className="btn-primary w-full disabled:opacity-50">
+        {!picked
+          ? tr("Chọn ảnh từ máy", "Choose photos from this device")
+          : sources.length
+            ? uploading
+              ? tr(`Thêm ${sources.length} ảnh vào hàng đợi`, `Add ${sources.length} photos to the queue`)
+              : tr(`Tải ${sources.length} ảnh lên`, `Upload ${sources.length} photos`)
+            : tr("Không có ảnh mới để tải", "No new photos to upload")}
       </button>
       {uploading && (
         <p className="-mt-2 text-center text-xs text-stone-500">
@@ -282,19 +363,17 @@ export function StudioUploader({
         </p>
       )}
 
-      {!busy && !driveJobs.length && queued.length > 0 && (
-        <QueueSummary tasks={queued} onRetry={() => retryFailed(albumId)} />
-      )}
+      {jobs.length > 0 && <QueueSummary tasks={jobs} onRetry={() => retryFailed(albumId)} onStop={() => cancelWaiting(albumId)} />}
 
       {jobs.length > 0 && (
         <ul className="max-h-60 space-y-1 overflow-y-auto text-sm" aria-live="polite">
-          {jobs.map((j, i) => (
-            <li key={j.id != null ? `q${j.id}` : `${j.name}-${i}`} className={`rounded-lg px-3 py-1.5 ${j.status === "up" ? "bg-rose-50/70 ring-1 ring-rose-100" : "bg-stone-50"}`}>
+          {jobs.map((j) => (
+            <li key={j.id} className={`rounded-lg px-3 py-1.5 ${j.status === "up" ? "bg-rose-50/70 ring-1 ring-rose-100" : "bg-stone-50"}`}>
               <div className="flex items-center justify-between gap-3">
                 <span className="min-w-0 truncate">{j.name}</span>
-                <span className={`shrink-0 text-xs font-semibold ${taskTone(j)}`}>{j.id == null && j.status === "up" ? tr("Đang nhập…", "Importing…") : taskLabel(j, tr)}</span>
+                <span className={`shrink-0 text-xs font-semibold ${taskTone(j)}`}>{taskLabel(j, tr)}</span>
               </div>
-              {j.id != null && j.status === "up" && j.phase !== "server" && (
+              {j.status === "up" && j.phase !== "server" && (
                 <span className="mt-1 block h-1 overflow-hidden rounded-full bg-rose-100" aria-hidden>
                   <span className={`block h-full transition-[width] ${j.stalled ? "bg-amber-400" : "bg-rose-500"}`} style={{ width: `${j.pct ?? 0}%` }} />
                 </span>
@@ -309,21 +388,49 @@ export function StudioUploader({
   );
 }
 
+/** Vài ảnh đầu trong phần vừa chọn, để thợ chắc là chọn đúng thư mục */
+function Thumbs({ files }: { files: File[] }) {
+  const [urls, setUrls] = useState<string[]>([]);
+  useEffect(() => {
+    const list = files.slice(0, THUMBS).map((f) => URL.createObjectURL(f));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- link tạm của trình duyệt, phải tạo và thu hồi cùng vòng đời
+    setUrls(list);
+    return () => list.forEach((u) => URL.revokeObjectURL(u));
+  }, [files]);
+  return (
+    <ul className="grid grid-cols-6 gap-1.5">
+      {urls.map((u, i) => (
+        <li key={u} className="relative aspect-square overflow-hidden rounded-lg bg-stone-100">
+          {/* eslint-disable-next-line @next/next/no-img-element -- ảnh đang nằm trên máy người dùng */}
+          <img src={u} alt="" decoding="async" className="h-full w-full object-cover" />
+          {i === THUMBS - 1 && files.length > THUMBS && <span className="absolute inset-0 grid place-content-center bg-black/55 text-sm font-semibold text-white">+{files.length - THUMBS + 1}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Tóm tắt hàng đợi của album: xong / đang tải / chờ / lỗi, nút thử lại ảnh lỗi */
-function QueueSummary({ tasks, onRetry }: { tasks: UploadTask[]; onRetry: () => void }) {
+function QueueSummary({ tasks, onRetry, onStop }: { tasks: UploadTask[]; onRetry: () => void; onStop: () => void }) {
   const tr = useTr();
   const count = (st: UploadTask["status"][]) => tasks.filter((t) => st.includes(t.status)).length;
   const done = count(["done", "skip"]);
   const failed = count(["error"]);
   const waiting = count(["wait"]);
-  const active = tasks.find((t) => t.status === "up");
-  const pct = Math.round(((done + failed + (active?.pct ?? 0) / 100) / tasks.length) * 100);
+  const sending = tasks.filter((t) => t.status === "up");
+  const active = sending[0];
+  const pct = Math.round(((done + failed + sending.reduce((n, t) => n + (t.pct ?? 0), 0) / 100) / tasks.length) * 100);
   return (
     <div className="space-y-2 rounded-2xl bg-stone-50 p-3 ring-1 ring-stone-200/70" role="status" aria-live="polite">
       <div className="flex items-center justify-between gap-3 text-sm">
         <b className="text-stone-900">
           {tr(`Đã xong ${done}/${tasks.length} ảnh`, `${done}/${tasks.length} done`)} · {pct}%
         </b>
+        {waiting > 0 && (
+          <button type="button" onClick={onStop} className="rounded-md bg-white px-3 py-1 text-xs font-semibold text-stone-600 ring-1 ring-stone-200 hover:text-red-600">
+            {tr("Dừng", "Stop")}
+          </button>
+        )}
         {failed > 0 && !active && waiting === 0 && (
           <button type="button" onClick={onRetry} className="rounded-md bg-white px-3 py-1 text-xs font-semibold text-rose-600 ring-1 ring-rose-200 hover:bg-rose-50">
             {tr(`Thử lại ${failed} ảnh lỗi`, `Retry ${failed} failed`)}

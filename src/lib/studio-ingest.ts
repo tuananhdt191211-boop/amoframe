@@ -6,7 +6,10 @@ import sharp, { type Sharp } from "sharp";
 import exifr from "exifr";
 import { db } from "@/lib/db";
 import { pushNewStudioMedia } from "@/lib/push-events";
-import { getFile, putFile } from "@/lib/storage";
+import { Prisma, type StudioMedia } from "@/generated/prisma/client";
+import { isArranged, UNSORTED } from "@/lib/album-order";
+import { addStorage } from "@/lib/studio-album-save";
+import { deleteFile, getFile, objectSize, putFile } from "@/lib/storage";
 import { type AuthUserLike, editableAlbumWhere } from "@/lib/permissions";
 import { wmPlacement, wmSettings, wmWidth } from "@/lib/studio-watermark";
 import { STUDIO_FEED_TAG, STUDIO_LIMITS, storageLimitOf, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
@@ -37,6 +40,10 @@ export type IngestOptions = {
   artwork?: { medium?: string; dimensions?: string; year?: string; status?: string };
   /** vd "gd:{fileId}": chống nhập trùng */
   sourceId?: string | null;
+  /** Thay file của ảnh này (bản đã chỉnh, cùng tên): giữ nguyên lượt thích, lựa chọn, bình luận, vị trí */
+  replaceId?: string | null;
+  /** Khi thay: giữ bản đang có làm ảnh "trước khi chỉnh" (khách kéo so sánh) */
+  keepBefore?: boolean;
 };
 
 /** Album của chính người dùng, kèm hồ sơ (watermark, dung lượng) */
@@ -60,11 +67,14 @@ function formatShutter(exposureTime?: number): string | undefined {
 async function readExif(buf: Buffer) {
   const out: Record<string, string> = {};
   try {
-    const p = await exifr.parse(buf, ["Make", "Model", "LensModel", "FocalLength", "FNumber", "ExposureTime", "ISO", "DateTimeOriginal"]);
+    const p = await exifr.parse(buf, ["Make", "Model", "LensModel", "FocalLength", "FNumber", "ExposureTime", "ISO", "DateTimeOriginal", "SerialNumber", "BodySerialNumber"]);
     if (p) {
       const camera = [p.Make, p.Model].filter(Boolean).join(" ").trim();
       if (camera) out.camera = camera;
-      // Giờ chụp: chỉ để gom ảnh cùng cảnh khi ghép ảnh (collage.ts), không hiện cho khách (toMeta bỏ ra)
+      // Hai máy cùng đời phân biệt nhau bằng số máy (chỉnh lệch giờ từng máy); chỉ giữ 4 số cuối, không hiện cho khách (toMeta bỏ ra)
+      const body = String(p.BodySerialNumber ?? p.SerialNumber ?? "").replace(/\W/g, "");
+      if (body) out.body = body.slice(-4);
+      // Giờ chụp: xếp ảnh, chia phần album và gom ảnh cùng cảnh khi ghép ảnh, không hiện cho khách (toMeta bỏ ra)
       if (p.DateTimeOriginal instanceof Date && !Number.isNaN(+p.DateTimeOriginal)) out.takenAt = p.DateTimeOriginal.toISOString();
       if (p.LensModel) out.lens = String(p.LensModel);
       if (p.FocalLength) out.focalLength = `${Math.round(p.FocalLength)}mm`;
@@ -109,6 +119,8 @@ export async function ingestStudioPhoto(album: IngestAlbum, raw: Buffer, mime: s
   const origExt = STUDIO_IMAGE_TYPES[mime];
   if (!origExt) throw new IngestError("Chỉ hỗ trợ ảnh JPG, PNG, WebP, AVIF");
   checkStudioRoom(album, raw.length);
+  const old = opts.replaceId ? await db.studioMedia.findFirst({ where: { id: opts.replaceId, albumId: album.id } }) : null;
+  if (opts.replaceId && !old) throw new IngestError("Ảnh cần thay không còn trong album");
 
   const art = Object.fromEntries(Object.entries(opts.artwork ?? {}).map(([k, v]) => [k, (v ?? "").trim()]).filter(([, v]) => v));
   const metadata = { ...(await readExif(raw)), ...art };
@@ -131,11 +143,14 @@ export async function ingestStudioPhoto(album: IngestAlbum, raw: Buffer, mime: s
   let storedBytes = thumbBuf.length + previewResult.data.length;
   await putFile(thumbKey, thumbBuf);
   await putFile(previewKey, previewResult.data);
-  if (opts.keepOriginal) {
+  // Ảnh đang có bản gốc cho khách tải thì bản thay cũng phải có, không để khách mất quyền tải hoặc tải nhầm bản cũ
+  if (opts.keepOriginal || old?.originalKey) {
     originalKey = `${prefix}-orig.${origExt}`;
     await putFile(originalKey, raw);
     storedBytes += raw.length;
   }
+
+  if (old) return replaceFiles(album, old, { thumbKey, previewKey, originalKey, storedBytes, width: previewResult.info.width, height: previewResult.info.height, metadata, fileName }, opts);
 
   const media = await db.$transaction(async (tx) => {
     const created = await tx.studioMedia.create({
@@ -151,6 +166,8 @@ export async function ingestStudioPhoto(album: IngestAlbum, raw: Buffer, mime: s
         fileName: fileName.slice(0, 200) || null,
         sourceId: opts.sourceId ?? null,
         showOnFeed: opts.showOnFeed ?? true,
+        // Album đã xếp: ảnh mới đứng cuối cho tới khi arrangeAlbum xếp vào đúng chỗ (hết lượt tải)
+        sortOrder: isArranged(album) ? UNSORTED : 0,
         metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
       },
     });
@@ -159,12 +176,58 @@ export async function ingestStudioPhoto(album: IngestAlbum, raw: Buffer, mime: s
   });
   album.profile.storageBytes += BigInt(storedBytes);
 
-  revalidateTag(studioAlbumTag(album.id), { expire: 0 });
-  revalidateTag(studioProfileTag(album.profile.username), { expire: 0 });
+  refreshAlbumTags(album);
   if (album.visibility === "PUBLIC") {
-    revalidateTag(STUDIO_FEED_TAG, { expire: 0 });
     // Báo người theo dõi (gộp: mỗi album tối đa 1 lần / 6 giờ)
     after(() => pushNewStudioMedia(media.id));
   }
+  return media;
+}
+
+function refreshAlbumTags(album: IngestAlbum) {
+  revalidateTag(studioAlbumTag(album.id), { expire: 0 });
+  revalidateTag(studioProfileTag(album.profile.username), { expire: 0 });
+  if (album.visibility === "PUBLIC") revalidateTag(STUDIO_FEED_TAG, { expire: 0 });
+}
+
+type NewFiles = { thumbKey: string; previewKey: string; originalKey: string | null; storedBytes: number; width: number; height: number; metadata: Record<string, string>; fileName: string };
+
+/** Đổi file của một ảnh đang có; id giữ nguyên nên lượt thích, lựa chọn, bình luận, ảnh ghép và đơn in vẫn trỏ đúng */
+async function replaceFiles(album: IngestAlbum, old: StudioMedia, f: NewFiles, opts: IngestOptions) {
+  const keepBefore = !!opts.keepBefore && !old.beforeKey;
+  const beforeKey = keepBefore ? old.previewKey : old.beforeKey;
+  const beforeBytes = keepBefore ? ((await objectSize(old.previewKey)) ?? 0) : old.beforeBytes;
+  const sizeBytes = f.storedBytes + beforeBytes;
+  const oldMeta = old.metadata && typeof old.metadata === "object" && !Array.isArray(old.metadata) ? old.metadata : {};
+  const media = await db.$transaction(async (tx) => {
+    // Chỉ đổi khi ảnh vẫn đang dùng đúng file đã đọc: hai lượt thay cùng lúc không trừ dung lượng hai lần
+    const { count } = await tx.studioMedia.updateMany({
+      where: { id: old.id, previewKey: old.previewKey, sizeBytes: old.sizeBytes },
+      data: {
+        thumbKey: f.thumbKey,
+        previewKey: f.previewKey,
+        originalKey: f.originalKey,
+        beforeKey,
+        beforeBytes,
+        sizeBytes,
+        width: f.width || old.width,
+        height: f.height || old.height,
+        fileName: f.fileName.slice(0, 200) || old.fileName,
+        // Bản xuất từ phần mềm chỉnh có thể mất EXIF: giữ lại giờ chụp, máy chụp của bản cũ
+        metadata: { ...oldMeta, ...f.metadata },
+        ...(opts.caption?.trim() ? { caption: opts.caption.trim().slice(0, 500) } : {}),
+        // Ảnh khác rồi: bộ lọc quét lại
+        qcFlags: [],
+        qcMetrics: Prisma.DbNull,
+      },
+    });
+    if (!count) return null;
+    await addStorage(tx, album.profileId, sizeBytes - old.sizeBytes);
+    return tx.studioMedia.findUniqueOrThrow({ where: { id: old.id } });
+  });
+  const drop = media ? [old.thumbKey, keepBefore ? null : old.previewKey, old.originalKey] : [f.thumbKey, f.previewKey, f.originalKey];
+  await Promise.allSettled(drop.filter((k): k is string => !!k).map((k) => deleteFile(k)));
+  if (!media) throw new IngestError("Ảnh vừa được đổi ở nơi khác, thử lại", 409);
+  refreshAlbumTags(album);
   return media;
 }

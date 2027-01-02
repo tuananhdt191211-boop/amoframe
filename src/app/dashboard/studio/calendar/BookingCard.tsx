@@ -3,6 +3,7 @@ import { confirmMessage, dayKey, formatDay, formatVnd, googleCalendarUrl, rangeL
 import { BookingActions } from "./BookingActions";
 import { AppointmentLinkButton, RescheduleNotice } from "./AppointmentLink";
 import { PhoneCalendarButton } from "./PhoneCalendar";
+import { SunLine } from "@/components/studio/SunLine";
 import { Icon } from "@/components/MenuIcon";
 
 export type BookingRow = {
@@ -33,7 +34,7 @@ export type BookingRow = {
 };
 
 /** Một lịch trong danh sách: trạng thái, giờ, khách, tiền, liên hệ nhanh và các nút */
-export function BookingCard({ b, showDate = false, studio, lang = "vi" }: { b: BookingRow; showDate?: boolean; studio: string; lang?: "vi" | "en" }) {
+export function BookingCard({ b, showDate = false, studio, area, lang = "vi" }: { b: BookingRow; showDate?: boolean; studio: string; /** Khu vực của Studio: tính giờ vàng khi lịch chưa ghi địa điểm */ area?: string | null; lang?: "vi" | "en" }) {
   const t = (vi: string, en: string) => (lang === "en" ? en : vi);
   const st = STATUS_META[b.status];
   const phone = b.clientPhone?.replace(/[^\d+]/g, "");
@@ -78,6 +79,7 @@ export function BookingCard({ b, showDate = false, studio, lang = "vi" }: { b: B
             </p>
           )}
           {b.location && <p><Icon name="pin" /> {b.location}</p>}
+          {b.status !== "CANCELLED" && !past && <SunLine b={b} fallback={area} lang={lang} className="text-amber-800" />}
           {b.priceVnd != null && (
             <p>
               <Icon name="wallet" /> {formatVnd(b.priceVnd)}

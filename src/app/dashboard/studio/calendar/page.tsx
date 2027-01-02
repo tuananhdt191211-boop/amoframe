@@ -61,6 +61,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
       role: true,
       username: true,
       displayName: true,
+      location: true,
       specialties: true,
       bookingEnabled: true,
       dailyCapacity: true,
@@ -194,7 +195,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
           </p>
           <ul className="mt-4 grid gap-3 lg:grid-cols-2">
             {requests.map((b) => (
-              <BookingCard key={b.id} b={b} showDate studio={studio} lang={t.lang} />
+              <BookingCard key={b.id} b={b} showDate studio={studio} area={profile.location} lang={t.lang} />
             ))}
           </ul>
         </section>
@@ -247,7 +248,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
                     </Link>
                     <ul className="mt-2 space-y-3">
                       {rows.map((b) => (
-                        <BookingCard key={b.id} b={b} studio={studio} lang={t.lang} />
+                        <BookingCard key={b.id} b={b} studio={studio} area={profile.location} lang={t.lang} />
                       ))}
                     </ul>
                   </li>
@@ -348,7 +349,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
             {dayList.length ? (
               <ul className="mt-3 space-y-3">
                 {dayList.map((b) => (
-                  <BookingCard key={b.id} b={b} studio={studio} lang={t.lang} />
+                  <BookingCard key={b.id} b={b} studio={studio} area={profile.location} lang={t.lang} />
                 ))}
               </ul>
             ) : (
@@ -374,7 +375,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
           <h2 className="text-lg font-bold">{t("Sắp tới (15 ngày)", "Coming up (15 days)")}</h2>
           <ul className="mt-3 grid gap-3 lg:grid-cols-2">
             {upcoming.map((b) => (
-              <BookingCard key={b.id} b={b} showDate studio={studio} lang={t.lang} />
+              <BookingCard key={b.id} b={b} showDate studio={studio} area={profile.location} lang={t.lang} />
             ))}
           </ul>
         </section>

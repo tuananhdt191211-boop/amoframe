@@ -3,7 +3,7 @@ import { getSiteLang } from "@/lib/site-lang-server";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { DriveError, downloadDriveImage, driveConfig, isDriveId } from "@/lib/google-drive";
+import { DriveError, downloadDriveImage, driveConfig, isDriveId, resourcePair } from "@/lib/google-drive";
 import { hit } from "@/lib/rate-limit";
 import { StorageError } from "@/lib/storage";
 import { IngestError, checkStudioRoom, ingestStudioPhoto, ownedStudioAlbum } from "@/lib/studio-ingest";
@@ -15,6 +15,8 @@ type Body = {
   /** Token Google của người dùng (nút Chọn từ Google Drive); không có = file công khai, dùng khóa API của web */
   token?: unknown;
   size?: unknown;
+  /** Khóa của link chia sẻ kiểu cũ, lấy từ danh sách /api/studio/drive */
+  resourceKey?: unknown;
   keepOriginal?: unknown;
   showOnFeed?: unknown;
   caption?: unknown;
@@ -47,7 +49,7 @@ export async function POST(request: Request, context: { params: Promise<{ albumI
     // Kiểm tra dung lượng trước khi tải (size do trình duyệt báo, kiểm lại sau khi tải)
     const hint = Number(body?.size);
     if (Number.isFinite(hint) && hint > 0) checkStudioRoom(album, hint);
-    const file = await downloadDriveImage(fileId, token ? { token } : { key: cfg.apiKey });
+    const file = await downloadDriveImage(fileId, token ? { token } : { key: cfg.apiKey, resourceKey: resourcePair(fileId, body?.resourceKey) });
     const art = body?.artwork ?? {};
     const media = await ingestStudioPhoto(album, file.buffer, file.mime, file.name, {
       sourceId,

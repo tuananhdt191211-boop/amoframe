@@ -15,7 +15,7 @@ import { MasonryGallery, type GalleryItem } from "./MasonryGallery";
 export function toMeta(value: unknown): GalleryItem["metadata"] {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const out: Record<string, string | number> = {};
-  for (const [k, v] of Object.entries(value)) if (k !== "takenAt" && (typeof v === "string" || typeof v === "number")) out[k] = v;
+  for (const [k, v] of Object.entries(value)) if (k !== "takenAt" && k !== "body" && (typeof v === "string" || typeof v === "number")) out[k] = v;
   return out;
 }
 
