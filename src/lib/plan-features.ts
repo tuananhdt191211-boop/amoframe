@@ -41,6 +41,7 @@ export function planFeatures(plan: Plan, lang: SiteLang = "vi"): string[] {
       "Màn mở thiệp bằng video của hai bạn",
       "Hộp quà mừng với mã QR ngân hàng",
       "Slide chiếu ảnh trên màn hình tiệc cưới",
+      "Gợi ý nhạc cho từng phần của ngày cưới",
       limits,
       "Không có dòng thương hiệu",
     ];
@@ -73,6 +74,7 @@ function planFeaturesEn(plan: Plan): string[] {
       "Opening screen with your own video",
       "Gift box with bank QR codes",
       "Photo slideshow for the reception screen",
+      "Song ideas for every part of the wedding day",
       limits,
       "No branding line",
     ];

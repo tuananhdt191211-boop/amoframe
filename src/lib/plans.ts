@@ -10,6 +10,8 @@ export type PlanLimits = {
   /** Số bài tối đa trong danh sách phát (Trạm phát nhạc); cũng là số bài được tự tải lên */
   maxTracks: number;
   slideshow: boolean;
+  /** Nhạc ngày cưới: gợi ý bài hát cho từng phần của đám cưới, từ đón khách đến tiễn khách */
+  musicIdeas: boolean;
   /** Màn mở thiệp bằng video của chính cặp đôi (thay cho màn mở đầu của mẫu) */
   videoOpening: boolean;
   /** Tự thiết kế trên mẫu (Wedding.design: màu, phông chữ, màn mở, hiệu ứng, hoa, ẩn mục); gói khác chỉ xem thử */
@@ -35,6 +37,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxPhotos: 10,
     maxTracks: 20,
     slideshow: false,
+    musicIdeas: false,
     videoOpening: false,
     customDesign: false,
     giftBox: false,
@@ -50,6 +53,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxPhotos: 500,
     maxTracks: 30,
     slideshow: true,
+    musicIdeas: true,
     videoOpening: true,
     customDesign: true,
     giftBox: true,
@@ -65,6 +69,7 @@ export const PLANS: Record<Plan, PlanLimits> = {
     maxPhotos: 2000,
     maxTracks: 50,
     slideshow: true,
+    musicIdeas: true,
     videoOpening: true,
     customDesign: true,
     giftBox: true,
